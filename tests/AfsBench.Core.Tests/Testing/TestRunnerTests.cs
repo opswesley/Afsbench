@@ -220,6 +220,43 @@ public class TestRunnerTests
     }
 
     [Fact]
+    public async Task HardwareErrors_Abort()
+    {
+        var runner = Runner();
+        errors.Count = 1;
+        var result = await Drive(runner, Start(runner, Profile() with { Run = TimeSpan.FromSeconds(20) }), i => { Thread.Sleep(5); return Snap(); });
+        Assert.Equal(TestOutcome.Abortado, result.Outcome);
+        Assert.Equal("O Windows registrou 1 erro de hardware durante o teste.", result.Reason);
+    }
+
+    // O registro de eventos do Windows chegou a levar ~5 s dentro do programa: as leituras não podem esperar por ele.
+    [Fact]
+    public async Task SlowHardwareErrorLog_DoesNotHoldReadings()
+    {
+        using var release = new ManualResetEventSlim();
+        var runner = new TestRunner(cpuRam, gpu, new BlockingErrors(release), time);
+        var run = Start(runner, Profile());
+        for (var i = 0; i < 12; i++)
+        {
+            runner.Feed(Snap());
+            await WaitIdle(runner, run);
+            Assert.Equal(0, runner.Pending);
+            time.Advance(TimeSpan.FromSeconds(1));
+        }
+        release.Set();
+        await Drive(runner, run);
+    }
+
+    private sealed class BlockingErrors(ManualResetEventSlim release) : IHardwareErrorSource
+    {
+        public int CountSince(DateTimeOffset since)
+        {
+            release.Wait(TimeSpan.FromSeconds(10));
+            return 0;
+        }
+    }
+
+    [Fact]
     public async Task CpuCalculationErrors_Abort()
     {
         var runner = Runner();

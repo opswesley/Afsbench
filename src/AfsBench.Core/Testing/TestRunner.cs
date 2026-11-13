@@ -78,6 +78,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
         SafetyGuard? guard = null;
         var loadsOn = false;
         var tick = 0;
+        Task<int>? hwCheck = null;
 
         TestResult Finish(TestOutcome outcome, string? reason) =>
             new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits, cpuRam.CpuErrors);
@@ -144,8 +145,16 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                         if (loads.Gpu && gpu.Error is { } gpuError)
                             return Finish(TestOutcome.Erro, $"Erro no teste de GPU: {gpuError}");
 
-                        if (++tick % HardwareErrorCheckEvery == 0)
-                            hwErrors = hardwareErrors.CountSince(startedAt);
+                        // O registro de eventos do Windows pode levar segundos para responder: a consulta roda
+                        // à parte para nunca segurar a conferência de temperatura (antes travava ~5 s a cada 5 leituras).
+                        if (hwCheck is { IsCompleted: true })
+                        {
+                            if (hwCheck.IsCompletedSuccessfully)
+                                hwErrors = Math.Max(hwErrors, hwCheck.Result);
+                            hwCheck = null;
+                        }
+                        if (++tick % HardwareErrorCheckEvery == 0 && hwCheck is null)
+                            hwCheck = Task.Run(() => hardwareErrors.CountSince(startedAt), CancellationToken.None);
 
                         decision = guard!.Evaluate(new GuardReadings(
                             SensorPicker.CpuTemp(snap), SensorPicker.GpuTemp(snap), cpuRam.MemoryErrors, hwErrors, gpu.ClosedByUser, cpuRam.CpuErrors));
