@@ -1,0 +1,246 @@
+using AfsBench.Core.Sensors;
+using AfsBench.Core.Settings;
+using AfsBench.Core.Testing;
+
+namespace AfsBench.Core.Games;
+
+/// <summary>Quadros entregues pelos programas (ETW no Windows). <c>Present</c> chega fora da thread da interface.</summary>
+public interface IFrameSource : IDisposable
+{
+    /// <summary>(pid, instante do quadro em ms, no relógio da própria fonte).</summary>
+    event Action<int, double>? Present;
+
+    /// <summary>Começa a escutar; devolve null ou o motivo da falha.</summary>
+    string? Start();
+}
+
+/// <summary>Janela em primeiro plano e dados do jogo. Nunca lança.</summary>
+public interface IGameWindowInfo
+{
+    ForegroundApp? Foreground();
+    bool IsAlive(int pid);
+    GameInfo Describe(int pid, string processName);
+}
+
+public sealed record LiveGameState(
+    GameInfo? Game, double? CurrentFps, double? FrameTimeMs, FpsSummary? Session, FpsSummary? Capture, TimeSpan? CaptureElapsed)
+{
+    public static LiveGameState Idle { get; } = new(null, null, null, null, null, null);
+}
+
+public enum CaptureResult { Started, Saved, NoGame, TooShort }
+
+/// <summary>
+/// Junta tudo dos jogos: detecta o jogo, grava o resumo da partida em segundo plano e as capturas da tecla.
+/// Os quadros chegam pela thread da fonte; o resto roda num timer de 500 ms. Gravar em disco fica fora do lock.
+/// </summary>
+public sealed class GameTracker(
+    IFrameSource frames, IGameWindowInfo windows, GameStore store, Func<AppSettings> settings,
+    Func<(string? Gpu, string? Cpu)> hardware, TimeProvider time) : IDisposable
+{
+    public static readonly TimeSpan TickInterval = TimeSpan.FromMilliseconds(500);
+    public static readonly TimeSpan SessionIgnoreFirst = TimeSpan.FromSeconds(15);
+    public static readonly TimeSpan MinSession = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan MinCapture = TimeSpan.FromSeconds(10);
+    private const double StreakGapMs = 10_000;
+
+    private sealed class PidFrames
+    {
+        public int Previous, Current;
+        public double StreakStart, Last;
+    }
+
+    private sealed class Run(GameInfo game, DateTimeOffset startedAt, FpsAccumulator fps)
+    {
+        public GameInfo Game { get; } = game;
+        public DateTimeOffset StartedAt { get; } = startedAt;
+        public FpsAccumulator Fps { get; } = fps;
+        public SessionStats Stats { get; } = new();
+        public string? Note { get; init; }
+    }
+
+    private readonly object gate = new();
+    private readonly GameDetector detector = new(GameDetector.DefaultExcluded);
+    private readonly Dictionary<int, PidFrames> perPid = [];
+    private readonly List<double> recent = [];
+    private ITimer? timer;
+    private Run? session;
+    private Run? capture;
+    private int activePid;
+
+    public event Action<GameSessionRecord>? SessionSaved;
+    public event Action<CaptureRecord>? CaptureSaved;
+    public event Action<LiveGameState>? Updated;
+
+    public LiveGameState Live { get; private set; } = LiveGameState.Idle;
+
+    public string? Start()
+    {
+        frames.Present += OnPresent;
+        var error = frames.Start();
+        if (error is null)
+            timer = time.CreateTimer(_ => Tick(), null, TickInterval, TickInterval);
+        return error;
+    }
+
+    private void OnPresent(int pid, double t)
+    {
+        lock (gate)
+        {
+            if (!perPid.TryGetValue(pid, out var p))
+                perPid[pid] = p = new PidFrames { StreakStart = t, Last = t };
+            if (t - p.Last > StreakGapMs)
+                p.StreakStart = t;
+            p.Last = Math.Max(p.Last, t);
+            p.Current++;
+
+            if (session is null || pid != activePid)
+                return;
+            session.Fps.AddPresent(t);
+            capture?.Fps.AddPresent(t);
+            recent.Add(t);
+            if (recent.Count > 2000)
+                recent.RemoveRange(0, 1000);
+        }
+    }
+
+    public void OnSnapshot(SensorSnapshot s)
+    {
+        lock (gate)
+        {
+            session?.Stats.Add(s);
+            capture?.Stats.Add(s);
+        }
+    }
+
+    public CaptureResult ToggleCapture()
+    {
+        CaptureRecord? saved;
+        lock (gate)
+        {
+            if (capture is null)
+            {
+                if (session is null)
+                    return CaptureResult.NoGame;
+                settings().GameNotes.TryGetValue(session.Game.ExeName, out var note);
+                capture = new Run(session.Game, time.GetUtcNow(), new FpsAccumulator(TimeSpan.Zero)) { Note = note };
+                Live = BuildLive();
+                return CaptureResult.Started;
+            }
+            saved = FinishCapture();
+            Live = BuildLive();
+        }
+        if (saved is null)
+            return CaptureResult.TooShort;
+        Persist(saved);
+        return CaptureResult.Saved;
+    }
+
+    private void Tick()
+    {
+        GameSessionRecord? endedSession = null;
+        CaptureRecord? endedCapture = null;
+        LiveGameState live;
+        var foreground = windows.Foreground();
+        lock (gate)
+        {
+            var ev = detector.Tick(time.GetUtcNow(), foreground, FpsLastSecond, windows.IsAlive);
+            switch (ev)
+            {
+                case GameEvent.Started started:
+                    StartSession(started);
+                    break;
+                case GameEvent.Stopped:
+                    endedCapture = FinishCapture();
+                    endedSession = FinishSession();
+                    break;
+            }
+
+            var active = session is not null && perPid.TryGetValue(activePid, out var a) && a.Current > 0;
+            foreach (var (pid, p) in perPid.ToList())
+            {
+                if (p.Previous == 0 && p.Current == 0 && pid != activePid)
+                    perPid.Remove(pid);
+                p.Previous = p.Current;
+                p.Current = 0;
+            }
+            live = Live = BuildLive(active);
+        }
+        if (endedCapture is not null)
+            Persist(endedCapture);
+        if (endedSession is not null)
+            Persist(endedSession);
+        Updated?.Invoke(live);
+    }
+
+    private double FpsLastSecond(int pid) =>
+        perPid.TryGetValue(pid, out var p) ? (p.Previous + p.Current) / (2 * TickInterval.TotalSeconds) : 0;
+
+    private void StartSession(GameEvent.Started started)
+    {
+        var info = windows.Describe(started.Pid, started.ProcessName);
+        if (settings().GameNames.TryGetValue(info.ExeName, out var name))
+            info = info with { Name = name };
+        var fps = new FpsAccumulator(SessionIgnoreFirst);
+        // Os 15 s ignorados contam desde o primeiro quadro do jogo, não desde a detecção.
+        if (perPid.TryGetValue(started.Pid, out var p))
+            fps.AddPresent(p.StreakStart);
+        activePid = started.Pid;
+        recent.Clear();
+        session = new Run(info, time.GetUtcNow(), fps);
+    }
+
+    private GameSessionRecord? FinishSession()
+    {
+        var run = session;
+        session = null;
+        activePid = 0;
+        recent.Clear();
+        if (run?.Fps.Summary() is not { } fps || fps.Measured < MinSession)
+            return null;
+        var (gpu, cpu) = hardware();
+        return new GameSessionRecord(GameStore.NewId(run.StartedAt, run.Game.ExeName), run.Game, gpu, cpu,
+            run.StartedAt, time.GetUtcNow(), fps,
+            Enum.GetValues<Metric>().Where(m => run.Stats[m].Count > 0)
+                .Select(m => new MetricRecord(m.ToString(), run.Stats[m].Min, run.Stats[m].Average, run.Stats[m].Max)).ToList());
+    }
+
+    private CaptureRecord? FinishCapture()
+    {
+        var run = capture;
+        capture = null;
+        if (run?.Fps.Summary() is not { } fps || fps.Measured < MinCapture)
+            return null;
+        var (gpu, cpu) = hardware();
+        return new CaptureRecord(GameStore.NewId(run.StartedAt, run.Game.ExeName), run.Game, run.Note, gpu, cpu,
+            run.StartedAt, time.GetUtcNow(), fps);
+    }
+
+    private LiveGameState BuildLive(bool framesNow = true)
+    {
+        if (session is null)
+            return LiveGameState.Idle;
+        var current = framesNow && recent.Count > 0 ? FpsAccumulator.CurrentFps(recent, recent[^1]) : null;
+        return new LiveGameState(session.Game, current, current > 0 ? 1000 / current : null, session.Fps.Summary(),
+            capture?.Fps.Summary(), capture is null ? null : time.GetUtcNow() - capture.StartedAt);
+    }
+
+    private void Persist(GameSessionRecord r)
+    {
+        store.Save(r);
+        SessionSaved?.Invoke(r);
+    }
+
+    private void Persist(CaptureRecord r)
+    {
+        store.Save(r);
+        CaptureSaved?.Invoke(r);
+    }
+
+    public void Dispose()
+    {
+        timer?.Dispose();
+        frames.Present -= OnPresent;
+        frames.Dispose();
+    }
+}

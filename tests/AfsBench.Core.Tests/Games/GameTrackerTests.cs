@@ -1,0 +1,166 @@
+using AfsBench.Core.Games;
+using AfsBench.Core.Sensors;
+using AfsBench.Core.Settings;
+using AfsBench.Core.Storage;
+using Microsoft.Extensions.Time.Testing;
+using static AfsBench.Core.Tests.Testing.ThermalLimitsTests;
+
+namespace AfsBench.Core.Tests.Games;
+
+public sealed class GameTrackerTests : IDisposable
+{
+    private const int Pid = 4242;
+    private readonly AppPaths paths = new(Path.Combine(Path.GetTempPath(), "afsbench-tracker", Guid.NewGuid().ToString("N")));
+    private readonly FakeTimeProvider time = new(new DateTimeOffset(2026, 11, 13, 20, 0, 0, TimeSpan.Zero));
+    private readonly FakeFrames frames = new();
+    private readonly FakeWindows windows = new();
+    private AppSettings settings = new();
+    private readonly GameStore store;
+    private readonly GameTracker tracker;
+    private readonly List<GameSessionRecord> sessions = [];
+    private readonly List<CaptureRecord> captures = [];
+    private double etw;
+
+    public GameTrackerTests()
+    {
+        store = new GameStore(paths);
+        tracker = new GameTracker(frames, windows, store, () => settings, () => ("RTX 5060", "Xeon"), time);
+        tracker.SessionSaved += sessions.Add;
+        tracker.CaptureSaved += captures.Add;
+        Assert.Null(tracker.Start());
+    }
+
+    public void Dispose()
+    {
+        tracker.Dispose();
+        if (Directory.Exists(paths.Root)) Directory.Delete(paths.Root, true);
+    }
+
+    /// <summary>Joga por alguns segundos: quadros pelo "ETW" e o relógio andando de meio em meio segundo.</summary>
+    private void Play(double seconds, double fps)
+    {
+        for (var step = 0; step < seconds * 2; step++)
+        {
+            var n = (int)Math.Round(fps / 2);
+            for (var i = 0; i < n; i++)
+                frames.Emit(Pid, etw += 500.0 / n);
+            if (n == 0) etw += 500;
+            time.Advance(TimeSpan.FromMilliseconds(500));
+        }
+    }
+
+    [Fact]
+    public void GameStartsAndSessionIsSavedWhenItEnds()
+    {
+        Play(80, 60);
+        Assert.Equal("game", tracker.Live.Game?.ExeName);
+        Play(11, 0);
+        var s = Assert.Single(sessions);
+        Assert.InRange(s.Fps.Measured.TotalSeconds, 63, 66);
+        Assert.Equal(60, s.Fps.Average, 1);
+        Assert.Equal("RTX 5060", s.Gpu);
+        Assert.Single(store.LoadSessions());
+        Assert.Null(tracker.Live.Game);
+    }
+
+    [Fact]
+    public void ShortSession_IsDiscarded()
+    {
+        Play(40, 60);
+        Play(11, 0);
+        Assert.Empty(sessions);
+    }
+
+    [Fact]
+    public void SensorsGoIntoTheSession()
+    {
+        Play(10, 60);
+        tracker.OnSnapshot(Snap(R("g", "GPU", SensorKind.Temperature, "GPU Core", 70)));
+        tracker.OnSnapshot(Snap(R("g", "GPU", SensorKind.Temperature, "GPU Core", 80)));
+        Play(70, 60);
+        Play(11, 0);
+        var m = Assert.Single(Assert.Single(sessions).Metrics, x => x.Metric == "GpuTemp");
+        Assert.Equal(70, m.Min);
+        Assert.Equal(80, m.Max);
+    }
+
+    [Fact]
+    public void Capture_NoGame_ReturnsNoGame() => Assert.Equal(CaptureResult.NoGame, tracker.ToggleCapture());
+
+    [Fact]
+    public void Capture_TwiceQuickly_IsTooShortAndNotSaved()
+    {
+        Play(10, 60);
+        Assert.Equal(CaptureResult.Started, tracker.ToggleCapture());
+        Play(3, 60);
+        Assert.Equal(CaptureResult.TooShort, tracker.ToggleCapture());
+        Assert.Empty(captures);
+        Assert.Empty(store.LoadCaptures());
+        Assert.Null(tracker.Live.Capture);
+    }
+
+    [Fact]
+    public void Capture_StartedAndStopped_SavesWithRememberedNote()
+    {
+        settings = new AppSettings { GameNotes = new Dictionary<string, string> { ["game"] = "meu preset ultra" } };
+        Play(10, 60);
+        tracker.ToggleCapture();
+        Play(30, 60);
+        Assert.Equal(CaptureResult.Saved, tracker.ToggleCapture());
+        var c = Assert.Single(captures);
+        Assert.Equal("meu preset ultra", c.Note);
+        Assert.Equal(60, c.Fps.Average, 1);
+        Assert.InRange(c.Fps.Measured.TotalSeconds, 29, 31);
+        Assert.Equal(1920, c.Game.Width);
+    }
+
+    [Fact]
+    public void GameClosesDuringCapture_SavesBoth()
+    {
+        Play(70, 60);
+        tracker.ToggleCapture();
+        Play(20, 60);
+        windows.Dead.Add(Pid);
+        Play(1, 0);
+        Assert.Single(captures);
+        Assert.Single(sessions);
+    }
+
+    [Fact]
+    public void RenamedGame_UsesNameFromSettings()
+    {
+        settings = new AppSettings { GameNames = new Dictionary<string, string> { ["game"] = "Meu Jogo" } };
+        Play(10, 60);
+        Assert.Equal("Meu Jogo", tracker.Live.Game?.Name);
+    }
+
+    [Fact]
+    public void LiveState_ShowsCaptureWhileRecording()
+    {
+        Play(10, 60);
+        Assert.Equal(60, tracker.Live.CurrentFps!.Value, 2);
+        tracker.ToggleCapture();
+        Play(12, 60);
+        Assert.NotNull(tracker.Live.Capture);
+        Assert.Equal(12, tracker.Live.CaptureElapsed!.Value.TotalSeconds, 1);
+        tracker.ToggleCapture();
+        Assert.Null(tracker.Live.Capture);
+        Assert.Null(tracker.Live.CaptureElapsed);
+    }
+
+    private sealed class FakeFrames : IFrameSource
+    {
+        public event Action<int, double>? Present;
+        public string? Start() => null;
+        public void Emit(int pid, double t) => Present?.Invoke(pid, t);
+        public void Dispose() { }
+    }
+
+    private sealed class FakeWindows : IGameWindowInfo
+    {
+        public HashSet<int> Dead { get; } = [];
+        public ForegroundApp? Foreground() => Dead.Contains(Pid) ? null : new ForegroundApp(Pid, "game");
+        public bool IsAlive(int pid) => !Dead.Contains(pid);
+        public GameInfo Describe(int pid, string processName) => new(processName, "Game Pro", 1920, 1080, 144);
+    }
+}
