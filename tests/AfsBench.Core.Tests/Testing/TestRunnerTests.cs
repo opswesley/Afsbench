@@ -15,11 +15,13 @@ public class RamBudgetTests
 internal sealed class FakeCpuRam : ICpuRamLoad
 {
     public bool Running { get; private set; }
+    public long CpuErrors { get; set; }
     public long MemoryErrors { get; set; }
     public long MemoryPasses { get; set; }
     public long MemoryAllocatedBytes { get; set; }
     public (bool Cpu, bool Ram)? Started { get; private set; }
-    public void Start(bool cpu, bool ram) { Running = true; Started = (cpu, ram); }
+    public CpuMode Mode { get; private set; }
+    public void Start(bool cpu, bool ram, CpuMode mode = CpuMode.Normal) { Running = true; Started = (cpu, ram); Mode = mode; }
     public void Stop() => Running = false;
 }
 
@@ -204,6 +206,27 @@ public class TestRunnerTests
         var result = await Drive(runner, Start(runner, Profile(cpu: false, ram: true)), i => { if (i == 3) cpuRam.MemoryErrors = 2; return Snap(); });
         Assert.Equal(TestOutcome.Abortado, result.Outcome);
         Assert.Equal(2, result.MemoryErrors);
+    }
+
+    [Fact]
+    public async Task ExtremeProfile_StartsCpuInExtremeMode()
+    {
+        var runner = Runner();
+        await Drive(runner, Start(runner, TestProfiles.Get("extremo-cpu") with
+        {
+            Warmup = TimeSpan.FromSeconds(1), Run = TimeSpan.FromSeconds(1), Cooldown = TimeSpan.FromSeconds(1),
+        }));
+        Assert.Equal(CpuMode.Extremo, cpuRam.Mode);
+    }
+
+    [Fact]
+    public async Task CpuCalculationErrors_Abort()
+    {
+        var runner = Runner();
+        var result = await Drive(runner, Start(runner, Profile()), i => { if (i == 3) cpuRam.CpuErrors = 1; return Snap(); });
+        Assert.Equal(TestOutcome.Abortado, result.Outcome);
+        Assert.Equal("1 erro de cálculo na CPU: o processador está instável.", result.Reason);
+        Assert.Equal(1, result.CpuErrors);
     }
 
     [Fact]

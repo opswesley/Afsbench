@@ -9,7 +9,7 @@ public sealed record TestLoads(bool Cpu, bool Ram, bool Gpu)
 
 public sealed record GuardLimits(double CpuC, double GpuC);
 
-public sealed record GuardReadings(double? CpuTempC, double? GpuTempC, long MemoryErrors, int HardwareErrors, bool GpuWindowClosed);
+public sealed record GuardReadings(double? CpuTempC, double? GpuTempC, long MemoryErrors, int HardwareErrors, bool GpuWindowClosed, long CpuErrors = 0);
 
 public enum GuardLevel { Ok, Warning, Stop }
 
@@ -34,6 +34,8 @@ public sealed class SafetyGuard(TestLoads loads, GuardLimits limits)
 
     public GuardDecision Evaluate(GuardReadings r)
     {
+        if (r.CpuErrors > 0)
+            return Stop($"{r.CpuErrors} erro{(r.CpuErrors > 1 ? "s" : "")} de cálculo na CPU: o processador está instável.");
         if (r.MemoryErrors > 0)
             return Stop($"{r.MemoryErrors} erros de memória detectados.");
         if (r.HardwareErrors > 0)

@@ -21,6 +21,21 @@ public class CpuRamStressTests
         Assert.False(s.Running);
     }
 
+    // Modo extremo por menos de 1 segundo, 1 thread: confere que as contas batem (0 erros) e que para.
+    [Fact]
+    public async Task CpuExtreme_RunsWithoutCalculationErrors()
+    {
+        var s = new CpuRamStress(() => 0, cpuThreads: 1);
+        s.Start(cpu: true, ram: false, CpuMode.Extremo);
+        await WaitUntil(() => s.CpuChecks >= 1);
+        s.Stop();
+        Assert.True(s.CpuChecks >= 1);
+        Assert.Equal(0, s.CpuErrors);
+    }
+
+    [Fact]
+    public void CheckBlock_IsDeterministic() => Assert.Equal(CpuRamStress.CheckBlock(), CpuRamStress.CheckBlock());
+
     [Fact]
     public async Task Ram_VerifiesWithoutErrors()
     {

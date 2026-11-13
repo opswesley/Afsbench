@@ -5,7 +5,8 @@ public enum GpuIntensity { Normal, Alta, Extrema }
 /// <summary>Um teste pronto: o que carrega e quanto tempo cada etapa dura.</summary>
 public sealed record TestProfile(
     string Id, string Name, string Description, TestLoads Loads,
-    TimeSpan Warmup, TimeSpan Run, TimeSpan Cooldown, GpuIntensity Intensity = GpuIntensity.Normal)
+    TimeSpan Warmup, TimeSpan Run, TimeSpan Cooldown, GpuIntensity Intensity = GpuIntensity.Normal,
+    CpuMode CpuMode = CpuMode.Normal)
 {
     public TimeSpan Total => Warmup + Run + Cooldown;
 }
@@ -28,6 +29,12 @@ public static class TestProfiles
             new(Cpu: true, Ram: false, Gpu: false), Min(2), Min(30), Min(3)),
         new("longo-gpu", "Longo: GPU", "Placa de vídeo no máximo por 30 minutos, intensidade alta.",
             new(Cpu: false, Ram: false, Gpu: true), Min(2), Min(30), Min(3), GpuIntensity.Alta),
+        new("extremo-cpu", "Extremo: CPU", "Estabilidade: carga AVX2 pesada (estilo Prime95/Linpack) por 20 minutos, conferindo se as contas dão certo. Esquenta bem mais que o normal.",
+            new(Cpu: true, Ram: false, Gpu: false), Min(2), Min(20), Min(3), CpuMode: CpuMode.Extremo),
+        new("extremo-gpu", "Extremo: GPU", "Estabilidade: GPU na intensidade máxima por 20 minutos, de olho em travamentos do driver de vídeo.",
+            new(Cpu: false, Ram: false, Gpu: true), Min(2), Min(20), Min(3), GpuIntensity.Extrema),
+        new("extremo-pc", "Extremo: PC inteiro", "Estabilidade: CPU no AVX2, RAM e GPU no máximo juntas por 20 minutos. Testa também a fonte.",
+            new(Cpu: true, Ram: true, Gpu: true), Min(2), Min(20), Min(3), GpuIntensity.Extrema, CpuMode.Extremo),
     ];
 
     public static TestProfile Get(string id) => All.Single(p => p.Id == id);

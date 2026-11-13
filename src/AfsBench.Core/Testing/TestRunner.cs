@@ -17,7 +17,7 @@ public sealed record TestProgress(
 
 public sealed record TestResult(
     TestProfile Profile, TestOutcome Outcome, string? Reason, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
-    SessionStats Stats, long MemoryErrors, int HardwareErrors, double? CpuTjMax, GuardLimits Limits);
+    SessionStats Stats, long MemoryErrors, int HardwareErrors, double? CpuTjMax, GuardLimits Limits, long CpuErrors = 0);
 
 /// <summary>
 /// Executa um perfil de teste: Preparação → Aquecimento → Teste → Resfriamento. Cada leitura de sensores
@@ -72,7 +72,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
         var tick = 0;
 
         TestResult Finish(TestOutcome outcome, string? reason) =>
-            new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits);
+            new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits, cpuRam.CpuErrors);
 
         try
         {
@@ -109,7 +109,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
 
                         guard = new SafetyGuard(loads, limits);
                         if (loads.Cpu || loads.Ram)
-                            cpuRam.Start(loads.Cpu, loads.Ram);
+                            cpuRam.Start(loads.Cpu, loads.Ram, profile.CpuMode);
                         if (loads.Gpu)
                             gpu.Start(profile.Intensity, options.GpuAdapterName);
                         loadsOn = true;
@@ -140,7 +140,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                             hwErrors = hardwareErrors.CountSince(startedAt);
 
                         decision = guard!.Evaluate(new GuardReadings(
-                            SensorPicker.CpuTemp(snap), SensorPicker.GpuTemp(snap), cpuRam.MemoryErrors, hwErrors, gpu.ClosedByUser));
+                            SensorPicker.CpuTemp(snap), SensorPicker.GpuTemp(snap), cpuRam.MemoryErrors, hwErrors, gpu.ClosedByUser, cpuRam.CpuErrors));
                         if (decision.Level == GuardLevel.Stop)
                             return Finish(TestOutcome.Abortado, decision.Message);
 

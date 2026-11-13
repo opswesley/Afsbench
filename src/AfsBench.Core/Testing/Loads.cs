@@ -1,13 +1,17 @@
 namespace AfsBench.Core.Testing;
 
-/// <summary>Carga de CPU e/ou RAM (com verificação de erros de memória).</summary>
+/// <summary>Normal: contas variadas (esquenta bem). Extremo: AVX2/FMA pesado, conferindo resultados (estilo Prime95/Linpack).</summary>
+public enum CpuMode { Normal, Extremo }
+
+/// <summary>Carga de CPU e/ou RAM (com verificação de erros de memória e, no modo extremo, de cálculo).</summary>
 public interface ICpuRamLoad
 {
     bool Running { get; }
+    long CpuErrors { get; }
     long MemoryErrors { get; }
     long MemoryPasses { get; }
     long MemoryAllocatedBytes { get; }
-    void Start(bool cpu, bool ram);
+    void Start(bool cpu, bool ram, CpuMode mode = CpuMode.Normal);
     void Stop();
 }
 

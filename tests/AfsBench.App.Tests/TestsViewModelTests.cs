@@ -8,10 +8,11 @@ namespace AfsBench.App.Tests;
 internal sealed class NullCpuRam : ICpuRamLoad
 {
     public bool Running { get; private set; }
+    public long CpuErrors => 0;
     public long MemoryErrors => 0;
     public long MemoryPasses => 0;
     public long MemoryAllocatedBytes => 0;
-    public void Start(bool cpu, bool ram) => Running = true;
+    public void Start(bool cpu, bool ram, CpuMode mode = CpuMode.Normal) => Running = true;
     public void Stop() => Running = false;
 }
 
