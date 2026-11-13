@@ -1,0 +1,34 @@
+namespace AfsBench.Core.Testing;
+
+public enum GpuIntensity { Normal, Alta, Extrema }
+
+/// <summary>Um teste pronto: o que carrega e quanto tempo cada etapa dura.</summary>
+public sealed record TestProfile(
+    string Id, string Name, string Description, TestLoads Loads,
+    TimeSpan Warmup, TimeSpan Run, TimeSpan Cooldown, GpuIntensity Intensity = GpuIntensity.Normal)
+{
+    public TimeSpan Total => Warmup + Run + Cooldown;
+}
+
+public static class TestProfiles
+{
+    private static TimeSpan Min(double m) => TimeSpan.FromMinutes(m);
+
+    public static IReadOnlyList<TestProfile> All { get; } =
+    [
+        new("rapido-cpu", "Rápido: CPU", "Todos os núcleos do processador em 100% por 4 minutos.",
+            new(Cpu: true, Ram: false, Gpu: false), Min(1), Min(4), Min(1)),
+        new("rapido-gpu", "Rápido: GPU", "Placa de vídeo no máximo (estilo FurMark) por 4 minutos.",
+            new(Cpu: false, Ram: false, Gpu: true), Min(1), Min(4), Min(1)),
+        new("ram", "Memória RAM", "Grava e confere padrões na RAM livre por 10 minutos, procurando erros.",
+            new(Cpu: false, Ram: true, Gpu: false), Min(0.5), Min(10), Min(1)),
+        new("padrao-completo", "Padrão: PC inteiro", "CPU, RAM e GPU juntas por 10 minutos. Mostra se o PC aguenta tudo ao mesmo tempo.",
+            new(Cpu: true, Ram: true, Gpu: true), Min(2), Min(10), Min(2)),
+        new("longo-cpu", "Longo: CPU", "Processador em 100% por 30 minutos.",
+            new(Cpu: true, Ram: false, Gpu: false), Min(2), Min(30), Min(3)),
+        new("longo-gpu", "Longo: GPU", "Placa de vídeo no máximo por 30 minutos, intensidade alta.",
+            new(Cpu: false, Ram: false, Gpu: true), Min(2), Min(30), Min(3), GpuIntensity.Alta),
+    ];
+
+    public static TestProfile Get(string id) => All.Single(p => p.Id == id);
+}
