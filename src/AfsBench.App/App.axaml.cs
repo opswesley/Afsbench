@@ -1,4 +1,5 @@
 using AfsBench.App.Logging;
+using AfsBench.App.Overlay;
 using AfsBench.App.ViewModels;
 using AfsBench.App.Views;
 using AfsBench.Core.Formatting;
@@ -32,6 +33,7 @@ public partial class App : Application
     private GpuBurn? gpuLoad;
     private GameTracker? gameTracker;
     private RawKeyListener? captureKeys;
+    private OverlayController? overlay;
 
     private long initializeMs;
 
@@ -109,7 +111,9 @@ public partial class App : Application
             gameTracker.CaptureSaved += r => gameLog.LogInformation("Gravação salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS",
                 r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max);
             gameTracker.Trace += line => gameLog.LogInformation("{Line}", line);
-            var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post);
+            var gameNames = () => (hardware.Inventory?.Gpus.FirstOrDefault()?.Name, hardware.Inventory?.Cpus.FirstOrDefault()?.Name);
+            overlay = new OverlayController(gameTracker, settingsStore, () => engine?.Latest, gameNames, Post);
+            var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview);
             var captureKey = settings.CaptureKey;
             captureKeys = new RawKeyListener();
             captureKeys.KeyDown += vk =>
@@ -179,6 +183,7 @@ public partial class App : Application
         memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();
+        overlay?.Dispose();
         captureKeys?.Dispose();
         gameTracker?.Dispose();
         engine?.StopAsync().GetAwaiter().GetResult();

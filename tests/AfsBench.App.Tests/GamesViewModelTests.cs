@@ -24,10 +24,12 @@ public sealed class GamesViewModelTests : IDisposable
     private static readonly FpsSummary Fps = new(97, 131.4, 168, 88, 70, TimeSpan.FromSeconds(42));
     private static readonly DateTimeOffset T0 = new(2026, 11, 13, 21, 0, 0, TimeSpan.FromHours(-3));
 
+    private GameTracker NewTracker(string? frameError = null) =>
+        new(new Frames(frameError), new NoWindows(), store, settings.Load, () => (null, null), new FakeTimeProvider());
+
     private GamesViewModel Vm(string? frameError = null)
     {
-        var tracker = new GameTracker(new Frames(frameError), new NoWindows(), store, settings.Load, () => (null, null), new FakeTimeProvider());
-        var vm = new GamesViewModel(tracker, store, settings, a => a());
+        var vm = new GamesViewModel(NewTracker(frameError), store, settings, a => a());
         vm.Start();
         return vm;
     }
@@ -91,6 +93,54 @@ public sealed class GamesViewModelTests : IDisposable
         var vm = Vm();
         vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
         Assert.Equal("Jogando: Cyberpunk 2077 · 1920×1080 · 144 Hz", vm.Status);
+    }
+
+    [Fact]
+    public void ToggleOverlay_SavesAndNotifies()
+    {
+        var changed = 0;
+        var vm = new GamesViewModel(NewTracker(), store, settings, a => a(), () => changed++);
+        vm.OverlayEnabled = true;
+        Assert.True(settings.Load().Overlay.Enabled);
+        Assert.Equal(1, changed);
+    }
+
+    [Fact]
+    public void Favorite_PersistsAndFilters()
+    {
+        settings.Save(new AppSettings { Overlay = new OverlaySettings { Favorites = [] } });
+        var vm = Vm();
+        vm.ToggleFavoriteCommand.Execute(vm.Styles.Single(s => s.Id == "grande"));
+        Assert.Equal(["grande"], settings.Load().Overlay.Favorites);
+        vm.OnlyFavorites = true;
+        Assert.Equal(["grande"], vm.VisibleStyles.Select(s => s.Id));
+    }
+
+    [Fact]
+    public void SelectStyle_Saves()
+    {
+        var vm = Vm();
+        vm.SelectStyleCommand.Execute(vm.Styles.Single(s => s.Id == "medio"));
+        Assert.Equal("medio", settings.Load().Overlay.Style);
+        Assert.True(vm.Styles.Single(s => s.Id == "medio").IsSelected);
+    }
+
+    [Fact]
+    public void Scale_IsClamped()
+    {
+        var vm = Vm();
+        vm.OverlayScale = 3;
+        Assert.Equal(2, settings.Load().Overlay.Scale);
+    }
+
+    [Fact]
+    public void Accent_And_Corner_Save()
+    {
+        var vm = Vm();
+        vm.SetAccentCommand.Execute("#2CF58E");
+        vm.SetCornerCommand.Execute(OverlayCorner.BaseCentro);
+        Assert.Equal("#2CF58E", settings.Load().Overlay.Accent);
+        Assert.Equal(OverlayCorner.BaseCentro, settings.Load().Overlay.Corner);
     }
 
     [Fact]

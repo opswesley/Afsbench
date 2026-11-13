@@ -31,6 +31,68 @@
         </Grid>
       </Border>
 
+      <!-- Overlay -->
+      <Border Classes="card">
+        <StackPanel Spacing="14">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Classes="label" Text="OVERLAY NA TELA DO JOGO" />
+              <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap"
+                         Text="Aparece por cima do jogo quando ele está aberto (use janela sem bordas). O clique passa direto para o jogo." />
+            </StackPanel>
+            <Button Grid.Column="1" Content="MOSTRAR PRÉVIA (10 s)" Command="{Binding PreviewCommand}" VerticalAlignment="Center" Margin="16,0,10,0" />
+            <ToggleSwitch Grid.Column="2" IsChecked="{Binding OverlayEnabled}" OnContent="Ligado" OffContent="Desligado" VerticalAlignment="Center" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="MODELO" VerticalAlignment="Center" />
+            <CheckBox Grid.Column="1" Content="Só favoritos" IsChecked="{Binding OnlyFavorites}" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding VisibleStyles}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OverlayStyleOption">
+                <StackPanel Orientation="Horizontal" Margin="0,0,10,8">
+                  <Button Classes="chip" Classes.selected="{Binding IsSelected}" Content="{Binding Name}"
+                          Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SelectStyleCommand}" CommandParameter="{Binding}" />
+                  <Button Content="{Binding IsFavorite, Converter={x:Static vm:StarConverter.Instance}}" FontSize="18" Background="Transparent"
+                          Foreground="#FFC93D" Padding="6,0" ToolTip.Tip="Favoritar"
+                          Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).ToggleFavoriteCommand}" CommandParameter="{Binding}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Classes="label" Text="COR" VerticalAlignment="Center" Margin="0,0,14,0" />
+            <ItemsControl Grid.Column="1" ItemsSource="{Binding Accents}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AccentOption">
+                  <Button Width="30" Height="30" CornerRadius="15" Background="{Binding Brush}" ToolTip.Tip="{Binding Name}"
+                          Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SetAccentCommand}" CommandParameter="{Binding Hex}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Grid.Column="2" Classes="label" Text="POSIÇÃO" VerticalAlignment="Center" Margin="20,0,14,0" />
+            <ComboBox Grid.Column="3" ItemsSource="{Binding Corners}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice`1}"
+                      SelectedValueBinding="{Binding Value, x:DataType=vm:Choice`1}" SelectedValue="{Binding Corner}" HorizontalAlignment="Stretch" />
+
+            <TextBlock Grid.Row="1" Classes="label" Text="TAMANHO" VerticalAlignment="Center" Margin="0,12,14,0" />
+            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0" Spacing="10">
+              <Slider Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" Width="220" Value="{Binding OverlayScale}" />
+              <TextBlock Classes="mono" VerticalAlignment="Center" Text="{Binding OverlayScale, StringFormat='{}{0:0.0}x'}" />
+            </StackPanel>
+            <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="VENTOINHAS" VerticalAlignment="Center" Margin="20,12,14,0" />
+            <ComboBox Grid.Row="1" Grid.Column="3" Margin="0,12,0,0" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice`1}"
+                      SelectedValueBinding="{Binding Value, x:DataType=vm:Choice`1}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
+
+            <TextBlock Grid.Row="2" Grid.Column="2" Classes="muted" Text="Velocidade manual" VerticalAlignment="Center" Margin="20,12,14,0" />
+            <Slider Grid.Row="2" Grid.Column="3" Margin="0,12,0,0" Minimum="0" Maximum="100" Value="{Binding ManualFanPercent}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+
       <!-- Renomear o jogo atual -->
       <Border Classes="card" IsVisible="{Binding CurrentGameExe, Converter={x:Static ObjectConverters.IsNotNull}}">
         <Grid ColumnDefinitions="Auto,*,Auto">

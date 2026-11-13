@@ -26,6 +26,22 @@ public sealed partial class CaptureRow(CaptureRecord r, Action<CaptureRow> noteC
     partial void OnNoteChanged(string? value) => noteChanged(this);
 }
 
+public sealed record Choice<T>(T Value, string Name);
+
+public sealed record AccentOption(string Hex, string Name)
+{
+    public Avalonia.Media.IBrush Brush { get; } = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(Hex));
+}
+
+/// <summary>Um modelo no seletor do overlay.</summary>
+public sealed partial class OverlayStyleOption(string id, string name) : ObservableObject
+{
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    [ObservableProperty] public partial bool IsFavorite { get; set; }
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+}
+
 public sealed record SessionRow(string Date, string Game, string Duration, string Resolution, string Min, string Average,
     string Max, string Low, string Hardware);
 
@@ -33,10 +49,107 @@ public sealed record SessionRow(string Date, string Game, string Duration, strin
 /// Aba "Jogos": jogo detectado, FPS ao vivo, tabela de gravações (tecla Insert) e histórico das partidas.
 /// Os eventos do <see cref="GameTracker"/> chegam fora da thread da interface e passam por <c>post</c>.
 /// </summary>
-public sealed partial class GamesViewModel(GameTracker tracker, GameStore store, SettingsStore settings, Action<Action> post) : ObservableObject
+public sealed partial class GamesViewModel(GameTracker tracker, GameStore store, SettingsStore settings, Action<Action> post,
+    Action? overlayChanged = null, Action? showPreview = null) : ObservableObject
 {
     private const string NoGameHint = "Abra um jogo para gravar";
     private bool unavailable;
+
+    // ---- Overlay ----
+
+    private static readonly Dictionary<string, string> StyleNames = new()
+    {
+        ["vidro"] = "3. Vidro arredondado",
+        ["vidro-placa"] = "26. Vidro com a placa",
+        ["grande"] = "1. Painel grande",
+        ["medio"] = "2. Painel com aviso",
+    };
+
+    public IReadOnlyList<AccentOption> Accents { get; } =
+        [new("#B06BFF", "Roxo"), new("#2CF58E", "Verde"), new("#29C8FF", "Azul"), new("#FF8A1F", "Laranja"), new("#FF3D6E", "Rosa")];
+    public IReadOnlyList<Choice<OverlayCorner>> Corners { get; } =
+    [
+        new(OverlayCorner.SuperiorEsquerdo, "Canto superior esquerdo"), new(OverlayCorner.SuperiorDireito, "Canto superior direito"),
+        new(OverlayCorner.InferiorEsquerdo, "Canto inferior esquerdo"), new(OverlayCorner.InferiorDireito, "Canto inferior direito"),
+        new(OverlayCorner.TopoCentro, "Topo, no centro"), new(OverlayCorner.BaseCentro, "Embaixo, no centro"),
+    ];
+    public IReadOnlyList<Choice<FanMode>> FanModes { get; } =
+        [new(FanMode.Automatico, "Automático (pelo sensor da placa)"), new(FanMode.Manual, "Manual (placa sem sensor)"), new(FanMode.Desligado, "Desligado (placa parada)")];
+
+    public IReadOnlyList<OverlayStyleOption> Styles { get; } = BuildStyles(settings.Load().Overlay);
+
+    public IEnumerable<OverlayStyleOption> VisibleStyles => OnlyFavorites ? Styles.Where(s => s.IsFavorite) : Styles;
+
+    [ObservableProperty] public partial bool OverlayEnabled { get; set; } = settings.Load().Overlay.Enabled;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(VisibleStyles))] public partial bool OnlyFavorites { get; set; }
+    [ObservableProperty] public partial double OverlayScale { get; set; } = settings.Load().Overlay.Scale;
+    [ObservableProperty] public partial FanMode Fans { get; set; } = settings.Load().Overlay.Fans;
+    [ObservableProperty] public partial int ManualFanPercent { get; set; } = settings.Load().Overlay.ManualFanPercent;
+    [ObservableProperty] public partial string Accent { get; private set; } = settings.Load().Overlay.Accent;
+    [ObservableProperty] public partial OverlayCorner Corner { get; set; } = settings.Load().Overlay.Corner;
+
+    partial void OnCornerChanged(OverlayCorner value) => SaveOverlay(o => o with { Corner = value });
+
+    private static List<OverlayStyleOption> BuildStyles(OverlaySettings o) => OverlaySettings.Styles
+        .Select(id => new OverlayStyleOption(id, StyleNames[id]) { IsFavorite = o.Favorites.Contains(id), IsSelected = o.Style == id })
+        .ToList();
+
+    partial void OnOverlayEnabledChanged(bool value) => SaveOverlay(o => o with { Enabled = value });
+    partial void OnFansChanged(FanMode value) => SaveOverlay(o => o with { Fans = value });
+    partial void OnManualFanPercentChanged(int value) => SaveOverlay(o => o with { ManualFanPercent = value });
+
+    partial void OnOverlayScaleChanged(double value)
+    {
+        var clamped = Math.Clamp(value, OverlaySettings.MinScale, OverlaySettings.MaxScale);
+        if (clamped != value)
+        {
+            OverlayScale = clamped;
+            return;
+        }
+        SaveOverlay(o => o with { Scale = clamped });
+    }
+
+    [RelayCommand]
+    private void SelectStyle(OverlayStyleOption? option)
+    {
+        if (option is null)
+            return;
+        foreach (var s in Styles)
+            s.IsSelected = s == option;
+        SaveOverlay(o => o with { Style = option.Id });
+    }
+
+    [RelayCommand]
+    private void ToggleFavorite(OverlayStyleOption? option)
+    {
+        if (option is null)
+            return;
+        option.IsFavorite = !option.IsFavorite;
+        SaveOverlay(o => o with { Favorites = Styles.Where(s => s.IsFavorite).Select(s => s.Id).ToList() });
+        OnPropertyChanged(nameof(VisibleStyles));
+    }
+
+    [RelayCommand]
+    private void SetAccent(string? hex)
+    {
+        if (hex is null)
+            return;
+        Accent = hex;
+        SaveOverlay(o => o with { Accent = hex });
+    }
+
+    [RelayCommand]
+    private void SetCorner(OverlayCorner corner) => Corner = corner;
+
+    [RelayCommand]
+    private void Preview() => showPreview?.Invoke();
+
+    private void SaveOverlay(Func<OverlaySettings, OverlaySettings> change)
+    {
+        var s = settings.Load();
+        settings.Save(s with { Overlay = change(s.Overlay).Normalize() });
+        overlayChanged?.Invoke();
+    }
 
     public ObservableCollection<CaptureRow> Captures { get; } = [];
     public ObservableCollection<SessionRow> Sessions { get; } = [];
