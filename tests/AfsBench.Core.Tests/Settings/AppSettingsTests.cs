@@ -25,5 +25,29 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void Overlay_Normalize_FixesBadValues()
+    {
+        var o = new AppSettings
+        {
+            Overlay = new OverlaySettings { Scale = 9, Accent = "roxo", Style = "xyz", Favorites = ["grande", "xyz"], ManualFanPercent = 300 },
+        }.Normalize().Overlay;
+        Assert.Equal(2, o.Scale);
+        Assert.Equal("#B06BFF", o.Accent);
+        Assert.Equal("vidro", o.Style);
+        Assert.Equal(["grande"], o.Favorites);
+        Assert.Equal(100, o.ManualFanPercent);
+    }
+
+    [Fact]
+    public void Overlay_Defaults()
+    {
+        var o = new AppSettings().Overlay;
+        Assert.False(o.Enabled);
+        Assert.Equal("vidro", o.Style);
+        Assert.Equal(OverlayCorner.SuperiorDireito, o.Corner);
+        Assert.Equal(FanMode.Automatico, o.Fans);
+    }
+
+    [Fact]
     public void Defaults_UseInsert() => Assert.Equal(0x2D, new AppSettings().CaptureKey);
 }

@@ -22,12 +22,15 @@ public sealed record AppSettings
     /// <summary>Nome do processo do jogo -> última anotação usada numa captura.</summary>
     public IReadOnlyDictionary<string, string> GameNotes { get; init; } = new Dictionary<string, string>();
 
+    public OverlaySettings Overlay { get; init; } = new();
+
     /// <summary>Corrige valores vindos de arquivo editado à mão ou de versão antiga.</summary>
     public AppSettings Normalize() => this with
     {
         CaptureKey = CaptureKey is >= 0x01 and <= 0xFE ? CaptureKey : DefaultCaptureKey,
         GameNames = Clean(GameNames, MaxNoteLength),
         GameNotes = Clean(GameNotes, MaxNoteLength),
+        Overlay = (Overlay ?? new()).Normalize(),
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),
         Theme = Themes.Contains(Theme) ? Theme : "escuro",
         ProtectedComponentIds = (ProtectedComponentIds ?? [])
