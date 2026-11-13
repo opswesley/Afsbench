@@ -12,6 +12,9 @@ public interface IFrameSource : IDisposable
 
     /// <summary>Começa a escutar; devolve null ou o motivo da falha.</summary>
     string? Start();
+
+    /// <summary>Eventos que o Windows descartou antes de chegar (FPS medido fica abaixo do real).</summary>
+    long LostEvents => 0;
 }
 
 /// <summary>Janela em primeiro plano e dados do jogo. Nunca lança.</summary>
@@ -76,7 +79,8 @@ public sealed class GameTracker(
     public event Action<string>? Trace;
 
     private const int TraceEveryTicks = 10;
-    private int idleTicks;
+    private const int TracePlayingEveryTicks = 120;
+    private int idleTicks, playingTicks;
 
     public LiveGameState Live { get; private set; } = LiveGameState.Idle;
 
@@ -156,6 +160,8 @@ public sealed class GameTracker(
         {
             if (session is null && ++idleTicks % TraceEveryTicks == 0)
                 trace = TraceLine(foreground, foregroundError);
+            else if (session is not null && ++playingTicks % TracePlayingEveryTicks == 0)
+                trace = $"Jogando: {session.Game.ExeName} (pid {activePid}), FPS agora {FpsLastSecond(activePid):0}, eventos perdidos: {frames.LostEvents}";
             var ev = detector.Tick(time.GetUtcNow(), foreground, FpsLastSecond, IsAlive);
             switch (ev)
             {
@@ -199,7 +205,7 @@ public sealed class GameTracker(
         var top = perPid.Select(kv => (Pid: kv.Key, Fps: FpsLastSecond(kv.Key))).Where(x => x.Fps > 0)
             .OrderByDescending(x => x.Fps).Take(3).Select(x => $"{x.Pid} ({x.Fps:0} FPS)").ToList();
         var who = fg is null ? (error is null ? "nenhum" : $"erro ({error})") : $"{fg.ProcessName} (pid {fg.Pid}, {FpsLastSecond(fg.Pid):0} FPS)";
-        return $"Sem jogo: primeiro plano: {who}; mais quadros: {(top.Count == 0 ? "nenhum quadro recebido" : string.Join(", ", top))}";
+        return $"Sem jogo: primeiro plano: {who}; mais quadros: {(top.Count == 0 ? "nenhum quadro recebido" : string.Join(", ", top))}; eventos perdidos: {frames.LostEvents}";
     }
 
     private double FpsLastSecond(int pid) =>

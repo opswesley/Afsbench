@@ -176,6 +176,18 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void Trace_WhilePlaying_EveryMinuteWithLostEvents()
+    {
+        var lines = new List<string>();
+        tracker.Trace += lines.Add;
+        frames.Lost = 12;
+        Play(70, 60);
+        var line = Assert.Single(lines, l => l.StartsWith("Jogando", StringComparison.Ordinal));
+        Assert.Contains("eventos perdidos: 12", line);
+        Assert.Contains("FPS agora 60", line);
+    }
+
+    [Fact]
     public void ForegroundThatThrows_DoesNotStopTheTracker()
     {
         windows.Throw = true;
@@ -188,6 +200,8 @@ public sealed class GameTrackerTests : IDisposable
     private sealed class FakeFrames : IFrameSource
     {
         public event Action<int, double>? Present;
+        public long Lost { get; set; }
+        public long LostEvents => Lost;
         public string? Start() => null;
         public void Emit(int pid, double t) => Present?.Invoke(pid, t);
         public void Dispose() { }

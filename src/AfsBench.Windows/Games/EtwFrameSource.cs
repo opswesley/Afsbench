@@ -23,6 +23,15 @@ public sealed class EtwFrameSource : IFrameSource
 
     public event Action<int, double>? Present;
 
+    public long LostEvents
+    {
+        get
+        {
+            try { return session?.EventsLost ?? 0; }
+            catch (Exception) { return 0; }
+        }
+    }
+
     public string? Start()
     {
         if (thread is { IsAlive: true })
@@ -30,9 +39,13 @@ public sealed class EtwFrameSource : IFrameSource
         try
         {
             // Create derruba uma sessão antiga com o mesmo nome (programa fechado à força).
-            session = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true };
-            session.EnableProvider(DxgiProvider, TraceEventLevel.Informational);
-            session.EnableProvider(D3D9Provider, TraceEventLevel.Informational);
+            // Buffer maior e só os eventos de "quadro entregue": com todos os eventos do DXGI ligados
+            // o Windows descarta parte deles quando há vários programas desenhando (live com OBS, navegador...).
+            session = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true, BufferSizeMB = 64 };
+            session.EnableProvider(DxgiProvider, TraceEventLevel.Informational, ulong.MaxValue,
+                new TraceEventProviderOptions { EventIDsToEnable = [DxgiPresentStart] });
+            session.EnableProvider(D3D9Provider, TraceEventLevel.Informational, ulong.MaxValue,
+                new TraceEventProviderOptions { EventIDsToEnable = [D3D9PresentStart] });
             session.Source.AllEvents += OnEvent;
             var s = session;
             thread = new Thread(() =>
