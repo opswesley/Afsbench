@@ -165,6 +165,17 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void ClosingAfsBenchMidGame_SavesSessionAndCapture()
+    {
+        Play(70, 60);
+        tracker.ToggleCapture();
+        Play(20, 60);
+        tracker.Dispose();
+        Assert.Single(sessions);
+        Assert.Single(captures);
+    }
+
+    [Fact]
     public void ForegroundThatThrows_DoesNotStopTheTracker()
     {
         windows.Throw = true;

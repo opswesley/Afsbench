@@ -266,10 +266,22 @@ public sealed class GameTracker(
         CaptureSaved?.Invoke(r);
     }
 
+    /// <summary>Fecha o AfsBench no meio do jogo: a partida e a gravação em andamento são salvas.</summary>
     public void Dispose()
     {
         timer?.Dispose();
         frames.Present -= OnPresent;
         frames.Dispose();
+        CaptureRecord? c;
+        GameSessionRecord? s;
+        lock (gate)
+        {
+            c = FinishCapture();
+            s = FinishSession();
+        }
+        if (c is not null)
+            Persist(c);
+        if (s is not null)
+            Persist(s);
     }
 }
