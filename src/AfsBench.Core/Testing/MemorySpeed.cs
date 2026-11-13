@@ -12,7 +12,15 @@ public static class MemorySpeed
     public const long DefaultLatencyBytes = 256L << 20;  // bem maior que qualquer cache L3
     public const long DefaultBandwidthBytes = 1L << 30;
 
-    public static Task<MemorySpeedResult> MeasureAsync(CancellationToken ct) => Task.Run(() => Measure(ct), CancellationToken.None);
+    public static Task<MemorySpeedResult> MeasureAsync(CancellationToken ct) => Task.Run(() =>
+    {
+        try { return Measure(ct); }
+        finally { ReleaseMemory(); }
+    }, CancellationToken.None);
+
+    /// <summary>Devolve ao Windows a memória usada na medição (senão o programa fica com ~2,5 GB parados).</summary>
+    public static void ReleaseMemory() =>
+        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
 
     public static MemorySpeedResult Measure(CancellationToken ct, long latencyBytes = DefaultLatencyBytes,
         long bandwidthBytes = DefaultBandwidthBytes, int latencySteps = 20_000_000, int repeats = 3)

@@ -103,7 +103,7 @@ public sealed class MemoryCheck(Func<long> availableMemoryBytes)
         finally
         {
             chunks.Clear();
-            GC.Collect();
+            MemorySpeed.ReleaseMemory();
         }
     }
 
