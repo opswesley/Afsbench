@@ -26,6 +26,11 @@ public static class SensorPicker
     public const string CpuTdpName = "CPU TDP";
     public static double? GpuPower(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Power);
     public static double? RamLoad(SensorSnapshot s) => Max(s, r => r.ComponentId == "/ram" && r.Kind == SensorKind.Load);
+    public static double? GpuFanRpm(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Fan);
+    /// <summary>Velocidade da ventoinha em % (placas que não informam RPM; o LHM chama de "Control").</summary>
+    public static double? GpuFanPercent(SensorSnapshot s) =>
+        Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Other && r.Unit == "%" && r.Name.Contains("Fan", StringComparison.Ordinal));
+    public static double? RamUsedGb(SensorSnapshot s) => Max(s, r => r.ComponentId == "/ram" && r.Kind == SensorKind.Data && r.Name == "Memory Used");
     public static double? VramUsedMb(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.SmallData && r.Name == "GPU Memory Used");
 
     private static double? Max(SensorSnapshot s, Func<SensorReading, bool> filter)
