@@ -52,7 +52,23 @@ public partial class App : Application
                 () => engine?.Latest);
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
             var pawnIo = new PawnIoInstaller(AppContext.BaseDirectory, loggerFactory.CreateLogger<PawnIoInstaller>());
-            void Post(Action a) => Dispatcher.UIThread.Post(a);
+            var uiLog = loggerFactory.CreateLogger("Interface");
+            var lastUiWarning = 0L;
+            void Post(Action a)
+            {
+                // Mede quanto a tela demora para atender: se passar de 1 s, os números da live travam.
+                var queued = Environment.TickCount64;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    var waited = Environment.TickCount64 - queued;
+                    if (waited > 1000 && Environment.TickCount64 - lastUiWarning > 10_000)
+                    {
+                        lastUiWarning = Environment.TickCount64;
+                        uiLog.LogWarning("Tela atrasada: atualização esperou {Waited} ms", waited);
+                    }
+                    a();
+                });
+            }
             cpuRamLoad = new CpuRamStress(MemoryStatus.AvailablePhysicalBytes);
             gpuLoad = new GpuBurn();
             var runner = new TestRunner(cpuRamLoad, gpuLoad, new HardwareErrorLog(), TimeProvider.System);
@@ -68,6 +84,9 @@ public partial class App : Application
             var progressTick = 0;
             runner.Progress += p =>
             {
+                if (p.Lag > MonitoringEngine.SlowPoll)
+                    testLog.LogWarning("Teste processou a leitura {Lag:0.0} s atrasado (fila {Pending}, threads {Threads}, tarefas esperando {Queued})",
+                        p.Lag.TotalSeconds, runner.Pending, ThreadPool.ThreadCount, ThreadPool.PendingWorkItemCount);
                 if (progressTick++ % 30 == 0 || p.Guard.Level != GuardLevel.Ok)
                     testLog.LogInformation("Teste: {Stage}, faltam {Left}, CPU {Cpu}, GPU {Gpu}, FPS {Fps}{Guard}",
                         p.Stage, $"{(int)p.TotalRemaining.TotalMinutes:00}:{p.TotalRemaining.Seconds:00}", Units.Format(SensorPicker.CpuTemp(p.Snapshot), "°C", 1),

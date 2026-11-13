@@ -13,7 +13,11 @@ public sealed record RunOptions(bool GpuProtected = false, double? UserCpuLimitC
 
 public sealed record TestProgress(
     TestStage Stage, TimeSpan StageRemaining, TimeSpan TotalRemaining, GuardDecision Guard,
-    SensorSnapshot Snapshot, double? Fps, GuardLimits Limits);
+    SensorSnapshot Snapshot, double? Fps, GuardLimits Limits)
+{
+    /// <summary>Tempo entre a leitura dos sensores e o teste processá-la (deveria ser quase zero).</summary>
+    public TimeSpan Lag { get; init; }
+}
 
 public sealed record TestResult(
     TestProfile Profile, TestOutcome Outcome, string? Reason, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
@@ -224,7 +228,10 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
 
     private void Report(TestStage stage, TimeSpan stageRemaining, TimeSpan totalRemaining, GuardDecision guard,
         SensorSnapshot snap, double? fps, GuardLimits limits) =>
-        Progress?.Invoke(new TestProgress(stage, Clamp(stageRemaining), Clamp(totalRemaining), guard, snap, fps, limits));
+        Progress?.Invoke(new TestProgress(stage, Clamp(stageRemaining), Clamp(totalRemaining), guard, snap, fps, limits)
+        {
+            Lag = time.GetUtcNow() - snap.At,
+        });
 
     private static TimeSpan Clamp(TimeSpan t) => t < TimeSpan.Zero ? TimeSpan.Zero : t;
 }

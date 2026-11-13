@@ -59,12 +59,25 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
         }
     }
 
+    /// <summary>Leitura mais lenta que isso vai para o log (ajuda a achar travadas durante os testes).</summary>
+    public static readonly TimeSpan SlowPoll = TimeSpan.FromSeconds(1.5);
+
+    private DateTimeOffset? lastTick;
+
     private void Tick()
     {
+        var started = time.GetUtcNow();
+        if (lastTick is { } last && started - last > SlowPoll + SlowPoll)
+            log.LogWarning("Leitura de sensores atrasou: {Gap:0.0} s desde a anterior", (started - last).TotalSeconds);
+        lastTick = started;
+
         IReadOnlyList<SensorReading> readings;
         try
         {
             readings = provider.Poll();
+            var took = time.GetUtcNow() - started;
+            if (took > SlowPoll)
+                log.LogWarning("Leitura de sensores lenta: {Took:0.0} s", took.TotalSeconds);
         }
         catch (Exception ex)
         {
