@@ -1,0 +1,100 @@
+using System.Globalization;
+using AfsBench.Core.Games;
+using AfsBench.Core.Settings;
+using Avalonia.Media;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AfsBench.App.ViewModels;
+
+/// <summary>Textos, barras e cores do overlay. Ausente vira "-" (nunca 0). Atualizado 2 vezes por segundo.</summary>
+public sealed partial class OverlayViewModel : ObservableObject
+{
+    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+    private const string Dash = "-";
+
+    [ObservableProperty] public partial string GpuName { get; private set; } = "GPU";
+    [ObservableProperty] public partial string CpuName { get; private set; } = "CPU";
+    [ObservableProperty] public partial string Fps { get; private set; } = Dash;
+    [ObservableProperty] public partial string FrameTime { get; private set; } = Dash;
+    [ObservableProperty] public partial string Min { get; private set; } = Dash;
+    [ObservableProperty] public partial string Average { get; private set; } = Dash;
+    [ObservableProperty] public partial string Max { get; private set; } = Dash;
+    [ObservableProperty] public partial string Low { get; private set; } = Dash;
+    [ObservableProperty] public partial string GpuTemp { get; private set; } = Dash;
+    [ObservableProperty] public partial string GpuLoad { get; private set; } = Dash;
+    [ObservableProperty] public partial string GpuPower { get; private set; } = Dash;
+    [ObservableProperty] public partial string GpuClock { get; private set; } = Dash;
+    [ObservableProperty] public partial string CpuTemp { get; private set; } = Dash;
+    [ObservableProperty] public partial string CpuLoad { get; private set; } = Dash;
+    [ObservableProperty] public partial string CpuClock { get; private set; } = Dash;
+    [ObservableProperty] public partial string Ram { get; private set; } = Dash;
+    [ObservableProperty] public partial string Vram { get; private set; } = Dash;
+    [ObservableProperty] public partial string FanText { get; private set; } = Dash;
+    [ObservableProperty] public partial string? RecordingText { get; private set; }
+
+    [ObservableProperty] public partial double GpuLoadFraction { get; private set; }
+    [ObservableProperty] public partial double GpuTempFraction { get; private set; }
+    [ObservableProperty] public partial double CpuLoadFraction { get; private set; }
+    [ObservableProperty] public partial double CpuTempFraction { get; private set; }
+    [ObservableProperty] public partial double RamFraction { get; private set; }
+
+    [ObservableProperty] public partial string Style { get; private set; } = "vidro";
+    [ObservableProperty] public partial IBrush Accent { get; private set; } = new SolidColorBrush(Color.Parse(OverlaySettings.DefaultAccent));
+    [ObservableProperty] public partial IBrush AccentGlow { get; private set; } = new SolidColorBrush(Color.Parse(OverlaySettings.DefaultAccent), 0.4);
+    [ObservableProperty] public partial double Scale { get; private set; } = 1;
+    [ObservableProperty] public partial double FanTargetRpm { get; private set; }
+    [ObservableProperty] public partial bool ShowFans { get; private set; } = true;
+
+    private string accentHex = OverlaySettings.DefaultAccent;
+
+    public void Apply(OverlayData d, OverlaySettings s)
+    {
+        GpuName = d.GpuName;
+        CpuName = d.CpuName;
+        Fps = Whole(d.Fps);
+        FrameTime = d.FrameTimeMs is { } ft ? ft.ToString("0.0", PtBr) + " ms" : Dash;
+        Min = Whole(d.Stats?.Min);
+        Average = Whole(d.Stats?.Average);
+        Max = Whole(d.Stats?.Max);
+        Low = Whole(d.Stats?.OnePercentLow);
+        GpuTemp = Whole(d.GpuTemp);
+        GpuLoad = Whole(d.GpuLoad);
+        GpuPower = Whole(d.GpuPower);
+        GpuClock = Whole(d.GpuClock);
+        CpuTemp = Whole(d.CpuTemp);
+        CpuLoad = Whole(d.CpuLoad);
+        CpuClock = OneDecimal(d.CpuClockGhz);
+        Ram = OneDecimal(d.RamUsedGb);
+        Vram = OneDecimal(d.VramUsedGb);
+        RecordingText = d.Recording is { } t ? $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
+
+        GpuLoadFraction = Fraction(d.GpuLoad, 100);
+        GpuTempFraction = Fraction(d.GpuTemp, 100);
+        CpuLoadFraction = Fraction(d.CpuLoad, 100);
+        CpuTempFraction = Fraction(d.CpuTemp, 100);
+        RamFraction = Fraction(d.RamLoad, 100);
+
+        var auto = s.Fans == FanMode.Automatico && FanAnimator.HasSensor(d.FanRpm, d.FanPercent);
+        FanTargetRpm = FanAnimator.Target(s.Fans, d.FanRpm, d.FanPercent, s.ManualFanPercent);
+        ShowFans = s.Fans != FanMode.Desligado;
+        FanText = s.Fans == FanMode.Desligado ? "PARADA"
+            : !auto ? (s.ManualFanPercent == 0 ? "PARADA" : "GIRANDO")
+            : d.FanRpm is { } rpm ? (rpm < 1 ? "PARADA" : Whole(rpm))
+            : d.FanPercent is { } p ? (p < 1 ? "PARADA" : Whole(p) + "%")
+            : Dash;
+
+        Style = s.Style;
+        Scale = s.Scale;
+        if (s.Accent != accentHex)
+        {
+            accentHex = s.Accent;
+            var c = Color.Parse(s.Accent);
+            Accent = new SolidColorBrush(c);
+            AccentGlow = new SolidColorBrush(c, 0.4);
+        }
+    }
+
+    private static string Whole(double? v) => v is { } x && double.IsFinite(x) ? Math.Round(x).ToString("0", PtBr) : Dash;
+    private static string OneDecimal(double? v) => v is { } x && double.IsFinite(x) ? x.ToString("0.0", PtBr) : Dash;
+    private static double Fraction(double? v, double max) => v is { } x && double.IsFinite(x) ? Math.Clamp(x / max, 0, 1) : 0;
+}

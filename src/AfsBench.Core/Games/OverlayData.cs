@@ -8,7 +8,7 @@ namespace AfsBench.Core.Games;
 public sealed record OverlayData(
     string GpuName, string CpuName, double? Fps, double? FrameTimeMs, FpsSummary? Stats, TimeSpan? Recording,
     double? GpuTemp, double? GpuLoad, double? GpuPower, double? GpuClock, double? FanRpm, double? FanPercent,
-    double? CpuTemp, double? CpuLoad, double? CpuClockGhz, double? RamUsedGb, double? VramUsedGb);
+    double? CpuTemp, double? CpuLoad, double? CpuClockGhz, double? RamUsedGb, double? VramUsedGb, double? RamLoad = null);
 
 public static partial class OverlayDataBuilder
 {
@@ -20,13 +20,13 @@ public static partial class OverlayDataBuilder
             Pick(SensorPicker.GpuTemp), Pick(SensorPicker.GpuLoad), Pick(SensorPicker.GpuPower), Pick(SensorPicker.GpuClock),
             Pick(SensorPicker.GpuFanRpm), Pick(SensorPicker.GpuFanPercent),
             Pick(SensorPicker.CpuTemp), Pick(SensorPicker.CpuLoad), Pick(SensorPicker.CpuClock) / 1000,
-            Pick(SensorPicker.RamUsedGb), Pick(SensorPicker.VramUsedMb) / 1024);
+            Pick(SensorPicker.RamUsedGb), Pick(SensorPicker.VramUsedMb) / 1024, Pick(SensorPicker.RamLoad));
     }
 
     /// <summary>Números do mockup aprovado, para a prévia.</summary>
     public static OverlayData Sample { get; } = new("RTX 5060", "XEON E5-2667 V4", 142, 7.0,
         new FpsSummary(97, 131, 168, 88, 70, TimeSpan.FromSeconds(42)), null,
-        74, 98, 145, 2580, 1450, null, 58, 41, 3.6, 9.8, 5.1);
+        74, 98, 145, 2580, 1450, null, 58, 41, 3.6, 9.8, 5.1, 61);
 
     /// <summary>"NVIDIA GeForce RTX 5060" vira "RTX 5060".</summary>
     public static string ShortGpu(string? name)
