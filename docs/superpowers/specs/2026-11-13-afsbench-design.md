@@ -9,9 +9,11 @@ Programa de Windows **só do Lucas**, usado principalmente em **lives testando a
 
 - reconhecer a máquina que está ligada (a configuração muda com frequência);
 - rodar testes automáticos com um clique e cortar sozinho antes de qualquer risco;
-- mostrar tudo numa tela grande e bonita, capturada como janela pelo TikTok LIVE Studio;
+- mostrar tudo numa tela grande e bonita, fácil de ler na live;
 - ser **leve e fluido** — é uma ferramenta de desempenho, não pode ela mesma pesar ou engasgar;
 - ter identidade própria (visual do canal, roxo/preto), escrito do zero.
+
+O programa é independente: funciona sozinho, sem depender de nenhum programa de transmissão.
 
 ## 2. Objetivos, não-objetivos e anti-objetivos
 
@@ -25,9 +27,9 @@ Programa de Windows **só do Lucas**, usado principalmente em **lives testando a
 - Banco próprio de FPS medido nas lives + estimativas externas marcadas como estimativa.
 - Toda a interface em português do Brasil (termos técnicos como FPS, GPU, VRAM, Clock ficam em inglês).
 
-**Não-objetivos (por agora)**
+**Não-objetivos (não serão feitos agora)**
 - Overlay por cima de jogos (fica para versão futura).
-- Integração com OBS / TikTok LIVE Studio (a janela é capturada normalmente).
+- **Nenhuma** integração com OBS ou TikTok LIVE Studio — não há interesse no momento.
 - RGB, overclock, instalação de drivers, ferramentas Maker/COM.
 - Windows 7 e Linux (Linux é possibilidade futura; a arquitetura não deve fechar essa porta).
 
@@ -67,6 +69,15 @@ Programa de Windows **só do Lucas**, usado principalmente em **lives testando a
 - **Peças protegidas:** o usuário marca uma peça (ex.: a RTX 5060) como protegida; o programa a reconhece pelo identificador de hardware e bloqueia testes pesados nela (ou roda com limites bem baixos), mostrando "Modo protegido" na tela.
 - **Limites seguros adaptativos:** o corte usa o limite que o próprio hardware informa (TjMax da CPU, temperatura de redução/desligamento da GPU) menos uma margem de folga; o usuário pode baixar, nunca subir acima do limite do hardware. Sem limite conhecido → padrão conservador + aviso. **Se o sensor de temperatura sumir durante um teste, o teste para.**
 - **Tela de live:** números grandes, medidores cujas cores sobem em direção ao *corte do programa* (o "vermelho" é a zona de corte, não a zona de dano), etapa atual, tempo restante, avisos, controles iniciar/pausar/parar.
+- **Estatísticas de cada sessão** (teste de estresse, benchmark ou jogo): FPS mínimo, médio e máximo, 1% low e 0,1% low; para cada sensor relevante (temperatura de CPU/GPU/hotspot, uso, clock, consumo, VRAM, RAM) o mínimo, médio e máximo registrados. Aparecem ao vivo na tela durante a sessão e completos no relatório final. FPS só aparece onde há FPS de verdade (teste de GPU e jogos); nunca é inventado.
+- **Cálculo de gargalo — sem IA.** Regras fixas aplicadas sobre os dados medidos na sessão, cada conclusão mostrando a evidência que a sustenta:
+  - GPU com uso alto e constante (~95%+) → limitado pela GPU;
+  - GPU com folga enquanto um núcleo da CPU (a thread principal do jogo) está no talo → limitado pela CPU;
+  - VRAM perto do total junto com quedas de 1% low → limitado pela VRAM;
+  - RAM do sistema perto do total → limitado pela RAM;
+  - temperatura no limite e clock caindo → limitação térmica;
+  - FPS "grudado" num valor fixo (60, 144...) com CPU e GPU folgadas → limite de FPS / V-Sync;
+  - nada disso claro → "inconclusivo", sem chute.
 - **Sequências automáticas:** preparação → verificação de temperatura inicial → aquecimento → execução → resfriamento → relatório. Perfis rápido / padrão / longo / personalizado.
 - **Perfis de otimização:** prontos ("Live", "GPU fraca", "Máximo desempenho") e personalizados. Cada mudança grava o valor original antes de aplicar; botão "Restaurar tudo"; se o PC travar/reiniciar com perfil ativo, ao abrir o programa oferece restaurar. Nunca toca em proteções de segurança. Fica numa área separada dos testes, com confirmação.
 - **FPS em jogos:** banco próprio local alimentado pelas medições das lives (hardware + jogo + configuração + FPS médio + 1% low) e um módulo separado de estimativas externas (consulta só quando pedido, cache local, respeita regras do site, sempre rotulado "estimativa"; se o site mudar, só esse módulo quebra).
@@ -76,10 +87,10 @@ Programa de Windows **só do Lucas**, usado principalmente em **lives testando a
 ## 6. Ordem de entrega (proposta)
 
 1. **Fundação:** janela, navegação, tema, configurações, logs, análise de hardware, monitoramento em tempo real.
-2. **Testes de estresse + tela de live:** CPU, GPU, RAM, limites adaptativos, peças protegidas, sequências automáticas, relatório.
+2. **Testes de estresse + tela de live:** CPU, GPU, RAM, limites adaptativos, peças protegidas, sequências automáticas, estatísticas da sessão (FPS mín/méd/máx, 1% low no teste de GPU; temperaturas e sensores mín/méd/máx), relatório.
 3. **Perfis de otimização** reversíveis.
 4. **Benchmarks** próprios com histórico e comparação.
-5. **Jogos:** medição de FPS/1% low sem injeção, gargalo, banco próprio, estimativas externas.
+5. **Jogos:** medição de FPS (mín/méd/máx, 1% e 0,1% low) sem injeção, cálculo de gargalo por regras, banco próprio, estimativas externas.
 6. **Futuro:** overlay em jogos, Linux.
 
 ## 7. Esboço de arquitetura
