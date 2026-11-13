@@ -1,6 +1,7 @@
 using AfsBench.App.Logging;
 using AfsBench.App.ViewModels;
 using AfsBench.App.Views;
+using AfsBench.Core.Formatting;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
@@ -55,8 +56,24 @@ public partial class App : Application
             cpuRamLoad = new CpuRamStress(MemoryStatus.AvailablePhysicalBytes);
             gpuLoad = new GpuBurn();
             var runner = new TestRunner(cpuRamLoad, gpuLoad, new HardwareErrorLog(), TimeProvider.System);
+            var results = new ResultStore(paths);
+            var testLog = loggerFactory.CreateLogger<TestRunner>();
             tests = new TestsViewModel(runner, new SettingsStore(paths),
-                () => hardware.Inventory?.Gpus.FirstOrDefault()?.PnpDeviceId, Post);
+                () => hardware.Inventory?.Gpus.FirstOrDefault()?.PnpDeviceId, Post,
+                result =>
+                {
+                    var file = results.Save(result);
+                    testLog.LogInformation("Resultado: {Summary} (salvo em {File})", ResultStore.Summary(result), file);
+                });
+            var progressTick = 0;
+            runner.Progress += p =>
+            {
+                if (progressTick++ % 30 == 0 || p.Guard.Level != GuardLevel.Ok)
+                    testLog.LogInformation("Teste: {Stage}, faltam {Left}, CPU {Cpu}, GPU {Gpu}, FPS {Fps}{Guard}",
+                        p.Stage, $"{(int)p.TotalRemaining.TotalMinutes:00}:{p.TotalRemaining.Seconds:00}", Units.Format(SensorPicker.CpuTemp(p.Snapshot), "°C", 1),
+                        Units.Format(SensorPicker.GpuTemp(p.Snapshot), "°C", 1), p.Fps?.ToString("0") ?? "-",
+                        p.Guard.Message is { } m ? " | " + m : "");
+            };
             memory = new MemoryViewModel(() => hardware.Inventory, MemorySpeed.MeasureAsync,
                 (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post);
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory);

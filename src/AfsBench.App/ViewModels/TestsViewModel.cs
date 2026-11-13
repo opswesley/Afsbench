@@ -76,8 +76,12 @@ public sealed partial class TestsViewModel : ObservableObject
     private CancellationTokenSource? cts;
     private double? cpuMax, gpuMax;
 
-    public TestsViewModel(TestRunner runner, SettingsStore settings, Func<string?> gpuId, Action<Action> postToUi)
+    private readonly Action<TestResult>? onFinished;
+
+    public TestsViewModel(TestRunner runner, SettingsStore settings, Func<string?> gpuId, Action<Action> postToUi,
+        Action<TestResult>? onFinished = null)
     {
+        this.onFinished = onFinished;
         this.runner = runner;
         this.settings = settings;
         this.gpuId = gpuId;
@@ -154,6 +158,8 @@ public sealed partial class TestsViewModel : ObservableObject
         try
         {
             var result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected), cts.Token);
+            try { onFinished?.Invoke(result); }
+            catch (Exception) { /* salvar o resultado nunca derruba a tela */ }
             Result = ToView(result);
             StageText = Result.OutcomeText switch { "CONCLUÍDO" => "Concluído", "ABORTADO" => "Abortado", "INTERROMPIDO" => "Interrompido", _ => "Erro" };
         }
@@ -178,8 +184,10 @@ public sealed partial class TestsViewModel : ObservableObject
     {
         if (IsRunning)
             return;
-        CpuTemp.Update(SensorPicker.CpuTemp(s), null, ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null));
-        GpuTemp.Update(SensorPicker.GpuTemp(s), null, ThermalLimits.GpuLimit(null));
+        // Depois de um teste, o "máx." do teste continua na tela até o próximo começar.
+        var keepMax = Result is not null;
+        CpuTemp.Update(SensorPicker.CpuTemp(s), keepMax ? cpuMax : null, ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null));
+        GpuTemp.Update(SensorPicker.GpuTemp(s), keepMax ? gpuMax : null, ThermalLimits.GpuLimit(null));
         CpuLoadText = Units.Format(SensorPicker.CpuLoad(s), "%");
         GpuLoadText = Units.Format(SensorPicker.GpuLoad(s), "%");
         CpuPowerText = Units.Format(SensorPicker.CpuPower(s), "W");
