@@ -36,6 +36,25 @@ public class CpuRamStressTests
     [Fact]
     public void CheckBlock_IsDeterministic() => Assert.Equal(CpuRamStress.CheckBlock(), CpuRamStress.CheckBlock());
 
+    // A carga extrema antiga convergia para um valor fixo (mesmos bits sempre) e esquentava menos que a normal.
+    [Fact]
+    public void Burn_KeepsChangingValues_AndStaysFinite()
+    {
+        var data = CpuRamStress.BurnData(0, out var offset);
+        var address = (long)System.Runtime.InteropServices.Marshal.UnsafeAddrOfPinnedArrayElement(data, offset);
+        Assert.Equal(0, address % 32);
+
+        var acc = new System.Runtime.Intrinsics.Vector256<double>[CpuRamStress.BurnChains];
+        var w = System.Runtime.Intrinsics.Vector256.Create(0.73, -1.21, 1.07, -0.89);
+        for (var round = 0; round < 50; round++)
+        {
+            var before = acc.ToArray();
+            w = CpuRamStress.Burn(data, offset, acc, w, 37);
+            Assert.NotEqual(before, acc);
+            Assert.All(acc, v => Assert.True(double.IsFinite(System.Runtime.Intrinsics.Vector256.Sum(v))));
+        }
+    }
+
     [Fact]
     public async Task Ram_VerifiesWithoutErrors()
     {

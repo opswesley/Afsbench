@@ -1,7 +1,10 @@
 // Adaptado de ResetExplode (MIT): StressTester.cs
 // Mudanças: orçamento de RAM com folga mínima (RamBudget), número de threads configurável, interface ICpuRamLoad,
-// modo extremo (AVX2/FMA com conferência de resultado) escrito para o AfsBench.
+// modo extremo (AVX2/FMA com dados aleatórios no cache L1 e conferência de resultado) escrito para o AfsBench.
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.X86;
 
 namespace AfsBench.Core.Testing;
 
@@ -132,32 +135,80 @@ public sealed class CpuRamStress(Func<long> availableMemoryBytes, int? cpuThread
 
     private void ExtremeWorker(CancellationToken token, int seed)
     {
-        // 8 cadeias independentes de FMA de 256 bits deixam as unidades AVX2 ocupadas o tempo todo
-        // (é o que mais aquece e puxa consumo, como Linpack/Prime95). Os valores convergem e não estouram.
-        var m = Vector256.Create(0.9999999);
-        var c = Vector256.Create(1e-7);
-        Vector256<double> a0 = Vector256.Create(1.0 + seed), a1 = a0 + Vector256<double>.One, a2 = a1 + Vector256<double>.One,
-            a3 = a2 + Vector256<double>.One, a4 = a3 + Vector256<double>.One, a5 = a4 + Vector256<double>.One,
-            a6 = a5 + Vector256<double>.One, a7 = a6 + Vector256<double>.One;
+        // Processador sem AVX2/FMA (ex.: Xeon X5650, E5 v1/v2): a versão vetorial seria emulada e lenta.
+        if (!Fma.IsSupported || !Vector256.IsHardwareAccelerated)
+        {
+            CpuWorker(token, seed);
+            return;
+        }
 
+        var data = BurnData(seed, out var offset);
+        var acc = new Vector256<double>[BurnChains];
+        var w = Vector256.Create(0.73, -1.21, 1.07, -0.89);
         while (!token.IsCancellationRequested)
         {
-            for (var i = 0; i < 2_000_000; i++)
-            {
-                a0 = Vector256.FusedMultiplyAdd(a0, m, c); a1 = Vector256.FusedMultiplyAdd(a1, m, c);
-                a2 = Vector256.FusedMultiplyAdd(a2, m, c); a3 = Vector256.FusedMultiplyAdd(a3, m, c);
-                a4 = Vector256.FusedMultiplyAdd(a4, m, c); a5 = Vector256.FusedMultiplyAdd(a5, m, c);
-                a6 = Vector256.FusedMultiplyAdd(a6, m, c); a7 = Vector256.FusedMultiplyAdd(a7, m, c);
-            }
-
+            w = Burn(data, offset, acc, w, 32_768);
             if (CheckBlock() != reference)
                 Interlocked.Increment(ref cpuErrors);
             Interlocked.Increment(ref cpuChecks);
         }
+    }
 
-        // Impede o compilador de descartar as contas.
-        if (Vector256.Sum(a0 + a1 + a2 + a3 + a4 + a5 + a6 + a7) == double.MinValue)
-            Interlocked.Increment(ref cpuErrors);
+    public const int BurnChains = 12;
+    private const int BurnRows = 64;
+
+    /// <summary>Números aleatórios que cabem no cache L1, alinhados em 32 bytes (leitura vetorial sem dividir linha de cache).</summary>
+    public static double[] BurnData(int seed, out int offset)
+    {
+        var data = GC.AllocateUninitializedArray<double>(BurnRows * BurnChains * 4 + 4, pinned: true);
+        var rng = new Random(seed + 1);
+        for (var i = 0; i < data.Length; i++)
+            data[i] = rng.NextDouble() * 2 - 1;
+        var address = (long)Marshal.UnsafeAddrOfPinnedArrayElement(data, 0);
+        offset = (int)((32 - (address & 31)) & 31) / sizeof(double);
+        return data;
+    }
+
+    /// <summary>
+    /// Carga extrema: 12 cadeias independentes de FMA de 256 bits (o suficiente para ocupar as duas unidades FMA
+    /// mesmo com a latência de 5 ciclos), cada uma lendo números aleatórios do cache L1. Os valores mudam o tempo
+    /// todo, então os transistores trocam de estado a cada conta: é isso que puxa consumo e aquece, como Linpack.
+    /// (A versão anterior convergia para 1,0 e ficava fazendo a mesma conta com os mesmos bits: esquentava menos
+    /// que o teste normal.) Sem chamadas dentro do laço, para o JIT manter tudo em registradores.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    public static Vector256<double> Burn(double[] data, int offset, Vector256<double>[] acc, Vector256<double> w, int passes)
+    {
+        ref var b = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(data), offset);
+        var flip = Vector256.Create(-1.0, 1.0, -1.0, 1.0);
+        var decay = Vector256.Create(1.0 / 1024);
+        Vector256<double> a0 = acc[0], a1 = acc[1], a2 = acc[2], a3 = acc[3], a4 = acc[4], a5 = acc[5],
+            a6 = acc[6], a7 = acc[7], a8 = acc[8], a9 = acc[9], a10 = acc[10], a11 = acc[11];
+        for (var pass = 0; pass < passes; pass++)
+        {
+            for (nuint r = 0; r < BurnRows * BurnChains * 4; r += BurnChains * 4)
+            {
+                a0 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r), w, a0);
+                a1 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 4), w, a1);
+                a2 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 8), w, a2);
+                a3 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 12), w, a3);
+                a4 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 16), w, a4);
+                a5 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 20), w, a5);
+                a6 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 24), w, a6);
+                a7 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 28), w, a7);
+                a8 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 32), w, a8);
+                a9 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 36), w, a9);
+                a10 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 40), w, a10);
+                a11 = Vector256.FusedMultiplyAdd(Vector256.LoadUnsafe(ref b, r + 44), w, a11);
+            }
+            // Gira e troca o sinal do multiplicador: as somas não se repetem de uma passada para outra.
+            w = Vector256.Shuffle(w, Vector256.Create(3L, 0, 1, 2)) * flip;
+        }
+        // Encolhe as somas para nunca crescerem sem limite (o teste pode rodar horas).
+        acc[0] = a0 * decay; acc[1] = a1 * decay; acc[2] = a2 * decay; acc[3] = a3 * decay; acc[4] = a4 * decay;
+        acc[5] = a5 * decay; acc[6] = a6 * decay; acc[7] = a7 * decay; acc[8] = a8 * decay; acc[9] = a9 * decay;
+        acc[10] = a10 * decay; acc[11] = a11 * decay;
+        return w;
     }
 
     private void RamWorker(CancellationToken token, long totalBytes)
