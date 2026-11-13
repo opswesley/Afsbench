@@ -1,0 +1,20 @@
+<!-- Tema PROVISÓRIO da fase 1. O visual final (roxo/preto do canal) vem das telas de exemplo;
+     basta trocar os valores destes recursos. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Color x:Key="Afs.BackgroundColor">#0E0B14</Color>
+  <Color x:Key="Afs.SurfaceColor">#1A1424</Color>
+  <Color x:Key="Afs.SurfaceAltColor">#241B33</Color>
+  <Color x:Key="Afs.AccentColor">#8B5CF6</Color>
+  <Color x:Key="Afs.TextColor">#F3F0FA</Color>
+  <Color x:Key="Afs.MutedColor">#A79FBA</Color>
+  <Color x:Key="Afs.WarningColor">#F59E0B</Color>
+
+  <SolidColorBrush x:Key="Afs.Background" Color="{StaticResource Afs.BackgroundColor}" />
+  <SolidColorBrush x:Key="Afs.Surface" Color="{StaticResource Afs.SurfaceColor}" />
+  <SolidColorBrush x:Key="Afs.SurfaceAlt" Color="{StaticResource Afs.SurfaceAltColor}" />
+  <SolidColorBrush x:Key="Afs.Accent" Color="{StaticResource Afs.AccentColor}" />
+  <SolidColorBrush x:Key="Afs.Text" Color="{StaticResource Afs.TextColor}" />
+  <SolidColorBrush x:Key="Afs.Muted" Color="{StaticResource Afs.MutedColor}" />
+  <SolidColorBrush x:Key="Afs.Warning" Color="{StaticResource Afs.WarningColor}" />
+</ResourceDictionary>

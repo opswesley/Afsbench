@@ -1,0 +1,38 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AfsBench.App.ViewModels"
+        x:Class="AfsBench.App.Views.ShellView"
+        x:DataType="vm:ShellViewModel"
+        Title="AfsBench"
+        Width="1280" Height="800" MinWidth="900" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Afs.Background}">
+  <Grid ColumnDefinitions="240,*">
+    <!-- Barra lateral -->
+    <Border Grid.Column="0" Background="{StaticResource Afs.Surface}" Padding="16,24">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="AfsBench" FontSize="26" FontWeight="Bold"
+                   Foreground="{StaticResource Afs.Accent}" Margin="8,0,0,24" />
+        <ListBox ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:NavItem">
+              <StackPanel Orientation="Horizontal" Spacing="12" Margin="4,6">
+                <TextBlock Text="{Binding Icon}" Foreground="{StaticResource Afs.Accent}" />
+                <TextBlock Text="{Binding Title}" FontSize="15" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- Conteúdo -->
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" IsVisible="{Binding ShowAdminWarning}"
+              Background="{StaticResource Afs.Warning}" Padding="16,10">
+        <TextBlock Text="{Binding AdminWarningText}" Foreground="Black" FontWeight="SemiBold" />
+      </Border>
+      <ContentControl Content="{Binding CurrentPage}" Margin="32,24,20,0" />
+    </DockPanel>
+  </Grid>
+</Window>

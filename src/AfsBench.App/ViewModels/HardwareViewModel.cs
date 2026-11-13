@@ -1,0 +1,74 @@
+using AfsBench.App.Presentation;
+using AfsBench.Core.Hardware;
+using AfsBench.Core.Storage;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging;
+
+namespace AfsBench.App.ViewModels;
+
+public sealed partial class HardwareViewModel(
+    IInventoryCollector collector, InventoryStore store, ILogger<HardwareViewModel> log) : ObservableObject
+{
+    [ObservableProperty] public partial HardwareInventory? Inventory { get; private set; }
+    [ObservableProperty] public partial IReadOnlyList<InfoSection> Sections { get; private set; } = [];
+    [ObservableProperty] public partial bool IsBusy { get; private set; }
+    [ObservableProperty] public partial bool HardwareChanged { get; private set; }
+    [ObservableProperty] public partial string? StatusText { get; private set; }
+
+    /// <summary>
+    /// Mostra o inventário salvo na hora; depois, em segundo plano, confere se alguma peça mudou.
+    /// Se mudou, só avisa — quem decide analisar de novo é o usuário.
+    /// </summary>
+    public async Task InitializeAsync()
+    {
+        var saved = store.Load();
+        if (saved is null)
+        {
+            StatusText = "Nenhuma análise ainda. Clique em Analisar.";
+            return;
+        }
+
+        Show(saved);
+        try
+        {
+            var current = await collector.CollectAsync(CancellationToken.None);
+            HardwareChanged = HardwareFingerprint.Compute(current) != HardwareFingerprint.Compute(saved);
+            StatusText = HardwareChanged ? "Detectei hardware diferente do salvo. Quer analisar de novo?" : null;
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "Verificação rápida de hardware falhou");
+        }
+    }
+
+    [RelayCommand]
+    private async Task AnalyzeAsync()
+    {
+        IsBusy = true;
+        StatusText = "Analisando o hardware…";
+        try
+        {
+            var inventory = await collector.CollectAsync(CancellationToken.None);
+            store.Save(inventory);
+            Show(inventory);
+            HardwareChanged = false;
+            StatusText = $"Análise concluída em {inventory.CollectedAt.ToLocalTime():dd/MM/yyyy HH:mm}.";
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "Análise de hardware falhou");
+            StatusText = "Não foi possível concluir a análise. Detalhes no log.";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private void Show(HardwareInventory inventory)
+    {
+        Inventory = inventory;
+        Sections = InventoryPresenter.Build(inventory);
+    }
+}
