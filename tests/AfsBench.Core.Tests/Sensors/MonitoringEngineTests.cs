@@ -136,4 +136,30 @@ public class MonitoringEngineTests
         Assert.Equal(3, engine.History.Count);
         Assert.Equal(MonitoringEngine.HistoryCapacity, 600);
     }
+
+    // A interface chama StopAsync de forma bloqueante ao fechar a janela. Se o motor tentar voltar
+    // para a thread da interface (que está bloqueada esperando), o programa nunca fecha.
+    [Fact]
+    public void Engine_StopAsync_BlockingFromUiThread_DoesNotDeadlock()
+    {
+        var engine = CreateEngine();
+        engine.Start(TimeSpan.FromSeconds(1));
+        var stopped = false;
+
+        var ui = new Thread(() =>
+        {
+            SynchronizationContext.SetSynchronizationContext(new NeverPumpedContext());
+            stopped = engine.StopAsync().Wait(TimeSpan.FromSeconds(3));
+        });
+        ui.Start();
+        ui.Join();
+
+        Assert.True(stopped);
+    }
+
+    // Igual a uma thread de interface ocupada: aceita trabalho mas nunca o executa.
+    private sealed class NeverPumpedContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state) { }
+    }
 }

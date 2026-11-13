@@ -19,6 +19,7 @@ public partial class App : Application
 {
     private ILoggerFactory? loggerFactory;
     private MonitoringEngine? engine;
+    private LhmSensorProvider? sensorProvider;
 
     private long initializeMs;
 
@@ -62,7 +63,7 @@ public partial class App : Application
     {
         try
         {
-            var provider = new LhmSensorProvider();
+            var provider = sensorProvider = new LhmSensorProvider();
             if (!LhmSensorProvider.IsPawnIoInstalled())
                 log.LogInformation("Driver PawnIO não instalado: sensores de CPU e placa-mãe indisponíveis");
             engine = new MonitoringEngine(provider, loggerFactory!.CreateLogger<MonitoringEngine>(), TimeProvider.System);
@@ -78,6 +79,7 @@ public partial class App : Application
     private void Shutdown()
     {
         engine?.StopAsync().GetAwaiter().GetResult();
+        sensorProvider?.Dispose();
         loggerFactory?.Dispose();
     }
 }

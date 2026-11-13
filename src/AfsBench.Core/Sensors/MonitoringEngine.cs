@@ -36,21 +36,22 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
         if (cts is null || loop is null)
             return;
 
-        await cts.CancelAsync();
-        try { await loop; }
+        // ConfigureAwait(false): quem chama pode ser a thread da interface esperando de forma bloqueante.
+        await cts.CancelAsync().ConfigureAwait(false);
+        try { await loop.ConfigureAwait(false); }
         catch (OperationCanceledException) { }
         cts.Dispose();
         cts = null;
         loop = null;
     }
 
-    public async ValueTask DisposeAsync() => await StopAsync();
+    public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
 
     private async Task RunAsync(PeriodicTimer timer, CancellationToken ct)
     {
         using (timer)
         {
-            while (await timer.WaitForNextTickAsync(ct))
+            while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
                 Tick();
         }
     }
