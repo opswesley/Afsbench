@@ -16,6 +16,7 @@
     <DataTemplate DataType="vm:HardwareViewModel"><views:HardwareView /></DataTemplate>
     <DataTemplate DataType="vm:SensorsViewModel"><views:SensorsView /></DataTemplate>
     <DataTemplate DataType="vm:TestsViewModel"><views:TestsView /></DataTemplate>
+    <DataTemplate DataType="vm:MemoryViewModel"><views:MemoryView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Styles>

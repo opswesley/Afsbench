@@ -24,6 +24,7 @@ public partial class App : Application
     private MonitoringEngine? engine;
     private LhmSensorProvider? sensorProvider;
     private TestsViewModel? tests;
+    private MemoryViewModel? memory;
     private CpuRamStress? cpuRamLoad;
     private GpuBurn? gpuLoad;
 
@@ -56,7 +57,9 @@ public partial class App : Application
             var runner = new TestRunner(cpuRamLoad, gpuLoad, new HardwareErrorLog(), TimeProvider.System);
             tests = new TestsViewModel(runner, new SettingsStore(paths),
                 () => hardware.Inventory?.Gpus.FirstOrDefault()?.PnpDeviceId, Post);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests);
+            memory = new MemoryViewModel(() => hardware.Inventory, MemorySpeed.MeasureAsync,
+                (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory);
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
@@ -74,6 +77,7 @@ public partial class App : Application
                 {
                     shell.UpdateStatus(snapshot);
                     tests.Preview(snapshot);
+                    memory.Preview(snapshot);
                 });
             }));
         }
@@ -103,6 +107,7 @@ public partial class App : Application
     {
         // Teste rodando: desliga as cargas antes de qualquer outra coisa.
         tests?.StopNow();
+        memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();
         engine?.StopAsync().GetAwaiter().GetResult();

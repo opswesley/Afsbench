@@ -19,7 +19,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IDriverInstaller? pawnIo;
 
     public ShellViewModel(Func<bool> isElevated, HardwareViewModel hardware, SensorsViewModel sensors,
-        IDriverInstaller? pawnIo = null, TestsViewModel? tests = null)
+        IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -38,6 +38,8 @@ public sealed partial class ShellViewModel : ObservableObject
         };
         if (tests is not null)
             items.Add(new("Testes ao vivo", "", tests, "TESTES"));
+        if (memory is not null)
+            items.Add(new("Memória RAM", "", memory, tests is null ? "TESTES" : null));
         NavItems = items;
         SelectedNav = NavItems[0];
     }
