@@ -7,9 +7,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AfsBench.Windows\AfsBench.Windows.csproj" />
     <PackageReference Include="xunit.v3" />
+    <PackageReference Include="LibreHardwareMonitorLib" />
 
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
