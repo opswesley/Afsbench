@@ -1,0 +1,78 @@
+using Microsoft.Extensions.Logging;
+
+namespace AfsBench.Core.Sensors;
+
+/// <summary>
+/// Lê os sensores num intervalo fixo, fora da thread da interface. Uma leitura que falha
+/// (driver reiniciando, peça desconectada) é registrada e pulada; o laço continua.
+/// </summary>
+public sealed class MonitoringEngine(ISensorProvider provider, ILogger<MonitoringEngine> log, TimeProvider time)
+    : IAsyncDisposable
+{
+    public const int HistoryCapacity = 600;
+
+    private CancellationTokenSource? cts;
+    private Task? loop;
+    private int consecutiveFailures;
+
+    public event Action<SensorSnapshot>? SnapshotReady;
+
+    public SensorSnapshot? Latest { get; private set; }
+    public RingBuffer<SensorSnapshot> History { get; } = new(HistoryCapacity);
+    public int ConsecutiveFailures => Volatile.Read(ref consecutiveFailures);
+
+    public void Start(TimeSpan interval)
+    {
+        if (loop is not null)
+            throw new InvalidOperationException("O monitoramento já está rodando.");
+
+        cts = new CancellationTokenSource();
+        var timer = new PeriodicTimer(interval, time);
+        loop = Task.Run(() => RunAsync(timer, cts.Token));
+    }
+
+    public async Task StopAsync()
+    {
+        if (cts is null || loop is null)
+            return;
+
+        await cts.CancelAsync();
+        try { await loop; }
+        catch (OperationCanceledException) { }
+        cts.Dispose();
+        cts = null;
+        loop = null;
+    }
+
+    public async ValueTask DisposeAsync() => await StopAsync();
+
+    private async Task RunAsync(PeriodicTimer timer, CancellationToken ct)
+    {
+        using (timer)
+        {
+            while (await timer.WaitForNextTickAsync(ct))
+                Tick();
+        }
+    }
+
+    private void Tick()
+    {
+        IReadOnlyList<SensorReading> readings;
+        try
+        {
+            readings = provider.Poll();
+        }
+        catch (Exception ex)
+        {
+            Interlocked.Increment(ref consecutiveFailures);
+            log.LogWarning(ex, "Falha ao ler sensores ({Failures} seguidas)", ConsecutiveFailures);
+            return;
+        }
+
+        Volatile.Write(ref consecutiveFailures, 0);
+        var snapshot = new SensorSnapshot(time.GetUtcNow(), readings);
+        Latest = snapshot;
+        History.Add(snapshot);
+        SnapshotReady?.Invoke(snapshot);
+    }
+}
