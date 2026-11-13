@@ -1,0 +1,123 @@
+using AfsBench.App.ViewModels;
+using AfsBench.Core.Games;
+using AfsBench.Core.Sensors;
+using AfsBench.Core.Settings;
+using AfsBench.Windows.Games;
+using Avalonia;
+using Avalonia.Threading;
+
+namespace AfsBench.App.Overlay;
+
+/// <summary>
+/// Liga o overlay ao jogo: a cada atualização do <see cref="GameTracker"/> (2 por segundo) monta os dados,
+/// mostra ou esconde a janela e a coloca no canto escolhido do monitor do jogo. Roda na thread da interface.
+/// </summary>
+public sealed class OverlayController : IDisposable
+{
+    private static readonly TimeSpan PreviewLength = TimeSpan.FromSeconds(10);
+
+    private readonly GameTracker tracker;
+    private readonly SettingsStore settingsStore;
+    private readonly Func<SensorSnapshot?> latest;
+    private readonly Func<(string? Gpu, string? Cpu)> names;
+    private readonly Action<Action> post;
+    private readonly OverlayViewModel vm = new();
+    private readonly DispatcherTimer previewTimer;
+    private OverlaySettings settings;
+    private OverlayWindow? window;
+    private LiveGameState lastLive = LiveGameState.Idle;
+    private DateTime previewUntil;
+
+    public OverlayController(GameTracker tracker, SettingsStore settingsStore, Func<SensorSnapshot?> latest,
+        Func<(string? Gpu, string? Cpu)> names, Action<Action> post)
+    {
+        this.tracker = tracker;
+        this.settingsStore = settingsStore;
+        this.latest = latest;
+        this.names = names;
+        this.post = post;
+        settings = settingsStore.Load().Overlay;
+        previewTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => Update());
+        tracker.Updated += OnUpdated;
+    }
+
+    private void OnUpdated(LiveGameState live) => post(() =>
+    {
+        lastLive = live;
+        Update();
+    });
+
+    /// <summary>Relê as configurações (o usuário mudou algo na aba Jogos).</summary>
+    public void Refresh()
+    {
+        settings = settingsStore.Load().Overlay;
+        Update();
+    }
+
+    /// <summary>Mostra o overlay com números de exemplo por 10 s, para escolher modelo, canto e tamanho sem jogo aberto.</summary>
+    public void ShowPreview()
+    {
+        settings = settingsStore.Load().Overlay;
+        previewUntil = DateTime.UtcNow + PreviewLength;
+        previewTimer.Start();
+        Update();
+    }
+
+    private void Update()
+    {
+        var preview = DateTime.UtcNow < previewUntil;
+        if (!preview)
+            previewTimer.Stop();
+        var show = preview || (settings.Enabled && lastLive.Game is not null);
+        if (!show)
+        {
+            window?.Hide();
+            return;
+        }
+
+        var (gpu, cpu) = names();
+        var data = lastLive.Game is not null
+            ? OverlayDataBuilder.Build(latest(), lastLive, gpu, cpu)
+            : OverlayDataBuilder.Sample with { GpuName = OverlayDataBuilder.ShortGpu(gpu ?? "RTX 5060"), CpuName = OverlayDataBuilder.ShortCpu(cpu ?? "XEON E5-2667 V4") };
+        vm.Apply(data, settings);
+
+        if (window is null)
+        {
+            window = new OverlayWindow(vm);
+            window.Opened += (_, _) =>
+            {
+                if (window.TryGetPlatformHandle()?.Handle is { } h)
+                    OverlayNative.MakeClickThrough(h);
+            };
+            window.SizeChanged += (_, _) => Place();
+        }
+        window.Apply(vm);
+        if (!window.IsVisible)
+            window.Show();
+        Place();
+    }
+
+    private void Place()
+    {
+        if (window is null)
+            return;
+        var area = (lastLive.Pid is { } pid && lastLive.Game is not null ? OverlayNative.WorkAreaOfProcessWindow(pid) : null)
+                   ?? OverlayNative.PrimaryWorkArea();
+        var s = window.RenderScaling;
+        var w = (int)Math.Ceiling(window.Bounds.Width * s);
+        var h = (int)Math.Ceiling(window.Bounds.Height * s);
+        if (w == 0 || h == 0)
+            return;
+        var (x, y) = OverlayPlacement.Position(area, w, h, settings.Corner);
+        var target = new PixelPoint(x, y);
+        if (window.Position != target)
+            window.Position = target;
+    }
+
+    public void Dispose()
+    {
+        tracker.Updated -= OnUpdated;
+        previewTimer.Stop();
+        window?.Close();
+    }
+}

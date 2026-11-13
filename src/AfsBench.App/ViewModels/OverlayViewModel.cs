@@ -30,6 +30,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial string Ram { get; private set; } = Dash;
     [ObservableProperty] public partial string Vram { get; private set; } = Dash;
     [ObservableProperty] public partial string FanText { get; private set; } = Dash;
+    [ObservableProperty] public partial string FanUnit { get; private set; } = "";
+    [ObservableProperty] public partial string RamPercent { get; private set; } = Dash;
     [ObservableProperty] public partial string? RecordingText { get; private set; }
 
     [ObservableProperty] public partial double GpuLoadFraction { get; private set; }
@@ -41,6 +43,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial string Style { get; private set; } = "vidro";
     [ObservableProperty] public partial IBrush Accent { get; private set; } = new SolidColorBrush(Color.Parse(OverlaySettings.DefaultAccent));
     [ObservableProperty] public partial IBrush AccentGlow { get; private set; } = new SolidColorBrush(Color.Parse(OverlaySettings.DefaultAccent), 0.4);
+    [ObservableProperty] public partial Color AccentColor { get; private set; } = Color.Parse(OverlaySettings.DefaultAccent);
     [ObservableProperty] public partial double Scale { get; private set; } = 1;
     [ObservableProperty] public partial double FanTargetRpm { get; private set; }
     [ObservableProperty] public partial bool ShowFans { get; private set; } = true;
@@ -66,6 +69,7 @@ public sealed partial class OverlayViewModel : ObservableObject
         CpuClock = OneDecimal(d.CpuClockGhz);
         Ram = OneDecimal(d.RamUsedGb);
         Vram = OneDecimal(d.VramUsedGb);
+        RamPercent = Whole(d.RamLoad);
         RecordingText = d.Recording is { } t ? $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
 
         GpuLoadFraction = Fraction(d.GpuLoad, 100);
@@ -82,6 +86,7 @@ public sealed partial class OverlayViewModel : ObservableObject
             : d.FanRpm is { } rpm ? (rpm < 1 ? "PARADA" : Whole(rpm))
             : d.FanPercent is { } p ? (p < 1 ? "PARADA" : Whole(p) + "%")
             : Dash;
+        FanUnit = FanText.All(char.IsDigit) ? "RPM" : "";
 
         Style = s.Style;
         Scale = s.Scale;
@@ -91,6 +96,7 @@ public sealed partial class OverlayViewModel : ObservableObject
             var c = Color.Parse(s.Accent);
             Accent = new SolidColorBrush(c);
             AccentGlow = new SolidColorBrush(c, 0.4);
+            AccentColor = c;
         }
     }
 

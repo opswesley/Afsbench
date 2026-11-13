@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.VidroPlacaView"
+             x:DataType="vm:OverlayViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.nm">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="2" />
+      <Setter Property="Foreground" Value="#BFFFFFFF" />
+    </Style>
+    <Style Selector="StackPanel.cell TextBlock.cv">
+      <Setter Property="FontSize" Value="26" />
+      <Setter Property="FontWeight" Value="Light" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Modelo 26: vidro com a placa (blocos FPS, placa, processador, memória) -->
+  <Border Classes="glass" Width="460" CornerRadius="24">
+    <StackPanel>
+      <Border Classes="grow">
+        <Grid ColumnDefinitions="Auto,*">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Classes="gl" FontSize="68" FontWeight="Light" Text="{Binding Fps}" MinWidth="112" />
+            <TextBlock Classes="gl" FontSize="18" LetterSpacing="3" Foreground="#B3FFFFFF" Text="FPS" Margin="6,26,0,0" />
+          </StackPanel>
+          <UniformGrid Grid.Column="1" Columns="4" Margin="12,0,0,0">
+            <StackPanel Classes="cell" HorizontalAlignment="Center"><TextBlock Classes="gl cellk" Text="MÍN" HorizontalAlignment="Center" /><TextBlock Classes="gl cv" Text="{Binding Min}" HorizontalAlignment="Center" /></StackPanel>
+            <StackPanel Classes="cell" HorizontalAlignment="Center"><TextBlock Classes="gl cellk" Text="MÉD" HorizontalAlignment="Center" /><TextBlock Classes="gl cv" Text="{Binding Average}" HorizontalAlignment="Center" /></StackPanel>
+            <StackPanel Classes="cell" HorizontalAlignment="Center"><TextBlock Classes="gl cellk" Text="MÁX" HorizontalAlignment="Center" /><TextBlock Classes="gl cv" Text="{Binding Max}" HorizontalAlignment="Center" /></StackPanel>
+            <StackPanel Classes="cell" HorizontalAlignment="Center"><TextBlock Classes="gl cellk" Text="1% LOW" HorizontalAlignment="Center" /><TextBlock Classes="gl cv" Text="{Binding Low}" HorizontalAlignment="Center" /></StackPanel>
+          </UniformGrid>
+        </Grid>
+      </Border>
+      <Border Classes="grow" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="18,6">
+        <TextBlock Classes="gl" FontSize="16" Foreground="#FF6B6B" Text="{Binding RecordingText}" />
+      </Border>
+      <Border Classes="grow">
+        <Grid ColumnDefinitions="Auto,*">
+          <o:GpuCard Width="150" Height="84" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" Margin="0,0,16,0" />
+          <StackPanel Grid.Column="1">
+            <Border BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1" Padding="0,0,0,3" Margin="0,0,0,6">
+              <TextBlock Classes="gl nm" Text="{Binding GpuName}" />
+            </Border>
+            <UniformGrid Columns="2">
+              <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="TEMP" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding GpuTemp}" /><TextBlock Classes="gl unit" FontSize="15" Text="°C" /></StackPanel></StackPanel>
+              <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="USO" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding GpuLoad}" /><TextBlock Classes="gl unit" FontSize="15" Text="%" /></StackPanel></StackPanel>
+              <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="CONSUMO" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding GpuPower}" /><TextBlock Classes="gl unit" FontSize="15" Text=" W" /></StackPanel></StackPanel>
+              <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="FANS" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding FanText}" MinWidth="64" /><TextBlock Classes="gl unit" FontSize="15" Text="{Binding FanUnit}" Margin="4,8,0,0" /></StackPanel></StackPanel>
+            </UniformGrid>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Border Classes="grow">
+        <StackPanel>
+          <Border BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1" Padding="0,0,0,3" Margin="0,0,0,6">
+            <TextBlock Classes="gl nm" Text="{Binding CpuName}" />
+          </Border>
+          <UniformGrid Columns="3">
+            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="TEMP" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding CpuTemp}" /><TextBlock Classes="gl unit" FontSize="15" Text="°C" /></StackPanel></StackPanel>
+            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="USO" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding CpuLoad}" /><TextBlock Classes="gl unit" FontSize="15" Text="%" /></StackPanel></StackPanel>
+            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="CLOCK" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding CpuClock}" /><TextBlock Classes="gl unit" FontSize="15" Text=" GHz" /></StackPanel></StackPanel>
+          </UniformGrid>
+        </StackPanel>
+      </Border>
+      <Border Classes="grow" Margin="0">
+        <StackPanel>
+          <Border BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1" Padding="0,0,0,3" Margin="0,0,0,6">
+            <TextBlock Classes="gl nm" Text="MEMÓRIA" />
+          </Border>
+          <UniformGrid Columns="3">
+            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="RAM" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding Ram}" /><TextBlock Classes="gl unit" FontSize="15" Text=" GB" /></StackPanel></StackPanel>
+            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="VRAM" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding Vram}" /><TextBlock Classes="gl unit" FontSize="15" Text=" GB" /></StackPanel></StackPanel>
+            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="RAM EM USO" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding RamPercent}" /><TextBlock Classes="gl unit" FontSize="15" Text="%" /></StackPanel></StackPanel>
+          </UniformGrid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

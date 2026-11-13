@@ -29,6 +29,9 @@ public sealed record LiveGameState(
     GameInfo? Game, double? CurrentFps, double? FrameTimeMs, FpsSummary? Session, FpsSummary? Capture, TimeSpan? CaptureElapsed)
 {
     public static LiveGameState Idle { get; } = new(null, null, null, null, null, null);
+
+    /// <summary>Processo do jogo (para achar o monitor dele).</summary>
+    public int? Pid { get; init; }
 }
 
 public enum CaptureResult { Started, Saved, NoGame, TooShort }
@@ -257,7 +260,7 @@ public sealed class GameTracker(
             return LiveGameState.Idle;
         var current = framesNow && recent.Count > 0 ? FpsAccumulator.CurrentFps(recent, recent[^1]) : null;
         return new LiveGameState(session.Game, current, current > 0 ? 1000 / current : null, session.Fps.Summary(),
-            capture?.Fps.Summary(), capture is null ? null : time.GetUtcNow() - capture.StartedAt);
+            capture?.Fps.Summary(), capture is null ? null : time.GetUtcNow() - capture.StartedAt) { Pid = activePid };
     }
 
     private void Persist(GameSessionRecord r)

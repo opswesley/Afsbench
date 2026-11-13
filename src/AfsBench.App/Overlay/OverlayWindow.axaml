@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AfsBench.App.ViewModels"
+        x:Class="AfsBench.App.Overlay.OverlayWindow"
+        x:DataType="vm:OverlayViewModel"
+        Title="AfsBench Overlay"
+        WindowDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        CanResize="False"
+        Focusable="False"
+        SizeToContent="WidthAndHeight">
+  <Window.Styles>
+    <StyleInclude Source="avares://AfsBench/Overlay/OverlayStyles.axaml" />
+  </Window.Styles>
+  <LayoutTransformControl x:Name="Scaler">
+    <ContentControl x:Name="Body" Margin="0" />
+  </LayoutTransformControl>
+</Window>
