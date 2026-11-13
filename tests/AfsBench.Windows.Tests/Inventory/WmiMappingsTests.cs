@@ -25,7 +25,7 @@ public class WmiMappingsTests
     [Theory, InlineData(null), InlineData(""), InlineData("lixo"), InlineData("20241399000000.000000+000")]
     public void ParseCimDate_Invalid_IsNull(string? s) => Assert.Null(WmiMappings.ParseCimDate(s));
 
-    [Theory, InlineData("To Be Filled By O.E.M."), InlineData("Default string"), InlineData("  "), InlineData(""), InlineData("Unknown"), InlineData(null)]
+    [Theory, InlineData("To Be Filled By O.E.M."), InlineData("Default string"), InlineData("  "), InlineData(""), InlineData("Unknown"), InlineData("Undefined"), InlineData(null)]
     public void Clean_Placeholder_IsNull(string? s) => Assert.Null(WmiMappings.Clean(s));
     [Fact] public void Clean_TrimsRealValue() => Assert.Equal("Kingston", WmiMappings.Clean("  Kingston "));
 }

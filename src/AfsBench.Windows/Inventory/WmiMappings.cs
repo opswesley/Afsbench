@@ -8,7 +8,7 @@ public static class WmiMappings
     // Placas genéricas (comuns em X99 chinesas) preenchem campos com estes textos de fábrica.
     private static readonly HashSet<string> Placeholders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "To Be Filled By O.E.M.", "Default string", "Unknown", "Not Specified", "System Product Name",
+        "To Be Filled By O.E.M.", "Default string", "Unknown", "Undefined", "Not Specified", "System Product Name",
         "System manufacturer", "None", "N/A", "0x00000000",
     };
 
