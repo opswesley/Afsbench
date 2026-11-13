@@ -20,7 +20,13 @@ public partial class App : Application
     private ILoggerFactory? loggerFactory;
     private MonitoringEngine? engine;
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    private long initializeMs;
+
+    public override void Initialize()
+    {
+        initializeMs = Program.MsSinceProcessStart;
+        AvaloniaXamlLoader.Load(this);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -37,7 +43,11 @@ public partial class App : Application
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors);
 
+            log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
+                Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
             desktop.MainWindow = new ShellView { DataContext = shell };
+            desktop.MainWindow.Opened += (_, _) =>
+                log.LogInformation("Janela aberta em {Ms} ms desde o início do processo", Program.MsSinceProcessStart);
             desktop.ShutdownRequested += (_, _) => Shutdown();
 
             // Janela primeiro; inventário e sensores carregam em segundo plano (meta: abrir em < 1 s).
