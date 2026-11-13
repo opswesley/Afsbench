@@ -14,6 +14,16 @@ internal sealed class FakeCollector : IInventoryCollector
               : Task.FromResult(Next ?? throw new InvalidOperationException("Next não definido"));
 }
 
+internal sealed class FakeDriverInstaller : AfsBench.Core.Drivers.IDriverInstaller
+{
+    public bool Installed { get; set; }
+    public AfsBench.Core.Drivers.DriverInstallResult Result { get; set; }
+
+    public bool IsInstalled() => Installed;
+
+    public Task<AfsBench.Core.Drivers.DriverInstallResult> InstallAsync(CancellationToken ct) => Task.FromResult(Result);
+}
+
 internal sealed class TempPaths : IDisposable
 {
     public AppPaths Paths { get; } = new(Path.Combine(Path.GetTempPath(), "afsbench-app-tests", Guid.NewGuid().ToString("N")));

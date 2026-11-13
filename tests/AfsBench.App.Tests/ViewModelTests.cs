@@ -1,5 +1,6 @@
 using AfsBench.App.Presentation;
 using AfsBench.App.ViewModels;
+using AfsBench.Core.Drivers;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -29,6 +30,36 @@ public sealed class ShellViewModelTests : IDisposable
         var shell = new ShellViewModel(() => true, Hw(), Sens());
         shell.SelectedNav = shell.NavItems[2];
         Assert.IsType<SensorsViewModel>(shell.CurrentPage);
+    }
+
+    [Fact]
+    public void Shell_AdminWithoutPawnIo_ShowsDriverWarning()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens(), new FakeDriverInstaller { Installed = false });
+        Assert.True(shell.ShowPawnIoWarning);
+        Assert.Equal("Driver PawnIO não instalado: sem temperatura do processador e sem sensores da placa-mãe.", shell.PawnIoText);
+    }
+
+    [Fact]
+    public void Shell_PawnIoInstalled_HidesDriverWarning() =>
+        Assert.False(new ShellViewModel(() => true, Hw(), Sens(), new FakeDriverInstaller { Installed = true }).ShowPawnIoWarning);
+
+    // Sem admin já existe o aviso de administrador; não empilha dois avisos.
+    [Fact]
+    public void Shell_NotAdmin_NoDriverWarning() =>
+        Assert.False(new ShellViewModel(() => false, Hw(), Sens(), new FakeDriverInstaller { Installed = false }).ShowPawnIoWarning);
+
+    [Theory]
+    [InlineData(DriverInstallResult.Installed, "PawnIO instalado. Feche e abra o AfsBench de novo para ler a temperatura do processador.")]
+    [InlineData(DriverInstallResult.NotInstalled, "A instalação do PawnIO não foi concluída.")]
+    [InlineData(DriverInstallResult.InstallerRejected, "O instalador do PawnIO na pasta do programa não tem a assinatura oficial e não foi executado.")]
+    [InlineData(DriverInstallResult.OpenedWebsite, "Abri o site oficial do PawnIO para você baixar e instalar.")]
+    public async Task Shell_InstallPawnIo_ShowsResult(DriverInstallResult result, string expected)
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens(), new FakeDriverInstaller { Installed = false, Result = result });
+        await shell.InstallPawnIoCommand.ExecuteAsync(null);
+        Assert.Equal(expected, shell.PawnIoText);
+        Assert.False(shell.IsInstallingPawnIo);
     }
 }
 
@@ -151,7 +182,7 @@ public class InventoryPresenterTests
 
     [Fact] public void Disk_ShowsLifePercent() => Assert.Contains(DiskRows(Ssd() with { LifePercent = 88 }), r => r.Label == "Vida" && r.Value == "88%");
     [Fact] public void Disk_ShowsSituation() => Assert.Contains(DiskRows(Ssd() with { LifePercent = 88 }), r => r.Label == "Situação" && r.Value == "Saudável");
-    [Fact] public void Disk_LowLife_ShowsReason() => Assert.Contains(DiskRows(Ssd() with { LifePercent = 15 }), r => r.Label == "Situação" && r.Value == "Atenção — vida restante baixa (15%)");
+    [Fact] public void Disk_LowLife_ShowsReason() => Assert.Contains(DiskRows(Ssd() with { LifePercent = 15 }), r => r.Label == "Situação" && r.Value == "Atenção: vida restante baixa (15%)");
     [Fact] public void Disk_DataWritten() => Assert.Contains(DiskRows(Ssd() with { DataWrittenGb = 48687 }), r => r.Label == "Total gravado" && r.Value == "48.687 GB");
     [Fact] public void Disk_HoursWithThousandsSeparator() => Assert.Contains(DiskRows(Ssd() with { PowerOnHours = 11893 }), r => r.Label == "Horas ligado" && r.Value == "11.893");
 

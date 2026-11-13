@@ -5,6 +5,7 @@ using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
 using AfsBench.Windows;
+using AfsBench.Windows.Drivers;
 using AfsBench.Windows.Inventory;
 using AfsBench.Windows.Sensors;
 using Avalonia;
@@ -43,7 +44,8 @@ public partial class App : Application
             var hardware = new HardwareViewModel(collector, new InventoryStore(paths), loggerFactory.CreateLogger<HardwareViewModel>(),
                 () => engine?.Latest);
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors);
+            var pawnIo = new PawnIoInstaller(AppContext.BaseDirectory, loggerFactory.CreateLogger<PawnIoInstaller>());
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo);
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);

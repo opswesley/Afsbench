@@ -82,7 +82,7 @@ public static class InventoryPresenter
     private static string? Situation(DiskInfo disk)
     {
         var health = DiskHealth.Evaluate(disk);
-        return health.Reason is null ? health.Status : $"{health.Status} — {health.Reason}";
+        return health.Reason is null ? health.Status : $"{health.Status}: {health.Reason}";
     }
 
     private static string? Date(DateOnly? d) => d?.ToString("dd/MM/yyyy", PtBr);

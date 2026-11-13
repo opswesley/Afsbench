@@ -32,6 +32,16 @@
               Background="{StaticResource Afs.Warning}" Padding="16,10">
         <TextBlock Text="{Binding AdminWarningText}" Foreground="Black" FontWeight="SemiBold" />
       </Border>
+      <Border DockPanel.Dock="Top" IsVisible="{Binding ShowPawnIoWarning}"
+              Background="{StaticResource Afs.Warning}" Padding="16,8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{Binding PawnIoText}" Foreground="Black" FontWeight="SemiBold"
+                     VerticalAlignment="Center" TextWrapping="Wrap" />
+          <Button Grid.Column="1" Content="Instalar PawnIO" Command="{Binding InstallPawnIoCommand}"
+                  IsEnabled="{Binding !IsInstallingPawnIo}" Margin="16,0,0,0"
+                  Background="Black" Foreground="White" FontWeight="SemiBold" />
+        </Grid>
+      </Border>
       <ContentControl Content="{Binding CurrentPage}" Margin="32,24,20,0" />
     </DockPanel>
   </Grid>
