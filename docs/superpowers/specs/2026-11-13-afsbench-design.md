@@ -65,7 +65,7 @@ O programa é independente: funciona sozinho, sem depender de nenhum programa de
 ## 5. Decisões já tomadas
 
 - **Análise de hardware** só ao clicar "Analisar". Ao abrir, mostra a última configuração salva e faz uma verificação rápida (impressão digital das peças); se algo mudou, avisa e oferece analisar.
-- **O que a análise lê:** Windows (versão/build), placa-mãe (fabricante, modelo, chipset, BIOS), CPU (modelo, núcleos/threads, clocks, cache, instruções), cada pente de RAM (tamanho, velocidade, fabricante, part number, slot), todos os discos (modelo, tipo, interface, capacidade, SMART, temperatura, horas ligado), GPU(s) (modelo, VRAM, driver, clocks, PCIe), ventoinhas e voltagens quando a placa expõe. Leitura ausente aparece como "sem leitura", nunca inventada.
+- **O que a análise lê:** Windows (versão/build), placa-mãe (fabricante, modelo, chipset, BIOS), CPU (modelo, núcleos/threads, clocks, cache, instruções), cada pente de RAM (tamanho, velocidade, fabricante, part number, slot), todos os discos (modelo, tipo, interface, capacidade, SMART, temperatura, horas ligado), GPU(s) (modelo, VRAM, driver, clocks, PCIe), ventoinhas e voltagens quando a placa expõe, monitor(es) (fabricante, modelo, resolução, taxa de atualização atual e máxima suportada, em qual GPU/saída está ligado, HDR e faixa de VRR quando o monitor informa). Leitura ausente aparece como "sem leitura", nunca inventada.
 - **Peças protegidas:** o usuário marca uma peça (ex.: a RTX 5060) como protegida; o programa a reconhece pelo identificador de hardware e bloqueia testes pesados nela (ou roda com limites bem baixos), mostrando "Modo protegido" na tela.
 - **Limites seguros adaptativos:** o corte usa o limite que o próprio hardware informa (TjMax da CPU, temperatura de redução/desligamento da GPU) menos uma margem de folga; o usuário pode baixar, nunca subir acima do limite do hardware. Sem limite conhecido → padrão conservador + aviso. **Se o sensor de temperatura sumir durante um teste, o teste para.**
 - **Tela de live:** números grandes, medidores cujas cores sobem em direção ao *corte do programa* (o "vermelho" é a zona de corte, não a zona de dano), etapa atual, tempo restante, avisos, controles iniciar/pausar/parar.
@@ -76,7 +76,9 @@ O programa é independente: funciona sozinho, sem depender de nenhum programa de
   - VRAM perto do total junto com quedas de 1% low → limitado pela VRAM;
   - RAM do sistema perto do total → limitado pela RAM;
   - temperatura no limite e clock caindo → limitação térmica;
-  - FPS "grudado" num valor fixo (60, 144...) com CPU e GPU folgadas → limite de FPS / V-Sync;
+  - FPS "grudado" num valor fixo (60, 144...) com CPU e GPU folgadas → limite de FPS / V-Sync; se o valor bate com a taxa do monitor, diz isso;
+  - FPS bem acima da taxa do monitor (ex.: 140 FPS num monitor de 60 Hz) → aviso de que o monitor só mostra 60 quadros por segundo; a GPU tem sobra que o monitor não aproveita;
+  - monitor rodando abaixo da taxa máxima que suporta (ex.: configurado em 60 Hz mas aceita 75) → aviso com a sugestão;
   - nada disso claro → "inconclusivo", sem chute.
 - **Sequências automáticas:** preparação → verificação de temperatura inicial → aquecimento → execução → resfriamento → relatório. Perfis rápido / padrão / longo / personalizado.
 - **Perfis de otimização:** prontos ("Live", "GPU fraca", "Máximo desempenho") e personalizados. Cada mudança grava o valor original antes de aplicar; botão "Restaurar tudo"; se o PC travar/reiniciar com perfil ativo, ao abrir o programa oferece restaurar. Nunca toca em proteções de segurança. Fica numa área separada dos testes, com confirmação.
