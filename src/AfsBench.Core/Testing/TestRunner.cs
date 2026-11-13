@@ -17,7 +17,11 @@ public sealed record TestProgress(
 
 public sealed record TestResult(
     TestProfile Profile, TestOutcome Outcome, string? Reason, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
-    SessionStats Stats, long MemoryErrors, int HardwareErrors, double? CpuTjMax, GuardLimits Limits, long CpuErrors = 0);
+    SessionStats Stats, long MemoryErrors, int HardwareErrors, double? CpuTjMax, GuardLimits Limits, long CpuErrors = 0)
+{
+    /// <summary>O sensor de consumo da CPU marcou um valor impossível (ver <see cref="CpuPowerCheck"/>).</summary>
+    public bool CpuPowerUnreliable { get; init; }
+}
 
 /// <summary>
 /// Executa um perfil de teste: Preparação → Aquecimento → Teste → Resfriamento. Cada leitura de sensores

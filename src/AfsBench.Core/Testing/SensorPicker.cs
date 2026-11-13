@@ -21,6 +21,9 @@ public static class SensorPicker
     public static double? CpuClock(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Clock && r.Name.StartsWith("CPU Core", StringComparison.Ordinal));
     public static double? GpuClock(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Clock && r.Name == "GPU Core");
     public static double? CpuPower(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Power && r.Name.Contains("Package", StringComparison.Ordinal));
+    /// <summary>TDP informado pelo próprio processador (só Intel, lido do registro do chip).</summary>
+    public static double? CpuTdp(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Power && r.Name == CpuTdpName);
+    public const string CpuTdpName = "CPU TDP";
     public static double? GpuPower(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Power);
     public static double? RamLoad(SensorSnapshot s) => Max(s, r => r.ComponentId == "/ram" && r.Kind == SensorKind.Load);
     public static double? VramUsedMb(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.SmallData && r.Name == "GPU Memory Used");

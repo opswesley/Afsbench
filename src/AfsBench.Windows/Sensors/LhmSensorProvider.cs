@@ -1,4 +1,5 @@
 using AfsBench.Core.Sensors;
+using AfsBench.Core.Testing;
 using LibreHardwareMonitor.Hardware;
 using Microsoft.Win32;
 
@@ -12,6 +13,7 @@ public sealed class LhmSensorProvider : ISensorProvider
 {
     private readonly Computer computer;
     private readonly Lock gate = new();
+    private readonly Dictionary<string, double?> tdpCache = [];
 
     public LhmSensorProvider()
     {
@@ -38,9 +40,24 @@ public sealed class LhmSensorProvider : ISensorProvider
         lock (gate)
         {
             foreach (var hardware in computer.Hardware)
+            {
                 ReadHardware(hardware, readings);
+                if (hardware.HardwareType == HardwareType.Cpu)
+                    AddTdp(hardware, readings);
+            }
         }
         return readings;
+    }
+
+    /// <summary>TDP do processador como mais um sensor (lido uma vez só; serve para conferir o consumo).</summary>
+    private void AddTdp(IHardware cpu, List<SensorReading> into)
+    {
+        var id = cpu.Identifier.ToString();
+        if (!tdpCache.TryGetValue(id, out var tdp))
+            tdpCache[id] = tdp = IntelTdp.Read(cpu);
+        if (tdp is not null)
+            into.Add(new SensorReading(id + "/tdp", id, cpu.Name, LhmMapping.ComponentType(cpu.HardwareType), SensorKind.Power,
+                SensorPicker.CpuTdpName, tdp, LhmMapping.Unit(SensorType.Power)));
     }
 
     /// <summary>

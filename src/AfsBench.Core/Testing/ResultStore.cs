@@ -12,7 +12,8 @@ public sealed record MetricRecord(string Metric, double? Min, double? Average, d
 public sealed record TestRecord(
     string ProfileId, string Profile, string Outcome, string? Reason, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
     double CpuLimitC, double GpuLimitC, double? CpuTjMax, long CpuErrors, long MemoryErrors, int HardwareErrors,
-    IReadOnlyList<MetricRecord> Metrics, double? FpsMin, double? FpsAverage, double? FpsMax, double? OnePercentLow, double? PointOnePercentLow);
+    IReadOnlyList<MetricRecord> Metrics, double? FpsMin, double? FpsAverage, double? FpsMax, double? OnePercentLow, double? PointOnePercentLow,
+    bool CpuPowerUnreliable = false);
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(TestRecord))]
@@ -48,7 +49,8 @@ public sealed class ResultStore(AppPaths paths)
         r.Limits.CpuC, r.Limits.GpuC, r.CpuTjMax, r.CpuErrors, r.MemoryErrors, r.HardwareErrors,
         Enum.GetValues<Metric>().Where(m => r.Stats[m].Count > 0)
             .Select(m => new MetricRecord(m.ToString(), r.Stats[m].Min, r.Stats[m].Average, r.Stats[m].Max)).ToList(),
-        r.Stats.Fps.Min, r.Stats.Fps.Average, r.Stats.Fps.Max, r.Stats.OnePercentLowFps, r.Stats.PointOnePercentLowFps);
+        r.Stats.Fps.Min, r.Stats.Fps.Average, r.Stats.Fps.Max, r.Stats.OnePercentLowFps, r.Stats.PointOnePercentLowFps,
+        r.CpuPowerUnreliable);
 
     /// <summary>Uma linha para o log.</summary>
     public static string Summary(TestResult r)

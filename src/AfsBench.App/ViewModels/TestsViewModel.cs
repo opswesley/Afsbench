@@ -77,6 +77,9 @@ public sealed partial class TestsViewModel : ObservableObject
     private double? cpuMax, gpuMax;
 
     private readonly Action<TestResult>? onFinished;
+    private readonly CpuPowerCheck powerCheck = new();
+
+    public const string UnreliableText = "não confiável";
 
     public TestsViewModel(TestRunner runner, SettingsStore settings, Func<string?> gpuId, Action<Action> postToUi,
         Action<TestResult>? onFinished = null)
@@ -157,7 +160,8 @@ public sealed partial class TestsViewModel : ObservableObject
         cts = new CancellationTokenSource();
         try
         {
-            var result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected), cts.Token);
+            var result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected), cts.Token)
+                with { CpuPowerUnreliable = powerCheck.Unreliable };
             try { onFinished?.Invoke(result); }
             catch (Exception) { /* salvar o resultado nunca derruba a tela */ }
             Result = ToView(result);
@@ -190,7 +194,7 @@ public sealed partial class TestsViewModel : ObservableObject
         GpuTemp.Update(SensorPicker.GpuTemp(s), keepMax ? gpuMax : null, ThermalLimits.GpuLimit(null));
         CpuLoadText = Units.Format(SensorPicker.CpuLoad(s), "%");
         GpuLoadText = Units.Format(SensorPicker.GpuLoad(s), "%");
-        CpuPowerText = Units.Format(SensorPicker.CpuPower(s), "W");
+        CpuPowerText = CpuPowerFormat(s);
         GpuPowerText = Units.Format(SensorPicker.GpuPower(s), "W");
     }
 
@@ -217,13 +221,17 @@ public sealed partial class TestsViewModel : ObservableObject
 
         CpuLoadText = Units.Format(SensorPicker.CpuLoad(p.Snapshot), "%");
         GpuLoadText = Units.Format(SensorPicker.GpuLoad(p.Snapshot), "%");
-        CpuPowerText = Units.Format(SensorPicker.CpuPower(p.Snapshot), "W");
+        CpuPowerText = CpuPowerFormat(p.Snapshot);
         GpuPowerText = Units.Format(SensorPicker.GpuPower(p.Snapshot), "W");
         FpsText = p.Fps is { } fps and > 0 ? fps.ToString("0", PtBr) : "-";
 
         GuardText = p.Guard.Message;
         GuardZone = p.Guard.Level == GuardLevel.Ok ? Zone.Ok : Zone.Alerta;
     }
+
+    /// <summary>Consumo da CPU, ou "não confiável" quando o sensor já marcou um valor impossível.</summary>
+    private string CpuPowerFormat(SensorSnapshot s) =>
+        powerCheck.Observe(s) ? UnreliableText : Units.Format(SensorPicker.CpuPower(s), "W");
 
     private static string Clock(TimeSpan t) => $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
 
@@ -234,6 +242,8 @@ public sealed partial class TestsViewModel : ObservableObject
             .Select(m =>
             {
                 var s = r.Stats[m.Metric];
+                if (m.Metric == Metric.CpuPower && r.CpuPowerUnreliable)
+                    return new StatRow(m.Name, "", UnreliableText, "");
                 return new StatRow(m.Name, Units.Format(s.Min, m.Unit, m.Decimals), Units.Format(s.Average, m.Unit, m.Decimals), Units.Format(s.Max, m.Unit, m.Decimals));
             })
             .ToList();
