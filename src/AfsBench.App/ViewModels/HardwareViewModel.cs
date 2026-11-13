@@ -1,5 +1,6 @@
 using AfsBench.App.Presentation;
 using AfsBench.Core.Hardware;
+using AfsBench.Core.Sensors;
 using AfsBench.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -7,8 +8,10 @@ using Microsoft.Extensions.Logging;
 
 namespace AfsBench.App.ViewModels;
 
+/// <param name="latestSensors">Última leitura dos sensores (para completar os discos com dados SMART); null se ainda não houver.</param>
 public sealed partial class HardwareViewModel(
-    IInventoryCollector collector, InventoryStore store, ILogger<HardwareViewModel> log) : ObservableObject
+    IInventoryCollector collector, InventoryStore store, ILogger<HardwareViewModel> log,
+    Func<SensorSnapshot?>? latestSensors = null) : ObservableObject
 {
     [ObservableProperty] public partial HardwareInventory? Inventory { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<InfoSection> Sections { get; private set; } = [];
@@ -51,7 +54,8 @@ public sealed partial class HardwareViewModel(
         StatusText = "Analisando o hardware…";
         try
         {
-            var inventory = await collector.CollectAsync(CancellationToken.None);
+            var inventory = DiskSensorEnricher.Enrich(
+                await collector.CollectAsync(CancellationToken.None), latestSensors?.Invoke());
             store.Save(inventory);
             Show(inventory);
             HardwareChanged = false;

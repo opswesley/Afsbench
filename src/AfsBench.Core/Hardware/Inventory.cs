@@ -43,7 +43,14 @@ public sealed record MemoryModule(
 
 public sealed record DiskInfo(
     string Model, string? SerialNumber, long SizeBytes, string? MediaType, string? BusType,
-    string? HealthStatus, int? TemperatureC, int? PowerOnHours, int? WearPercent);
+    string? HealthStatus, int? TemperatureC, int? PowerOnHours, int? WearPercent)
+{
+    /// <summary>Vida restante do SSD em % (como o CrystalDiskInfo mostra). HD não informa.</summary>
+    public int? LifePercent { get; init; }
+
+    /// <summary>Total já gravado no disco, em GB.</summary>
+    public double? DataWrittenGb { get; init; }
+}
 
 public sealed record GpuInfo(string Name, string? PnpDeviceId, long? VramBytes, string? DriverVersion, DateOnly? DriverDate);
 

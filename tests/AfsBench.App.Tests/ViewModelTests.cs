@@ -99,6 +99,19 @@ public sealed class HardwareViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Analyze_UsesLatestDiskSensors()
+    {
+        var model = Samples.Inventory().Disks[0].Model;
+        var enriched = new HardwareViewModel(collector, store, NullLogger<HardwareViewModel>.Instance,
+            () => new SensorSnapshot(DateTimeOffset.Now,
+                [new SensorReading("/ssd/0/life", "/ssd/0", model, "Disco", SensorKind.Other, "Life", 88, "%")]));
+        collector.Next = Samples.Inventory();
+        await enriched.AnalyzeCommand.ExecuteAsync(null);
+        Assert.Equal(88, enriched.Inventory!.Disks[0].LifePercent);
+        Assert.Equal(88, store.Load()!.Disks[0].LifePercent);
+    }
+
+    [Fact]
     public async Task Analyze_CollectorThrows_ShowsMessage()
     {
         collector.Throw = true;
@@ -119,11 +132,40 @@ public class InventoryPresenterTests
             InventoryPresenter.Build(Samples.Inventory()).Select(s => s.Title));
 
     [Fact] public void Memory_ShowsCapacity() => Assert.Contains(Rows("Memória"), r => r.Label == "Capacidade" && r.Value == "8 GB");
-    [Fact] public void Memory_MissingManufacturer_ShowsSemLeitura() => Assert.Contains(Rows("Memória"), r => r.Label == "Fabricante" && r.Value == "sem leitura");
+    [Fact]
+    public void Memory_UnknownManufacturerAndModel_ShowsSemLeitura()
+    {
+        var inv = Samples.Inventory() with { Memory = [new("DIMM_A1", 8L << 30, "DDR4", 2400, 2400, null, "XYZ-0001", "1")] };
+        var rows = InventoryPresenter.Build(inv).Single(s => s.Title == "Memória").Cards[0].Rows;
+        Assert.Contains(rows, r => r.Label == "Fabricante" && r.Value == "sem leitura");
+    }
     [Fact] public void Disk_MissingTemperature_ShowsSemLeitura() => Assert.Contains(Rows("Armazenamento"), r => r.Label == "Temperatura" && r.Value == "sem leitura");
     [Fact] public void Monitor_ShowsCurrentAndMaxRefresh() => Assert.Contains(Rows("Monitores"), r => r.Label == "Taxa de atualização" && r.Value == "60 Hz (aceita até 75 Hz)");
     [Fact] public void Bios_DateInBrazilianFormat() => Assert.Contains(Rows("Placa-mãe"), r => r.Label == "Data da BIOS" && r.Value == "26/11/2024");
     [Fact] public void Gpu_Vram() => Assert.Contains(Rows("Placa de vídeo"), r => r.Label == "VRAM" && r.Value == "8 GB");
+
+    private static IEnumerable<InfoRow> DiskRows(AfsBench.Core.Hardware.DiskInfo disk) =>
+        InventoryPresenter.Build(Samples.Inventory() with { Disks = [disk] }).Single(s => s.Title == "Armazenamento").Cards[0].Rows;
+
+    private static AfsBench.Core.Hardware.DiskInfo Ssd() => Samples.Inventory().Disks[0];
+
+    [Fact] public void Disk_ShowsLifePercent() => Assert.Contains(DiskRows(Ssd() with { LifePercent = 88 }), r => r.Label == "Vida" && r.Value == "88%");
+    [Fact] public void Disk_ShowsSituation() => Assert.Contains(DiskRows(Ssd() with { LifePercent = 88 }), r => r.Label == "Situação" && r.Value == "Saudável");
+    [Fact] public void Disk_LowLife_ShowsReason() => Assert.Contains(DiskRows(Ssd() with { LifePercent = 15 }), r => r.Label == "Situação" && r.Value == "Atenção — vida restante baixa (15%)");
+    [Fact] public void Disk_DataWritten() => Assert.Contains(DiskRows(Ssd() with { DataWrittenGb = 48687 }), r => r.Label == "Total gravado" && r.Value == "48.687 GB");
+    [Fact] public void Disk_HoursWithThousandsSeparator() => Assert.Contains(DiskRows(Ssd() with { PowerOnHours = 11893 }), r => r.Label == "Horas ligado" && r.Value == "11.893");
+
+    [Fact]
+    public void Disk_Usb_TypeIsExternal() =>
+        Assert.Contains(DiskRows(new("Mass Storage Device", null, 32L << 30, null, "USB", null, null, null, null)), r => r.Label == "Tipo" && r.Value == "Externo (USB)");
+
+    [Fact]
+    public void Memory_UnknownManufacturer_InferredFromPartNumber()
+    {
+        var inv = Samples.Inventory() with { Memory = [new("DIMM_C1", 8L << 30, "DDR4", 2667, 2400, null, "RM-D4-8G-3200Z", "1")] };
+        var rows = InventoryPresenter.Build(inv).Single(s => s.Title == "Memória").Cards[0].Rows;
+        Assert.Contains(rows, r => r.Label == "Fabricante" && r.Value == "Rise Mode (pelo modelo)");
+    }
 }
 
 public class SensorsViewModelTests

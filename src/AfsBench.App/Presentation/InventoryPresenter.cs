@@ -45,18 +45,19 @@ public static class InventoryPresenter
             Row("Tipo", m.Type),
             Row("Velocidade", Units.Format(m.SpeedMts, "MT/s")),
             Row("Velocidade em uso", Units.Format(m.ConfiguredSpeedMts, "MT/s")),
-            Row("Fabricante", m.Manufacturer),
+            Row("Fabricante", m.Manufacturer ?? (MemoryBrands.FromPartNumber(m.PartNumber) is { } brand ? $"{brand} (pelo modelo)" : null)),
             Row("Modelo", m.PartNumber),
         ])).ToList()),
         new("Armazenamento", inv.Disks.Select(d => new InfoCard(d.Model,
         [
             Row("Capacidade", Units.FormatBytes(d.SizeBytes)),
-            Row("Tipo", d.MediaType),
+            Row("Tipo", d.MediaType ?? (d.BusType == "USB" ? "Externo (USB)" : null)),
             Row("Interface", d.BusType),
-            Row("Saúde", d.HealthStatus),
+            Row("Situação", Situation(d)),
+            Row("Vida", Units.Format(d.LifePercent ?? (100 - d.WearPercent), "%")),
             Row("Temperatura", Units.Format(d.TemperatureC, "°C")),
             Row("Horas ligado", d.PowerOnHours?.ToString("N0", PtBr)),
-            Row("Desgaste", Units.Format(d.WearPercent, "%")),
+            Row("Total gravado", d.DataWrittenGb is { } gb ? gb.ToString("N0", PtBr) + " GB" : null),
         ])).ToList()),
         new("Placa de vídeo", inv.Gpus.Select(g => new InfoCard(g.Name,
         [
@@ -77,6 +78,12 @@ public static class InventoryPresenter
 
     private static InfoRow Row(string label, string? value) =>
         new(label, string.IsNullOrWhiteSpace(value) ? Units.NoReading : value);
+
+    private static string? Situation(DiskInfo disk)
+    {
+        var health = DiskHealth.Evaluate(disk);
+        return health.Reason is null ? health.Status : $"{health.Status} — {health.Reason}";
+    }
 
     private static string? Date(DateOnly? d) => d?.ToString("dd/MM/yyyy", PtBr);
 

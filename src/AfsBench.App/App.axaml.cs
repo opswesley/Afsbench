@@ -40,7 +40,8 @@ public partial class App : Application
             log.LogInformation("AfsBench iniciado (administrador: {Elevated})", AdminStatus.IsElevated());
 
             var collector = new WmiInventoryCollector(new DisplayCollector(), loggerFactory.CreateLogger<WmiInventoryCollector>());
-            var hardware = new HardwareViewModel(collector, new InventoryStore(paths), loggerFactory.CreateLogger<HardwareViewModel>());
+            var hardware = new HardwareViewModel(collector, new InventoryStore(paths), loggerFactory.CreateLogger<HardwareViewModel>(),
+                () => engine?.Latest);
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors);
 
