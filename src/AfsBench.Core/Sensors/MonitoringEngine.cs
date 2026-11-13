@@ -17,6 +17,9 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
 
     public event Action<SensorSnapshot>? SnapshotReady;
 
+    /// <summary>Uma leitura falhou; o argumento é quantas falharam seguidas.</summary>
+    public event Action<int>? PollFailed;
+
     public SensorSnapshot? Latest { get; private set; }
     public RingBuffer<SensorSnapshot> History { get; } = new(HistoryCapacity);
     public int ConsecutiveFailures => Volatile.Read(ref consecutiveFailures);
@@ -65,8 +68,9 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
         }
         catch (Exception ex)
         {
-            Interlocked.Increment(ref consecutiveFailures);
-            log.LogWarning(ex, "Falha ao ler sensores ({Failures} seguidas)", ConsecutiveFailures);
+            var failures = Interlocked.Increment(ref consecutiveFailures);
+            log.LogWarning(ex, "Falha ao ler sensores ({Failures} seguidas)", failures);
+            PollFailed?.Invoke(failures);
             return;
         }
 

@@ -29,6 +29,22 @@ public class HardwareFingerprintTests
     }
 
     [Fact]
+    public void Fingerprint_UsbDiskIgnored()
+    {
+        var a = Sample();
+        var pendrive = new DiskInfo("Mass Storage Device", "116AC2101219", 32L << 30, null, "USB", null, null, null, null);
+        Assert.Equal(HardwareFingerprint.Compute(a), HardwareFingerprint.Compute(a with { Disks = [.. a.Disks, pendrive] }));
+    }
+
+    [Fact]
+    public void Fingerprint_ExcludedSection_Ignored()
+    {
+        var a = Sample();
+        string[] skip = [InventorySections.Gpus];
+        Assert.Equal(HardwareFingerprint.Compute(a, skip), HardwareFingerprint.Compute(a with { Gpus = [] }, skip));
+    }
+
+    [Fact]
     public void Fingerprint_IgnoresVolatileFields()
     {
         var a = Sample();

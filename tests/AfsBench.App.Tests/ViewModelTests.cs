@@ -78,6 +78,15 @@ public sealed class HardwareViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Init_CurrentHasFailedSection_NoFlag()
+    {
+        store.Save(Samples.Inventory());
+        collector.Next = Samples.Inventory() with { Gpus = [], FailedSections = [AfsBench.Core.Hardware.InventorySections.Gpus] };
+        await vm.InitializeAsync();
+        Assert.False(vm.HardwareChanged);
+    }
+
+    [Fact]
     public async Task Analyze_SavesAndClearsFlag()
     {
         collector.Next = Samples.Inventory();
@@ -159,6 +168,23 @@ public class SensorsViewModelTests
     {
         vm.Apply(Samples.Snapshot(Samples.Reading("a", 1), Samples.Reading("x", 1, component: "Intel Xeon E5-2667 v4")));
         Assert.Equal(2, vm.Groups.Count);
+    }
+
+    [Fact]
+    public void Sensors_SameNameDifferentDevices_TwoGroups()
+    {
+        vm.Apply(Samples.Snapshot(
+            Samples.Reading("/hdd/0/temp", 35, component: "ST2000DM008", componentId: "/hdd/0"),
+            Samples.Reading("/hdd/1/temp", 41, component: "ST2000DM008", componentId: "/hdd/1")));
+        Assert.Equal(2, vm.Groups.Count);
+    }
+
+    [Fact]
+    public void Sensors_PollFailed_ShowsSemLeitura()
+    {
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 50)));
+        vm.MarkNoReading();
+        Assert.Equal("sem leitura", vm.Groups[0].Rows[0].ValueText);
     }
 
     [Fact]

@@ -5,8 +5,8 @@ namespace AfsBench.Core.Storage;
 public sealed class InventoryStore(AppPaths paths)
 {
     public HardwareInventory? Load() =>
-        JsonFileStore.TryLoad(paths.InventoryFile, AfsBenchJsonContext.Default.HardwareInventory);
+        JsonFileStore.TryLoad(paths.InventoryFile, InventoryJsonContext.Default.HardwareInventory);
 
     public void Save(HardwareInventory inventory) =>
-        JsonFileStore.Save(paths.InventoryFile, inventory, AfsBenchJsonContext.Default.HardwareInventory);
+        JsonFileStore.Save(paths.InventoryFile, inventory, InventoryJsonContext.Default.HardwareInventory);
 }

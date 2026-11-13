@@ -29,11 +29,13 @@ public sealed partial class HardwareViewModel(
             return;
         }
 
-        Show(saved);
         try
         {
+            Show(saved);
             var current = await collector.CollectAsync(CancellationToken.None);
-            HardwareChanged = HardwareFingerprint.Compute(current) != HardwareFingerprint.Compute(saved);
+            // Seção que falhou agora não é "peça removida": fica fora da comparação.
+            var skip = current.FailedSections;
+            HardwareChanged = HardwareFingerprint.Compute(current, skip) != HardwareFingerprint.Compute(saved, skip);
             StatusText = HardwareChanged ? "Detectei hardware diferente do salvo. Quer analisar de novo?" : null;
         }
         catch (Exception ex)

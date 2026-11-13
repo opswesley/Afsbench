@@ -38,29 +38,48 @@ public sealed class LhmSensorProvider : ISensorProvider
         lock (gate)
         {
             foreach (var hardware in computer.Hardware)
-                Collect(hardware, LhmMapping.ComponentType(hardware.HardwareType), hardware.Name, readings);
+                ReadHardware(hardware, readings);
         }
         return readings;
     }
 
-    private static void Collect(IHardware hardware, string componentType, string componentName, List<SensorReading> into)
+    /// <summary>
+    /// Lê um dispositivo. Se ele falhar (driver reiniciando, peça removida), os sensores dele saem
+    /// sem valor ("sem leitura") e os demais dispositivos continuam sendo lidos normalmente.
+    /// </summary>
+    public static void ReadHardware(IHardware hardware, List<SensorReading> into) =>
+        Collect(hardware, hardware.Identifier.ToString(), LhmMapping.ComponentType(hardware.HardwareType), hardware.Name, into);
+
+    private static void Collect(IHardware hardware, string componentId, string componentType, string componentName,
+        List<SensorReading> into)
     {
-        hardware.Update();
-        foreach (var sensor in hardware.Sensors)
+        bool updated;
+        try
+        {
+            hardware.Update();
+            updated = true;
+        }
+        catch (Exception)
+        {
+            updated = false;
+        }
+
+        foreach (var sensor in hardware.Sensors ?? [])
         {
             into.Add(new SensorReading(
                 sensor.Identifier.ToString(),
+                componentId,
                 componentName,
                 componentType,
                 LhmMapping.Map(sensor.SensorType),
                 sensor.Name,
-                LhmMapping.Value(sensor.Value),
+                updated ? LhmMapping.Value(sensor.Value) : null,
                 LhmMapping.Unit(sensor.SensorType)));
         }
 
         // Sub-componentes (ex.: chip Super I/O da placa-mãe) entram como parte do componente pai.
-        foreach (var sub in hardware.SubHardware)
-            Collect(sub, componentType, componentName, into);
+        foreach (var sub in hardware.SubHardware ?? [])
+            Collect(sub, componentId, componentType, componentName, into);
     }
 
     public void Dispose()

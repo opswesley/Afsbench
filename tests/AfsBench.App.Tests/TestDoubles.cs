@@ -40,8 +40,8 @@ internal static class Samples
     public static GpuInfo Gt710() => new("NVIDIA GeForce GT 710", "PCI-VEN_10DE-DEV_128B", 2L << 30, null, null);
 
     public static SensorReading Reading(string id, double? value, string component = "NVIDIA GeForce RTX 5060",
-        SensorKind kind = SensorKind.Temperature, string unit = "°C") =>
-        new(id, component, "GPU", kind, id, value, unit);
+        SensorKind kind = SensorKind.Temperature, string unit = "°C", string? componentId = null) =>
+        new(id, componentId ?? "/" + component, component, "GPU", kind, id, value, unit);
 
     public static SensorSnapshot Snapshot(params SensorReading[] readings) => new(DateTimeOffset.Now, readings);
 }

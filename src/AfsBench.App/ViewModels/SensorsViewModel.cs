@@ -12,9 +12,9 @@ public sealed partial class SensorRowViewModel(string id, string name) : Observa
     [ObservableProperty] public partial string ValueText { get; set; } = Units.NoReading;
 }
 
-public sealed class SensorGroup(string componentName, string componentType)
+public sealed class SensorGroup(string componentId, string componentName, string componentType)
 {
-    public string ComponentName { get; } = componentName;
+    public string ComponentId { get; } = componentId;
     public string Title { get; } = $"{componentType} · {componentName}";
     public ObservableCollection<SensorRowViewModel> Rows { get; } = [];
 }
@@ -33,21 +33,30 @@ public sealed class SensorsViewModel(Action<Action> postToUi) : ObservableObject
     {
         engine = monitoringEngine;
         engine.SnapshotReady += snapshot => postToUi(() => Apply(snapshot));
+        engine.PollFailed += _ => postToUi(MarkNoReading);
+    }
+
+    /// <summary>A leitura falhou: valores antigos não podem continuar parecendo atuais.</summary>
+    public void MarkNoReading()
+    {
+        foreach (var row in Groups.SelectMany(g => g.Rows))
+            row.ValueText = Units.NoReading;
     }
 
     public void Apply(SensorSnapshot snapshot)
     {
-        var byComponent = snapshot.Readings.GroupBy(r => r.ComponentName).ToList();
+        var byComponent = snapshot.Readings.GroupBy(r => r.ComponentId).ToList();
 
-        foreach (var stale in Groups.Where(g => byComponent.All(c => c.Key != g.ComponentName)).ToList())
+        foreach (var stale in Groups.Where(g => byComponent.All(c => c.Key != g.ComponentId)).ToList())
             Groups.Remove(stale);
 
         foreach (var component in byComponent)
         {
-            var group = Groups.FirstOrDefault(g => g.ComponentName == component.Key);
+            var group = Groups.FirstOrDefault(g => g.ComponentId == component.Key);
             if (group is null)
             {
-                group = new SensorGroup(component.Key, component.First().ComponentType);
+                var first = component.First();
+                group = new SensorGroup(component.Key, first.ComponentName, first.ComponentType);
                 Groups.Add(group);
             }
             UpdateRows(group, component.ToList());

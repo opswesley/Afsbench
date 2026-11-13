@@ -48,6 +48,43 @@ public sealed class StoreTests : IDisposable
     }
 
     [Fact]
+    public void Inventory_ValidJsonMissingMembers_IsQuarantined()
+    {
+        Directory.CreateDirectory(paths.Root);
+        File.WriteAllText(paths.InventoryFile, "{}");
+        Assert.Null(store.Load());
+        Assert.Single(Directory.GetFiles(paths.Root, "inventory.corrompido-*.json"));
+    }
+
+    [Fact]
+    public void Inventory_NullList_IsQuarantined()
+    {
+        store.Save(SampleInventory.Create());
+        var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(paths.InventoryFile))!;
+        node["Cpus"] = null;
+        File.WriteAllText(paths.InventoryFile, node.ToJsonString());
+        Assert.Null(store.Load());
+    }
+
+    [Fact]
+    public void Inventory_LockedFile_ReturnsNullWithoutQuarantine()
+    {
+        store.Save(SampleInventory.Create());
+        using (new FileStream(paths.InventoryFile, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Null(store.Load());
+        Assert.Empty(Directory.GetFiles(paths.Root, "inventory.corrompido-*.json"));
+        Assert.NotNull(store.Load());
+    }
+
+    [Fact]
+    public void Settings_LockedFile_ReturnsDefaults()
+    {
+        settingsStore.Save(new AppSettings { MonitoringIntervalMs = 2000 });
+        using var _ = new FileStream(paths.SettingsFile, FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.Equal(1000, settingsStore.Load().MonitoringIntervalMs);
+    }
+
+    [Fact]
     public void Inventory_Save_LeavesNoTempFile()
     {
         store.Save(SampleInventory.Create());

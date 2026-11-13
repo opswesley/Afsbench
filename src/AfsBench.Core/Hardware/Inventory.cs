@@ -10,7 +10,23 @@ public sealed record HardwareInventory(
     IReadOnlyList<MemoryModule> Memory,
     IReadOnlyList<DiskInfo> Disks,
     IReadOnlyList<GpuInfo> Gpus,
-    IReadOnlyList<MonitorInfo> Monitors);
+    IReadOnlyList<MonitorInfo> Monitors)
+{
+    /// <summary>Seções que falharam na coleta (vazias por erro, não por falta de peça).</summary>
+    public IReadOnlyList<string> FailedSections { get; init; } = [];
+}
+
+/// <summary>Nomes das seções do inventário (também usados nos logs e em <see cref="HardwareInventory.FailedSections"/>).</summary>
+public static class InventorySections
+{
+    public const string Os = "Windows";
+    public const string Board = "Placa-mãe";
+    public const string Cpus = "Processador";
+    public const string Memory = "Memória";
+    public const string Disks = "Armazenamento";
+    public const string Gpus = "Placa de vídeo";
+    public const string Monitors = "Monitores";
+}
 
 public sealed record OsInfo(string Name, string Version, string Build, string Architecture);
 

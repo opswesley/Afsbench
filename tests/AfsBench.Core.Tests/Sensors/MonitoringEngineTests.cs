@@ -35,7 +35,7 @@ public class MonitoringEngineTests
     }
 
     private static SensorReading Reading(double? value) =>
-        new("cpu/temp", "AMD Ryzen 5 5500", "CPU", SensorKind.Temperature, "Tctl/Tdie", value, "°C");
+        new("cpu/temp", "/amdcpu/0", "AMD Ryzen 5 5500", "CPU", SensorKind.Temperature, "Tctl/Tdie", value, "°C");
 
     private readonly FakeTimeProvider time = new();
     private readonly FakeProvider provider = new();
@@ -97,6 +97,19 @@ public class MonitoringEngineTests
 
         Assert.Equal(2, ReceivedCount);
         Assert.Equal(0, engine.ConsecutiveFailures);
+    }
+
+    [Fact]
+    public async Task Engine_ProviderThrows_RaisesPollFailed()
+    {
+        provider.Responses.Enqueue(() => throw new InvalidOperationException("driver reiniciando"));
+        await using var engine = CreateEngine();
+        var failures = 0;
+        engine.PollFailed += n => Interlocked.Exchange(ref failures, n);
+        engine.Start(TimeSpan.FromSeconds(1));
+        time.Advance(TimeSpan.FromSeconds(1));
+        await WaitUntil(() => Volatile.Read(ref failures) == 1);
+        Assert.Equal(1, failures);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Management;
 using System.Runtime.Intrinsics.X86;
 using AfsBench.Core.Hardware;
@@ -19,20 +20,21 @@ public sealed class WmiInventoryCollector(DisplayCollector displays, ILogger<Wmi
 
     public async Task<HardwareInventory> CollectAsync(CancellationToken ct)
     {
-        var os = Section("Windows", ReadOs, new OsInfo(Environment.OSVersion.VersionString, "", "", ""), ct);
-        var board = Section("Placa-mãe", ReadBoard, new MotherboardInfo(null, null, null, null, null), ct);
-        var cpus = Section("Processador", ReadCpus, [], ct);
-        var memory = Section("Memória", ReadMemory, [], ct);
-        var disks = Section("Armazenamento", ReadDisks, [], ct);
-        var gpus = Section("Placa de vídeo", ReadGpus, [], ct);
-        var monitors = Section("Monitores", displays.Collect, [], ct);
+        var failed = new ConcurrentBag<string>();
+        var os = Section(InventorySections.Os, ReadOs, new OsInfo(Environment.OSVersion.VersionString, "", "", ""), failed, ct);
+        var board = Section(InventorySections.Board, ReadBoard, new MotherboardInfo(null, null, null, null, null), failed, ct);
+        var cpus = Section(InventorySections.Cpus, ReadCpus, [], failed, ct);
+        var memory = Section(InventorySections.Memory, ReadMemory, [], failed, ct);
+        var disks = Section(InventorySections.Disks, ReadDisks, [], failed, ct);
+        var gpus = Section(InventorySections.Gpus, ReadGpus, [], failed, ct);
+        var monitors = Section(InventorySections.Monitors, displays.Collect, [], failed, ct);
 
         await Task.WhenAll(os, board, cpus, memory, disks, gpus, monitors);
         return new HardwareInventory(DateTimeOffset.Now, os.Result, board.Result, cpus.Result, memory.Result,
-            disks.Result, gpus.Result, monitors.Result);
+            disks.Result, gpus.Result, monitors.Result) { FailedSections = failed.ToList() };
     }
 
-    private async Task<T> Section<T>(string name, Func<T> read, T fallback, CancellationToken ct)
+    private async Task<T> Section<T>(string name, Func<T> read, T fallback, ConcurrentBag<string> failed, CancellationToken ct)
     {
         try
         {
@@ -45,6 +47,7 @@ public sealed class WmiInventoryCollector(DisplayCollector displays, ILogger<Wmi
         catch (Exception ex)
         {
             log.LogWarning(ex, "Seção {Section} da análise falhou", name);
+            failed.Add(name);
             return fallback;
         }
     }

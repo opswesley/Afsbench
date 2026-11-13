@@ -8,13 +8,19 @@ using AfsBench.Core.Settings;
 namespace AfsBench.Core.Storage;
 
 [JsonSourceGenerationOptions(WriteIndented = true)]
-[JsonSerializable(typeof(HardwareInventory))]
 [JsonSerializable(typeof(AppSettings))]
 internal sealed partial class AfsBenchJsonContext : JsonSerializerContext;
 
+// Inventário: JSON válido mas incompleto ({} ou listas null) é tratado como corrompido,
+// em vez de virar um objeto com campos obrigatórios nulos.
+[JsonSourceGenerationOptions(WriteIndented = true, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
+[JsonSerializable(typeof(HardwareInventory))]
+internal sealed partial class InventoryJsonContext : JsonSerializerContext;
+
 /// <summary>
 /// Leitura e escrita de JSON local. Só tipos conhecidos (source generator, sem polimorfismo).
-/// Arquivo ilegível é posto de lado com outro nome em vez de derrubar o programa.
+/// Arquivo ilegível é posto de lado com outro nome em vez de derrubar o programa; arquivo
+/// bloqueado (editor, antivírus) só é ignorado nesta leitura.
 /// </summary>
 public static class JsonFileStore
 {
@@ -27,6 +33,10 @@ public static class JsonFileStore
         {
             using var stream = File.OpenRead(path);
             return JsonSerializer.Deserialize(stream, typeInfo);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
         catch (Exception ex) when (ex is JsonException or NotSupportedException or ArgumentException)
         {
@@ -50,6 +60,7 @@ public static class JsonFileStore
         var target = Path.Combine(
             Path.GetDirectoryName(path)!,
             $"{Path.GetFileNameWithoutExtension(path)}.corrompido-{stamp}.json");
-        File.Move(path, target, overwrite: true);
+        try { File.Move(path, target, overwrite: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }

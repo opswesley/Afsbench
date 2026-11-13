@@ -30,7 +30,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         lock (gate)
         {
             try { File.AppendAllText(file, line + Environment.NewLine); }
-            catch (IOException) { /* log nunca derruba o programa */ }
+            catch (Exception) { /* log nunca derruba o programa (nem o laço de sensores) */ }
         }
     }
 
@@ -39,7 +39,7 @@ public sealed class FileLoggerProvider : ILoggerProvider
         foreach (var old in Directory.GetFiles(directory, "afsbench-*.log").OrderDescending().Skip(KeepFiles))
         {
             try { File.Delete(old); }
-            catch (IOException) { }
+            catch (Exception) { }
         }
     }
 
