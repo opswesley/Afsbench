@@ -75,8 +75,8 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Grid.Column="2" Classes="label" Text="POSIÇÃO" VerticalAlignment="Center" Margin="20,0,14,0" />
-            <ComboBox Grid.Column="3" ItemsSource="{Binding Corners}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice`1}"
-                      SelectedValueBinding="{Binding Value, x:DataType=vm:Choice`1}" SelectedValue="{Binding Corner}" HorizontalAlignment="Stretch" />
+            <ComboBox Grid.Column="3" ItemsSource="{Binding Corners}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
+                      SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Corner}" HorizontalAlignment="Stretch" />
 
             <TextBlock Grid.Row="1" Classes="label" Text="TAMANHO" VerticalAlignment="Center" Margin="0,12,14,0" />
             <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0" Spacing="10">
@@ -84,8 +84,8 @@
               <TextBlock Classes="mono" VerticalAlignment="Center" Text="{Binding OverlayScale, StringFormat='{}{0:0.0}x'}" />
             </StackPanel>
             <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="VENTOINHAS" VerticalAlignment="Center" Margin="20,12,14,0" />
-            <ComboBox Grid.Row="1" Grid.Column="3" Margin="0,12,0,0" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice`1}"
-                      SelectedValueBinding="{Binding Value, x:DataType=vm:Choice`1}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
+            <ComboBox Grid.Row="1" Grid.Column="3" Margin="0,12,0,0" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
+                      SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
 
             <TextBlock Grid.Row="2" Grid.Column="2" Classes="muted" Text="Velocidade manual" VerticalAlignment="Center" Margin="20,12,14,0" />
             <Slider Grid.Row="2" Grid.Column="3" Margin="0,12,0,0" Minimum="0" Maximum="100" Value="{Binding ManualFanPercent}" />

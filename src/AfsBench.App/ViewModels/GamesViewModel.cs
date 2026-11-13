@@ -26,7 +26,7 @@ public sealed partial class CaptureRow(CaptureRecord r, Action<CaptureRow> noteC
     partial void OnNoteChanged(string? value) => noteChanged(this);
 }
 
-public sealed record Choice<T>(T Value, string Name);
+public sealed record Choice(object Value, string Name);
 
 public sealed record AccentOption(string Hex, string Name)
 {
@@ -67,13 +67,13 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     public IReadOnlyList<AccentOption> Accents { get; } =
         [new("#B06BFF", "Roxo"), new("#2CF58E", "Verde"), new("#29C8FF", "Azul"), new("#FF8A1F", "Laranja"), new("#FF3D6E", "Rosa")];
-    public IReadOnlyList<Choice<OverlayCorner>> Corners { get; } =
+    public IReadOnlyList<Choice> Corners { get; } =
     [
         new(OverlayCorner.SuperiorEsquerdo, "Canto superior esquerdo"), new(OverlayCorner.SuperiorDireito, "Canto superior direito"),
         new(OverlayCorner.InferiorEsquerdo, "Canto inferior esquerdo"), new(OverlayCorner.InferiorDireito, "Canto inferior direito"),
         new(OverlayCorner.TopoCentro, "Topo, no centro"), new(OverlayCorner.BaseCentro, "Embaixo, no centro"),
     ];
-    public IReadOnlyList<Choice<FanMode>> FanModes { get; } =
+    public IReadOnlyList<Choice> FanModes { get; } =
         [new(FanMode.Automatico, "Automático (pelo sensor da placa)"), new(FanMode.Manual, "Manual (placa sem sensor)"), new(FanMode.Desligado, "Desligado (placa parada)")];
 
     public IReadOnlyList<OverlayStyleOption> Styles { get; } = BuildStyles(settings.Load().Overlay);
