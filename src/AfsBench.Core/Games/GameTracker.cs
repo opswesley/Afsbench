@@ -72,6 +72,12 @@ public sealed class GameTracker(
     public event Action<CaptureRecord>? CaptureSaved;
     public event Action<LiveGameState>? Updated;
 
+    /// <summary>Diagnóstico a cada 5 s enquanto não há jogo (primeiro plano e quem mais entrega quadros).</summary>
+    public event Action<string>? Trace;
+
+    private const int TraceEveryTicks = 10;
+    private int idleTicks;
+
     public LiveGameState Live { get; private set; } = LiveGameState.Idle;
 
     public string? Start()
@@ -141,10 +147,16 @@ public sealed class GameTracker(
         GameSessionRecord? endedSession = null;
         CaptureRecord? endedCapture = null;
         LiveGameState live;
-        var foreground = windows.Foreground();
+        string? trace = null;
+        ForegroundApp? foreground = null;
+        string? foregroundError = null;
+        try { foreground = windows.Foreground(); }
+        catch (Exception ex) { foregroundError = ex.Message; }
         lock (gate)
         {
-            var ev = detector.Tick(time.GetUtcNow(), foreground, FpsLastSecond, windows.IsAlive);
+            if (session is null && ++idleTicks % TraceEveryTicks == 0)
+                trace = TraceLine(foreground, foregroundError);
+            var ev = detector.Tick(time.GetUtcNow(), foreground, FpsLastSecond, IsAlive);
             switch (ev)
             {
                 case GameEvent.Started started:
@@ -166,11 +178,28 @@ public sealed class GameTracker(
             }
             live = Live = BuildLive(active);
         }
+        if (trace is not null)
+            Trace?.Invoke(trace);
         if (endedCapture is not null)
             Persist(endedCapture);
         if (endedSession is not null)
             Persist(endedSession);
         Updated?.Invoke(live);
+    }
+
+    private bool IsAlive(int pid)
+    {
+        try { return windows.IsAlive(pid); }
+        catch (Exception) { return true; } // na dúvida, não encerra a partida; o fim vem pelos 10 s sem quadros
+    }
+
+    /// <summary>Linha para o log enquanto nenhum jogo é detectado: ajuda a entender por que um jogo não foi reconhecido.</summary>
+    private string TraceLine(ForegroundApp? fg, string? error)
+    {
+        var top = perPid.Select(kv => (Pid: kv.Key, Fps: FpsLastSecond(kv.Key))).Where(x => x.Fps > 0)
+            .OrderByDescending(x => x.Fps).Take(3).Select(x => $"{x.Pid} ({x.Fps:0} FPS)").ToList();
+        var who = fg is null ? (error is null ? "nenhum" : $"erro ({error})") : $"{fg.ProcessName} (pid {fg.Pid}, {FpsLastSecond(fg.Pid):0} FPS)";
+        return $"Sem jogo: primeiro plano: {who}; mais quadros: {(top.Count == 0 ? "nenhum quadro recebido" : string.Join(", ", top))}";
     }
 
     private double FpsLastSecond(int pid) =>

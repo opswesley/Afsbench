@@ -26,7 +26,7 @@ public sealed partial class GameWindowInfo : IGameWindowInfo
             using var p = Process.GetProcessById((int)pid);
             return new ForegroundApp((int)pid, p.ProcessName);
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             return null;
         }

@@ -108,6 +108,7 @@ public partial class App : Application
                 r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max, r.Fps.Measured.TotalSeconds);
             gameTracker.CaptureSaved += r => gameLog.LogInformation("Gravação salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS",
                 r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max);
+            gameTracker.Trace += line => gameLog.LogInformation("{Line}", line);
             var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post);
             var captureKey = settings.CaptureKey;
             captureKeys = new RawKeyListener();

@@ -148,6 +148,32 @@ public sealed class GameTrackerTests : IDisposable
         Assert.Null(tracker.Live.CaptureElapsed);
     }
 
+    [Fact]
+    public void Trace_WhileNoGame_ReportsForegroundAndBusiestProcesses()
+    {
+        var lines = new List<string>();
+        tracker.Trace += lines.Add;
+        windows.Dead.Add(Pid); // nada em primeiro plano
+        for (var i = 0; i < 10; i++)
+        {
+            for (var f = 0; f < 72; f++) frames.Emit(777, etw += 500.0 / 72);
+            time.Advance(TimeSpan.FromMilliseconds(500));
+        }
+        var line = Assert.Single(lines);
+        Assert.Contains("primeiro plano: nenhum", line);
+        Assert.Contains("777 (144 FPS)", line);
+    }
+
+    [Fact]
+    public void ForegroundThatThrows_DoesNotStopTheTracker()
+    {
+        windows.Throw = true;
+        Play(3, 60);
+        windows.Throw = false;
+        Play(10, 60);
+        Assert.Equal("game", tracker.Live.Game?.ExeName);
+    }
+
     private sealed class FakeFrames : IFrameSource
     {
         public event Action<int, double>? Present;
@@ -159,7 +185,9 @@ public sealed class GameTrackerTests : IDisposable
     private sealed class FakeWindows : IGameWindowInfo
     {
         public HashSet<int> Dead { get; } = [];
-        public ForegroundApp? Foreground() => Dead.Contains(Pid) ? null : new ForegroundApp(Pid, "game");
+        public bool Throw { get; set; }
+        public ForegroundApp? Foreground() => Throw ? throw new InvalidOperationException("sem acesso")
+            : Dead.Contains(Pid) ? null : new ForegroundApp(Pid, "game");
         public bool IsAlive(int pid) => !Dead.Contains(pid);
         public GameInfo Describe(int pid, string processName) => new(processName, "Game Pro", 1920, 1080, 144);
     }
