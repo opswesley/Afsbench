@@ -2,12 +2,14 @@ using AfsBench.App.Logging;
 using AfsBench.App.ViewModels;
 using AfsBench.App.Views;
 using AfsBench.Core.Formatting;
+using AfsBench.Core.Games;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
 using AfsBench.Core.Testing;
 using AfsBench.Windows;
 using AfsBench.Windows.Drivers;
+using AfsBench.Windows.Games;
 using AfsBench.Windows.Inventory;
 using AfsBench.Windows.Sensors;
 using AfsBench.Windows.Testing;
@@ -28,6 +30,8 @@ public partial class App : Application
     private MemoryViewModel? memory;
     private CpuRamStress? cpuRamLoad;
     private GpuBurn? gpuLoad;
+    private GameTracker? gameTracker;
+    private RawKeyListener? captureKeys;
 
     private long initializeMs;
 
@@ -95,13 +99,40 @@ public partial class App : Application
             };
             memory = new MemoryViewModel(() => hardware.Inventory, MemorySpeed.MeasureAsync,
                 (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory);
+            var settingsStore = new SettingsStore(paths);
+            var gameStore = new GameStore(paths);
+            gameTracker = new GameTracker(new EtwFrameSource(), new GameWindowInfo(), gameStore, settingsStore.Load,
+                () => (hardware.Inventory?.Gpus.FirstOrDefault()?.Name, hardware.Inventory?.Cpus.FirstOrDefault()?.Name), TimeProvider.System);
+            var gameLog = loggerFactory.CreateLogger<GameTracker>();
+            gameTracker.SessionSaved += r => gameLog.LogInformation("Partida salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS, {Secs:0} s medidos",
+                r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max, r.Fps.Measured.TotalSeconds);
+            gameTracker.CaptureSaved += r => gameLog.LogInformation("Gravação salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS",
+                r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max);
+            var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post);
+            var captureKey = settings.CaptureKey;
+            captureKeys = new RawKeyListener();
+            captureKeys.KeyDown += vk =>
+            {
+                if (vk == captureKey)
+                    Post(() => games.ToggleCaptureCommand.Execute(null));
+            };
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games);
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
             desktop.MainWindow = new ShellView { DataContext = shell };
             desktop.MainWindow.Opened += (_, _) =>
+            {
                 log.LogInformation("Janela aberta em {Ms} ms desde o início do processo", Program.MsSinceProcessStart);
+                // Depois da janela: a sessão de ETW e a tecla não atrasam a abertura.
+                Dispatcher.UIThread.Post(() =>
+                {
+                    games.Start();
+                    if (games.Status.StartsWith("Medição de FPS indisponível", StringComparison.Ordinal))
+                        gameLog.LogWarning("{Status}", games.Status);
+                    captureKeys.Start();
+                }, DispatcherPriority.Background);
+            };
             desktop.ShutdownRequested += (_, _) => Shutdown();
 
             // Janela primeiro; inventário e sensores carregam em segundo plano (meta: abrir em < 1 s).
@@ -109,6 +140,7 @@ public partial class App : Application
             _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
             {
                 runner.Feed(snapshot);
+                gameTracker.OnSnapshot(snapshot);
                 Post(() =>
                 {
                     shell.UpdateStatus(snapshot);
@@ -146,6 +178,8 @@ public partial class App : Application
         memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();
+        captureKeys?.Dispose();
+        gameTracker?.Dispose();
         engine?.StopAsync().GetAwaiter().GetResult();
         sensorProvider?.Dispose();
         loggerFactory?.Dispose();
