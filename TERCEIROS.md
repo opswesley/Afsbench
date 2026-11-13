@@ -34,5 +34,5 @@ SOFTWARE.
 ## Bibliotecas
 
 - LibreHardwareMonitorLib: Mozilla Public License 2.0 (https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
-- Avalonia, CommunityToolkit.Mvvm, System.Management, Microsoft.Extensions.*: MIT
+- Avalonia, CommunityToolkit.Mvvm, System.Management, Microsoft.Extensions.*, Microsoft.Diagnostics.Tracing.TraceEvent: MIT
 - Driver PawnIO (instalador incluído em `drivers/` no pacote): GPL-2.0, de namazso (https://pawnio.eu)

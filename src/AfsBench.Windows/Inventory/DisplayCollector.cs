@@ -100,6 +100,15 @@ public sealed partial class DisplayCollector
         return edids.FirstOrDefault(e => e.InstanceName.StartsWith(instancePrefix, StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Hz atual do monitor (nome de dispositivo tipo "\\.\DISPLAY1"), ou null se o Windows não informar.</summary>
+    internal static int? CurrentRefreshHz(string deviceName)
+    {
+        var dm = DevMode.Create();
+        return EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref dm) && dm.dmDisplayFrequency > 1
+            ? (int)dm.dmDisplayFrequency
+            : null;
+    }
+
     private static string? DecodeUShorts(object? value) =>
         value is ushort[] chars ? new string(chars.TakeWhile(c => c != 0).Select(c => (char)c).ToArray()) : null;
 

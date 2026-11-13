@@ -1,0 +1,33 @@
+using System.Diagnostics;
+using AfsBench.Windows.Games;
+
+namespace AfsBench.Windows.Tests.Games;
+
+public class GameWindowInfoTests
+{
+    private readonly GameWindowInfo info = new();
+
+    [Fact]
+    public void Describe_CurrentProcess_ReturnsAName()
+    {
+        var me = Process.GetCurrentProcess();
+        var g = info.Describe(me.Id, me.ProcessName);
+        Assert.Equal(me.ProcessName, g.ExeName);
+        Assert.False(string.IsNullOrWhiteSpace(g.Name));
+    }
+
+    [Fact]
+    public void Describe_DeadPid_DoesNotThrow()
+    {
+        var g = info.Describe(int.MaxValue - 7, "sumiu");
+        Assert.Equal("sumiu", g.Name);
+        Assert.Null(g.Width);
+        Assert.Null(g.Height);
+    }
+
+    [Fact]
+    public void IsAlive_DeadPid_IsFalse() => Assert.False(info.IsAlive(int.MaxValue - 7));
+
+    [Fact]
+    public void IsAlive_CurrentProcess_IsTrue() => Assert.True(info.IsAlive(Environment.ProcessId));
+}
