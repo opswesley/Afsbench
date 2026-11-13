@@ -7,5 +7,8 @@
     <ProjectReference Include="..\AfsBench.Core\AfsBench.Core.csproj" />
     <PackageReference Include="LibreHardwareMonitorLib" />
     <PackageReference Include="System.Management" />
+    <PackageReference Include="Vortice.Direct3D11" />
+    <PackageReference Include="Vortice.D3DCompiler" />
+    <PackageReference Include="System.Diagnostics.EventLog" />
   </ItemGroup>
 </Project>

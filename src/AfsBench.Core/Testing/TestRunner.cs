@@ -1,0 +1,226 @@
+using System.Threading.Channels;
+using AfsBench.Core.Sensors;
+
+namespace AfsBench.Core.Testing;
+
+public enum TestStage { Preparando, Aquecendo, Testando, Resfriando, Finalizado }
+
+public enum TestOutcome { Concluido, Interrompido, Abortado, Erro }
+
+/// <param name="GpuProtected">A placa de vídeo foi marcada como protegida: teste de GPU bloqueado.</param>
+/// <param name="UserCpuLimitC">Limite escolhido pelo usuário (só pode ser menor que o calculado).</param>
+public sealed record RunOptions(bool GpuProtected = false, double? UserCpuLimitC = null, double? UserGpuLimitC = null, string? GpuAdapterName = null);
+
+public sealed record TestProgress(
+    TestStage Stage, TimeSpan StageRemaining, TimeSpan TotalRemaining, GuardDecision Guard,
+    SensorSnapshot Snapshot, double? Fps, GuardLimits Limits);
+
+public sealed record TestResult(
+    TestProfile Profile, TestOutcome Outcome, string? Reason, DateTimeOffset StartedAt, DateTimeOffset EndedAt,
+    SessionStats Stats, long MemoryErrors, int HardwareErrors, double? CpuTjMax, GuardLimits Limits);
+
+/// <summary>
+/// Executa um perfil de teste: Preparação → Aquecimento → Teste → Resfriamento. Cada leitura de sensores
+/// (uma por segundo, entregue por <see cref="Feed"/>) avança o teste e passa pelo <see cref="SafetyGuard"/>.
+/// As cargas são sempre desligadas no fim, aconteça o que acontecer.
+/// </summary>
+public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorSource hardwareErrors, TimeProvider time)
+{
+    /// <summary>Sem nenhuma leitura de sensores por este tempo, o teste para.</summary>
+    public static readonly TimeSpan SensorTimeout = TimeSpan.FromSeconds(4);
+
+    /// <summary>Para começar, a peça precisa estar pelo menos esta folga abaixo do limite.</summary>
+    public const double StartHeadroomC = 10;
+
+    private const int HardwareErrorCheckEvery = 5;
+
+    private readonly Channel<SensorSnapshot> snapshots = Channel.CreateUnbounded<SensorSnapshot>(new() { SingleReader = true });
+    private int pending;
+
+    public event Action<TestProgress>? Progress;
+
+    public bool IsRunning { get; private set; }
+
+    /// <summary>Leituras entregues e ainda não processadas.</summary>
+    public int Pending => Volatile.Read(ref pending);
+
+    public void Feed(SensorSnapshot snapshot)
+    {
+        if (!IsRunning)
+            return;
+        Interlocked.Increment(ref pending);
+        snapshots.Writer.TryWrite(snapshot);
+    }
+
+    public async Task<TestResult> RunAsync(TestProfile profile, RunOptions options, CancellationToken ct)
+    {
+        if (IsRunning)
+            throw new InvalidOperationException("Já existe um teste rodando.");
+        while (snapshots.Reader.TryRead(out _)) { }
+        Interlocked.Exchange(ref pending, 0);
+        IsRunning = true;
+
+        var loads = profile.Loads;
+        var stats = new SessionStats();
+        var startedAt = time.GetUtcNow();
+        var limits = new GuardLimits(ThermalLimits.CpuLimit(null, options.UserCpuLimitC), ThermalLimits.GpuLimit(options.UserGpuLimitC));
+        double? tjMax = null;
+        var hwErrors = 0;
+        DateTimeOffset? loadStart = null;
+        SafetyGuard? guard = null;
+        var loadsOn = false;
+        var tick = 0;
+
+        TestResult Finish(TestOutcome outcome, string? reason) =>
+            new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits);
+
+        try
+        {
+            while (true)
+            {
+                SensorSnapshot snap;
+                try
+                {
+                    snap = await NextSnapshotAsync(ct).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested)
+                {
+                    return Finish(loadsOn ? TestOutcome.Interrompido : TestOutcome.Interrompido, "Teste parado pelo usuário.");
+                }
+                catch (OperationCanceledException)
+                {
+                    return Finish(TestOutcome.Abortado, "As leituras dos sensores pararam. Teste parado por segurança.");
+                }
+
+                try
+                {
+                    if (ct.IsCancellationRequested)
+                        return Finish(TestOutcome.Interrompido, "Teste parado pelo usuário.");
+
+                    // ---- Preparação (primeira leitura) ----
+                    if (loadStart is null)
+                    {
+                        tjMax = ThermalLimits.DetectCpuTjMax(snap);
+                        limits = new GuardLimits(ThermalLimits.CpuLimit(tjMax, options.UserCpuLimitC), ThermalLimits.GpuLimit(options.UserGpuLimitC));
+                        Report(TestStage.Preparando, profile.Total, profile.Total, GuardDecision.Ok, snap, null, limits);
+
+                        if (Preflight(loads, options, snap, limits) is { } refusal)
+                            return Finish(TestOutcome.Abortado, refusal);
+
+                        guard = new SafetyGuard(loads, limits);
+                        if (loads.Cpu || loads.Ram)
+                            cpuRam.Start(loads.Cpu, loads.Ram);
+                        if (loads.Gpu)
+                            gpu.Start(profile.Intensity, options.GpuAdapterName);
+                        loadsOn = true;
+                        loadStart = snap.At;
+                        continue;
+                    }
+
+                    var elapsed = snap.At - loadStart.Value;
+                    var stage = elapsed < profile.Warmup ? TestStage.Aquecendo
+                        : elapsed < profile.Warmup + profile.Run ? TestStage.Testando
+                        : elapsed < profile.Total ? TestStage.Resfriando
+                        : TestStage.Finalizado;
+
+                    if (stage == TestStage.Finalizado)
+                    {
+                        Report(stage, TimeSpan.Zero, TimeSpan.Zero, GuardDecision.Ok, snap, null, limits);
+                        return Finish(TestOutcome.Concluido, null);
+                    }
+
+                    var decision = GuardDecision.Ok;
+                    double? fps = null;
+                    if (loadsOn)
+                    {
+                        if (loads.Gpu && gpu.Error is { } gpuError)
+                            return Finish(TestOutcome.Erro, $"Erro no teste de GPU: {gpuError}");
+
+                        if (++tick % HardwareErrorCheckEvery == 0)
+                            hwErrors = hardwareErrors.CountSince(startedAt);
+
+                        decision = guard!.Evaluate(new GuardReadings(
+                            SensorPicker.CpuTemp(snap), SensorPicker.GpuTemp(snap), cpuRam.MemoryErrors, hwErrors, gpu.ClosedByUser));
+                        if (decision.Level == GuardLevel.Stop)
+                            return Finish(TestOutcome.Abortado, decision.Message);
+
+                        if (loads.Gpu)
+                        {
+                            fps = gpu.Fps;
+                            var frames = gpu.DrainFrameTimes();
+                            if (stage == TestStage.Testando)
+                            {
+                                stats.AddFps(gpu.Fps);
+                                stats.AddFrameTimes(frames);
+                            }
+                        }
+                    }
+
+                    if (stage == TestStage.Testando)
+                        stats.Add(snap);
+
+                    if (stage == TestStage.Resfriando && loadsOn)
+                    {
+                        StopLoads();
+                        loadsOn = false;
+                    }
+
+                    var stageEnd = stage switch
+                    {
+                        TestStage.Aquecendo => profile.Warmup,
+                        TestStage.Testando => profile.Warmup + profile.Run,
+                        _ => profile.Total,
+                    };
+                    Report(stage, stageEnd - elapsed, profile.Total - elapsed, decision, snap, fps, limits);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref pending);
+                }
+            }
+        }
+        finally
+        {
+            StopLoads();
+            IsRunning = false;
+        }
+    }
+
+    private static string? Preflight(TestLoads loads, RunOptions options, SensorSnapshot snap, GuardLimits limits)
+    {
+        if (loads.Gpu && options.GpuProtected)
+            return "A placa de vídeo está marcada como protegida. Teste de GPU bloqueado.";
+
+        var cpuTemp = SensorPicker.CpuTemp(snap);
+        if (loads.HeatsCpu && cpuTemp is null)
+            return "Sem leitura de temperatura da CPU. Abra o AfsBench como administrador e confira o driver PawnIO.";
+        var gpuTemp = SensorPicker.GpuTemp(snap);
+        if (loads.Gpu && gpuTemp is null)
+            return "Sem leitura de temperatura da GPU. Teste de GPU bloqueado.";
+
+        if (loads.HeatsCpu && cpuTemp >= limits.CpuC - StartHeadroomC)
+            return $"A CPU já está quente ({cpuTemp:0} °C). Espere esfriar abaixo de {limits.CpuC - StartHeadroomC:0} °C.";
+        if (loads.Gpu && gpuTemp >= limits.GpuC - StartHeadroomC)
+            return $"A GPU já está quente ({gpuTemp:0} °C). Espere esfriar abaixo de {limits.GpuC - StartHeadroomC:0} °C.";
+        return null;
+    }
+
+    private async Task<SensorSnapshot> NextSnapshotAsync(CancellationToken ct)
+    {
+        using var timeout = new CancellationTokenSource(SensorTimeout, time);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+        return await snapshots.Reader.ReadAsync(linked.Token).ConfigureAwait(false);
+    }
+
+    private void StopLoads()
+    {
+        try { cpuRam.Stop(); } catch (Exception) { /* parar tudo é mais importante que relatar */ }
+        try { gpu.Stop(); } catch (Exception) { }
+    }
+
+    private void Report(TestStage stage, TimeSpan stageRemaining, TimeSpan totalRemaining, GuardDecision guard,
+        SensorSnapshot snap, double? fps, GuardLimits limits) =>
+        Progress?.Invoke(new TestProgress(stage, Clamp(stageRemaining), Clamp(totalRemaining), guard, snap, fps, limits));
+
+    private static TimeSpan Clamp(TimeSpan t) => t < TimeSpan.Zero ? TimeSpan.Zero : t;
+}
