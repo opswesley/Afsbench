@@ -35,6 +35,7 @@ public sealed record SessionRow(string Date, string Game, string Duration, strin
 /// </summary>
 public sealed partial class GamesViewModel(GameTracker tracker, GameStore store, SettingsStore settings, Action<Action> post) : ObservableObject
 {
+    private const string NoGameHint = "Abra um jogo para gravar";
     private bool unavailable;
 
     public ObservableCollection<CaptureRow> Captures { get; } = [];
@@ -74,6 +75,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         if (unavailable)
             return;
         IsRecording = live.CaptureElapsed is not null;
+        if (live.Game is not null && Hint == NoGameHint)
+            Hint = null;
         CurrentGameExe = live.Game?.ExeName;
         CurrentFps = live.CurrentFps is { } f ? Whole(f) : "-";
         var summary = live.Capture ?? live.Session;
@@ -99,7 +102,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     {
         Hint = tracker.ToggleCapture() switch
         {
-            CaptureResult.NoGame => "Abra um jogo para gravar",
+            CaptureResult.NoGame => NoGameHint,
             CaptureResult.TooShort => "Gravação com menos de 10 segundos: descartada",
             CaptureResult.Started => null,
             _ => Hint,

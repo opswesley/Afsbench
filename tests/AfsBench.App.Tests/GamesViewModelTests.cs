@@ -94,6 +94,15 @@ public sealed class GamesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void NoGameHint_GoesAwayWhenAGameAppears()
+    {
+        var vm = Vm();
+        vm.ToggleCaptureCommand.Execute(null);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.Null(vm.Hint);
+    }
+
+    [Fact]
     public void DeleteCapture_RemovesRowAndFile()
     {
         store.Save(new CaptureRecord("a", Cyberpunk, null, null, null, T0, T0.AddSeconds(42), Fps));
