@@ -4,30 +4,28 @@
              x:Class="AfsBench.App.Views.SensorsView"
              x:DataType="vm:SensorsViewModel">
   <DockPanel>
-    <StackPanel DockPanel.Dock="Top" Margin="0,0,12,8">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,18">
       <TextBlock Classes="h1" Text="Sensores" />
-      <TextBlock Classes="muted" Text="Leituras em tempo real. Sensor que o hardware não informa aparece como &quot;sem leitura&quot;." />
+      <TextBlock Classes="sub" Text="Leituras em tempo real. O que o hardware não informa aparece como &quot;sem leitura&quot;." />
     </StackPanel>
 
     <ScrollViewer>
-      <ItemsControl ItemsSource="{Binding Groups}">
+      <ItemsControl ItemsSource="{Binding Groups}" Margin="0,0,0,20">
         <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate>
-            <WrapPanel />
-          </ItemsPanelTemplate>
+          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:SensorGroup">
-            <Border Classes="card" Width="420">
-              <StackPanel Spacing="4">
-                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource Afs.Accent}"
-                           TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+            <Border Classes="card" Width="440" Margin="0,0,12,12">
+              <StackPanel Spacing="2">
+                <TextBlock Classes="label" Text="{Binding Title, Converter={x:Static vm:UpperConverter.Instance}}"
+                           TextTrimming="CharacterEllipsis" Margin="0,0,0,10" />
                 <ItemsControl ItemsSource="{Binding Rows}">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SensorRowViewModel">
-                      <Grid ColumnDefinitions="*,Auto" Margin="0,1">
-                        <TextBlock Classes="muted" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="1" Text="{Binding ValueText}" FontFeatures="tnum" Margin="12,0,0,0" />
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                        <TextBlock Classes="muted" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding ValueText}" FontSize="13" Margin="12,0,0,0" />
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>

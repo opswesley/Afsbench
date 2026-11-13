@@ -1,20 +1,36 @@
-<!-- Tema PROVISÓRIO da fase 1. O visual final (roxo/preto do canal) vem das telas de exemplo;
-     basta trocar os valores destes recursos. -->
+<!-- Tema escuro do AfsBench. Inspirado no ResetExplode (preto puro, cartões com borda fina, números em fonte
+     monoespaçada), com o roxo do canal nos destaques. Para mudar as cores, troque só os valores abaixo. -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <Color x:Key="Afs.BackgroundColor">#0E0B14</Color>
-  <Color x:Key="Afs.SurfaceColor">#1A1424</Color>
-  <Color x:Key="Afs.SurfaceAltColor">#241B33</Color>
-  <Color x:Key="Afs.AccentColor">#8B5CF6</Color>
-  <Color x:Key="Afs.TextColor">#F3F0FA</Color>
-  <Color x:Key="Afs.MutedColor">#A79FBA</Color>
-  <Color x:Key="Afs.WarningColor">#F59E0B</Color>
+  <Color x:Key="Afs.BackgroundColor">#000000</Color>
+  <Color x:Key="Afs.PanelColor">#080808</Color>
+  <Color x:Key="Afs.SurfaceColor">#0E0E0E</Color>
+  <Color x:Key="Afs.HoverColor">#181818</Color>
+  <Color x:Key="Afs.LineColor">#1F1F1F</Color>
+  <Color x:Key="Afs.LineStrongColor">#3A3A3A</Color>
+  <Color x:Key="Afs.TextColor">#F5F5F5</Color>
+  <Color x:Key="Afs.MutedColor">#8C8C8C</Color>
+  <Color x:Key="Afs.FaintColor">#4A4A4A</Color>
+  <Color x:Key="Afs.AccentColor">#9B6BFF</Color>
+  <Color x:Key="Afs.AccentDeepColor">#2A1A4A</Color>
+  <Color x:Key="Afs.OkColor">#9B6BFF</Color>
+  <Color x:Key="Afs.WarningColor">#F5A524</Color>
+  <Color x:Key="Afs.DangerColor">#FF4D4F</Color>
 
   <SolidColorBrush x:Key="Afs.Background" Color="{StaticResource Afs.BackgroundColor}" />
+  <SolidColorBrush x:Key="Afs.Panel" Color="{StaticResource Afs.PanelColor}" />
   <SolidColorBrush x:Key="Afs.Surface" Color="{StaticResource Afs.SurfaceColor}" />
-  <SolidColorBrush x:Key="Afs.SurfaceAlt" Color="{StaticResource Afs.SurfaceAltColor}" />
-  <SolidColorBrush x:Key="Afs.Accent" Color="{StaticResource Afs.AccentColor}" />
+  <SolidColorBrush x:Key="Afs.Hover" Color="{StaticResource Afs.HoverColor}" />
+  <SolidColorBrush x:Key="Afs.Line" Color="{StaticResource Afs.LineColor}" />
+  <SolidColorBrush x:Key="Afs.LineStrong" Color="{StaticResource Afs.LineStrongColor}" />
   <SolidColorBrush x:Key="Afs.Text" Color="{StaticResource Afs.TextColor}" />
   <SolidColorBrush x:Key="Afs.Muted" Color="{StaticResource Afs.MutedColor}" />
+  <SolidColorBrush x:Key="Afs.Faint" Color="{StaticResource Afs.FaintColor}" />
+  <SolidColorBrush x:Key="Afs.Accent" Color="{StaticResource Afs.AccentColor}" />
+  <SolidColorBrush x:Key="Afs.AccentDeep" Color="{StaticResource Afs.AccentDeepColor}" />
+  <SolidColorBrush x:Key="Afs.Ok" Color="{StaticResource Afs.OkColor}" />
   <SolidColorBrush x:Key="Afs.Warning" Color="{StaticResource Afs.WarningColor}" />
+  <SolidColorBrush x:Key="Afs.Danger" Color="{StaticResource Afs.DangerColor}" />
+
+  <FontFamily x:Key="Afs.Mono">Cascadia Mono, Consolas</FontFamily>
 </ResourceDictionary>

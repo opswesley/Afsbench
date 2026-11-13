@@ -31,3 +31,14 @@ protegidas, estatísticas, sequências). **Referência:** `docs/referencia/reset
 4. `Core/Testing/TestRunner`: executa a sequência, chama o guarda a cada leitura, junta estatísticas.
 5. Tela "Testes ao vivo": escolher perfil, iniciar/parar, etapa, tempo restante, números grandes, avisos, resultado.
 6. Verificação: testes automáticos com peças simuladas. **Teste real nas peças só com o Lucas no PC.**
+
+## Estado (13/11/2026)
+
+- Feito e testado com peças simuladas (236 testes): guarda, limites, estatísticas, perfis, orquestrador,
+  motor de CPU/RAM (rodado só em carga mínima: 1 thread, 64 MB, menos de 1 s), erros de hardware, tela de testes ao vivo.
+- Visual refeito inspirado no ResetExplode (preto, cartões com borda fina, números em fonte monoespaçada), com roxo nos destaques.
+- **Não verificado ainda:** teste de GPU de verdade (janela DirectX) e qualquer teste completo nas peças.
+  Primeira execução real com o Lucas no PC, como administrador, começando pelo "Rápido: CPU".
+- Conhecido: sem administrador o sensor de consumo da CPU aparece como 0 W (valor que a biblioteca devolve);
+  deveria aparecer "sem leitura". Corrigir depois.
+- Os testes foram escritos junto com o código (não vi cada um falhar antes); cobrem cada regra do guarda.

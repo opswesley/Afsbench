@@ -1,37 +1,50 @@
 using AfsBench.Core.Drivers;
+using AfsBench.Core.Formatting;
+using AfsBench.Core.Sensors;
+using AfsBench.Core.Testing;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
-public sealed record NavItem(string Title, string Icon, ObservableObject Page);
+/// <param name="Icon">Glifo da fonte Segoe Fluent Icons / MDL2.</param>
+/// <param name="Header">Título do grupo, mostrado acima do primeiro item de cada grupo.</param>
+public sealed record NavItem(string Title, string Icon, ObservableObject Page, string? Header = null)
+{
+    public bool HasHeader => Header is not null;
+}
 
 public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly IDriverInstaller? pawnIo;
 
     public ShellViewModel(Func<bool> isElevated, HardwareViewModel hardware, SensorsViewModel sensors,
-        IDriverInstaller? pawnIo = null)
+        IDriverInstaller? pawnIo = null, TestsViewModel? tests = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
         Sensors = sensors;
+        Tests = tests;
         var elevated = isElevated();
         ShowAdminWarning = !elevated;
         // Sem administrador o aviso de admin já explica a falta dos sensores; não empilha dois avisos.
         ShowPawnIoWarning = elevated && pawnIo is not null && !pawnIo.IsInstalled();
-        // "Visão geral" aponta para Hardware até a tela própria existir (fase da tela de live).
-        NavItems =
-        [
-            new("Visão geral", "◆", hardware),
-            new("Hardware", "▣", hardware),
-            new("Sensores", "◉", sensors),
-        ];
+        // "Visão geral" aponta para Hardware até a tela própria existir.
+        var items = new List<NavItem>
+        {
+            new("Visão geral", "", hardware),
+            new("Hardware", "", hardware, "HARDWARE"),
+            new("Sensores", "", sensors),
+        };
+        if (tests is not null)
+            items.Add(new("Testes ao vivo", "", tests, "TESTES"));
+        NavItems = items;
         SelectedNav = NavItems[0];
     }
 
     public HardwareViewModel Hardware { get; }
     public SensorsViewModel Sensors { get; }
+    public TestsViewModel? Tests { get; }
     public IReadOnlyList<NavItem> NavItems { get; }
     public bool ShowAdminWarning { get; }
     public string AdminWarningText => "Sem permissão de administrador: temperaturas de CPU e da placa-mãe não vão aparecer.";
@@ -44,7 +57,23 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] public partial NavItem SelectedNav { get; set; }
     [ObservableProperty] public partial ObservableObject? CurrentPage { get; private set; }
 
+    // Resumo no rodapé do menu lateral.
+    [ObservableProperty] public partial string SideCpuTemp { get; private set; } = "-";
+    [ObservableProperty] public partial string SideCpuLoad { get; private set; } = "-";
+    [ObservableProperty] public partial string SideGpuTemp { get; private set; } = "-";
+    [ObservableProperty] public partial string SideGpuLoad { get; private set; } = "-";
+
     partial void OnSelectedNavChanged(NavItem value) => CurrentPage = value.Page;
+
+    public void UpdateStatus(SensorSnapshot s)
+    {
+        SideCpuTemp = Short(SensorPicker.CpuTemp(s), "°C");
+        SideCpuLoad = Short(SensorPicker.CpuLoad(s), "%");
+        SideGpuTemp = Short(SensorPicker.GpuTemp(s), "°C");
+        SideGpuLoad = Short(SensorPicker.GpuLoad(s), "%");
+    }
+
+    private static string Short(double? v, string unit) => v is null ? "-" : Units.Format(v, unit);
 
     [RelayCommand]
     private async Task InstallPawnIoAsync()

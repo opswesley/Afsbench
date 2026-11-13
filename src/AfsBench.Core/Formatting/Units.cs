@@ -14,7 +14,7 @@ public static class Units
             return NoReading;
 
         var number = v.ToString("F" + decimals, PtBr);
-        return unit == "%" ? number + "%" : $"{number} {unit}";
+        return unit is "%" or "" ? number + unit : $"{number} {unit}";
     }
 
     public static string FormatBytes(long? bytes)

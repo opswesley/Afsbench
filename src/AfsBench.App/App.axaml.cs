@@ -4,10 +4,12 @@ using AfsBench.App.Views;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
+using AfsBench.Core.Testing;
 using AfsBench.Windows;
 using AfsBench.Windows.Drivers;
 using AfsBench.Windows.Inventory;
 using AfsBench.Windows.Sensors;
+using AfsBench.Windows.Testing;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -21,6 +23,9 @@ public partial class App : Application
     private ILoggerFactory? loggerFactory;
     private MonitoringEngine? engine;
     private LhmSensorProvider? sensorProvider;
+    private TestsViewModel? tests;
+    private CpuRamStress? cpuRamLoad;
+    private GpuBurn? gpuLoad;
 
     private long initializeMs;
 
@@ -45,7 +50,13 @@ public partial class App : Application
                 () => engine?.Latest);
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
             var pawnIo = new PawnIoInstaller(AppContext.BaseDirectory, loggerFactory.CreateLogger<PawnIoInstaller>());
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo);
+            void Post(Action a) => Dispatcher.UIThread.Post(a);
+            cpuRamLoad = new CpuRamStress(MemoryStatus.AvailablePhysicalBytes);
+            gpuLoad = new GpuBurn();
+            var runner = new TestRunner(cpuRamLoad, gpuLoad, new HardwareErrorLog(), TimeProvider.System);
+            tests = new TestsViewModel(runner, new SettingsStore(paths),
+                () => hardware.Inventory?.Gpus.FirstOrDefault()?.PnpDeviceId, Post);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests);
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
@@ -56,13 +67,21 @@ public partial class App : Application
 
             // Janela primeiro; inventário e sensores carregam em segundo plano (meta: abrir em < 1 s).
             _ = hardware.InitializeAsync();
-            _ = Task.Run(() => StartMonitoring(sensors, settings, log));
+            _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
+            {
+                runner.Feed(snapshot);
+                Post(() =>
+                {
+                    shell.UpdateStatus(snapshot);
+                    tests.Preview(snapshot);
+                });
+            }));
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private void StartMonitoring(SensorsViewModel sensors, AppSettings settings, ILogger log)
+    private void StartMonitoring(SensorsViewModel sensors, AppSettings settings, ILogger log, Action<SensorSnapshot> onSnapshot)
     {
         try
         {
@@ -71,6 +90,7 @@ public partial class App : Application
                 log.LogInformation("Driver PawnIO não instalado: sensores de CPU e placa-mãe indisponíveis");
             engine = new MonitoringEngine(provider, loggerFactory!.CreateLogger<MonitoringEngine>(), TimeProvider.System);
             sensors.Attach(engine);
+            engine.SnapshotReady += onSnapshot;
             engine.Start(TimeSpan.FromMilliseconds(settings.MonitoringIntervalMs));
         }
         catch (Exception ex)
@@ -81,6 +101,10 @@ public partial class App : Application
 
     private void Shutdown()
     {
+        // Teste rodando: desliga as cargas antes de qualquer outra coisa.
+        tests?.StopNow();
+        cpuRamLoad?.Stop();
+        gpuLoad?.Stop();
         engine?.StopAsync().GetAwaiter().GetResult();
         sensorProvider?.Dispose();
         loggerFactory?.Dispose();
