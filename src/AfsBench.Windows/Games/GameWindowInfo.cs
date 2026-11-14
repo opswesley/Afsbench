@@ -64,7 +64,7 @@ public sealed partial class GameWindowInfo : IGameWindowInfo
             hwnd = fg;
 
         var name = Pick(product) ?? Pick(title) ?? processName;
-        int? width = null, height = null, hz = null;
+        int? width = null, height = null, hz = null, maxHz = null;
         if (hwnd != 0 && GetClientRect(hwnd, out var rc) && rc.Right > 0 && rc.Bottom > 0)
         {
             width = rc.Right;
@@ -72,9 +72,12 @@ public sealed partial class GameWindowInfo : IGameWindowInfo
             var mon = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
             var mi = MonitorInfoEx.Create();
             if (mon != 0 && GetMonitorInfoW(mon, ref mi))
+            {
                 hz = DisplayCollector.CurrentRefreshHz(mi.GetDevice());
+                maxHz = DisplayCollector.MaxRefreshHz(mi.GetDevice());
+            }
         }
-        return new GameInfo(processName, name, width, height, hz);
+        return new GameInfo(processName, name, width, height, hz, maxHz);
     }
 
     public ScreenMode Screen(int pid)

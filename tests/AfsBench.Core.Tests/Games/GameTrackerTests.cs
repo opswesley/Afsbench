@@ -211,6 +211,34 @@ public sealed class GameTrackerTests : IDisposable
         Assert.Null(tracker.Live.CurrentFps);
     }
 
+    private void PlayWithSensors(double seconds, double fps, params SensorReading[] readings)
+    {
+        for (var s = 0; s < seconds; s++)
+        {
+            tracker.OnSnapshot(Snap(readings));
+            Play(1, fps);
+        }
+    }
+
+    [Fact]
+    public void GpuMaxed_ShowsWarning_AndGoesToSummary()
+    {
+        Play(6, 60);
+        PlayWithSensors(70, 60, R("g", "GPU", SensorKind.Load, "GPU Core", 98));
+        Assert.Equal("LIMITADO PELA GPU", tracker.Live.Warning?.Title);
+        Play(13, 0);
+        Assert.Contains(Assert.Single(sessions).Bottlenecks!, l => l.StartsWith("Limitado pela GPU", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void LiveState_HasRecentFrameTimes()
+    {
+        Play(10, 60);
+        var ft = tracker.Live.FrameTimes;
+        Assert.InRange(ft.Count, 60, 120);
+        Assert.All(ft, t => Assert.Equal(16.7, t, 0.5));
+    }
+
     [Fact]
     public void ExclusiveFullscreen_IsFlagged()
     {

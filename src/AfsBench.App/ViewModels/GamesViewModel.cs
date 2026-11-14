@@ -43,7 +43,10 @@ public sealed partial class OverlayStyleOption(string id, string name) : Observa
 }
 
 public sealed record SessionRow(string Date, string Game, string Duration, string Resolution, string Min, string Average,
-    string Max, string Low, string Hardware);
+    string Max, string Low, string Hardware, string Bottlenecks = "")
+{
+    public bool HasBottlenecks => Bottlenecks.Length > 0;
+}
 
 /// <summary>
 /// Aba "Jogos": jogo detectado, FPS ao vivo, tabela de gravações (tecla Insert) e histórico das partidas.
@@ -60,6 +63,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         "Gerenciar as configurações 3D > Método de apresentação do Vulkan/OpenGL > Preferir em camadas na cadeia de troca DXGI.";
 
     [ObservableProperty] public partial string? FullscreenWarning { get; private set; }
+    [ObservableProperty] public partial string? BottleneckLine { get; private set; }
     private bool unavailable;
 
     // ---- Overlay ----
@@ -190,6 +194,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             return;
         IsRecording = live.CaptureElapsed is not null;
         FullscreenWarning = live.ExclusiveFullscreen ? ExclusiveFullscreenText : null;
+        BottleneckLine = live.Warning is { } w ? $"Gargalo agora: {w.Title} · {w.Detail}" : null;
         if (live.Game is not null && Hint == NoGameHint)
             Hint = null;
         CurrentGameExe = live.Game?.ExeName;
@@ -261,7 +266,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         var d = r.EndedAt - r.StartedAt;
         return new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), r.Game.Name,
             d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
-            Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu));
+            Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
+            string.Join(" · ", r.Bottlenecks ?? []));
     }
 
     internal static string Whole(double v) => Math.Round(v).ToString("0", CultureInfo.InvariantCulture);

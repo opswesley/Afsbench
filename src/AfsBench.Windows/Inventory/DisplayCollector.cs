@@ -101,6 +101,14 @@ public sealed partial class DisplayCollector
     }
 
     /// <summary>Hz atual do monitor (nome de dispositivo tipo "\\.\DISPLAY1"), ou null se o Windows não informar.</summary>
+    internal static int? MaxRefreshHz(string deviceName)
+    {
+        var dm = DevMode.Create();
+        if (!EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref dm))
+            return null;
+        return (int)MaxRefreshAt(deviceName, dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
+    }
+
     internal static int? CurrentRefreshHz(string deviceName)
     {
         var dm = DevMode.Create();

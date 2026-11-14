@@ -98,6 +98,29 @@ public sealed class GamesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Bottleneck_ShownLive()
+    {
+        var vm = Vm();
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null)
+        {
+            Warning = new BottleneckVerdict(Bottleneck.Gpu, "LIMITADO PELA GPU", "A PLACA ESTÁ NO MÁXIMO"),
+        });
+        Assert.Equal("Gargalo agora: LIMITADO PELA GPU · A PLACA ESTÁ NO MÁXIMO", vm.BottleneckLine);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.Null(vm.BottleneckLine);
+    }
+
+    [Fact]
+    public void SessionRow_ShowsConclusions()
+    {
+        store.Save(new GameSessionRecord("s", Cyberpunk, null, null, T0, T0.AddMinutes(30), Fps, [],
+            ["Limitado pela GPU em 72% do tempo", "Monitor em 60 Hz, aceita 75 Hz: dá para subir nas configurações de vídeo do Windows"]));
+        var vm = Vm();
+        Assert.Equal("Limitado pela GPU em 72% do tempo · Monitor em 60 Hz, aceita 75 Hz: dá para subir nas configurações de vídeo do Windows",
+            vm.Sessions[0].Bottlenecks);
+    }
+
+    [Fact]
     public void Live_PlayingShowsGameAndResolution()
     {
         var vm = Vm();

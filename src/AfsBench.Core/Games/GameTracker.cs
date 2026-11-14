@@ -45,6 +45,12 @@ public sealed record LiveGameState(
     /// <summary>Processo do jogo (para achar o monitor dele).</summary>
     public int? Pid { get; init; }
 
+    /// <summary>Gargalo de agora (null quando nada está no limite ou ainda não deu para concluir).</summary>
+    public BottleneckVerdict? Warning { get; init; }
+
+    /// <summary>Tempos de quadro mais recentes, em ms (para o gráfico de frametime).</summary>
+    public IReadOnlyList<double> FrameTimes { get; init; } = [];
+
     /// <summary>O jogo parece estar em tela cheia exclusiva: o overlay não consegue aparecer por cima.</summary>
     public bool ExclusiveFullscreen { get; init; }
 }
@@ -78,7 +84,10 @@ public sealed class GameTracker(
         public FpsAccumulator Fps { get; } = fps;
         public SessionStats Stats { get; } = new();
         public string? Note { get; init; }
+        public BottleneckAnalyzer Bottlenecks { get; } = new(game.RefreshHz, game.MaxRefreshHz);
     }
+
+    private const int FrameTimesShown = 120;
 
     private readonly object gate = new();
     private readonly GameDetector detector = new(GameDetector.DefaultExcluded);
@@ -140,6 +149,8 @@ public sealed class GameTracker(
         lock (gate)
         {
             session?.Stats.Add(s);
+            if (session is not null)
+                session.Bottlenecks.Add(Sample(s, FpsLastSecond(activePid)));
             capture?.Stats.Add(s);
         }
     }
@@ -263,7 +274,8 @@ public sealed class GameTracker(
         return new GameSessionRecord(GameStore.NewId(run.StartedAt, run.Game.ExeName), run.Game, gpu, cpu,
             run.StartedAt, time.GetUtcNow(), fps,
             Enum.GetValues<Metric>().Where(m => run.Stats[m].Count > 0)
-                .Select(m => new MetricRecord(m.ToString(), run.Stats[m].Min, run.Stats[m].Average, run.Stats[m].Max)).ToList());
+                .Select(m => new MetricRecord(m.ToString(), run.Stats[m].Min, run.Stats[m].Average, run.Stats[m].Max)).ToList(),
+            run.Bottlenecks.Summary());
     }
 
     private CaptureRecord? FinishCapture()
@@ -286,8 +298,30 @@ public sealed class GameTracker(
             capture?.Fps.Summary(), capture is null ? null : time.GetUtcNow() - capture.StartedAt)
         {
             Pid = activePid,
+            Warning = session.Bottlenecks.Current,
+            FrameTimes = RecentFrameTimes(),
             ExclusiveFullscreen = exclusiveFullscreen,
         };
+    }
+
+    private static BottleneckSample Sample(SensorSnapshot s, double fps)
+    {
+        var vramUsed = SensorPicker.VramUsedMb(s);
+        var vramTotal = SensorPicker.VramTotalMb(s);
+        return new BottleneckSample(fps > 0 ? fps : null, SensorPicker.GpuLoad(s), SensorPicker.CpuMaxCoreLoad(s),
+            vramUsed is { } u && vramTotal is > 0 and { } t ? u / t * 100 : null, SensorPicker.RamLoad(s),
+            SensorPicker.GpuTemp(s), SensorPicker.CpuTemp(s),
+            ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null));
+    }
+
+    /// <summary>Tempos entre os últimos quadros (ms), do mais antigo para o mais novo.</summary>
+    private List<double> RecentFrameTimes()
+    {
+        var from = Math.Max(1, recent.Count - FrameTimesShown);
+        var list = new List<double>(Math.Max(0, recent.Count - from));
+        for (var i = from; i < recent.Count; i++)
+            list.Add(recent[i] - recent[i - 1]);
+        return list;
     }
 
     /// <summary>Tela cheia exclusiva: a do DirectX, ou OpenGL/Vulkan ocupando a tela inteira sem passar pelo DXGI.</summary>
