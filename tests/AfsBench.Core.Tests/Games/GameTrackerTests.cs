@@ -54,7 +54,7 @@ public sealed class GameTrackerTests : IDisposable
     {
         Play(80, 60);
         Assert.Equal("game", tracker.Live.Game?.ExeName);
-        Play(11, 0);
+        Play(13, 0);
         var s = Assert.Single(sessions);
         Assert.InRange(s.Fps.Measured.TotalSeconds, 63, 66);
         Assert.Equal(60, s.Fps.Average, 1);
@@ -67,7 +67,7 @@ public sealed class GameTrackerTests : IDisposable
     public void ShortSession_IsDiscarded()
     {
         Play(40, 60);
-        Play(11, 0);
+        Play(13, 0);
         Assert.Empty(sessions);
     }
 
@@ -78,7 +78,7 @@ public sealed class GameTrackerTests : IDisposable
         tracker.OnSnapshot(Snap(R("g", "GPU", SensorKind.Temperature, "GPU Core", 70)));
         tracker.OnSnapshot(Snap(R("g", "GPU", SensorKind.Temperature, "GPU Core", 80)));
         Play(70, 60);
-        Play(11, 0);
+        Play(13, 0);
         var m = Assert.Single(Assert.Single(sessions).Metrics, x => x.Metric == "GpuTemp");
         Assert.Equal(70, m.Min);
         Assert.Equal(80, m.Max);
@@ -185,6 +185,30 @@ public sealed class GameTrackerTests : IDisposable
         var line = Assert.Single(lines, l => l.StartsWith("Jogando", StringComparison.Ordinal));
         Assert.Contains("eventos perdidos: 12", line);
         Assert.Contains("FPS agora 60", line);
+    }
+
+    [Fact]
+    public void CurrentFps_StaysWhenFramesArriveInBursts()
+    {
+        // O Windows entrega os eventos em lotes (mais ou menos 1 por segundo): meio segundo com 60 quadros, meio sem nada.
+        Play(10, 60);
+        var seen = new List<double?>();
+        for (var step = 0; step < 20; step++)
+        {
+            if (step % 2 == 0)
+                for (var i = 0; i < 60; i++) frames.Emit(Pid, etw += 1000.0 / 60);
+            time.Advance(TimeSpan.FromMilliseconds(500));
+            seen.Add(tracker.Live.CurrentFps);
+        }
+        Assert.All(seen, f => Assert.Equal(60, f!.Value, 2));
+    }
+
+    [Fact]
+    public void CurrentFps_GoesAwayAfterTwoSecondsWithoutFrames()
+    {
+        Play(10, 60);
+        Play(2.5, 0);
+        Assert.Null(tracker.Live.CurrentFps);
     }
 
     [Fact]

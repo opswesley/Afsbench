@@ -8,7 +8,7 @@ namespace AfsBench.Windows.Games;
 /// <summary>
 /// Quadros de qualquer programa sem injetar nada, como o PresentMon: escuta pelo ETW os eventos "Present"
 /// que o Windows emite a cada quadro entregue por DXGI (DirectX 10/11/12) e Direct3D 9.
-/// Vulkan/OpenGL só aparecem quando apresentam por DXGI (comum em drivers recentes, não garantido).
+/// Vulkan e OpenGL entram pelo aviso do driver de vídeo (DxgKrnl), sem contar duas vezes os jogos DirectX.
 /// Precisa de administrador.
 /// </summary>
 public sealed class EtwFrameSource : IFrameSource
@@ -16,7 +16,13 @@ public sealed class EtwFrameSource : IFrameSource
     private const string SessionName = "AfsBench-Quadros";
     private static readonly Guid DxgiProvider = new("CA11C036-0102-4A2D-A6AD-F03CFED5D3C9");
     private static readonly Guid D3D9Provider = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
-    private const int DxgiPresentStart = 42, D3D9PresentStart = 1;
+    // Driver de vídeo: pega OpenGL e Vulkan, que não passam pelo DXGI. IDs e palavras-chave do PresentMon
+    // (PresentData/ETW/Microsoft_Windows_DxgKrnl.h): Present_Info = 0xB8, Base | Present | Performance.
+    private static readonly Guid DxgKrnlProvider = new("802EC45A-1E99-4B83-9920-87C98277BA9D");
+    private const int DxgiPresentStart = 42, D3D9PresentStart = 1, DxgKrnlPresentInfo = 0xB8;
+    private const ulong DxgKrnlKeywords = 0x4000000008000001;
+
+    private readonly PresentDeduper dedupe = new();
 
     private TraceEventSession? session;
     private Thread? thread;
@@ -46,6 +52,8 @@ public sealed class EtwFrameSource : IFrameSource
                 new TraceEventProviderOptions { EventIDsToEnable = [DxgiPresentStart] });
             session.EnableProvider(D3D9Provider, TraceEventLevel.Informational, ulong.MaxValue,
                 new TraceEventProviderOptions { EventIDsToEnable = [D3D9PresentStart] });
+            session.EnableProvider(DxgKrnlProvider, TraceEventLevel.Informational, DxgKrnlKeywords,
+                new TraceEventProviderOptions { EventIDsToEnable = [DxgKrnlPresentInfo] });
             session.Source.AllEvents += OnEvent;
             var s = session;
             thread = new Thread(() =>
@@ -67,8 +75,16 @@ public sealed class EtwFrameSource : IFrameSource
     private void OnEvent(TraceEvent e)
     {
         var id = (int)e.ID;
+        var t = e.TimeStampRelativeMSec;
         if ((e.ProviderGuid == DxgiProvider && id == DxgiPresentStart) || (e.ProviderGuid == D3D9Provider && id == D3D9PresentStart))
-            Present?.Invoke(e.ProcessID, e.TimeStampRelativeMSec);
+        {
+            dedupe.ApiPresent(e.ProcessID, t);
+            Present?.Invoke(e.ProcessID, t);
+        }
+        else if (e.ProviderGuid == DxgKrnlProvider && id == DxgKrnlPresentInfo && dedupe.KernelPresent(e.ProcessID, t))
+        {
+            Present?.Invoke(e.ProcessID, t);
+        }
     }
 
     public void Dispose()

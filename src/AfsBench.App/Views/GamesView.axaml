@@ -1,8 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:o="using:AfsBench.App.Overlay"
              x:Class="AfsBench.App.Views.GamesView"
              x:DataType="vm:GamesViewModel">
+  <UserControl.Styles>
+    <StyleInclude Source="avares://AfsBench/Overlay/OverlayStyles.axaml" />
+  </UserControl.Styles>
   <ScrollViewer>
     <StackPanel Spacing="14" Margin="0,0,0,20">
       <StackPanel>
@@ -52,13 +56,22 @@
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:OverlayStyleOption">
-                <StackPanel Orientation="Horizontal" Margin="0,0,10,8">
-                  <Button Classes="chip" Classes.selected="{Binding IsSelected}" Content="{Binding Name}"
-                          Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SelectStyleCommand}" CommandParameter="{Binding}" />
-                  <Button Content="{Binding IsFavorite, Converter={x:Static vm:StarConverter.Instance}}" FontSize="18" Background="Transparent"
-                          Foreground="#FFC93D" Padding="6,0" ToolTip.Tip="Favoritar"
-                          Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).ToggleFavoriteCommand}" CommandParameter="{Binding}" />
-                </StackPanel>
+                <Border Width="240" Margin="0,0,10,10" Padding="8" CornerRadius="10" Background="#0DFFFFFF"
+                        BorderThickness="2" BorderBrush="{Binding IsSelected, Converter={x:Static vm:SelectedBorder.Instance}}">
+                  <StackPanel Spacing="6">
+                    <Button Padding="0" Background="#FF0A0A10" HorizontalAlignment="Stretch" Height="150" ToolTip.Tip="Usar este modelo"
+                            Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SelectStyleCommand}" CommandParameter="{Binding}">
+                      <o:OverlayThumb StyleId="{Binding Id}" Margin="8"
+                                      AccentHex="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).Accent}" />
+                    </Button>
+                    <Grid ColumnDefinitions="*,Auto">
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <Button Grid.Column="1" Content="{Binding IsFavorite, Converter={x:Static vm:StarConverter.Instance}}" FontSize="18" Background="Transparent"
+                              Foreground="#FFC93D" Padding="6,0" ToolTip.Tip="Favoritar"
+                              Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).ToggleFavoriteCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </StackPanel>
+                </Border>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>

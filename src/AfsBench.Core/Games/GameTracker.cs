@@ -52,7 +52,7 @@ public sealed class GameTracker(
 
     private sealed class PidFrames
     {
-        public int Previous, Current;
+        public int Current, Older1, Older2, Older3; // meio segundo atual e os três anteriores
         public double StreakStart, Last;
     }
 
@@ -84,6 +84,8 @@ public sealed class GameTracker(
     private const int TraceEveryTicks = 10;
     private const int TracePlayingEveryTicks = 120;
     private int idleTicks, playingTicks;
+    private DateTimeOffset lastActiveFrames;
+    private static readonly TimeSpan CurrentFpsTimeout = TimeSpan.FromSeconds(2);
 
     public LiveGameState Live { get; private set; } = LiveGameState.Idle;
 
@@ -177,12 +179,15 @@ public sealed class GameTracker(
                     break;
             }
 
-            var active = session is not null && perPid.TryGetValue(activePid, out var a) && a.Current > 0;
+            // O Windows entrega os quadros em lotes: meio segundo sem nada não quer dizer que o jogo parou.
+            if (session is not null && perPid.TryGetValue(activePid, out var a) && a.Current > 0)
+                lastActiveFrames = time.GetUtcNow();
+            var active = session is not null && time.GetUtcNow() - lastActiveFrames < CurrentFpsTimeout;
             foreach (var (pid, p) in perPid.ToList())
             {
-                if (p.Previous == 0 && p.Current == 0 && pid != activePid)
+                if (p.Current + p.Older1 + p.Older2 + p.Older3 == 0 && pid != activePid)
                     perPid.Remove(pid);
-                p.Previous = p.Current;
+                (p.Older3, p.Older2, p.Older1) = (p.Older2, p.Older1, p.Current);
                 p.Current = 0;
             }
             live = Live = BuildLive(active);
@@ -212,7 +217,7 @@ public sealed class GameTracker(
     }
 
     private double FpsLastSecond(int pid) =>
-        perPid.TryGetValue(pid, out var p) ? (p.Previous + p.Current) / (2 * TickInterval.TotalSeconds) : 0;
+        perPid.TryGetValue(pid, out var p) ? (p.Current + p.Older1 + p.Older2 + p.Older3) / (4 * TickInterval.TotalSeconds) : 0;
 
     private void StartSession(GameEvent.Started started)
     {
