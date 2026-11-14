@@ -72,31 +72,29 @@
       </Border>
     </Grid>
 
-    <!-- Coluna 3: processador e memória -->
-    <Grid Grid.Column="2" RowDefinitions="Auto,*">
+    <!-- Coluna 3: frametime, processador e uso por núcleo -->
+    <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*">
       <Border Classes="ob" Margin="0,0,0,8">
+        <StackPanel>
+          <TextBlock Classes="neo k" Text="FRAMETIME" />
+          <o:FrameTimeGraph Height="54" Values="{Binding FrameTimes}" Stroke="{Binding Accent}" Margin="0,4,0,0" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="1" Classes="ob" Margin="0,0,0,8">
         <Panel>
           <Viewbox StretchDirection="DownOnly" Height="50"><TextBlock Classes="neo name" FontSize="36" Text="{Binding CpuName}" /></Viewbox>
           <Border Classes="obar" Background="{Binding Accent}" />
         </Panel>
       </Border>
-      <Border Grid.Row="1" Classes="ob">
-        <StackPanel Spacing="4">
-          <StackPanel Orientation="Horizontal">
-            <Path Classes="ic" Fill="{Binding Accent}" Data="M13 7 A4 4 0 0 1 21 7 V23 A7 7 0 1 1 13 23 Z" />
-            <TextBlock Classes="neo st" Text="{Binding CpuTemp}" MinWidth="52" Foreground="{Binding Accent}" /><TextBlock Classes="neo u" Text="°C" />
-          </StackPanel>
-          <ProgressBar Classes="om" Value="{Binding CpuTempFraction}" Foreground="{Binding Accent}" />
-          <StackPanel Orientation="Horizontal">
-            <Path Classes="ic" Fill="{Binding Accent}" Data="M17 2 C22 12 30 16 30 25 A13 13 0 0 1 4 25 C4 18 9 15 11 9 C13 14 15 15 17 14 C18 10 17 6 17 2Z" />
-            <TextBlock Classes="neo st" Text="{Binding CpuLoad}" MinWidth="52" /><TextBlock Classes="neo u" Text="% USO" />
-          </StackPanel>
-          <ProgressBar Classes="om" Value="{Binding CpuLoadFraction}" Foreground="{Binding Accent}" />
-          <Grid ColumnDefinitions="*,*,*" Margin="0,6,0,0">
-            <StackPanel><TextBlock Classes="neo k" FontSize="12" Text="CLOCK" /><TextBlock Classes="neo" FontSize="26" Text="{Binding CpuClock, StringFormat='{}{0} GHZ'}" /></StackPanel>
-            <StackPanel Grid.Column="1"><TextBlock Classes="neo k" FontSize="12" Text="RAM" /><TextBlock Classes="neo" FontSize="26" Text="{Binding Ram, StringFormat='{}{0} GB'}" /></StackPanel>
-            <StackPanel Grid.Column="2"><TextBlock Classes="neo k" FontSize="12" Text="VRAM" /><TextBlock Classes="neo" FontSize="26" Text="{Binding Vram, StringFormat='{}{0} GB'}" /></StackPanel>
+      <Border Grid.Row="2" Classes="ob">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto,*">
+            <TextBlock Classes="neo" FontSize="26"><Run Text="{Binding CpuLoad}" /><Run Text="% USO" FontSize="15" Foreground="#A9A7B8" /></TextBlock>
+            <TextBlock Grid.Column="1" Classes="neo" FontSize="26" Foreground="{Binding Accent}"><Run Text="{Binding CpuTemp}" /><Run Text=" °C" /></TextBlock>
+            <TextBlock Grid.Column="2" Classes="neo" FontSize="26" HorizontalAlignment="Right"><Run Text="{Binding Ram}" /><Run Text=" GB RAM" FontSize="15" Foreground="#A9A7B8" /></TextBlock>
           </Grid>
+          <o:CoreBars Height="64" Margin="0,10,0,0" Values="{Binding CoreLoads}" Color="{Binding AccentColor}" />
+          <TextBlock Classes="neo k" FontSize="12" Margin="0,6,0,0" Text="USO POR NÚCLEO" />
         </StackPanel>
       </Border>
     </Grid>

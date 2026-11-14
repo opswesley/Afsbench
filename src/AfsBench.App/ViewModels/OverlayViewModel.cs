@@ -11,6 +11,8 @@ public sealed partial class OverlayViewModel : ObservableObject
 {
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
     private const string Dash = "-";
+    private static readonly IBrush WarningRed = new SolidColorBrush(Color.Parse("#FF4F6A"));
+    private static readonly IBrush WarningAmber = new SolidColorBrush(Color.Parse("#FFB020"));
 
     [ObservableProperty] public partial string GpuName { get; private set; } = "GPU";
     [ObservableProperty] public partial string CpuName { get; private set; } = "CPU";
@@ -34,6 +36,13 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial string RamPercent { get; private set; } = Dash;
     [ObservableProperty] public partial string? RecordingText { get; private set; }
     [ObservableProperty] public partial string GameTitle { get; private set; } = "";
+    [ObservableProperty] public partial string? WarningTitle { get; private set; }
+    [ObservableProperty] public partial string? WarningDetail { get; private set; }
+    [ObservableProperty] public partial bool HasWarning { get; private set; }
+    [ObservableProperty] public partial bool NoWarning { get; private set; } = true;
+    [ObservableProperty] public partial IBrush WarningBrush { get; private set; } = WarningAmber;
+    [ObservableProperty] public partial IReadOnlyList<double> FrameTimes { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<double> CoreLoads { get; private set; } = [];
     [ObservableProperty] public partial string Resolution { get; private set; } = "";
 
     [ObservableProperty] public partial double FpsFraction { get; private set; }
@@ -77,6 +86,13 @@ public sealed partial class OverlayViewModel : ObservableObject
         Vram = OneDecimal(d.VramUsedGb);
         RamPercent = Whole(d.RamLoad);
         GameTitle = d.Game?.Name.ToUpperInvariant() ?? "";
+        WarningTitle = d.Warning?.Title;
+        WarningDetail = d.Warning?.Detail;
+        HasWarning = d.Warning is not null;
+        NoWarning = d.Warning is null;
+        WarningBrush = d.Warning is { IsThermal: true } ? WarningRed : WarningAmber;
+        FrameTimes = d.FrameTimes ?? [];
+        CoreLoads = d.CoreLoads ?? [];
         Resolution = d.Game is { Width: { } w, Height: { } h } g ? $"{w}×{h}" + (g.RefreshHz is { } hz ? $" · {hz} HZ" : "") : "";
         RecordingText = d.Recording is { } t ? $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
 

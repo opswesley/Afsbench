@@ -40,6 +40,13 @@
         <TextBlock Classes="neo n"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
       </StackPanel>
     </Border>
+    <Border Classes="blk" IsVisible="{Binding HasWarning}">
+      <StackPanel>
+        <TextBlock Classes="neo k" Text="AVISO" Foreground="{Binding WarningBrush}" />
+        <TextBlock Classes="neo" FontSize="22" Foreground="{Binding WarningBrush}" Text="{Binding WarningTitle}" />
+        <TextBlock Classes="neo k" Foreground="#9AA3B2" Text="{Binding WarningDetail}" />
+      </StackPanel>
+    </Border>
     <Border Classes="blk" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}">
       <StackPanel><TextBlock Classes="neo" FontSize="20" Foreground="#FF4F6A" Text="{Binding RecordingText}" /></StackPanel>
     </Border>

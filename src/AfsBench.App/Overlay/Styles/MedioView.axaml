@@ -9,9 +9,18 @@
     <Grid RowDefinitions="Auto,*" Margin="0,0,8,0">
       <Border Classes="ob" Margin="0,0,0,8">
         <Panel>
-          <StackPanel HorizontalAlignment="Center">
+          <!-- Sem gargalo: nomes das peças. Com gargalo: o aviso no lugar (vermelho para temperatura). -->
+          <StackPanel HorizontalAlignment="Center" IsVisible="{Binding NoWarning}">
             <TextBlock Classes="neo name" FontSize="42" Text="{Binding GpuName}" />
             <TextBlock Classes="neo" FontSize="22" LetterSpacing="6" Foreground="#8A8D96" HorizontalAlignment="Center" Text="{Binding CpuName}" />
+          </StackPanel>
+          <StackPanel HorizontalAlignment="Center" IsVisible="{Binding HasWarning}">
+            <Viewbox StretchDirection="DownOnly" Height="50">
+              <TextBlock Classes="neo name" FontSize="42" LetterSpacing="3" Text="{Binding WarningTitle}" Foreground="{Binding WarningBrush}" />
+            </Viewbox>
+            <Viewbox StretchDirection="DownOnly" Height="28">
+              <TextBlock Classes="neo" FontSize="22" LetterSpacing="5" Foreground="#8A8D96" Text="{Binding WarningDetail}" />
+            </Viewbox>
           </StackPanel>
           <Border Classes="obar" Background="{Binding Accent}" />
         </Panel>
