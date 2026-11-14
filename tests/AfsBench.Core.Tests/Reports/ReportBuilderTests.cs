@@ -61,7 +61,7 @@ public sealed class ReportBuilderTests
     {
         // 30 min a 75 e 10 min a 65: (75*30 + 65*10) / 40 = 72,5 -> 73 (não 70).
         var html = ReportBuilder.Html(Data());
-        Assert.Contains("<td class=\"n strong\">73</td>", html);
+        Assert.Contains("<b>73</b>", html);
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public sealed class ReportBuilderTests
         var mc1 = Session(80, 10) with { Game = new GameInfo("javaw", "Minecraft 1.21.11", 1920, 1080, 60) };
         var mc2 = Session(90, 10) with { Game = new GameInfo("javaw", "Minecraft 1.21.11 - Singleplayer", 1920, 1080, 60), StartedAt = T0.AddDays(1) };
         var html = ReportBuilder.Html(Data() with { Sessions = [mc1, mc2] });
-        Assert.Contains("<h1>RTX 5060 · XEON E5-2667 V4 · ", html);
-        Assert.Contains("<tr><td>Minecraft 1.21.11 - Singleplayer</td><td class=\"n\">2</td>", html);
+        Assert.Contains("<span class=\"part\">RTX 5060</span><span class=\"plus\">+</span><span class=\"part\">XEON E5-2667 V4</span>", html);
+        Assert.Contains("<span class=\"name\">Minecraft 1.21.11 - Singleplayer</span><span class=\"meta\">2 partidas", html);
     }
 
     [Fact]
@@ -86,8 +86,18 @@ public sealed class ReportBuilderTests
     public void Tiles_CountHardwareErrors()
     {
         var html = ReportBuilder.Html(Data());
-        Assert.Contains("2 erro(s)", html);
+        Assert.Contains("com 2 erros de hardware", html);
         Assert.Contains("nenhum erro de hardware", ReportBuilder.Html(Data() with { Tests = [Test()] }));
+    }
+
+    [Fact]
+    public void EveryTermHasItsQuestionMark()
+    {
+        var html = ReportBuilder.Html(Data());
+        Assert.Contains(ReportBuilder.Glossary["low1"], html);
+        Assert.Contains(ReportBuilder.Glossary["low01"], html);
+        Assert.Contains(ReportBuilder.Glossary["gargalo"], html);
+        Assert.Contains(ReportBuilder.Glossary["temp"], html);
     }
 
     [Fact]
@@ -107,7 +117,7 @@ public sealed class ReportBuilderTests
         {
             var file = ReportBuilder.Save(new AppPaths(root), Data());
             Assert.Equal(Path.Combine(root, "relatorios"), Path.GetDirectoryName(file));
-            Assert.Contains("AFSBENCH", File.ReadAllText(file));
+            Assert.Contains("Relatório do PC", File.ReadAllText(file));
         }
         finally
         {
