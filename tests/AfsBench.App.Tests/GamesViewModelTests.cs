@@ -139,6 +139,45 @@ public sealed class GamesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void OverlayKey_TogglesTheOverlay()
+    {
+        var vm = Vm();
+        Assert.Equal("Scroll Lock", vm.OverlayKeyName);
+        var before = vm.OverlayEnabled;
+        vm.OnKey(AppSettings.DefaultOverlayKey);
+        Assert.Equal(!before, settings.Load().Overlay.Enabled);
+        vm.OnKey(0x41); // outra tecla: nada muda
+        Assert.Equal(!before, settings.Load().Overlay.Enabled);
+    }
+
+    [Fact]
+    public void ChangeKey_TakesTheNextKey_RefusesTheOtherOne_EscCancels()
+    {
+        var vm = Vm();
+        vm.ChangeOverlayKeyCommand.Execute(null);
+        Assert.NotNull(vm.KeyPrompt);
+        vm.OnKey(AppSettings.DefaultCaptureKey); // Insert já é a de gravar
+        Assert.Contains("já está em uso", vm.KeyPrompt);
+        vm.OnKey(0x24);
+        Assert.Null(vm.KeyPrompt);
+        Assert.Equal(0x24, settings.Load().OverlayKey);
+        Assert.Equal("Home", vm.OverlayKeyName);
+
+        vm.ChangeCaptureKeyCommand.Execute(null);
+        vm.OnKey(KeyNames.Escape);
+        Assert.Null(vm.KeyPrompt);
+        Assert.Equal(AppSettings.DefaultCaptureKey, settings.Load().CaptureKey);
+    }
+
+    [Fact]
+    public void Settings_SameKeyForBoth_IsFixed()
+    {
+        var s = new AppSettings { CaptureKey = 0x91, OverlayKey = 0x91 }.Normalize();
+        Assert.NotEqual(s.CaptureKey, s.OverlayKey);
+        Assert.Equal(0x2D, new AppSettings { CaptureKey = KeyNames.Escape }.Normalize().CaptureKey);
+    }
+
+    [Fact]
     public void Favorite_PersistsAndFilters()
     {
         settings.Save(new AppSettings { Overlay = new OverlaySettings { Favorites = [] } });

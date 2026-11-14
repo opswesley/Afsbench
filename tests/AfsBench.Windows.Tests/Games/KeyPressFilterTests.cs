@@ -28,4 +28,14 @@ public class KeyPressFilterTests
 
     [Fact]
     public void NumpadZero_IsNotInsert() => Assert.False(new KeyPressFilter().Down(Insert, extended: false, nowMs: 0));
+
+    [Fact]
+    public void NumpadSeven_IsNotHome_ButScrollLockAndLettersCount()
+    {
+        var f = new KeyPressFilter();
+        Assert.False(f.Down(0x24, extended: false, nowMs: 0));
+        Assert.True(f.Down(0x24, extended: true, nowMs: 0));
+        Assert.True(f.Down(0x91, extended: false, nowMs: 0));
+        Assert.True(f.Down(0x41, extended: false, nowMs: 0));
+    }
 }

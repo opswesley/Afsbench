@@ -11,10 +11,14 @@ public sealed record AppSettings
     public IReadOnlyList<string> ProtectedComponentIds { get; init; } = [];
 
     public const int DefaultCaptureKey = 0x2D; // Insert
+    public const int DefaultOverlayKey = 0x91; // Scroll Lock: quase nenhum jogo usa
     public const int MaxNoteLength = 200;
 
     /// <summary>Código virtual da tecla que inicia e para a captura de benchmark nos jogos.</summary>
     public int CaptureKey { get; init; } = DefaultCaptureKey;
+
+    /// <summary>Código virtual da tecla que liga e desliga o overlay.</summary>
+    public int OverlayKey { get; init; } = DefaultOverlayKey;
 
     /// <summary>Nome do processo do jogo -> nome dado pelo usuário.</summary>
     public IReadOnlyDictionary<string, string> GameNames { get; init; } = new Dictionary<string, string>();
@@ -30,7 +34,10 @@ public sealed record AppSettings
     /// <summary>Corrige valores vindos de arquivo editado à mão ou de versão antiga.</summary>
     public AppSettings Normalize() => this with
     {
-        CaptureKey = CaptureKey is >= 0x01 and <= 0xFE ? CaptureKey : DefaultCaptureKey,
+        CaptureKey = KeyNames.CanBeShortcut(CaptureKey) ? CaptureKey : DefaultCaptureKey,
+        // As duas teclas iguais: uma apertada faria as duas coisas.
+        OverlayKey = KeyNames.CanBeShortcut(OverlayKey) && OverlayKey != CaptureKey ? OverlayKey
+            : CaptureKey == DefaultOverlayKey ? DefaultCaptureKey : DefaultOverlayKey,
         GameNames = Clean(GameNames, MaxNoteLength),
         GameNotes = Clean(GameNotes, MaxNoteLength),
         Overlay = (Overlay ?? new()).Normalize(),

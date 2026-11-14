@@ -41,7 +41,11 @@
           <o:GpuCard Width="150" Height="84" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" Margin="0,0,16,0" />
           <StackPanel Grid.Column="1">
             <Border BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1" Padding="0,0,0,3" Margin="0,0,0,6">
-              <TextBlock Classes="gl nm" Text="{Binding GpuName}" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="gl nm" Text="{Binding GpuName}" />
+                <TextBlock Grid.Column="1" Classes="gl cellk" VerticalAlignment="Center" Text="{Binding GpuHotspot, StringFormat='HOTSPOT {0}°C'}"
+                           IsVisible="{Binding GpuHotspot, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Grid>
             </Border>
             <UniformGrid Columns="2">
               <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="TEMP" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding GpuTemp}" /><TextBlock Classes="gl unit" FontSize="15" Text="°C" /></StackPanel></StackPanel>
@@ -71,7 +75,7 @@
           </Border>
           <UniformGrid Columns="3">
             <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="RAM" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding Ram}" /><TextBlock Classes="gl unit" FontSize="15" Text=" GB" /></StackPanel></StackPanel>
-            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="VRAM" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding Vram}" /><TextBlock Classes="gl unit" FontSize="15" Text=" GB" /></StackPanel></StackPanel>
+            <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="VRAM" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding Vram}" /><TextBlock Classes="gl unit" FontSize="15" Text="{Binding VramUnit}" /></StackPanel></StackPanel>
             <StackPanel Classes="cell"><TextBlock Classes="gl cellk" Text="RAM EM USO" /><StackPanel Orientation="Horizontal"><TextBlock Classes="gl cv" Text="{Binding RamPercent}" /><TextBlock Classes="gl unit" FontSize="15" Text="%" /></StackPanel></StackPanel>
           </UniformGrid>
         </StackPanel>

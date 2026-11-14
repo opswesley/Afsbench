@@ -46,4 +46,22 @@ public class PresentDeduperApiTests
         Assert.True(d.SawApi(10));
         Assert.False(d.SawApi(11));
     }
+
+    [Fact]
+    public void Composed_OnlyBlits_IsTrue_AnyFlip_IsFalse_NoSignal_IsNull()
+    {
+        var d = new PresentDeduper();
+        Assert.Null(d.Composed(10));
+        d.KernelPresent(10, 1000);
+        Assert.Null(d.Composed(10));
+        d.Blit(10, 1000);
+        Assert.True(d.Composed(10));
+        d.Flip(10, 1500);
+        d.KernelPresent(10, 1600);
+        Assert.False(d.Composed(10));
+        // Saiu da tela cheia: 2 s depois do último Flip, só Blit de novo.
+        d.Blit(10, 4000);
+        d.KernelPresent(10, 4000);
+        Assert.True(d.Composed(10));
+    }
 }

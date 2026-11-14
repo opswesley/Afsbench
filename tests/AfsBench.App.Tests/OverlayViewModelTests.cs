@@ -36,6 +36,16 @@ public sealed class OverlayViewModelTests
         Assert.Equal("RTX 5060", vm.GpuName);
         Assert.Equal(0.98, vm.GpuLoadFraction, 3);
         Assert.Null(vm.RecordingText);
+        Assert.Equal(" / 8 GB", vm.VramUnit);
+        Assert.Equal("86", vm.GpuHotspot);
+    }
+
+    [Fact]
+    public void NoHotspotOrVramTotal_FallsBackToPlainLabels()
+    {
+        var vm = Vm(OverlayDataBuilder.Sample with { GpuHotspot = null, VramTotalGb = null });
+        Assert.Equal(" GB", vm.VramUnit);
+        Assert.Null(vm.GpuHotspot);
     }
 
     [Fact]

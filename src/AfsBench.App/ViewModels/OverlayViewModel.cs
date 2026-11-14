@@ -31,6 +31,10 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial string CpuClock { get; private set; } = Dash;
     [ObservableProperty] public partial string Ram { get; private set; } = Dash;
     [ObservableProperty] public partial string Vram { get; private set; } = Dash;
+    /// <summary>" / 8 GB" com o total da placa, ou só " GB".</summary>
+    [ObservableProperty] public partial string VramUnit { get; private set; } = " GB";
+    /// <summary>Ponto mais quente da GPU, quando a placa informa.</summary>
+    [ObservableProperty] public partial string? GpuHotspot { get; private set; }
     [ObservableProperty] public partial string FanText { get; private set; } = Dash;
     [ObservableProperty] public partial string FanUnit { get; private set; } = "";
     [ObservableProperty] public partial string RamPercent { get; private set; } = Dash;
@@ -84,6 +88,8 @@ public sealed partial class OverlayViewModel : ObservableObject
         CpuClock = OneDecimal(d.CpuClockGhz);
         Ram = OneDecimal(d.RamUsedGb);
         Vram = OneDecimal(d.VramUsedGb);
+        VramUnit = d.VramTotalGb is { } total && double.IsFinite(total) && total > 0 ? $" / {Math.Round(total).ToString("0", PtBr)} GB" : " GB";
+        GpuHotspot = d.GpuHotspot is { } hs && double.IsFinite(hs) ? Whole(hs) : null;
         RamPercent = Whole(d.RamLoad);
         GameTitle = d.Game?.Name.ToUpperInvariant() ?? "";
         WarningTitle = d.Warning?.Title;

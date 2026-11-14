@@ -130,13 +130,9 @@ public partial class App : Application
             var gameNames = GamePartNames;
             overlay = new OverlayController(gameTracker, settingsStore, () => engine?.Latest, gameNames, Post);
             var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview);
-            var captureKey = settings.CaptureKey;
+            // Tecla de gravar e tecla do overlay (escolhidas na aba Jogos); o jogo continua recebendo a tecla.
             captureKeys = new RawKeyListener();
-            captureKeys.KeyDown += vk =>
-            {
-                if (vk == captureKey)
-                    Post(() => games.ToggleCaptureCommand.Execute(null));
-            };
+            captureKeys.KeyDown += vk => Post(() => games.OnKey(vk));
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games);
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",

@@ -309,6 +309,16 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void VulkanBorderless_ComposedByWindows_NotFlagged()
+    {
+        windows.Mode = ScreenMode.CoversScreen;
+        frames.Dxgi = false;
+        frames.Composed = true;
+        Play(10, 60);
+        Assert.False(tracker.Live.ExclusiveFullscreen);
+    }
+
+    [Fact]
     public void DirectXCoveringTheScreen_IsBorderless_NotFlagged()
     {
         windows.Mode = ScreenMode.CoversScreen;
@@ -333,6 +343,8 @@ public sealed class GameTrackerTests : IDisposable
         public long LostEvents => Lost;
         public bool Dxgi { get; set; } = true;
         public bool PresentsThroughDxgi(int pid) => Dxgi;
+        public bool? Composed { get; set; }
+        public bool? ComposedByWindows(int pid) => Composed;
         public string? Start() => null;
         public void Emit(int pid, double t) => Present?.Invoke(pid, t);
         public void Dispose() { }

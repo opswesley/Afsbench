@@ -2,12 +2,13 @@ namespace AfsBench.Core.Games;
 
 public enum Bottleneck { TermicoGpu, TermicoCpu, Vram, Gpu, Cpu, Ram, FpsTravado, AcimaDoMonitor }
 
-/// <summary>Uma leitura por segundo. Ausente = null (não entra nas médias).</summary>
+/// <summary>Uma leitura dos sensores. Ausente = null (não entra nas médias).</summary>
 /// <param name="CpuMaxCore">Uso do núcleo mais ocupado (a thread principal do jogo costuma morar nele).</param>
+/// <param name="At">Hora da leitura; sem hora, conta como 1 s depois da anterior.</param>
 public sealed record BottleneckSample(
     double? Fps, double? GpuLoad, double? CpuMaxCore, double? VramPercent, double? RamPercent,
     double? GpuTemp, double? CpuTemp, double GpuLimitC, double CpuLimitC, double? CpuLoad = null,
-    string? BusiestCore = null, bool? GpuThermalThrottle = null);
+    string? BusiestCore = null, bool? GpuThermalThrottle = null, DateTimeOffset? At = null);
 
 /// <summary>O que aparece no overlay: título grande e linha de baixo.</summary>
 public sealed record BottleneckVerdict(Bottleneck Kind, string Title, string Detail)
@@ -17,45 +18,59 @@ public sealed record BottleneckVerdict(Bottleneck Kind, string Title, string Det
 
 /// <summary>
 /// Gargalo por regras fixas, sem IA (tabela em docs/superpowers/plans/2026-11-14-fase5c-gargalo.md).
-/// Olha os últimos 10 s; o aviso só muda depois de 3 avaliações seguidas iguais, para não piscar.
+/// Olha os últimos 10 s (pelo relógio, vale para qualquer intervalo dos sensores); o aviso só muda depois de
+/// 2 s com a mesma conclusão, para não piscar.
 /// </summary>
-public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
+/// <param name="desktopRefreshHz">Hz escolhido no Windows; sem ele, vale o do jogo.</param>
+public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz, int? desktopRefreshHz = null)
 {
-    public const int Window = 10;
-    public const int MinSamples = 5;
-    public const int StableEvaluations = 3;
+    public static readonly TimeSpan Window = TimeSpan.FromSeconds(10);
+    // Conclusão só com pelo menos 4 s de leituras (e 3 leituras), e troca de conclusão só depois de 2 s iguais.
+    public static readonly TimeSpan MinSpan = TimeSpan.FromSeconds(4);
+    public const int MinSamples = 3;
+    public static readonly TimeSpan StableFor = TimeSpan.FromSeconds(2);
+    // Buraco maior que isso (jogo pausado, sensores parados) não conta como tempo de gargalo no resumo.
+    private static readonly TimeSpan MaxGap = TimeSpan.FromSeconds(5);
     private const double SummaryShare = 0.30;
 
-    private readonly Queue<BottleneckSample> window = new();
-    private readonly Dictionary<Bottleneck, int> counts = [];
+    private readonly Queue<(DateTimeOffset At, BottleneckSample Sample)> window = new();
+    private readonly Dictionary<Bottleneck, double> seconds = [];
+    private double evaluatedSeconds;
     private int evaluations;
+    private DateTimeOffset? lastAt;
     private BottleneckVerdict? candidate;
-    private int candidateRuns;
+    private DateTimeOffset candidateSince;
 
     public BottleneckVerdict? Current { get; private set; }
 
     public void Add(BottleneckSample sample)
     {
-        window.Enqueue(sample);
-        while (window.Count > Window)
+        var now = sample.At ?? (lastAt ?? DateTimeOffset.UnixEpoch) + TimeSpan.FromSeconds(1);
+        // Relógio voltou (não deveria): recomeça a janela em vez de misturar leituras fora de ordem.
+        if (lastAt is { } prev && now < prev)
+            window.Clear();
+        var gap = lastAt is { } p ? now - p : TimeSpan.FromSeconds(1);
+        lastAt = now;
+        window.Enqueue((now, sample));
+        while (window.Peek().At <= now - Window)
             window.Dequeue();
-        if (window.Count < MinSamples)
+        if (window.Count < MinSamples || now - window.Peek().At < MinSpan)
             return;
 
         var verdict = Classify();
         evaluations++;
+        var weight = Math.Min(gap.TotalSeconds, MaxGap.TotalSeconds);
+        evaluatedSeconds += weight;
         if (verdict is not null)
-            counts[verdict.Kind] = counts.GetValueOrDefault(verdict.Kind) + 1;
+            seconds[verdict.Kind] = seconds.GetValueOrDefault(verdict.Kind) + weight;
 
-        if (verdict == candidate)
-            candidateRuns++;
-        else
+        if (verdict != candidate)
         {
             candidate = verdict;
-            candidateRuns = 1;
+            candidateSince = now;
         }
-        // A primeira conclusão aparece direto; trocar uma conclusão por outra pede 3 avaliações iguais.
-        if (Current is null && evaluations == 1 || candidateRuns >= StableEvaluations)
+        // A primeira conclusão aparece direto; trocar uma conclusão por outra pede 2 s iguais.
+        if (Current is null && evaluations == 1 || now - candidateSince >= StableFor)
             Current = candidate;
     }
 
@@ -63,13 +78,13 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
     {
         double? Avg(Func<BottleneckSample, double?> f)
         {
-            var v = window.Select(f).OfType<double>().ToList();
+            var v = window.Select(w => f(w.Sample)).OfType<double>().ToList();
             return v.Count == 0 ? null : v.Average();
         }
 
         double? Median(Func<BottleneckSample, double?> f)
         {
-            var v = window.Select(f).OfType<double>().Order().ToList();
+            var v = window.Select(w => f(w.Sample)).OfType<double>().Order().ToList();
             return v.Count == 0 ? null : v[v.Count / 2];
         }
 
@@ -78,13 +93,13 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
         var vram = Avg(s => s.VramPercent);
         // Mediana: quedas rápidas de uso (OBS gravando, troca de cena) não escondem uma GPU no limite.
         var gpu = Median(s => s.GpuLoad);
-        var throttle = window.Select(s => s.GpuThermalThrottle).OfType<bool>().ToList();
+        var throttle = window.Select(w => w.Sample.GpuThermalThrottle).OfType<bool>().ToList();
         var core = Avg(s => s.CpuMaxCore);
         var ram = Avg(s => s.RamPercent);
         var cpuTotal = Avg(s => s.CpuLoad);
-        var fpsValues = window.Select(s => s.Fps).OfType<double>().ToList();
+        var fpsValues = window.Select(w => w.Sample.Fps).OfType<double>().ToList();
         var fps = fpsValues.Count == 0 ? (double?)null : fpsValues.Average();
-        var last = window.Last();
+        var last = window.Last().Sample;
 
         // Placa que informa o motivo do corte de clock (NVIDIA): vale o motivo real, não a temperatura.
         if (throttle.Count > 0)
@@ -124,18 +139,19 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
     public IReadOnlyList<string> Summary()
     {
         var lines = new List<string>();
-        if (evaluations > 0)
+        if (evaluatedSeconds > 0)
         {
-            foreach (var (kind, n) in counts.OrderByDescending(kv => kv.Value))
+            foreach (var (kind, n) in seconds.OrderByDescending(kv => kv.Value))
             {
-                var share = (double)n / evaluations;
+                var share = n / evaluatedSeconds;
                 if (share >= SummaryShare)
                     lines.Add($"{Describe(kind)} em {share:P0} do tempo".Replace(" %", "%"));
             }
         }
         if (lines.Count == 0)
             lines.Add("Sem gargalo claro");
-        if (refreshHz is { } cur && maxRefreshHz is { } max && max > cur)
+        // Compara com o Hz do Windows, não o do jogo: se o próprio jogo baixou o Hz, a dica não serve.
+        if ((desktopRefreshHz ?? refreshHz) is { } cur && maxRefreshHz is { } max && max > cur)
             lines.Add($"Monitor em {cur} Hz, aceita {max} Hz: dá para subir nas configurações de vídeo do Windows");
         return lines;
     }

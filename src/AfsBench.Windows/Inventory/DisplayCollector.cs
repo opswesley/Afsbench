@@ -11,6 +11,7 @@ namespace AfsBench.Windows.Inventory;
 public sealed partial class DisplayCollector
 {
     private const int EnumCurrentSettings = -1;
+    private const int EnumRegistrySettings = -2;
     private const uint AttachedToDesktop = 0x1;
     private const uint GetDeviceInterfaceName = 0x1;
 
@@ -100,11 +101,15 @@ public sealed partial class DisplayCollector
         return edids.FirstOrDefault(e => e.InstanceName.StartsWith(instancePrefix, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Hz atual do monitor (nome de dispositivo tipo "\\.\DISPLAY1"), ou null se o Windows não informar.</summary>
+    /// <summary>
+    /// Maior Hz que o monitor (nome de dispositivo tipo "\\.\DISPLAY1") aceita na resolução da área de trabalho,
+    /// ou null se o Windows não informar. Usa a configuração salva, não a de agora: um jogo em tela cheia
+    /// exclusiva pode ter trocado a resolução.
+    /// </summary>
     internal static int? MaxRefreshHz(string deviceName)
     {
         var dm = DevMode.Create();
-        if (!EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref dm))
+        if (!EnumDisplaySettingsW(deviceName, EnumRegistrySettings, ref dm) && !EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref dm))
             return null;
         return (int)MaxRefreshAt(deviceName, dm.dmPelsWidth, dm.dmPelsHeight, dm.dmDisplayFrequency);
     }
@@ -115,6 +120,15 @@ public sealed partial class DisplayCollector
         return EnumDisplaySettingsW(deviceName, EnumCurrentSettings, ref dm) && dm.dmDisplayFrequency > 1
             ? (int)dm.dmDisplayFrequency
             : null;
+    }
+
+    /// <summary>Hz escolhido para a área de trabalho no Windows (o jogo em tela cheia exclusiva pode usar outro).</summary>
+    internal static int? DesktopRefreshHz(string deviceName)
+    {
+        var dm = DevMode.Create();
+        return EnumDisplaySettingsW(deviceName, EnumRegistrySettings, ref dm) && dm.dmDisplayFrequency > 1
+            ? (int)dm.dmDisplayFrequency
+            : CurrentRefreshHz(deviceName);
     }
 
     private static string? DecodeUShorts(object? value) =>

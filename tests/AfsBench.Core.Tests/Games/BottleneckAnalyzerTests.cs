@@ -135,6 +135,29 @@ public sealed class BottleneckAnalyzerTests
     public void NeedsFiveReadings() => Assert.Null(Feed(S(gpu: 99), times: 4).Current);
 
     [Fact]
+    public void Window_IsInSeconds_NotReadings()
+    {
+        // Sensores a cada meio segundo: 4 s de leituras são 9 leituras, não 5.
+        var t0 = DateTimeOffset.UnixEpoch;
+        var a = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 8; i++) a.Add(S(gpu: 99) with { At = t0.AddMilliseconds(500 * i) });
+        Assert.Null(a.Current);
+        a.Add(S(gpu: 99) with { At = t0.AddSeconds(4) });
+        Assert.Equal(Bottleneck.Gpu, a.Current!.Kind);
+    }
+
+    [Fact]
+    public void Summary_CountsTime_AndSkipsPauses()
+    {
+        // 20 s de GPU no limite, um buraco de 5 min (jogo pausado) e 10 s sem gargalo: a GPU fica com mais de 30%.
+        var t0 = DateTimeOffset.UnixEpoch;
+        var a = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 20; i++) a.Add(S(gpu: 99) with { At = t0.AddSeconds(i) });
+        for (var i = 0; i < 10; i++) a.Add(S(fps: 80 + i % 5 * 6, gpu: 70, core: 60) with { At = t0.AddSeconds(320 + i) });
+        Assert.Contains(a.Summary(), l => l.StartsWith("Limitado pela GPU em", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Hysteresis_NeedsThreeEqualVerdictsToChange()
     {
         var a = Feed(S(gpu: 99));
@@ -159,6 +182,15 @@ public sealed class BottleneckAnalyzerTests
         var lines = a.Summary();
         Assert.Contains(lines, l => l.StartsWith("Limitado pela GPU em", StringComparison.Ordinal));
         Assert.Contains("Monitor em 60 Hz, aceita 75 Hz: dá para subir nas configurações de vídeo do Windows", lines);
+    }
+
+    [Fact]
+    public void Summary_NoHzTip_WhenTheGameLoweredTheHz()
+    {
+        // Windows em 75 Hz (o máximo), jogo em tela cheia exclusiva a 60 Hz: não é para mexer no Windows.
+        var a = new BottleneckAnalyzer(60, 75, 75);
+        for (var i = 0; i < 20; i++) a.Add(S(gpu: 98));
+        Assert.DoesNotContain(a.Summary(), l => l.StartsWith("Monitor em", StringComparison.Ordinal));
     }
 
     [Fact]

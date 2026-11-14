@@ -18,13 +18,16 @@ public sealed class EtwFrameSource : IFrameSource
     private static readonly Guid D3D9Provider = new("783ACA0A-790E-4D7F-8451-AA850511C6B9");
     // Driver de vídeo: pega OpenGL e Vulkan, que não passam pelo DXGI. IDs e palavras-chave do PresentMon
     // (PresentData/ETW/Microsoft_Windows_DxgKrnl.h): Present_Info = 0xB8, Base | Present | Performance.
+    // Blit_Info (166) e Flip_Info (168) dizem se o quadro passa pelo Windows ou vai direto para a tela.
     private static readonly Guid DxgKrnlProvider = new("802EC45A-1E99-4B83-9920-87C98277BA9D");
-    private const int DxgiPresentStart = 42, D3D9PresentStart = 1, DxgKrnlPresentInfo = 0xB8;
+    private const int DxgiPresentStart = 42, D3D9PresentStart = 1, DxgKrnlPresentInfo = 0xB8, DxgKrnlBlitInfo = 166, DxgKrnlFlipInfo = 168;
     private const ulong DxgKrnlKeywords = 0x4000000008000001;
 
     private readonly PresentDeduper dedupe = new();
 
     public bool PresentsThroughDxgi(int pid) => dedupe.SawApi(pid);
+
+    public bool? ComposedByWindows(int pid) => dedupe.Composed(pid);
 
     private TraceEventSession? session;
     private Thread? thread;
@@ -55,7 +58,7 @@ public sealed class EtwFrameSource : IFrameSource
             session.EnableProvider(D3D9Provider, TraceEventLevel.Informational, ulong.MaxValue,
                 new TraceEventProviderOptions { EventIDsToEnable = [D3D9PresentStart] });
             session.EnableProvider(DxgKrnlProvider, TraceEventLevel.Informational, DxgKrnlKeywords,
-                new TraceEventProviderOptions { EventIDsToEnable = [DxgKrnlPresentInfo] });
+                new TraceEventProviderOptions { EventIDsToEnable = [DxgKrnlPresentInfo, DxgKrnlBlitInfo, DxgKrnlFlipInfo] });
             session.Source.AllEvents += OnEvent;
             var s = session;
             thread = new Thread(() =>
@@ -83,9 +86,14 @@ public sealed class EtwFrameSource : IFrameSource
             dedupe.ApiPresent(e.ProcessID, t);
             Present?.Invoke(e.ProcessID, t);
         }
-        else if (e.ProviderGuid == DxgKrnlProvider && id == DxgKrnlPresentInfo && dedupe.KernelPresent(e.ProcessID, t))
+        else if (e.ProviderGuid == DxgKrnlProvider)
         {
-            Present?.Invoke(e.ProcessID, t);
+            if (id == DxgKrnlPresentInfo && dedupe.KernelPresent(e.ProcessID, t))
+                Present?.Invoke(e.ProcessID, t);
+            else if (id == DxgKrnlBlitInfo)
+                dedupe.Blit(e.ProcessID, t);
+            else if (id == DxgKrnlFlipInfo)
+                dedupe.Flip(e.ProcessID, t);
         }
     }
 

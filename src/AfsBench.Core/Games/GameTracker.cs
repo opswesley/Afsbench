@@ -21,6 +21,12 @@ public interface IFrameSource : IDisposable
     /// inteira, quase sempre estão em tela cheia exclusiva (nenhuma janela aparece por cima).
     /// </summary>
     bool PresentsThroughDxgi(int pid) => true;
+
+    /// <summary>
+    /// O Windows está montando a tela por cima dos quadros do processo (janela sem bordas comum, overlay aparece):
+    /// true. Entregando direto na tela (tela cheia exclusiva): false. Sem sinal claro: null.
+    /// </summary>
+    bool? ComposedByWindows(int pid) => null;
 }
 
 /// <summary>Janela em primeiro plano e dados do jogo. Nunca lança.</summary>
@@ -88,7 +94,7 @@ public sealed class GameTracker(
         public FpsAccumulator Fps { get; } = fps;
         public SessionStats Stats { get; } = new();
         public string? Note { get; init; }
-        public BottleneckAnalyzer Bottlenecks { get; } = new(game.RefreshHz, game.MaxRefreshHz);
+        public BottleneckAnalyzer Bottlenecks { get; } = new(game.RefreshHz, game.MaxRefreshHz, game.DesktopRefreshHz);
     }
 
     private const int FrameTimesShown = 120;
@@ -366,7 +372,7 @@ public sealed class GameTracker(
             vramUsed is { } u && vramTotal is > 0 and { } t ? u / t * 100 : null, SensorPicker.RamLoad(s),
             SensorPicker.GpuTemp(s), SensorPicker.CpuTemp(s),
             ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null), SensorPicker.CpuLoad(s),
-            SensorPicker.CpuBusiestCore(s), GpuThermalThrottle?.Invoke());
+            SensorPicker.CpuBusiestCore(s), GpuThermalThrottle?.Invoke(), time.GetUtcNow());
     }
 
     /// <summary>Tempos entre os últimos quadros (ms), do mais antigo para o mais novo.</summary>
@@ -389,7 +395,8 @@ public sealed class GameTracker(
             return windows.Screen(pid) switch
             {
                 ScreenMode.ExclusiveFullscreen => (true, true),
-                ScreenMode.CoversScreen => (!frames.PresentsThroughDxgi(pid), true),
+                // OpenGL/Vulkan sem DXGI ocupando a tela: só não é exclusiva se o Windows estiver montando a tela.
+                ScreenMode.CoversScreen => (!frames.PresentsThroughDxgi(pid) && frames.ComposedByWindows(pid) != true, true),
                 _ => (false, false),
             };
         }

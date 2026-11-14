@@ -103,7 +103,7 @@ public sealed partial class GameWindowInfo(Func<IReadOnlyList<LibraryGame>>? sca
 
         // Ordem: nome da loja (Steam, Epic, GOG, Ubisoft) > nome do produto > título da janela > executável limpo.
         var name = Pick(StoreName(exePath)) ?? Pick(product) ?? Pick(title) ?? ExeNameCleaner.Clean(processName);
-        int? width = null, height = null, hz = null, maxHz = null;
+        int? width = null, height = null, hz = null, maxHz = null, desktopHz = null;
         if (hwnd != 0 && GetClientRect(hwnd, out var rc) && rc.Right > 0 && rc.Bottom > 0)
         {
             width = rc.Right;
@@ -114,9 +114,10 @@ public sealed partial class GameWindowInfo(Func<IReadOnlyList<LibraryGame>>? sca
             {
                 hz = DisplayCollector.CurrentRefreshHz(mi.GetDevice());
                 maxHz = DisplayCollector.MaxRefreshHz(mi.GetDevice());
+                desktopHz = DisplayCollector.DesktopRefreshHz(mi.GetDevice());
             }
         }
-        return new GameInfo(processName, name, width, height, hz, maxHz);
+        return new GameInfo(processName, name, width, height, hz, maxHz, desktopHz);
     }
 
     public ScreenMode Screen(int pid)
