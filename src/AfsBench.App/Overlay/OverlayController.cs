@@ -28,6 +28,22 @@ public sealed class OverlayController : IDisposable
     private LiveGameState lastLive = LiveGameState.Idle;
     private DateTime previewUntil;
     private DateTime lastTrackerUpdate;
+    private ForegroundWatcher? foreground;
+
+    private void OnForegroundChanged()
+    {
+        if (window is { IsVisible: true } w && w.TryGetPlatformHandle()?.Handle is { } h)
+        {
+            OverlayNative.KeepOnTop(h);
+            Place();
+        }
+    }
+
+    private void StopWatching()
+    {
+        foreground?.Dispose();
+        foreground = null;
+    }
 
     public OverlayController(GameTracker tracker, SettingsStore settingsStore, Func<SensorSnapshot?> latest,
         Func<(string? Gpu, string? Cpu)> names, Action<Action> post)
@@ -84,6 +100,7 @@ public sealed class OverlayController : IDisposable
         if (!preview && !settings.Enabled)
         {
             window?.Hide();
+            StopWatching();
             return;
         }
 
@@ -105,7 +122,13 @@ public sealed class OverlayController : IDisposable
         }
         window.Apply(vm);
         if (!window.IsVisible)
+        {
             window.Show();
+            // Enquanto o overlay aparece: volta para cima na hora em que o jogo vira a janela ativa.
+            foreground ??= new ForegroundWatcher();
+            foreground.Changed += OnForegroundChanged;
+        }
+
         if (window.TryGetPlatformHandle()?.Handle is { } hwnd)
             OverlayNative.KeepOnTop(hwnd);
         Place();
@@ -115,14 +138,16 @@ public sealed class OverlayController : IDisposable
     {
         if (window is null)
             return;
-        var area = (lastLive.Pid is { } pid && lastLive.Game is not null ? OverlayNative.WorkAreaOfProcessWindow(pid) : null)
+        // Jogo ocupando o monitor inteiro: usa a tela toda (a barra de tarefas fica escondida atrás do jogo).
+        var area = (lastLive.Pid is { } pid && lastLive.Game is not null ? OverlayNative.AreaOfProcessWindow(pid, lastLive.CoversScreen) : null)
                    ?? OverlayNative.PrimaryWorkArea();
         var s = window.RenderScaling;
         var w = (int)Math.Ceiling(window.Bounds.Width * s);
         var h = (int)Math.Ceiling(window.Bounds.Height * s);
         if (w == 0 || h == 0)
             return;
-        var (x, y) = OverlayPlacement.Position(area, w, h, settings.Corner);
+        // Margem acompanha a escala do Windows (24 px em 100%, 36 px em 150%...).
+        var (x, y) = OverlayPlacement.Position(area, w, h, settings.Corner, (int)Math.Round(OverlayPlacement.Margin * s));
         var target = new PixelPoint(x, y);
         if (window.Position != target)
             window.Position = target;
@@ -132,6 +157,7 @@ public sealed class OverlayController : IDisposable
     {
         tracker.Updated -= OnUpdated;
         previewTimer.Stop();
+        foreground?.Dispose();
         window?.Close();
     }
 }

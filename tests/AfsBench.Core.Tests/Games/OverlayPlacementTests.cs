@@ -29,3 +29,11 @@ public sealed class OverlayPlacementTests
     public void AlmostTooBig_HugsTheEdge() =>
         Assert.Equal((0, 0), OverlayPlacement.Position(Area, 1900, 1030, OverlayCorner.InferiorDireito));
 }
+
+public sealed class OverlayPlacementMarginTests
+{
+    [Fact]
+    public void Margin_FollowsTheGivenValue() =>
+        Assert.Equal((36, 36), OverlayPlacement.Position(new PixelRect(0, 0, 3840, 2160), 400, 300,
+            AfsBench.Core.Settings.OverlayCorner.SuperiorEsquerdo, margin: 36));
+}

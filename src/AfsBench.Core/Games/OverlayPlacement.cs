@@ -9,13 +9,13 @@ public static class OverlayPlacement
 {
     public const int Margin = 24;
 
-    public static (int X, int Y) Position(PixelRect workArea, int width, int height, OverlayCorner corner)
+    public static (int X, int Y) Position(PixelRect workArea, int width, int height, OverlayCorner corner, int margin = Margin)
     {
-        var left = workArea.X + Margin;
-        var right = workArea.X + workArea.Width - Margin - width;
+        var left = workArea.X + margin;
+        var right = workArea.X + workArea.Width - margin - width;
         var center = workArea.X + (workArea.Width - width) / 2;
-        var top = workArea.Y + Margin;
-        var bottom = workArea.Y + workArea.Height - Margin - height;
+        var top = workArea.Y + margin;
+        var bottom = workArea.Y + workArea.Height - margin - height;
 
         var (x, y) = corner switch
         {

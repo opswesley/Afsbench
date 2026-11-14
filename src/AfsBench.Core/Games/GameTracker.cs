@@ -51,6 +51,9 @@ public sealed record LiveGameState(
     /// <summary>Tempos de quadro mais recentes, em ms (para o gráfico de frametime).</summary>
     public IReadOnlyList<double> FrameTimes { get; init; } = [];
 
+    /// <summary>A janela do jogo ocupa o monitor inteiro (o overlay usa a tela toda, não só a área sem a barra de tarefas).</summary>
+    public bool CoversScreen { get; init; }
+
     /// <summary>O jogo parece estar em tela cheia exclusiva: o overlay não consegue aparecer por cima.</summary>
     public bool ExclusiveFullscreen { get; init; }
 }
@@ -113,7 +116,7 @@ public sealed class GameTracker(
     private const int TracePlayingEveryTicks = 120;
     private int idleTicks, playingTicks;
     private HashSet<string> ignored = new(StringComparer.OrdinalIgnoreCase);
-    private bool exclusiveFullscreen;
+    private bool exclusiveFullscreen, coversScreen;
     private DateTimeOffset lastActiveFrames;
     private static readonly TimeSpan CurrentFpsTimeout = TimeSpan.FromSeconds(2);
 
@@ -235,10 +238,10 @@ public sealed class GameTracker(
         string? foregroundError = null;
         try { foreground = windows.Foreground(); }
         catch (Exception ex) { foregroundError = ex.Message; }
-        var exclusive = ExclusiveNow(Volatile.Read(ref activePid));
+        var screen = ScreenNow(Volatile.Read(ref activePid));
         lock (gate)
         {
-            exclusiveFullscreen = exclusive;
+            (exclusiveFullscreen, coversScreen) = screen;
             if (session is null && ++idleTicks % TraceEveryTicks == 0)
                 trace = TraceLine(foreground, foregroundError);
             else if (session is not null && ++playingTicks % TracePlayingEveryTicks == 0)
@@ -351,6 +354,7 @@ public sealed class GameTracker(
             Warning = session.Bottlenecks.Current,
             FrameTimes = RecentFrameTimes(),
             ExclusiveFullscreen = exclusiveFullscreen,
+            CoversScreen = coversScreen,
         };
     }
 
@@ -376,22 +380,22 @@ public sealed class GameTracker(
     }
 
     /// <summary>Tela cheia exclusiva: a do DirectX, ou OpenGL/Vulkan ocupando a tela inteira sem passar pelo DXGI.</summary>
-    private bool ExclusiveNow(int pid)
+    private (bool Exclusive, bool Covers) ScreenNow(int pid)
     {
         if (pid == 0)
-            return false;
+            return (false, false);
         try
         {
             return windows.Screen(pid) switch
             {
-                ScreenMode.ExclusiveFullscreen => true,
-                ScreenMode.CoversScreen => !frames.PresentsThroughDxgi(pid),
-                _ => false,
+                ScreenMode.ExclusiveFullscreen => (true, true),
+                ScreenMode.CoversScreen => (!frames.PresentsThroughDxgi(pid), true),
+                _ => (false, false),
             };
         }
         catch (Exception)
         {
-            return false;
+            return (false, false);
         }
     }
 

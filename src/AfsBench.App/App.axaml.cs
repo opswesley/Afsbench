@@ -34,6 +34,7 @@ public partial class App : Application
     private GameTracker? gameTracker;
     private RawKeyListener? captureKeys;
     private OverlayController? overlay;
+    private NvmlReader? nvml;
     private bool shutDown;
 
     private long initializeMs;
@@ -112,6 +113,14 @@ public partial class App : Application
             _ = Task.Run(gameWindows.WarmUp); // lê Steam, Epic, GOG e Ubisoft em segundo plano
             gameTracker = new GameTracker(new EtwFrameSource(), gameWindows, gameStore, settingsStore.Load,
                 GamePartNames, TimeProvider.System);
+            // Motivo real do corte de clock (NVIDIA): o gargalo térmico deixa de ser só pela temperatura.
+            var tracker = gameTracker;
+            _ = Task.Run(() =>
+            {
+                nvml = NvmlReader.TryOpen();
+                if (nvml is { } reader)
+                    tracker.GpuThermalThrottle = reader.ThermalThrottle;
+            });
             var gameLog = loggerFactory.CreateLogger<GameTracker>();
             gameTracker.SessionSaved += r => gameLog.LogInformation("Partida salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS, {Secs:0} s medidos",
                 r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max, r.Fps.Measured.TotalSeconds);
@@ -213,6 +222,7 @@ public partial class App : Application
         overlay?.Dispose();
         captureKeys?.Dispose();
         gameTracker?.Dispose();
+        nvml?.Dispose();
         engine?.StopAsync().GetAwaiter().GetResult();
         sensorProvider?.Dispose();
         loggerFactory?.Dispose();

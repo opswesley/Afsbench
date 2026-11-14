@@ -34,7 +34,10 @@ public static partial class OverlayNative
     public static bool IsClickThrough(nint hwnd) => ((long)GetWindowLongPtrW(hwnd, GwlExStyle) & ClickThrough) == ClickThrough;
 
     /// <summary>Área útil do monitor da janela principal do processo (ou da janela em primeiro plano dele).</summary>
-    public static PixelRect? WorkAreaOfProcessWindow(int pid)
+    public static PixelRect? WorkAreaOfProcessWindow(int pid) => AreaOfProcessWindow(pid, full: false);
+
+    /// <param name="full">true: o monitor inteiro (jogo em tela cheia cobre a barra de tarefas); false: só a área útil.</param>
+    public static PixelRect? AreaOfProcessWindow(int pid, bool full)
     {
         nint hwnd;
         try
@@ -49,17 +52,17 @@ public static partial class OverlayNative
         var fg = GetForegroundWindow();
         if (fg != 0 && GetWindowThreadProcessId(fg, out var fgPid) != 0 && fgPid == pid)
             hwnd = fg;
-        return hwnd == 0 ? null : WorkArea(MonitorFromWindow(hwnd, MonitorDefaultToNearest));
+        return hwnd == 0 ? null : WorkArea(MonitorFromWindow(hwnd, MonitorDefaultToNearest), full);
     }
 
     public static PixelRect PrimaryWorkArea() => WorkArea(MonitorFromWindow(GetDesktopWindow(), MonitorDefaultToNearest)) ?? new PixelRect(0, 0, 1920, 1040);
 
-    private static PixelRect? WorkArea(nint monitor)
+    private static PixelRect? WorkArea(nint monitor, bool full = false)
     {
         var mi = new MonitorInfo { cbSize = (uint)Marshal.SizeOf<MonitorInfo>() };
         if (monitor == 0 || !GetMonitorInfoW(monitor, ref mi))
             return null;
-        var r = mi.rcWork;
+        var r = full ? mi.rcMonitor : mi.rcWork;
         return new PixelRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
     }
 
