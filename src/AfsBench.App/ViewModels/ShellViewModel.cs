@@ -77,6 +77,31 @@ public sealed partial class ShellViewModel : ObservableObject
         SideGpuLoad = Short(SensorPicker.GpuLoad(s), "%");
     }
 
+    /// <summary>Gera o relatório HTML e devolve o caminho do arquivo (montado no App).</summary>
+    public Func<string>? MakeReport { get; init; }
+
+    /// <summary>Mostra o arquivo na pasta (Explorer), sem abrir o navegador como administrador.</summary>
+    public Action<string>? RevealFile { get; init; }
+
+    [ObservableProperty] public partial string? ReportText { get; private set; }
+
+    [RelayCommand]
+    private void Report()
+    {
+        if (MakeReport is null)
+            return;
+        try
+        {
+            var file = MakeReport();
+            ReportText = "Relatório salvo. Abra o arquivo no navegador.";
+            RevealFile?.Invoke(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ReportText = "Não foi possível salvar o relatório agora. Tente de novo.";
+        }
+    }
+
     private static string Short(double? v, string unit) => v is null ? "-" : Units.Format(v, unit);
 
     [RelayCommand]

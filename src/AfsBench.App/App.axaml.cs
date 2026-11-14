@@ -4,6 +4,7 @@ using AfsBench.App.ViewModels;
 using AfsBench.App.Views;
 using AfsBench.Core.Formatting;
 using AfsBench.Core.Games;
+using AfsBench.Core.Reports;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
@@ -133,7 +134,17 @@ public partial class App : Application
             // Tecla de gravar e tecla do overlay (escolhidas na aba Jogos); o jogo continua recebendo a tecla.
             captureKeys = new RawKeyListener();
             captureKeys.KeyDown += vk => Post(() => games.OnKey(vk));
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games)
+            {
+                MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
+                    hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(), gameStore.LoadSessions(), gameStore.LoadCaptures())),
+                // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
+                RevealFile = file =>
+                {
+                    try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
+                    catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
+                },
+            };
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);

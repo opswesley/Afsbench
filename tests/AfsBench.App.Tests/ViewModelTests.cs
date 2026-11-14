@@ -18,6 +18,20 @@ public sealed class ShellViewModelTests : IDisposable
     private static SensorsViewModel Sens() => new(a => a());
 
     [Fact] public void Shell_NotAdmin_ShowsWarning() => Assert.True(new ShellViewModel(() => false, Hw(), Sens()).ShowAdminWarning);
+    [Fact]
+    public void Shell_Report_SavesAndReveals_OrSaysItFailed()
+    {
+        string? shown = null;
+        var ok = new ShellViewModel(() => true, Hw(), Sens()) { MakeReport = () => "r.html", RevealFile = f => shown = f };
+        ok.ReportCommand.Execute(null);
+        Assert.Equal("r.html", shown);
+        Assert.StartsWith("Relatório salvo", ok.ReportText);
+
+        var fail = new ShellViewModel(() => true, Hw(), Sens()) { MakeReport = () => throw new IOException("disco cheio") };
+        fail.ReportCommand.Execute(null);
+        Assert.StartsWith("Não foi possível", fail.ReportText);
+    }
+
     [Fact] public void Shell_Admin_HidesWarning() => Assert.False(new ShellViewModel(() => true, Hw(), Sens()).ShowAdminWarning);
 
     [Fact]
