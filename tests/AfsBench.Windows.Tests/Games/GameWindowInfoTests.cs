@@ -20,7 +20,7 @@ public class GameWindowInfoTests
     public void Describe_DeadPid_DoesNotThrow()
     {
         var g = info.Describe(int.MaxValue - 7, "sumiu");
-        Assert.Equal("sumiu", g.Name);
+        Assert.Equal("Sumiu", g.Name);
         Assert.Null(g.Width);
         Assert.Null(g.Height);
     }

@@ -63,7 +63,7 @@ public sealed partial class GameWindowInfo : IGameWindowInfo
         if (fg != 0 && GetWindowThreadProcessId(fg, out var fgPid) != 0 && fgPid == pid)
             hwnd = fg;
 
-        var name = Pick(product) ?? Pick(title) ?? processName;
+        var name = Pick(product) ?? Pick(title) ?? ExeNameCleaner.Clean(processName);
         int? width = null, height = null, hz = null, maxHz = null;
         if (hwnd != 0 && GetClientRect(hwnd, out var rc) && rc.Right > 0 && rc.Bottom > 0)
         {
