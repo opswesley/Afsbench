@@ -6,7 +6,8 @@ public enum Bottleneck { TermicoGpu, TermicoCpu, Vram, Gpu, Cpu, Ram, FpsTravado
 /// <param name="CpuMaxCore">Uso do núcleo mais ocupado (a thread principal do jogo costuma morar nele).</param>
 public sealed record BottleneckSample(
     double? Fps, double? GpuLoad, double? CpuMaxCore, double? VramPercent, double? RamPercent,
-    double? GpuTemp, double? CpuTemp, double GpuLimitC, double CpuLimitC, double? CpuLoad = null);
+    double? GpuTemp, double? CpuTemp, double GpuLimitC, double CpuLimitC, double? CpuLoad = null,
+    string? BusiestCore = null, bool? GpuThermalThrottle = null);
 
 /// <summary>O que aparece no overlay: título grande e linha de baixo.</summary>
 public sealed record BottleneckVerdict(Bottleneck Kind, string Title, string Detail)
@@ -66,10 +67,18 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
             return v.Count == 0 ? null : v.Average();
         }
 
+        double? Median(Func<BottleneckSample, double?> f)
+        {
+            var v = window.Select(f).OfType<double>().Order().ToList();
+            return v.Count == 0 ? null : v[v.Count / 2];
+        }
+
         var gpuTemp = Avg(s => s.GpuTemp);
         var cpuTemp = Avg(s => s.CpuTemp);
         var vram = Avg(s => s.VramPercent);
-        var gpu = Avg(s => s.GpuLoad);
+        // Mediana: quedas rápidas de uso (OBS gravando, troca de cena) não escondem uma GPU no limite.
+        var gpu = Median(s => s.GpuLoad);
+        var throttle = window.Select(s => s.GpuThermalThrottle).OfType<bool>().ToList();
         var core = Avg(s => s.CpuMaxCore);
         var ram = Avg(s => s.RamPercent);
         var cpuTotal = Avg(s => s.CpuLoad);
@@ -77,18 +86,26 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
         var fps = fpsValues.Count == 0 ? (double?)null : fpsValues.Average();
         var last = window.Last();
 
-        if (gpuTemp >= last.GpuLimitC - 5)
+        // Placa que informa o motivo do corte de clock (NVIDIA): vale o motivo real, não a temperatura.
+        if (throttle.Count > 0)
+        {
+            if (throttle.Count(t => t) * 2 >= throttle.Count)
+                return new(Bottleneck.TermicoGpu, "GPU ESQUENTANDO", "CORTANDO CLOCK · CONFIRA O COOLER");
+        }
+        else if (gpuTemp >= last.GpuLimitC - 5)
             return new(Bottleneck.TermicoGpu, "GPU ESQUENTANDO", "CONFIRA O COOLER");
         if (cpuTemp >= last.CpuLimitC - 5)
             return new(Bottleneck.TermicoCpu, "CPU ESQUENTANDO", "CONFIRA O COOLER");
         if (vram >= 97)
             return new(Bottleneck.Vram, "VRAM CHEIA", "BAIXE AS TEXTURAS");
-        if (gpu >= 95)
+        if (gpu >= 90)
             return new(Bottleneck.Gpu, "LIMITADO PELA GPU", "A PLACA ESTÁ NO MÁXIMO");
         // CPU: um núcleo quase no talo, ou o processador inteiro muito ocupado (jogos que espalham o trabalho em
         // várias threads e ports de console), com a placa de vídeo sobrando.
-        if (gpu < 75 && (core >= 85 || cpuTotal >= 65))
-            return new(Bottleneck.Cpu, "LIMITADO PELA CPU", "UM NÚCLEO NO MÁXIMO");
+        if (gpu < 75 && core >= 85)
+            return new(Bottleneck.Cpu, "LIMITADO PELA CPU", last.BusiestCore is { } name ? $"{name} NO MÁXIMO" : "UM NÚCLEO NO MÁXIMO");
+        if (gpu < 75 && cpuTotal >= 65)
+            return new(Bottleneck.Cpu, "LIMITADO PELA CPU", "PROCESSADOR TODO OCUPADO");
         if (ram >= 92)
             return new(Bottleneck.Ram, "RAM CHEIA", "FECHE PROGRAMAS");
         if (fps is { } f && fpsValues.Count >= MinSamples && fpsValues.Max() - fpsValues.Min() <= 3
@@ -122,6 +139,29 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
             lines.Add($"Monitor em {cur} Hz, aceita {max} Hz: dá para subir nas configurações de vídeo do Windows");
         return lines;
     }
+
+    // Adaptado de ResetExplode (MIT): BottleneckAnalyzer.cs (Advice)
+    /// <summary>O que fazer, em linguagem simples, para a aba Jogos e o histórico (não cabe no overlay).</summary>
+    public static string Advice(Bottleneck kind) => kind switch
+    {
+        Bottleneck.TermicoGpu => "A placa de vídeo está quente a ponto de perder clock. Confira as ventoinhas, tire a poeira, " +
+                                 "melhore a ventilação do gabinete e, em placa antiga, considere trocar a pasta térmica.",
+        Bottleneck.TermicoCpu => "O processador está perto do limite de temperatura. Confira o cooler e a ventilação do gabinete, " +
+                                 "limpe a poeira e veja se a pasta térmica não está velha.",
+        Bottleneck.Vram => "A memória da placa de vídeo encheu, o que causa travadas. Baixe a qualidade das texturas ou a " +
+                           "resolução, ou ative DLSS/FSR.",
+        Bottleneck.Gpu => "Normal em jogo pesado: a placa de vídeo está sendo bem aproveitada. Para ganhar FPS, baixe a " +
+                          "resolução ou a qualidade gráfica, ou ative DLSS/FSR.",
+        Bottleneck.Cpu => "O processador não acompanha a placa de vídeo. Subir resolução ou gráficos quase não custa FPS. Para " +
+                          "ganhar FPS, baixe opções que pesam na CPU (distância de visão, multidões, física), feche programas " +
+                          "em segundo plano e confira se o XMP/EXPO da RAM está ligado na BIOS.",
+        Bottleneck.Ram => "A memória RAM do sistema está quase cheia. Feche navegador e programas em segundo plano; se " +
+                          "acontecer sempre, vale colocar mais RAM.",
+        Bottleneck.FpsTravado => "O FPS está preso num valor fixo com a placa e o processador folgados: é o limite de FPS do " +
+                                 "jogo, o V-Sync ou o limite do driver. Para medir o máximo, desligue o V-Sync e o limite.",
+        _ => "O jogo faz mais quadros do que a tela mostra. Ligue o limite de FPS na taxa do monitor para a placa trabalhar " +
+             "menos (mais silêncio e menos calor), ou use um monitor de taxa mais alta.",
+    };
 
     private static string Describe(Bottleneck kind) => kind switch
     {

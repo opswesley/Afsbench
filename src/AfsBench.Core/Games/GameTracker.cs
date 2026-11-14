@@ -105,6 +105,9 @@ public sealed class GameTracker(
     /// <summary>Diagnóstico a cada 5 s enquanto não há jogo (primeiro plano e quem mais entrega quadros).</summary>
     public event Action<string>? Trace;
 
+    /// <summary>A placa está cortando clock por calor agora? (NVIDIA pela NVML; null quando não dá para saber.)</summary>
+    public Func<bool?>? GpuThermalThrottle { get; set; }
+
     private const int TraceEveryTicks = 10;
     private const int TracePlayingEveryTicks = 120;
     private int idleTicks, playingTicks;
@@ -304,14 +307,15 @@ public sealed class GameTracker(
         };
     }
 
-    private static BottleneckSample Sample(SensorSnapshot s, double fps)
+    private BottleneckSample Sample(SensorSnapshot s, double fps)
     {
         var vramUsed = SensorPicker.VramUsedMb(s);
         var vramTotal = SensorPicker.VramTotalMb(s);
         return new BottleneckSample(fps > 0 ? fps : null, SensorPicker.GpuLoad(s), SensorPicker.CpuMaxCoreLoad(s),
             vramUsed is { } u && vramTotal is > 0 and { } t ? u / t * 100 : null, SensorPicker.RamLoad(s),
             SensorPicker.GpuTemp(s), SensorPicker.CpuTemp(s),
-            ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null), SensorPicker.CpuLoad(s));
+            ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null), SensorPicker.CpuLoad(s),
+            SensorPicker.CpuBusiestCore(s), GpuThermalThrottle?.Invoke());
     }
 
     /// <summary>Tempos entre os últimos quadros (ms), do mais antigo para o mais novo.</summary>

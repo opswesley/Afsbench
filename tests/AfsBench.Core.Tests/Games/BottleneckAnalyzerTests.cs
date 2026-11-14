@@ -48,6 +48,53 @@ public sealed class BottleneckAnalyzerTests
     }
 
     [Fact]
+    public void Gpu_UsesMedian_AndNinetyPercent()
+    {
+        // Jogo limitado pela GPU com quedas rápidas (OBS gravando): média 88, mediana 93.
+        var a = new BottleneckAnalyzer(144, null);
+        double[] loads = [93, 94, 60, 93, 92, 94, 61, 93, 95, 93];
+        foreach (var l in loads) a.Add(S(fps: 70 + l % 7, gpu: l));
+        Assert.Equal(Bottleneck.Gpu, a.Current!.Kind);
+    }
+
+    [Fact]
+    public void Cpu_NamesTheBusiestCore()
+    {
+        var a = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 10; i++) a.Add(S(gpu: 50, core: 98) with { BusiestCore = "NÚCLEO 3" });
+        Assert.Equal("NÚCLEO 3 NO MÁXIMO", a.Current!.Detail);
+    }
+
+    [Fact]
+    public void Cpu_WholeProcessorBusy()
+    {
+        var a = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 10; i++) a.Add(S(fps: 40 + i % 3 * 6, gpu: 30, core: 70) with { CpuLoad = 70 });
+        Assert.Equal("PROCESSADOR TODO OCUPADO", a.Current!.Detail);
+    }
+
+    [Fact]
+    public void Thermal_UsesRealThrottleWhenTheDriverTellsIt()
+    {
+        // 80 °C mas a NVIDIA diz que não está cortando clock: não é gargalo térmico.
+        var a = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 10; i++) a.Add(S(gpu: 97, gpuTemp: 80) with { GpuThermalThrottle = false });
+        Assert.Equal(Bottleneck.Gpu, a.Current!.Kind);
+
+        var b = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 10; i++) b.Add(S(gpu: 97, gpuTemp: 70) with { GpuThermalThrottle = true });
+        Assert.Equal(Bottleneck.TermicoGpu, b.Current!.Kind);
+        Assert.Equal("CORTANDO CLOCK · CONFIRA O COOLER", b.Current.Detail);
+    }
+
+    [Theory]
+    [InlineData(Bottleneck.Gpu)]
+    [InlineData(Bottleneck.Cpu)]
+    [InlineData(Bottleneck.Vram)]
+    [InlineData(Bottleneck.FpsTravado)]
+    public void Advice_IsThere(Bottleneck kind) => Assert.True(BottleneckAnalyzer.Advice(kind).Length > 40);
+
+    [Fact]
     public void Order_ThermalWinsOverGpu() => Assert.Equal(Bottleneck.TermicoGpu, Feed(S(gpu: 99, gpuTemp: 82)).Current!.Kind);
 
     [Fact]

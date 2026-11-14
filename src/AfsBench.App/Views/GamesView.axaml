@@ -27,6 +27,7 @@
             <TextBlock Classes="mono" Text="{Binding SessionLine}" FontSize="16" FontFeatures="tnum" />
             <TextBlock Text="{Binding BottleneckLine}" FontSize="14" FontWeight="SemiBold" Foreground="#FFD27A"
                        IsVisible="{Binding BottleneckLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="muted" Text="{Binding BottleneckAdvice}" FontSize="13" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"                       IsVisible="{Binding BottleneckAdvice, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock Classes="muted" Text="{Binding Hint}" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <Border Background="#33FFB020" BorderBrush="#FFB020" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,4,0,0"
                     IsVisible="{Binding FullscreenWarning, Converter={x:Static ObjectConverters.IsNotNull}}">

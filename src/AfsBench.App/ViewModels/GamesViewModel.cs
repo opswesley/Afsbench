@@ -64,6 +64,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     [ObservableProperty] public partial string? FullscreenWarning { get; private set; }
     [ObservableProperty] public partial string? BottleneckLine { get; private set; }
+    [ObservableProperty] public partial string? BottleneckAdvice { get; private set; }
     private bool unavailable;
 
     // ---- Overlay ----
@@ -195,6 +196,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         IsRecording = live.CaptureElapsed is not null;
         FullscreenWarning = live.ExclusiveFullscreen ? ExclusiveFullscreenText : null;
         BottleneckLine = live.Warning is { } w ? $"Gargalo agora: {w.Title} · {w.Detail}" : null;
+        BottleneckAdvice = live.Warning is { } adv ? BottleneckAnalyzer.Advice(adv.Kind) : null;
         if (live.Game is not null && Hint == NoGameHint)
             Hint = null;
         CurrentGameExe = live.Game?.ExeName;

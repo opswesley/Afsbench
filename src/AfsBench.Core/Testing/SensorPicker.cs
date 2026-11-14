@@ -37,6 +37,15 @@ public static class SensorPicker
     }
 
     public static double? CpuMaxCoreLoad(SensorSnapshot s) => CpuCoreLoads(s) is { Count: > 0 } c ? c.Max() : null;
+
+    /// <summary>Núcleo mais ocupado em texto curto ("NÚCLEO 3"), ou null.</summary>
+    public static string? CpuBusiestCore(SensorSnapshot s)
+    {
+        var core = s.Readings.Where(r => r.ComponentType == "CPU" && r.Kind == SensorKind.Load && r.Value is not null
+                                         && r.Name.StartsWith("CPU Core #", StringComparison.Ordinal) && !r.Name.Contains("Thread", StringComparison.Ordinal))
+            .MaxBy(r => r.Value);
+        return core is null ? null : "NÚCLEO " + core.Name["CPU Core #".Length..].Trim();
+    }
     public static double? VramTotalMb(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.SmallData && r.Name == "GPU Memory Total");
     public static double? GpuFanRpm(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Fan);
     /// <summary>Velocidade da ventoinha em % (placas que não informam RPM; o LHM chama de "Control").</summary>
