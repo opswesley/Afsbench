@@ -38,6 +38,16 @@ public sealed class BottleneckAnalyzerTests
     }
 
     [Fact]
+    public void CpuBound_SpreadOverManyThreads()
+    {
+        // Caso real (Driveclub no Xeon): GPU em 28%, CPU total em 67%, nenhum núcleo fixo em 95%.
+        var a = new BottleneckAnalyzer(60, 75);
+        for (var i = 0; i < 10; i++)
+            a.Add(new BottleneckSample(30 + i % 3 * 8, 28, 80, 70, 83, 53, 56, 83, 85, CpuLoad: 67));
+        Assert.Equal(Bottleneck.Cpu, a.Current!.Kind);
+    }
+
+    [Fact]
     public void Order_ThermalWinsOverGpu() => Assert.Equal(Bottleneck.TermicoGpu, Feed(S(gpu: 99, gpuTemp: 82)).Current!.Kind);
 
     [Fact]

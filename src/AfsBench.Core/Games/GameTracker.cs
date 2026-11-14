@@ -311,7 +311,7 @@ public sealed class GameTracker(
         return new BottleneckSample(fps > 0 ? fps : null, SensorPicker.GpuLoad(s), SensorPicker.CpuMaxCoreLoad(s),
             vramUsed is { } u && vramTotal is > 0 and { } t ? u / t * 100 : null, SensorPicker.RamLoad(s),
             SensorPicker.GpuTemp(s), SensorPicker.CpuTemp(s),
-            ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null));
+            ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null), SensorPicker.CpuLoad(s));
     }
 
     /// <summary>Tempos entre os últimos quadros (ms), do mais antigo para o mais novo.</summary>

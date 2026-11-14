@@ -6,7 +6,7 @@ public enum Bottleneck { TermicoGpu, TermicoCpu, Vram, Gpu, Cpu, Ram, FpsTravado
 /// <param name="CpuMaxCore">Uso do núcleo mais ocupado (a thread principal do jogo costuma morar nele).</param>
 public sealed record BottleneckSample(
     double? Fps, double? GpuLoad, double? CpuMaxCore, double? VramPercent, double? RamPercent,
-    double? GpuTemp, double? CpuTemp, double GpuLimitC, double CpuLimitC);
+    double? GpuTemp, double? CpuTemp, double GpuLimitC, double CpuLimitC, double? CpuLoad = null);
 
 /// <summary>O que aparece no overlay: título grande e linha de baixo.</summary>
 public sealed record BottleneckVerdict(Bottleneck Kind, string Title, string Detail)
@@ -72,6 +72,7 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
         var gpu = Avg(s => s.GpuLoad);
         var core = Avg(s => s.CpuMaxCore);
         var ram = Avg(s => s.RamPercent);
+        var cpuTotal = Avg(s => s.CpuLoad);
         var fpsValues = window.Select(s => s.Fps).OfType<double>().ToList();
         var fps = fpsValues.Count == 0 ? (double?)null : fpsValues.Average();
         var last = window.Last();
@@ -84,7 +85,9 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz)
             return new(Bottleneck.Vram, "VRAM CHEIA", "BAIXE AS TEXTURAS");
         if (gpu >= 95)
             return new(Bottleneck.Gpu, "LIMITADO PELA GPU", "A PLACA ESTÁ NO MÁXIMO");
-        if (gpu < 80 && core >= 95)
+        // CPU: um núcleo quase no talo, ou o processador inteiro muito ocupado (jogos que espalham o trabalho em
+        // várias threads e ports de console), com a placa de vídeo sobrando.
+        if (gpu < 75 && (core >= 85 || cpuTotal >= 65))
             return new(Bottleneck.Cpu, "LIMITADO PELA CPU", "UM NÚCLEO NO MÁXIMO");
         if (ram >= 92)
             return new(Bottleneck.Ram, "RAM CHEIA", "FECHE PROGRAMAS");
