@@ -139,6 +139,19 @@ public partial class App : Application
                 }, DispatcherPriority.Background);
             };
             desktop.ShutdownRequested += (_, _) => Shutdown();
+            if (Program.Instance is { } instance)
+            {
+                // Abriram o AfsBench de novo: em vez de outra cópia, este aparece na frente.
+                instance.ActivationRequested += () => Dispatcher.UIThread.Post(() =>
+                {
+                    if (desktop.MainWindow is not { } w)
+                        return;
+                    if (w.WindowState == Avalonia.Controls.WindowState.Minimized)
+                        w.WindowState = Avalonia.Controls.WindowState.Normal;
+                    w.Activate();
+                });
+                instance.Listen();
+            }
 
             // Janela primeiro; inventário e sensores carregam em segundo plano (meta: abrir em < 1 s).
             _ = hardware.InitializeAsync();

@@ -94,6 +94,8 @@ public sealed class OverlayController : IDisposable
         window.Apply(vm);
         if (!window.IsVisible)
             window.Show();
+        if (window.TryGetPlatformHandle()?.Handle is { } hwnd)
+            OverlayNative.KeepOnTop(hwnd);
         Place();
     }
 

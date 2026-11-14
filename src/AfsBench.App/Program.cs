@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using AfsBench.Windows;
 using AfsBench.Windows.Security;
 using Avalonia;
 using Avalonia.Media;
@@ -13,17 +14,29 @@ internal static class Program
 
     public static long MainStartedMs { get; private set; }
 
+    /// <summary>Trava de instância única; null em testes ou antes do Main.</summary>
+    public static SingleInstance? Instance { get; private set; }
+
     [STAThread]
     public static void Main(string[] args)
     {
         NativeLoadHardening.Apply();
         MainStartedMs = MsSinceProcessStart;
 
+        // Um AfsBench só: dois abertos disputam a leitura de FPS e mostram dois overlays.
+        Instance = SingleInstance.TryAcquire();
+        if (Instance is null)
+        {
+            SingleInstance.SignalExisting();
+            return;
+        }
+
         var ptBr = CultureInfo.GetCultureInfo("pt-BR");
         CultureInfo.DefaultThreadCurrentCulture = ptBr;
         CultureInfo.DefaultThreadCurrentUICulture = ptBr;
 
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        Instance.Dispose();
     }
 
     public static AppBuilder BuildAvaloniaApp() =>

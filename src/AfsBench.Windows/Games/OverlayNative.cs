@@ -24,6 +24,13 @@ public static partial class OverlayNative
         SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
     }
 
+    /// <summary>
+    /// Põe a janela de novo por cima de tudo. Jogos que viram tela cheia ou outro programa "sempre no topo"
+    /// podem passar na frente; repetir isso a cada atualização faz o overlay voltar sozinho.
+    /// </summary>
+    public static void KeepOnTop(nint hwnd) =>
+        SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+
     public static bool IsClickThrough(nint hwnd) => ((long)GetWindowLongPtrW(hwnd, GwlExStyle) & ClickThrough) == ClickThrough;
 
     /// <summary>Área útil do monitor da janela principal do processo (ou da janela em primeiro plano dele).</summary>
