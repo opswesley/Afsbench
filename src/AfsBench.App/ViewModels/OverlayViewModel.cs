@@ -33,7 +33,13 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial string FanUnit { get; private set; } = "";
     [ObservableProperty] public partial string RamPercent { get; private set; } = Dash;
     [ObservableProperty] public partial string? RecordingText { get; private set; }
+    [ObservableProperty] public partial string GameTitle { get; private set; } = "";
+    [ObservableProperty] public partial string Resolution { get; private set; } = "";
 
+    [ObservableProperty] public partial double FpsFraction { get; private set; }
+    [ObservableProperty] public partial double AverageOfMax { get; private set; }
+    [ObservableProperty] public partial double MinOfMax { get; private set; }
+    [ObservableProperty] public partial double LowOfMax { get; private set; }
     [ObservableProperty] public partial double GpuLoadFraction { get; private set; }
     [ObservableProperty] public partial double GpuTempFraction { get; private set; }
     [ObservableProperty] public partial double CpuLoadFraction { get; private set; }
@@ -70,8 +76,15 @@ public sealed partial class OverlayViewModel : ObservableObject
         Ram = OneDecimal(d.RamUsedGb);
         Vram = OneDecimal(d.VramUsedGb);
         RamPercent = Whole(d.RamLoad);
+        GameTitle = d.Game?.Name.ToUpperInvariant() ?? "";
+        Resolution = d.Game is { Width: { } w, Height: { } h } g ? $"{w}×{h}" + (g.RefreshHz is { } hz ? $" · {hz} HZ" : "") : "";
         RecordingText = d.Recording is { } t ? $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
 
+        FpsFraction = Fraction(d.Fps, 240);
+        var top = d.Stats is { Max: > 0 } st ? st.Max : 1;
+        AverageOfMax = Fraction(d.Stats?.Average, top);
+        MinOfMax = Fraction(d.Stats?.Min, top);
+        LowOfMax = Fraction(d.Stats?.OnePercentLow, top);
         GpuLoadFraction = Fraction(d.GpuLoad, 100);
         GpuTempFraction = Fraction(d.GpuTemp, 100);
         CpuLoadFraction = Fraction(d.CpuLoad, 100);

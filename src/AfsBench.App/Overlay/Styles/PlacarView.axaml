@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.PlacarView" x:DataType="vm:OverlayViewModel">
+  <!-- 8. Placar de campeonato: processador em azul, placa na cor do tema, FPS num escudo branco -->
+  <UserControl.Styles>
+    <Style Selector="Border.tg"><Setter Property="CornerRadius" Value="3" /><Setter Property="Padding" Value="8,2" /></Style>
+    <Style Selector="Border.bx"><Setter Property="Background" Value="#F00A0B0F" /><Setter Property="BorderThickness" Value="0,2,0,0" /><Setter Property="Padding" Value="14,4" /><Setter Property="MinWidth" Value="64" /><Setter Property="Margin" Value="2,0" /></Style>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="18" /><Setter Property="Foreground" Value="#9AA3B2" /></Style>
+  </UserControl.Styles>
+  <StackPanel HorizontalAlignment="Center">
+    <StackPanel Orientation="Horizontal">
+      <Panel Width="260" Height="100" VerticalAlignment="Top">
+        <Path Stretch="Fill" Data="M30,0 H260 V100 H0 Z">
+          <Path.Fill><LinearGradientBrush StartPoint="100%,0%" EndPoint="0%,0%"><GradientStop Color="#5229C8FF" Offset="0" /><GradientStop Color="#FF0B0D14" Offset="0.75" /></LinearGradientBrush></Path.Fill>
+        </Path>
+        <Border Height="4" Background="#29C8FF" VerticalAlignment="Bottom" Margin="0,0,0,0" />
+        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,22,0" Spacing="3">
+          <Border Classes="tg" Background="#29C8FF" HorizontalAlignment="Right"><TextBlock Classes="neo" FontSize="13" FontWeight="Bold" LetterSpacing="3" Foreground="#0A0B0F" Text="{Binding CpuName}" /></Border>
+          <TextBlock Classes="neo" FontSize="40" HorizontalAlignment="Right"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
+        </StackPanel>
+      </Panel>
+      <Panel Width="170" Height="136" Margin="-4,0" ZIndex="1">
+        <Path Stretch="Fill" Data="M0,0 H170 V95 L85,136 L0,95 Z">
+          <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#FFFFFF" Offset="0" /><GradientStop Color="#CDD2DC" Offset="1" /></LinearGradientBrush></Path.Fill>
+        </Path>
+        <StackPanel HorizontalAlignment="Center" Margin="0,8,0,0">
+          <TextBlock Classes="neo" FontSize="80" FontWeight="Bold" Foreground="#0A0B0F" Text="{Binding Fps}" HorizontalAlignment="Center" LineHeight="76" />
+          <TextBlock Classes="neo" FontSize="14" FontWeight="Bold" LetterSpacing="4" Foreground="#0A0B0F" Text="FPS" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Panel>
+      <Panel Width="260" Height="100" VerticalAlignment="Top">
+        <Path Stretch="Fill" Data="M0,0 H230 L260,100 H0 Z">
+          <Path.Fill><SolidColorBrush Color="#FF0B0D14" /></Path.Fill>
+        </Path>
+        <Path Stretch="Fill" Data="M0,0 H230 L260,100 H0 Z" Fill="{Binding Accent}">
+          <Path.OpacityMask><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#52000000" Offset="0" /><GradientStop Color="#00000000" Offset="0.75" /></LinearGradientBrush></Path.OpacityMask>
+        </Path>
+        <Border Height="4" Background="{Binding Accent}" VerticalAlignment="Bottom" />
+        <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center" Margin="22,0,0,0" Spacing="3">
+          <Border Classes="tg" Background="{Binding Accent}" HorizontalAlignment="Left"><TextBlock Classes="neo" FontSize="13" FontWeight="Bold" LetterSpacing="3" Foreground="#0A0B0F" Text="{Binding GpuName}" /></Border>
+          <TextBlock Classes="neo" FontSize="40"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°C " /><Run Text="{Binding GpuPower}" /><Run Classes="u" Text="W" /></TextBlock>
+        </StackPanel>
+      </Panel>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,-26,0,0">
+      <Border Classes="bx" BorderBrush="#29C8FF"><StackPanel><TextBlock Classes="neo" FontSize="11" LetterSpacing="2" Foreground="#9AA3B2" Text="MÍN" HorizontalAlignment="Center" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Min}" HorizontalAlignment="Center" /></StackPanel></Border>
+      <Border Classes="bx" BorderBrush="#29C8FF"><StackPanel><TextBlock Classes="neo" FontSize="11" LetterSpacing="2" Foreground="#9AA3B2" Text="MÉD" HorizontalAlignment="Center" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Average}" HorizontalAlignment="Center" /></StackPanel></Border>
+      <Border Width="150" />
+      <Border Classes="bx" BorderBrush="{Binding Accent}"><StackPanel><TextBlock Classes="neo" FontSize="11" LetterSpacing="2" Foreground="#9AA3B2" Text="MÁX" HorizontalAlignment="Center" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Max}" HorizontalAlignment="Center" /></StackPanel></Border>
+      <Border Classes="bx" BorderBrush="{Binding Accent}"><StackPanel><TextBlock Classes="neo" FontSize="11" LetterSpacing="2" Foreground="#9AA3B2" Text="1% LOW" HorizontalAlignment="Center" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Low}" HorizontalAlignment="Center" /></StackPanel></Border>
+    </StackPanel>
+    <TextBlock Classes="neo" FontSize="15" Foreground="#FF4F6A" Margin="0,6,0,0" HorizontalAlignment="Center" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

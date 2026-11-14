@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.NaveView" x:DataType="vm:OverlayViewModel">
+  <!-- 25. Painel de nave: embaixo, no centro, como painel de cabine -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="12" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="FontSize" Value="24" /><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+    <Style Selector="ProgressBar.b"><Setter Property="Height" Value="5" /><Setter Property="MinHeight" Value="5" /><Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" /><Setter Property="Background" Value="#14FFFFFF" /><Setter Property="Margin" Value="0,3,0,8" /><Setter Property="CornerRadius" Value="0" /></Style>
+  </UserControl.Styles>
+  <Panel Width="800" Height="156">
+    <Path Stretch="Fill" Data="M72,0 H728 L800,156 H0 Z">
+      <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#F506161E" Offset="0" /><GradientStop Color="#F503080C" Offset="1" /></LinearGradientBrush></Path.Fill>
+    </Path>
+    <Border Height="3" Margin="72,0" VerticalAlignment="Top" Background="{Binding Accent}" />
+    <Grid ColumnDefinitions="*,Auto,*" Margin="110,14,110,16">
+      <StackPanel VerticalAlignment="Center">
+        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo k" Text="GPU" Foreground="{Binding Accent}" /><TextBlock Grid.Column="1" Classes="neo v"><Run Text="{Binding GpuLoad}" /><Run Text="%" /></TextBlock></Grid>
+        <ProgressBar Classes="b" Value="{Binding GpuLoadFraction}" Foreground="{Binding Accent}" />
+        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo k" Text="TEMP" Foreground="{Binding Accent}" /><TextBlock Grid.Column="1" Classes="neo v"><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock></Grid>
+        <ProgressBar Classes="b" Value="{Binding GpuTempFraction}" Foreground="{Binding Accent}" />
+      </StackPanel>
+      <Grid Grid.Column="1" Margin="26,0">
+        <Border BorderBrush="{Binding Accent}" BorderThickness="3,3,0,3" Width="12" HorizontalAlignment="Left" Margin="0,6" />
+        <Border BorderBrush="{Binding Accent}" BorderThickness="0,3,3,3" Width="12" HorizontalAlignment="Right" Margin="0,6" />
+        <StackPanel Margin="18,0" VerticalAlignment="Center">
+          <TextBlock Classes="neo" FontSize="80" FontWeight="Bold" LineHeight="76" HorizontalAlignment="Center" Text="{Binding Fps}" MinWidth="130" TextAlignment="Center">
+            <TextBlock.Effect><DropShadowEffect BlurRadius="16" OffsetX="0" OffsetY="0" Opacity="0.5" Color="{Binding AccentColor}" /></TextBlock.Effect>
+          </TextBlock>
+          <TextBlock Classes="neo" FontSize="13" LetterSpacing="4" Foreground="{Binding Accent}" HorizontalAlignment="Center" Text="FPS" />
+          <TextBlock Classes="neo" FontSize="15" Foreground="#9FC6D4" HorizontalAlignment="Center"><Run Text="MÍN " /><Run Text="{Binding Min}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" /></TextBlock>
+          <TextBlock Classes="neo" FontSize="14" Foreground="#FF4F6A" HorizontalAlignment="Center" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Grid>
+      <StackPanel Grid.Column="2" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo k" Text="CPU" Foreground="{Binding Accent}" /><TextBlock Grid.Column="1" Classes="neo v"><Run Text="{Binding CpuLoad}" /><Run Text="%" /></TextBlock></Grid>
+        <ProgressBar Classes="b" Value="{Binding CpuLoadFraction}" Foreground="{Binding Accent}" />
+        <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo k" Text="TEMP" Foreground="{Binding Accent}" /><TextBlock Grid.Column="1" Classes="neo v"><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock></Grid>
+        <ProgressBar Classes="b" Value="{Binding CpuTempFraction}" Foreground="{Binding Accent}" />
+      </StackPanel>
+    </Grid>
+  </Panel>
+</UserControl>

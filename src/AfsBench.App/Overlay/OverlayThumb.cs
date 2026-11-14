@@ -1,4 +1,3 @@
-using AfsBench.App.Overlay.Styles;
 using AfsBench.App.ViewModels;
 using AfsBench.Core.Games;
 using AfsBench.Core.Settings;
@@ -39,13 +38,7 @@ public sealed class OverlayThumb : Decorator
         vm.Apply(OverlayDataBuilder.Sample, settings);
         if (change.Property == StyleIdProperty)
         {
-            Control view = settings.Style switch
-            {
-                "vidro-placa" => new VidroPlacaView(),
-                "grande" => new GrandeView(),
-                "medio" => new MedioView(),
-                _ => new VidroView(),
-            };
+            var view = OverlayCatalog.Get(settings.Style).Create();
             view.DataContext = vm;
             Child = new Viewbox { Stretch = Stretch.Uniform, Child = view };
         }

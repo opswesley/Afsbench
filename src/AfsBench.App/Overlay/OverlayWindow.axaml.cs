@@ -1,4 +1,3 @@
-using AfsBench.App.Overlay.Styles;
 using AfsBench.App.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -25,13 +24,7 @@ public partial class OverlayWindow : Window
         if (vm.Style != style)
         {
             style = vm.Style;
-            Body.Content = style switch
-            {
-                "vidro-placa" => new VidroPlacaView(),
-                "grande" => new GrandeView(),
-                "medio" => new MedioView(),
-                _ => new VidroView(),
-            };
+            Body.Content = OverlayCatalog.Get(style).Create();
         }
         if (vm.Scale != scale)
         {

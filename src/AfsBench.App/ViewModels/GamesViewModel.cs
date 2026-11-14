@@ -57,13 +57,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     // ---- Overlay ----
 
-    private static readonly Dictionary<string, string> StyleNames = new()
-    {
-        ["vidro"] = "3. Vidro arredondado",
-        ["vidro-placa"] = "26. Vidro com a placa",
-        ["grande"] = "1. Painel grande",
-        ["medio"] = "2. Painel com aviso",
-    };
+    private static readonly Dictionary<string, string> StyleNames = AfsBench.App.Overlay.OverlayCatalog.All.ToDictionary(e => e.Id, e => e.Name);
 
     public IReadOnlyList<AccentOption> Accents { get; } =
         [new("#B06BFF", "Roxo"), new("#2CF58E", "Verde"), new("#29C8FF", "Azul"), new("#FF8A1F", "Laranja"), new("#FF3D6E", "Rosa")];

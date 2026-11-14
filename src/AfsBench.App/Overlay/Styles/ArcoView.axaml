@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.ArcoView" x:DataType="vm:OverlayViewModel">
+  <!-- 19. Arco de topo: faixa pendurada no topo, centralizada, com uma aba embaixo -->
+  <UserControl.Styles>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="16" /><Setter Property="Foreground" Value="#A3A8B5" /></Style>
+  </UserControl.Styles>
+  <StackPanel Width="780">
+    <Panel Height="130">
+      <Path Stretch="Fill" Data="M0,0 H780 L680,130 H100 Z">
+        <Path.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#F50E1420" Offset="0" /><GradientStop Color="#ED06080E" Offset="1" /></LinearGradientBrush></Path.Fill>
+      </Path>
+      <Border Height="4" Background="{Binding Accent}" VerticalAlignment="Top" />
+      <Grid ColumnDefinitions="*,Auto,*" Margin="120,10,120,12">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
+          <TextBlock Classes="neo" FontSize="13" LetterSpacing="3" Foreground="{Binding Accent}" HorizontalAlignment="Right" Text="{Binding GpuName}" />
+          <TextBlock Classes="neo" FontSize="30" HorizontalAlignment="Right"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="22,0">
+          <TextBlock Classes="neo" FontSize="84" FontWeight="Bold" LineHeight="78" HorizontalAlignment="Center" Text="{Binding Fps}" Foreground="{Binding Accent}" MinWidth="130" TextAlignment="Center">
+            <TextBlock.Effect><DropShadowEffect BlurRadius="18" OffsetX="0" OffsetY="0" Opacity="0.5" Color="{Binding AccentColor}" /></TextBlock.Effect>
+          </TextBlock>
+          <TextBlock Classes="neo" FontSize="14" LetterSpacing="4" HorizontalAlignment="Center" Text="FPS" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+          <TextBlock Classes="neo" FontSize="13" LetterSpacing="3" Foreground="{Binding Accent}" Text="{Binding CpuName}" />
+          <TextBlock Classes="neo" FontSize="30"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
+        </StackPanel>
+      </Grid>
+    </Panel>
+    <Panel Width="540" Height="30" HorizontalAlignment="Center">
+      <Path Stretch="Fill" Data="M0,0 H540 L510,30 H30 Z" Fill="{Binding Accent}" />
+      <TextBlock Classes="neo" FontSize="19" FontWeight="Bold" LetterSpacing="2" Foreground="#06080E" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <Run Text="MÍN " /><Run Text="{Binding Min}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" /><Run Text=" · 1% LOW " /><Run Text="{Binding Low}" />
+      </TextBlock>
+    </Panel>
+    <TextBlock Classes="neo" FontSize="15" Foreground="#FF4F6A" HorizontalAlignment="Center" Margin="0,4,0,0" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

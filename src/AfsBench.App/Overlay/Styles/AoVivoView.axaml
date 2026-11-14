@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.AoVivoView" x:DataType="vm:OverlayViewModel">
+  <!-- 23. Ao vivo: tarja de TV com o nome do jogo e a resolução, pegos sozinhos -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.bk"><Setter Property="FontSize" Value="13" /><Setter Property="LetterSpacing" Value="2" /></Style>
+  </UserControl.Styles>
+  <StackPanel>
+    <StackPanel Orientation="Horizontal">
+      <Border Background="#FF2D55" Padding="12,4"><TextBlock Classes="neo" FontSize="14" FontWeight="Bold" LetterSpacing="3" Text="● AO VIVO" /></Border>
+      <Border Background="White" Padding="12,4"><TextBlock Classes="neo" FontSize="14" FontWeight="Bold" LetterSpacing="3" Foreground="#111111"><Run Text="{Binding GameTitle}" /><Run Text=" · " /><Run Text="{Binding Resolution}" /></TextBlock></Border>
+    </StackPanel>
+    <o:ShapeDecorator HorizontalAlignment="Left" Data="M0,0 H100 L94,100 H0 Z">
+      <o:ShapeDecorator.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#B06BFF" Offset="0" /><GradientStop Color="#3A1A6B" Offset="0.7" /><GradientStop Color="#EB140A23" Offset="1" /></LinearGradientBrush></o:ShapeDecorator.Fill>
+      <Panel>
+      <Border Width="10" Background="{Binding Accent}" HorizontalAlignment="Left" />
+      <StackPanel Orientation="Horizontal" Spacing="18" Margin="22,6,70,6">
+        <TextBlock Classes="neo" FontSize="68" FontWeight="Bold" LineHeight="66" Text="{Binding Fps}" />
+        <TextBlock Classes="neo" FontSize="22" LetterSpacing="2" Text="FPS" VerticalAlignment="Bottom" Margin="0,0,0,12" />
+        <TextBlock Classes="neo" FontSize="18" Foreground="#E6DCFF" LetterSpacing="1" VerticalAlignment="Bottom" Margin="0,0,0,13">
+          <Run Text="MÍN " /><Run Text="{Binding Min}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" /><Run Text=" · 1% " /><Run Text="{Binding Low}" />
+        </TextBlock>
+      </StackPanel>
+      </Panel>
+    </o:ShapeDecorator>
+    <Border Background="#ED08080C" Padding="22,7" HorizontalAlignment="Left">
+      <StackPanel Orientation="Horizontal" Spacing="22">
+        <TextBlock Classes="neo" FontSize="21"><Run Text="{Binding GpuName}" FontSize="13" Foreground="{Binding Accent}" /><Run Text="  " /><Run Text="{Binding GpuLoad}" /><Run Text="% " /><Run Text="{Binding GpuTemp}" /><Run Text="°C " /><Run Text="{Binding GpuPower}" /><Run Text=" W" /></TextBlock>
+        <TextBlock Classes="neo" FontSize="21"><Run Text="CPU" FontSize="13" Foreground="{Binding Accent}" /><Run Text="  " /><Run Text="{Binding CpuLoad}" /><Run Text="% " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
+        <TextBlock Classes="neo" FontSize="21"><Run Text="RAM" FontSize="13" Foreground="{Binding Accent}" /><Run Text="  " /><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>
+        <TextBlock Classes="neo" FontSize="18" Foreground="#FF4F6A" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

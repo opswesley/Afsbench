@@ -12,7 +12,11 @@ public sealed partial record OverlaySettings
     public const double MinScale = 0.5, MaxScale = 2.0;
 
     /// <summary>Modelos que já existem (ids do anexo de modelos). A ordem é a do seletor.</summary>
-    public static IReadOnlyList<string> Styles { get; } = ["vidro", "vidro-placa", "grande", "medio"];
+    public static IReadOnlyList<string> Styles { get; } =
+    [
+        "grande", "medio", "vidro", "faixa", "gauges", "cyber", "coluna", "placar", "holo", "vitrine", "aneis", "sunset", "fita", "luta", "claro",
+        "carbono", "pecas", "capsula", "arco", "rodape", "c3d", "vasas", "aovivo", "torre", "nave", "vidro-placa", "tatico", "bench", "synth", "build",
+    ];
 
     public bool Enabled { get; init; }
     public string Style { get; init; } = "vidro";

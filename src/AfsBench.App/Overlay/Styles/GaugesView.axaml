@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.GaugesView" x:DataType="vm:OverlayViewModel">
+  <!-- 5. Velocímetros: três arcos (FPS, GPU, CPU) e os números do lado -->
+  <UserControl.Styles>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="16" /><Setter Property="Foreground" Value="#9AA3B2" /></Style>
+    <Style Selector="Run.k"><Setter Property="FontSize" Value="14" /><Setter Property="Foreground" Value="#9AA3B2" /></Style>
+    <Style Selector="TextBlock.big"><Setter Property="FontSize" Value="40" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="Margin" Value="0,46,0,0" /></Style>
+    <Style Selector="TextBlock.lb"><Setter Property="FontSize" Value="15" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Bottom" /><Setter Property="Margin" Value="0,0,0,4" /></Style>
+  </UserControl.Styles>
+  <Border Background="#CC08080C" BorderBrush="#14FFFFFF" BorderThickness="1" CornerRadius="18" Padding="16,14">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <Panel Width="150" Height="132">
+        <o:RingGauge Fraction="{Binding FpsFraction}" Stroke="{Binding Accent}" Thickness="12" StartAngle="-135" SweepAngle="270" />
+        <TextBlock Classes="neo big" Text="{Binding Fps}" />
+        <TextBlock Classes="neo lb" Text="FPS" Foreground="{Binding Accent}" />
+      </Panel>
+      <Panel Width="150" Height="132">
+        <o:RingGauge Fraction="{Binding GpuTempFraction}" Stroke="{Binding Accent}" Thickness="12" StartAngle="-135" SweepAngle="270" />
+        <TextBlock Classes="neo big"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
+        <TextBlock Classes="neo lb" Text="GPU" Foreground="{Binding Accent}" />
+      </Panel>
+      <Panel Width="150" Height="132">
+        <o:RingGauge Fraction="{Binding CpuTempFraction}" Stroke="{Binding Accent}" Thickness="12" StartAngle="-135" SweepAngle="270" />
+        <TextBlock Classes="neo big"><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
+        <TextBlock Classes="neo lb" Text="CPU" Foreground="{Binding Accent}" />
+      </Panel>
+      <Border BorderBrush="#1AFFFFFF" BorderThickness="1,0,0,0" Padding="14,0,0,0" VerticalAlignment="Center">
+        <StackPanel Spacing="4">
+          <Grid ColumnDefinitions="70,Auto"><TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" VerticalAlignment="Center" Text="MÍN" /><TextBlock Grid.Column="1" Classes="neo" FontSize="22" Text="{Binding Min}" /></Grid>
+          <Grid ColumnDefinitions="70,Auto"><TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" VerticalAlignment="Center" Text="MÉD" /><TextBlock Grid.Column="1" Classes="neo" FontSize="22" Text="{Binding Average}" /></Grid>
+          <Grid ColumnDefinitions="70,Auto"><TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" VerticalAlignment="Center" Text="MÁX" /><TextBlock Grid.Column="1" Classes="neo" FontSize="22" Text="{Binding Max}" /></Grid>
+          <Grid ColumnDefinitions="70,Auto"><TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" VerticalAlignment="Center" Text="1% LOW" /><TextBlock Grid.Column="1" Classes="neo" FontSize="22" Text="{Binding Low}" /></Grid>
+          <TextBlock Classes="neo" FontSize="15" Foreground="#FF4F6A" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

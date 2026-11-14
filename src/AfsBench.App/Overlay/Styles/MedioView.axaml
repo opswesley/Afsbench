@@ -43,7 +43,7 @@
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
           <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
           <StackPanel Width="78" VerticalAlignment="Center">
-            <TextBlock Classes="neo" FontSize="26" Text="{Binding FanText}" HorizontalAlignment="Center" />
+            <Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo" FontSize="26" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox>
             <TextBlock Classes="neo k" FontSize="12" Text="{Binding FanUnit}" HorizontalAlignment="Center" />
           </StackPanel>
         </StackPanel>

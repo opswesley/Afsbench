@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.FitaView" x:DataType="vm:OverlayViewModel">
+  <!-- 13. Fita diagonal: duas faixas inclinadas, como abertura de jogo de luta -->
+  <UserControl.Styles>
+    <Style Selector="Border.f"><Setter Property="Padding" Value="26,6" /><Setter Property="BoxShadow" Value="0 8 18 0 #73000000" /><Setter Property="RenderTransform"><SkewTransform AngleX="-14" /></Setter></Style>
+    <Style Selector="Border.f > StackPanel"><Setter Property="RenderTransform"><SkewTransform AngleX="14" /></Setter><Setter Property="Orientation" Value="Horizontal" /><Setter Property="Spacing" Value="18" /></Style>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="14" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="6">
+    <Border Classes="f" Background="{Binding Accent}" HorizontalAlignment="Left">
+      <StackPanel>
+        <TextBlock Classes="neo" FontSize="84" FontWeight="Bold" LineHeight="84" Text="{Binding Fps}" Foreground="White" MinWidth="120" />
+        <TextBlock Classes="neo" FontSize="20" LetterSpacing="2" Text="FPS" Foreground="White" VerticalAlignment="Bottom" Margin="0,0,0,14" />
+        <TextBlock Classes="neo" FontSize="20" LetterSpacing="2" Foreground="White" VerticalAlignment="Bottom" Margin="0,0,0,14">
+          <Run Text="MÍN " /><Run Text="{Binding Min}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" /><Run Text=" · 1% " /><Run Text="{Binding Low}" />
+        </TextBlock>
+      </StackPanel>
+    </Border>
+    <Border Classes="f" Background="#0D0E13" BorderBrush="{Binding Accent}" BorderThickness="6,0,0,0" Margin="30,0,0,0" HorizontalAlignment="Left">
+      <StackPanel>
+        <TextBlock Classes="neo k" Text="{Binding GpuName}" Foreground="{Binding Accent}" />
+        <TextBlock Classes="neo" FontSize="30"><Run Text="{Binding GpuLoad}" /><Run Text="% " /><Run Text="{Binding GpuTemp}" /><Run Text="°C " /><Run Text="{Binding GpuPower}" /><Run Text="W" /></TextBlock>
+        <TextBlock Classes="neo k" Text="CPU" Foreground="{Binding Accent}" />
+        <TextBlock Classes="neo" FontSize="30"><Run Text="{Binding CpuLoad}" /><Run Text="% " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
+        <TextBlock Classes="neo k" Text="RAM" Foreground="{Binding Accent}" />
+        <TextBlock Classes="neo" FontSize="30"><Run Text="{Binding Ram}" /><Run Text="GB" /></TextBlock>
+        <TextBlock Classes="neo" FontSize="18" Foreground="#FF4F6A" VerticalAlignment="Center" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

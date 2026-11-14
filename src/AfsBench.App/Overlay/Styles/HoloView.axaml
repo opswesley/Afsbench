@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.HoloView" x:DataType="vm:OverlayViewModel">
+  <!-- 9. Holográfico: borda arco-íris (parada, para não gastar GPU do jogo) e FPS em degradê -->
+  <UserControl.Styles>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="15" /><Setter Property="Foreground" Value="#A3A8B5" /></Style>
+    <Style Selector="TextBlock.rk"><Setter Property="FontSize" Value="14" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="Foreground" Value="#AD8CFF" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border CornerRadius="20" Padding="3" BoxShadow="0 0 30 0 #59AD8CFF">
+    <Border.Background>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#FF6AD5" Offset="0" /><GradientStop Color="#C774E8" Offset="0.2" /><GradientStop Color="#AD8CFF" Offset="0.4" />
+        <GradientStop Color="#8795E8" Offset="0.6" /><GradientStop Color="#94D0FF" Offset="0.8" /><GradientStop Color="#6AFFC8" Offset="1" />
+      </LinearGradientBrush>
+    </Border.Background>
+    <Border Background="#F20A0A12" CornerRadius="17" Padding="24,16">
+      <Grid ColumnDefinitions="Auto,Auto">
+        <StackPanel VerticalAlignment="Center" Margin="0,0,30,0">
+          <TextBlock Classes="neo" FontSize="100" FontWeight="Bold" LineHeight="94">
+            <TextBlock.Foreground>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#FF6AD5" Offset="0" /><GradientStop Color="#AD8CFF" Offset="0.35" /><GradientStop Color="#94D0FF" Offset="0.7" /><GradientStop Color="#6AFFC8" Offset="1" />
+              </LinearGradientBrush>
+            </TextBlock.Foreground>
+            <Run Text="{Binding Fps}" /><Run Text=" FPS" FontSize="24" />
+          </TextBlock>
+          <TextBlock Classes="neo" FontSize="18" Foreground="#C9C6DC" LetterSpacing="1">
+            <Run Text="MÍN " /><Run Text="{Binding Min}" Foreground="White" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" Foreground="White" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" Foreground="White" /><Run Text=" · 1% " /><Run Text="{Binding Low}" Foreground="White" />
+          </TextBlock>
+          <TextBlock Classes="neo" FontSize="15" Foreground="#FF6AD5" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="220">
+          <Border BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1" Padding="0,4">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="GPU" /><TextBlock Grid.Column="1" Classes="neo" FontSize="30"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°C " /><Run Text="{Binding GpuPower}" /><Run Classes="u" Text="W" /></TextBlock></Grid>
+          </Border>
+          <Border BorderBrush="#14FFFFFF" BorderThickness="0,0,0,1" Padding="0,4">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="CPU" /><TextBlock Grid.Column="1" Classes="neo" FontSize="30"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock></Grid>
+          </Border>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0"><TextBlock Classes="neo rk" Text="RAM" /><TextBlock Grid.Column="1" Classes="neo" FontSize="30"><Run Text="{Binding Ram}" /><Run Classes="u" Text=" GB" /></TextBlock></Grid>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Border>
+</UserControl>

@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.SunsetView" x:DataType="vm:OverlayViewModel">
+  <!-- 12. Pôr do sol: fundo escuro, a cor fica só no número e nos detalhes -->
+  <UserControl.Styles>
+    <Style Selector="Border.chip"><Setter Property="Background" Value="#1FFF8C64" /><Setter Property="BorderBrush" Value="#40FF8C64" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="10,3" /><Setter Property="Margin" Value="0,0,6,0" /></Style>
+    <Style Selector="Border.rw"><Setter Property="Background" Value="#0AFFFFFF" /><Setter Property="CornerRadius" Value="12" /><Setter Property="Padding" Value="14,7" /><Setter Property="Margin" Value="0,4" /><Setter Property="BorderBrush" Value="#FF8A5A" /><Setter Property="BorderThickness" Value="3,0,0,0" /></Style>
+    <Style Selector="TextBlock.rk"><Setter Property="FontSize" Value="13" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="Foreground" Value="#FFB399" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border CornerRadius="24" BorderBrush="#2EFF8C64" BorderThickness="1" ClipToBounds="True" BoxShadow="0 12 30 0 #80000000">
+    <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#F21C1016" Offset="0" /><GradientStop Color="#F20C080C" Offset="1" /></LinearGradientBrush></Border.Background>
+    <Grid RowDefinitions="Auto,*">
+      <Border Height="4"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#FF5F6D" Offset="0" /><GradientStop Color="#FF9A5A" Offset="0.5" /><GradientStop Color="#FFC371" Offset="1" /></LinearGradientBrush></Border.Background></Border>
+      <Grid Grid.Row="1" ColumnDefinitions="Auto,Auto" Margin="22,14,22,16">
+        <StackPanel VerticalAlignment="Center" Margin="0,0,22,0">
+          <TextBlock Classes="neo" FontSize="104" FontWeight="Bold" LineHeight="96">
+            <TextBlock.Foreground><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#FFC371" Offset="0" /><GradientStop Color="#FF5F6D" Offset="1" /></LinearGradientBrush></TextBlock.Foreground>
+            <Run Text="{Binding Fps}" /><Run Text=" FPS" FontSize="22" />
+          </TextBlock>
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <Border Classes="chip"><TextBlock Classes="neo" FontSize="17" Foreground="#FFD9C8" Text="{Binding Min, StringFormat='MÍN {0}'}" /></Border>
+            <Border Classes="chip"><TextBlock Classes="neo" FontSize="17" Foreground="#FFD9C8" Text="{Binding Average, StringFormat='MÉD {0}'}" /></Border>
+            <Border Classes="chip"><TextBlock Classes="neo" FontSize="17" Foreground="#FFD9C8" Text="{Binding Max, StringFormat='MÁX {0}'}" /></Border>
+            <Border Classes="chip"><TextBlock Classes="neo" FontSize="17" Foreground="#FFD9C8" Text="{Binding Low, StringFormat='1% {0}'}" /></Border>
+          </StackPanel>
+          <TextBlock Classes="neo" FontSize="15" Foreground="#FF5F6D" Margin="0,6,0,0" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="200">
+          <Border Classes="rw"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="GPU" /><TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock></Grid></Border>
+          <Border Classes="rw"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="CPU" /><TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock></Grid></Border>
+          <Border Classes="rw"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="RAM" /><TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock></Grid></Border>
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</UserControl>

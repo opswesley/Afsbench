@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.VidroAsasView" x:DataType="vm:OverlayViewModel">
+  <!-- 22. Vidro em asas: o vidro do modelo 3 em formato centralizado -->
+  <UserControl.Styles>
+    <Style Selector="Border.w"><Setter Property="Background" Value="#9E1E1E2C" /><Setter Property="BorderBrush" Value="#24FFFFFF" /><Setter Property="BorderThickness" Value="1" /><Setter Property="Height" Value="84" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="FontSize" Value="32" /><Setter Property="FontWeight" Value="Light" /></Style>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="15" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="Foreground" Value="#A6FFFFFF" /></Style>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="18" /><Setter Property="Foreground" Value="#B3FFFFFF" /></Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal">
+    <Border Classes="w" CornerRadius="22,0,0,22" Padding="24,0,80,0" Margin="0,0,-62,0">
+      <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+        <TextBlock Classes="gl k" Text="GPU" />
+        <TextBlock Classes="gl v"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
+        <TextBlock Classes="gl v"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="%" /></TextBlock>
+      </StackPanel>
+    </Border>
+    <Border Width="168" Height="168" CornerRadius="84" Background="#F2242434" BorderBrush="#40FFFFFF" BorderThickness="1" ZIndex="1" BoxShadow="0 10 30 0 #66000000">
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Classes="gl" FontSize="64" FontWeight="Light" HorizontalAlignment="Center" Text="{Binding Fps}" />
+        <TextBlock Classes="gl" FontSize="14" LetterSpacing="4" Foreground="#BFFFFFFF" HorizontalAlignment="Center" Text="FPS" />
+        <TextBlock Classes="gl" FontSize="13" Foreground="#A6FFFFFF" HorizontalAlignment="Center" Margin="0,4,0,0"><Run Text="{Binding Min}" /><Run Text=" · " /><Run Text="{Binding Average}" /><Run Text=" · " /><Run Text="{Binding Max}" /></TextBlock>
+        <TextBlock Classes="gl" FontSize="10" Foreground="#FF6B6B" HorizontalAlignment="Center" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </Border>
+    <Border Classes="w" CornerRadius="0,22,22,0" Padding="80,0,24,0" Margin="-62,0,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+        <TextBlock Classes="gl k" Text="CPU" />
+        <TextBlock Classes="gl v"><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock>
+        <TextBlock Classes="gl v"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="%" /></TextBlock>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

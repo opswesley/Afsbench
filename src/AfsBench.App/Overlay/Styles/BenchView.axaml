@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.BenchView" x:DataType="vm:OverlayViewModel">
+  <!-- 28. Tabela de benchmark: barras de mínimo, média e máximo como nos gráficos de review -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.rk"><Setter Property="FontSize" Value="13" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="Foreground" Value="#9AA3B2" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.rv"><Setter Property="FontSize" Value="24" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="ProgressBar.t"><Setter Property="Height" Value="22" /><Setter Property="MinHeight" Value="22" /><Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" /><Setter Property="Background" Value="#0DFFFFFF" /><Setter Property="CornerRadius" Value="3" /><Setter Property="Margin" Value="10,0" /></Style>
+  </UserControl.Styles>
+  <Border Width="520" Background="#EB080A0E" CornerRadius="14" Padding="18,14" BorderBrush="#14FFFFFF" BorderThickness="1" BoxShadow="0 10 26 0 #80000000">
+    <StackPanel>
+      <Border BorderBrush="#1AFFFFFF" BorderThickness="0,0,0,1" Padding="0,0,0,6" Margin="0,0,0,8">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="neo" FontSize="22" LetterSpacing="1" Text="{Binding GameTitle}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Grid.Column="1" Classes="neo" FontSize="13" LetterSpacing="2" Foreground="#FF4F6A" Text="{Binding RecordingText}" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+      <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,0,0,8">
+        <TextBlock Classes="neo" FontSize="70" LineHeight="66" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+        <TextBlock Grid.Column="1" Classes="neo rk" FontSize="15" LetterSpacing="3" Text="FPS AGORA" Margin="10,0,0,10" VerticalAlignment="Bottom" />
+        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <TextBlock Classes="neo" FontSize="16" Foreground="#CFD3DC" HorizontalAlignment="Right"><Run Text="{Binding GpuName}" /><Run Text=" · " /><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock>
+          <TextBlock Classes="neo" FontSize="16" Foreground="#CFD3DC" HorizontalAlignment="Right"><Run Text="{Binding CpuName}" /><Run Text=" · " /><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
+        </StackPanel>
+      </Grid>
+      <Grid ColumnDefinitions="70,*,54" Margin="0,4"><TextBlock Classes="neo rk" Text="MÁX" /><ProgressBar Grid.Column="1" Classes="t" Value="1" Foreground="{Binding Accent}" /><TextBlock Grid.Column="2" Classes="neo rv" Text="{Binding Max}" /></Grid>
+      <Grid ColumnDefinitions="70,*,54" Margin="0,4"><TextBlock Classes="neo rk" Text="MÉD" /><ProgressBar Grid.Column="1" Classes="t" Value="{Binding AverageOfMax}" Foreground="{Binding Accent}" /><TextBlock Grid.Column="2" Classes="neo rv" Text="{Binding Average}" /></Grid>
+      <Grid ColumnDefinitions="70,*,54" Margin="0,4"><TextBlock Classes="neo rk" Text="MÍN" /><ProgressBar Grid.Column="1" Classes="t" Value="{Binding MinOfMax}" Foreground="{Binding Accent}" /><TextBlock Grid.Column="2" Classes="neo rv" Text="{Binding Min}" /></Grid>
+      <Grid ColumnDefinitions="70,*,54" Margin="0,4"><TextBlock Classes="neo rk" Text="1% LOW" /><ProgressBar Grid.Column="1" Classes="t" Value="{Binding LowOfMax}" Foreground="#FF4F6A" /><TextBlock Grid.Column="2" Classes="neo rv" Text="{Binding Low}" /></Grid>
+      <Border BorderBrush="#14FFFFFF" BorderThickness="0,1,0,0" Padding="0,6,0,0" Margin="0,8,0,0">
+        <TextBlock Classes="neo" FontSize="15" Foreground="#9AA3B2" LetterSpacing="1"><Run Text="{Binding Resolution}" /><Run Text=" · RAM " /><Run Text="{Binding Ram}" Foreground="White" /><Run Text=" GB" /></TextBlock>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

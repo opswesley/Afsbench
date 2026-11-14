@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.CarbonoView" x:DataType="vm:OverlayViewModel">
+  <!-- 16. Fibra de carbono: corrida, luzes de troca de marcha que acendem com o uso da placa -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.it"><Setter Property="FontStyle" Value="Italic" /></Style>
+    <Style Selector="Border.mm"><Setter Property="BorderThickness" Value="0,0,0,2" /><Setter Property="Padding" Value="6,0,6,2" /><Setter Property="Margin" Value="0,0,6,0" /></Style>
+  </UserControl.Styles>
+  <Border CornerRadius="12" ClipToBounds="True" BorderBrush="#333333" BorderThickness="1" BoxShadow="0 12 30 0 #99000000">
+    <Border.Background>
+      <VisualBrush TileMode="Tile" DestinationRect="0,0,12,12" SourceRect="0,0,12,12">
+        <VisualBrush.Visual>
+          <Canvas Width="12" Height="12" Background="#141414">
+            <Rectangle Width="6" Height="6" Fill="#202020" /><Rectangle Canvas.Left="6" Canvas.Top="6" Width="6" Height="6" Fill="#202020" />
+            <Rectangle Canvas.Left="6" Width="6" Height="6" Fill="#181818" /><Rectangle Canvas.Top="6" Width="6" Height="6" Fill="#181818" />
+          </Canvas>
+        </VisualBrush.Visual>
+      </VisualBrush>
+    </Border.Background>
+    <StackPanel Orientation="Horizontal">
+      <Border Width="10" Background="{Binding Accent}" />
+      <Border Padding="24,12" Background="#66000000">
+        <StackPanel>
+          <o:ShiftLights Fraction="{Binding GpuLoadFraction}" Margin="0,0,0,6" HorizontalAlignment="Left" />
+          <TextBlock Classes="neo it" FontSize="108" FontWeight="Bold" LineHeight="96" Text="{Binding Fps}">
+            <TextBlock.Effect><DropShadowEffect BlurRadius="12" OffsetX="0" OffsetY="0" Opacity="0.5" Color="{Binding AccentColor}" /></TextBlock.Effect>
+          </TextBlock>
+          <Border Background="{Binding Accent}" Padding="12,2" HorizontalAlignment="Left" RenderTransform="skewX(-12deg)">
+            <TextBlock Classes="neo it" FontSize="16" FontWeight="Bold" LetterSpacing="3" Text="FPS" />
+          </Border>
+          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+            <Border Classes="mm" BorderBrush="{Binding Accent}"><TextBlock Classes="neo it" FontSize="20"><Run Text="MÍN " FontSize="11" Foreground="#AAAAAA" /><Run Text="{Binding Min}" /></TextBlock></Border>
+            <Border Classes="mm" BorderBrush="{Binding Accent}"><TextBlock Classes="neo it" FontSize="20"><Run Text="MÉD " FontSize="11" Foreground="#AAAAAA" /><Run Text="{Binding Average}" /></TextBlock></Border>
+            <Border Classes="mm" BorderBrush="{Binding Accent}"><TextBlock Classes="neo it" FontSize="20"><Run Text="MÁX " FontSize="11" Foreground="#AAAAAA" /><Run Text="{Binding Max}" /></TextBlock></Border>
+            <Border Classes="mm" BorderBrush="{Binding Accent}"><TextBlock Classes="neo it" FontSize="20"><Run Text="1% " FontSize="11" Foreground="#AAAAAA" /><Run Text="{Binding Low}" /></TextBlock></Border>
+          </StackPanel>
+          <TextBlock Classes="neo" FontSize="15" Foreground="#FF4F6A" Margin="0,6,0,0" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Border>
+      <Border Padding="18,10" Background="#80000000" BorderBrush="#333333" BorderThickness="1,0,0,0">
+        <StackPanel VerticalAlignment="Center" Spacing="4">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <o:GpuCard Width="160" Height="90" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+            <StackPanel VerticalAlignment="Center" Width="64"><Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo it" FontSize="22" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox><TextBlock Classes="neo" FontSize="11" Foreground="#999999" Text="{Binding FanUnit}" HorizontalAlignment="Center" /></StackPanel>
+          </StackPanel>
+          <TextBlock Classes="neo it" FontSize="26"><Run Text="GPU  " FontSize="12" Foreground="{Binding Accent}" /><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock>
+          <ProgressBar Classes="om" Margin="0,0,0,4" Value="{Binding GpuLoadFraction}" Foreground="{Binding Accent}" Height="4" MinHeight="4" />
+          <TextBlock Classes="neo it" FontSize="26"><Run Text="CPU  " FontSize="12" Foreground="{Binding Accent}" /><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
+          <ProgressBar Classes="om" Margin="0" Value="{Binding CpuLoadFraction}" Foreground="{Binding Accent}" Height="4" MinHeight="4" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </Border>
+</UserControl>

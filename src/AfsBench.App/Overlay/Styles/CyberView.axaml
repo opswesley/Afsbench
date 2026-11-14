@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.CyberView" x:DataType="vm:OverlayViewModel">
+  <!-- 6. Cyber chanfrado: painéis com cantos cortados e borda brilhante -->
+  <UserControl.Styles>
+    <Style Selector="o|ShapeDecorator.shape">
+      <Setter Property="Cut" Value="18" />
+      <Setter Property="StrokeThickness" Value="2" />
+      <Setter Property="Fill"><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#EB08141E" Offset="0" /><GradientStop Color="#EB04080E" Offset="1" /></LinearGradientBrush></Setter>
+    </Style>
+    <Style Selector="TextBlock.tag"><Setter Property="FontSize" Value="13" /><Setter Property="LetterSpacing" Value="4" /></Style>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="15" /><Setter Property="Foreground" Value="#8FB4C8" /></Style>
+    <Style Selector="TextBlock.cellk"><Setter Property="FontSize" Value="12" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="Foreground" Value="#8FB4C8" /></Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal" Spacing="10">
+    <o:ShapeDecorator Classes="shape" Width="280" Stroke="{Binding Accent}" VerticalAlignment="Top">
+      <StackPanel Margin="18,14">
+        <TextBlock Classes="neo tag" Text="// TAXA DE QUADROS" Foreground="{Binding Accent}" />
+        <TextBlock Classes="neo" FontSize="104" FontWeight="Bold" LineHeight="96"><Run Text="{Binding Fps}" /><Run Text=" FPS" FontSize="22" Foreground="{Binding Accent}" /></TextBlock>
+        <UniformGrid Columns="2" Margin="0,10,0,0">
+          <Border BorderBrush="{Binding Accent}" BorderThickness="3,0,0,0" Padding="8,0" Margin="0,0,0,6"><StackPanel><TextBlock Classes="neo" FontSize="30" Text="{Binding Min}" /><TextBlock Classes="neo cellk" Text="MÍN" /></StackPanel></Border>
+          <Border BorderBrush="{Binding Accent}" BorderThickness="3,0,0,0" Padding="8,0" Margin="0,0,0,6"><StackPanel><TextBlock Classes="neo" FontSize="30" Text="{Binding Average}" /><TextBlock Classes="neo cellk" Text="MÉD" /></StackPanel></Border>
+          <Border BorderBrush="{Binding Accent}" BorderThickness="3,0,0,0" Padding="8,0"><StackPanel><TextBlock Classes="neo" FontSize="30" Text="{Binding Max}" /><TextBlock Classes="neo cellk" Text="MÁX" /></StackPanel></Border>
+          <Border BorderBrush="{Binding Accent}" BorderThickness="3,0,0,0" Padding="8,0"><StackPanel><TextBlock Classes="neo" FontSize="30" Text="{Binding Low}" /><TextBlock Classes="neo cellk" Text="1% LOW" /></StackPanel></Border>
+        </UniformGrid>
+        <TextBlock Classes="neo" FontSize="15" Foreground="#FF4F6A" Margin="0,6,0,0" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </o:ShapeDecorator>
+    <StackPanel Width="300" Spacing="10">
+      <o:ShapeDecorator Classes="shape" Stroke="{Binding Accent}">
+        <StackPanel Orientation="Horizontal" Margin="14,8" Spacing="10">
+          <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+          <StackPanel VerticalAlignment="Center" Width="70">
+            <Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo" FontSize="24" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox>
+            <TextBlock Classes="neo tag" FontSize="11" Foreground="{Binding Accent}" Text="{Binding FanUnit}" HorizontalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </o:ShapeDecorator>
+      <o:ShapeDecorator Classes="shape" Stroke="{Binding Accent}">
+        <StackPanel Margin="18,14" Spacing="2">
+          <TextBlock Classes="neo tag" LetterSpacing="2" Foreground="{Binding Accent}"><Run Text="// " /><Run Text="{Binding GpuName}" /><Run Text=" · " /><Run Text="{Binding CpuName}" /></TextBlock>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo tag" Foreground="#8FB4C8" Text="GPU" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°C " /><Run Text="{Binding GpuPower}" /><Run Classes="u" Text="W" /></TextBlock></Grid>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo tag" Foreground="#8FB4C8" Text="CPU" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="% " /><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock></Grid>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo tag" Foreground="#8FB4C8" Text="RAM" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding Ram}" /><Run Classes="u" Text=" GB" /></TextBlock></Grid>
+        </StackPanel>
+      </o:ShapeDecorator>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
