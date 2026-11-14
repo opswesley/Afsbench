@@ -27,6 +27,7 @@ public sealed class OverlayController : IDisposable
     private OverlayWindow? window;
     private LiveGameState lastLive = LiveGameState.Idle;
     private DateTime previewUntil;
+    private DateTime lastTrackerUpdate;
 
     public OverlayController(GameTracker tracker, SettingsStore settingsStore, Func<SensorSnapshot?> latest,
         Func<(string? Gpu, string? Cpu)> names, Action<Action> post)
@@ -37,13 +38,20 @@ public sealed class OverlayController : IDisposable
         this.names = names;
         this.post = post;
         settings = settingsStore.Load().Overlay;
-        previewTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) => Update());
+        // Timer próprio só cobre quando o rastreador de jogos não está mandando atualizações (prévia, ou a leitura
+        // de FPS do Windows falhou); senão o overlay seria atualizado duas vezes a cada meio segundo.
+        previewTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) =>
+        {
+            if (DateTime.UtcNow - lastTrackerUpdate > TimeSpan.FromSeconds(1))
+                Update();
+        });
         tracker.Updated += OnUpdated;
     }
 
     private void OnUpdated(LiveGameState live) => post(() =>
     {
         lastLive = live;
+        lastTrackerUpdate = DateTime.UtcNow;
         Update();
     });
 

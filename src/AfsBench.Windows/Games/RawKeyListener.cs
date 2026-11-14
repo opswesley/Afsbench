@@ -11,9 +11,10 @@ public sealed unsafe partial class RawKeyListener : IDisposable
 {
     private const uint WmInput = 0x00FF, WmClose = 0x0010, WmKeyDown = 0x0100, WmSysKeyDown = 0x0104, WmKeyUp = 0x0101, WmSysKeyUp = 0x0105;
     private const uint RidevInputSink = 0x00000100, RidInput = 0x10000003, RimTypeKeyboard = 1;
+    private const ushort RiKeyE0 = 0x02;
     private static readonly nint HwndMessage = -3;
 
-    private readonly HashSet<int> held = [];
+    private readonly KeyPressFilter filter = new();
     private Thread? thread;
     private nint hwnd;
     private WndProc? proc; // mantém o delegate vivo enquanto a janela existir
@@ -69,12 +70,12 @@ public sealed unsafe partial class RawKeyListener : IDisposable
                 int vk = input.VKey;
                 if (input.Message is WmKeyDown or WmSysKeyDown)
                 {
-                    if (held.Add(vk))
+                    if (filter.Down(vk, (input.Flags & RiKeyE0) != 0, Environment.TickCount64))
                         KeyDown?.Invoke(vk);
                 }
                 else if (input.Message is WmKeyUp or WmSysKeyUp)
                 {
-                    held.Remove(vk);
+                    filter.Up(vk);
                 }
             }
         }

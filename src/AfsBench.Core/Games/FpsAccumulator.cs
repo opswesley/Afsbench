@@ -20,8 +20,12 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
     private double? start;
     private double last;
     private int frames;
+    private double paused;
 
-    public TimeSpan Measured => start is { } s ? TimeSpan.FromMilliseconds(last - s) : TimeSpan.Zero;
+    /// <summary>Intervalo a partir do qual a falta de quadros é pausa (jogo minimizado ou carregando), não travada.</summary>
+    public const double PauseMs = 1000;
+
+    public TimeSpan Measured => start is { } s ? TimeSpan.FromMilliseconds(last - s - paused) : TimeSpan.Zero;
 
     public void AddPresent(double timestampMs)
     {
@@ -37,6 +41,14 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
             return;
 
         var frameMs = timestampMs - last;
+        // Mais de 1 s sem quadro: o jogo parou de desenhar (Alt+Tab, carregamento). É pausa, não travada:
+        // não entra no mínimo, no 1%/0,1% low nem no tempo medido.
+        if (frameMs > PauseMs)
+        {
+            paused += frameMs;
+            last = timestampMs;
+            return;
+        }
         var bin = Math.Min(Bins - 1, (int)(frameMs / BinMs));
         binCount[bin]++;
         binSum[bin] += frameMs;
@@ -44,7 +56,7 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
         last = timestampMs;
 
         // Quadro conta no segundo em que terminou: (k s, k+1 s].
-        var second = Math.Max(0, (int)Math.Ceiling((timestampMs - s) / 1000 - 1e-9) - 1);
+        var second = Math.Max(0, (int)Math.Ceiling((timestampMs - s - paused) / 1000 - 1e-9) - 1);
         while (perSecond.Count <= second)
             perSecond.Add(0);
         perSecond[second]++;
@@ -53,12 +65,13 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
     /// <summary>Resumo, ou null se ainda não há 1 s completo medido.</summary>
     public FpsSummary? Summary()
     {
-        if (start is not { } s || last - s < 1000)
+        if (start is not { } s || last - s - paused < 1000)
             return null;
-        var complete = (int)((last - s) / 1000);
+        var elapsed = last - s - paused;
+        var complete = (int)(elapsed / 1000);
         var seconds = perSecond.Take(complete).ToList();
-        return new FpsSummary(seconds.Min(), frames * 1000 / (last - s), seconds.Max(),
-            LowFps(0.01), LowFps(0.001), TimeSpan.FromMilliseconds(last - s));
+        return new FpsSummary(seconds.Min(), frames * 1000 / elapsed, seconds.Max(),
+            LowFps(0.01), LowFps(0.001), TimeSpan.FromMilliseconds(elapsed));
     }
 
     /// <summary>FPS equivalente à média da fração de quadros mais lentos (mesma fórmula do SessionStats).</summary>

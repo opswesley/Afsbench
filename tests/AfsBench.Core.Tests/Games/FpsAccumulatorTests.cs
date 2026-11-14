@@ -60,6 +60,24 @@ public sealed class FpsAccumulatorTests
     }
 
     [Fact]
+    public void PausesLongerThanOneSecond_AreNotCounted()
+    {
+        // Alt+Tab ou tela de carregamento parada: o jogo para de desenhar por 5 s. Isso não é travada de jogo.
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        var t = 0.0;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 60, 5);
+        t += 5000;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 60, 5);
+        var s = acc.Summary()!;
+        Assert.Equal(60, s.Min, 1);
+        Assert.Equal(60, s.Average, 1);
+        Assert.Equal(60, s.PointOnePercentLow, 2);
+        Assert.Equal(10, s.Measured.TotalSeconds, 0.2);
+    }
+
+    [Fact]
     public void LessThanOneSecond_ReturnsNull()
     {
         var acc = new FpsAccumulator(TimeSpan.Zero);
