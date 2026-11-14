@@ -75,3 +75,20 @@ public sealed class OverlayDataTests
         Assert.Equal(1450, d.FanRpm);
     }
 }
+
+public sealed class CorePickerTests
+{
+    [Fact]
+    public void CoreLoads_PrefersCoresOverThreads_AndMaxIsTheBusiest()
+    {
+        var s = AfsBench.Core.Tests.Testing.ThermalLimitsTests.Snap(
+            AfsBench.Core.Tests.Testing.ThermalLimitsTests.R("c1", "CPU", AfsBench.Core.Sensors.SensorKind.Load, "CPU Core #1", 40),
+            AfsBench.Core.Tests.Testing.ThermalLimitsTests.R("c2", "CPU", AfsBench.Core.Sensors.SensorKind.Load, "CPU Core #2", 97),
+            AfsBench.Core.Tests.Testing.ThermalLimitsTests.R("t1", "CPU", AfsBench.Core.Sensors.SensorKind.Load, "CPU Core #1 Thread #1", 10),
+            AfsBench.Core.Tests.Testing.ThermalLimitsTests.R("tot", "CPU", AfsBench.Core.Sensors.SensorKind.Load, "CPU Total", 60),
+            AfsBench.Core.Tests.Testing.ThermalLimitsTests.R("v", "GPU", AfsBench.Core.Sensors.SensorKind.SmallData, "GPU Memory Total", 8192));
+        Assert.Equal([40, 97], AfsBench.Core.Testing.SensorPicker.CpuCoreLoads(s));
+        Assert.Equal(97, AfsBench.Core.Testing.SensorPicker.CpuMaxCoreLoad(s));
+        Assert.Equal(8192, AfsBench.Core.Testing.SensorPicker.VramTotalMb(s));
+    }
+}

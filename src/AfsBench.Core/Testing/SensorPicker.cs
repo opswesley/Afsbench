@@ -26,6 +26,18 @@ public static class SensorPicker
     public const string CpuTdpName = "CPU TDP";
     public static double? GpuPower(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Power);
     public static double? RamLoad(SensorSnapshot s) => Max(s, r => r.ComponentId == "/ram" && r.Kind == SensorKind.Load);
+    /// <summary>Uso de cada núcleo (sem as threads; se o sensor só tiver threads, usa elas), na ordem do sensor.</summary>
+    public static IReadOnlyList<double> CpuCoreLoads(SensorSnapshot s)
+    {
+        static bool Core(SensorReading r) => r.ComponentType == "CPU" && r.Kind == SensorKind.Load && r.Value is not null && r.Name.StartsWith("CPU Core #", StringComparison.Ordinal);
+        var cores = s.Readings.Where(r => Core(r) && !r.Name.Contains("Thread", StringComparison.Ordinal)).ToList();
+        if (cores.Count == 0)
+            cores = s.Readings.Where(Core).ToList();
+        return cores.Select(r => r.Value!.Value).ToList();
+    }
+
+    public static double? CpuMaxCoreLoad(SensorSnapshot s) => CpuCoreLoads(s) is { Count: > 0 } c ? c.Max() : null;
+    public static double? VramTotalMb(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.SmallData && r.Name == "GPU Memory Total");
     public static double? GpuFanRpm(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Fan);
     /// <summary>Velocidade da ventoinha em % (placas que não informam RPM; o LHM chama de "Control").</summary>
     public static double? GpuFanPercent(SensorSnapshot s) =>
