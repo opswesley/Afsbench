@@ -38,3 +38,18 @@ public class GameWindowInfoScreenTests
     public void Screen_ProcessNotInFront_IsWindowed() =>
         Assert.Equal(AfsBench.Core.Games.ScreenMode.Windowed, new GameWindowInfo().Screen(int.MaxValue - 7));
 }
+
+public class GameWindowInfoStoreTests
+{
+    [Fact]
+    public void Describe_UsesTheStoreName_WhenTheExeIsInsideAGameFolder()
+    {
+        var me = System.Diagnostics.Process.GetCurrentProcess();
+        var folder = Path.GetDirectoryName(me.MainModule!.FileName)!;
+        var info = new GameWindowInfo(() => [new AfsBench.Core.Games.LibraryGame(folder, "Jogo da Loja", "Steam")]);
+        Assert.Equal("Jogo da Loja", info.Describe(me.Id, me.ProcessName).Name);
+    }
+
+    [Fact]
+    public void StoreLibrary_Scan_DoesNotThrow() => Assert.NotNull(StoreLibrary.Scan());
+}

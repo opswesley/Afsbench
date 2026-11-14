@@ -1,0 +1,135 @@
+// Adaptado de ResetExplode (MIT): GameLibrary.cs (Steam, Epic, GOG, Ubisoft). Só leitura de arquivos e registro.
+using System.Text.Json;
+using AfsBench.Core.Games;
+using Microsoft.Win32;
+
+namespace AfsBench.Windows.Games;
+
+/// <summary>
+/// Jogos instalados pelas lojas, para mostrar o nome de verdade ("ELDEN RING") em vez do executável.
+/// Arquivos das lojas são tratados como entrada não confiável: tamanho limitado, nada lança.
+/// </summary>
+public static class StoreLibrary
+{
+    private const long MaxFileBytes = 2 * 1024 * 1024;
+
+    public static IReadOnlyList<LibraryGame> Scan()
+    {
+        var all = new List<LibraryGame>();
+        void Try(Func<IEnumerable<LibraryGame>> source)
+        {
+            try { all.AddRange(source()); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException) { }
+        }
+        Try(Steam);
+        Try(Epic);
+        Try(Gog);
+        Try(Ubisoft);
+        return all;
+    }
+
+    private static string? ReadSmall(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists && info.Length <= MaxFileBytes ? File.ReadAllText(path) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static IEnumerable<LibraryGame> Steam()
+    {
+        if (SteamPath() is not { } steam)
+            yield break;
+        foreach (var lib in SteamLibraries(steam))
+        {
+            var apps = Path.Combine(lib, "steamapps");
+            if (!Directory.Exists(apps))
+                continue;
+            foreach (var acf in Directory.EnumerateFiles(apps, "appmanifest_*.acf"))
+            {
+                if (ReadSmall(acf) is not { } text || SteamManifest.Read(text) is not { } g)
+                    continue;
+                yield return new LibraryGame(Path.Combine(apps, "common", g.InstallDir), g.Name, "Steam");
+            }
+        }
+    }
+
+    private static string? SteamPath()
+    {
+        var p = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")?.GetValue("SteamPath") as string
+                ?? Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam")?.GetValue("InstallPath") as string;
+        if (p is null)
+            return null;
+        p = Path.GetFullPath(p.Replace('/', '\\'));
+        return Directory.Exists(p) ? p : null;
+    }
+
+    private static List<string> SteamLibraries(string steam)
+    {
+        var list = new List<string> { steam };
+        if (ReadSmall(Path.Combine(steam, "steamapps", "libraryfolders.vdf")) is { } text
+            && VdfReader.Parse(text).Child("libraryfolders") is { } root)
+        {
+            foreach (var c in root.Children)
+            {
+                if (c.Get("path") is not { } p)
+                    continue;
+                var full = Path.GetFullPath(p.Replace('/', '\\'));
+                if (Directory.Exists(full) && !list.Contains(full, StringComparer.OrdinalIgnoreCase))
+                    list.Add(full);
+            }
+        }
+        return list;
+    }
+
+    private static IEnumerable<LibraryGame> Epic()
+    {
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Epic", "EpicGamesLauncher", "Data", "Manifests");
+        if (!Directory.Exists(dir))
+            yield break;
+        foreach (var f in Directory.EnumerateFiles(dir, "*.item"))
+        {
+            if (ReadSmall(f) is not { } text)
+                continue;
+            LibraryGame? g = null;
+            try
+            {
+                using var doc = JsonDocument.Parse(text);
+                string? S(string k) => doc.RootElement.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+                if (S("DisplayName") is { } name && S("InstallLocation") is { } loc)
+                    g = new LibraryGame(loc, name, "Epic Games");
+            }
+            catch (JsonException) { }
+            if (g is not null)
+                yield return g;
+        }
+    }
+
+    private static IEnumerable<LibraryGame> Gog()
+    {
+        using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\GOG.com\Games");
+        if (root is null)
+            yield break;
+        foreach (var sub in root.GetSubKeyNames())
+        {
+            using var k = root.OpenSubKey(sub);
+            if (k?.GetValue("gameName") is string name && k.GetValue("path") is string path)
+                yield return new LibraryGame(path, name, "GOG");
+        }
+    }
+
+    private static IEnumerable<LibraryGame> Ubisoft()
+    {
+        using var root = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Ubisoft\Launcher\Installs");
+        if (root is null)
+            yield break;
+        foreach (var sub in root.GetSubKeyNames())
+        {
+            using var k = root.OpenSubKey(sub);
+            if ((k?.GetValue("InstallDir") as string)?.Replace('/', '\\').TrimEnd('\\') is { Length: > 0 } dir)
+                yield return new LibraryGame(dir, Path.GetFileName(dir), "Ubisoft Connect");
+        }
+    }
+}

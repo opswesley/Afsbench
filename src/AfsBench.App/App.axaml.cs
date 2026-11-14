@@ -108,7 +108,9 @@ public partial class App : Application
             (string? Gpu, string? Cpu) GamePartNames() =>
                 ((engine?.Latest is { } snap ? SensorPicker.MainGpuName(snap) : null) ?? hardware.Inventory?.Gpus.FirstOrDefault()?.Name,
                  hardware.Inventory?.Cpus.FirstOrDefault()?.Name);
-            gameTracker = new GameTracker(new EtwFrameSource(), new GameWindowInfo(), gameStore, settingsStore.Load,
+            var gameWindows = new GameWindowInfo();
+            _ = Task.Run(gameWindows.WarmUp); // lê Steam, Epic, GOG e Ubisoft em segundo plano
+            gameTracker = new GameTracker(new EtwFrameSource(), gameWindows, gameStore, settingsStore.Load,
                 GamePartNames, TimeProvider.System);
             var gameLog = loggerFactory.CreateLogger<GameTracker>();
             gameTracker.SessionSaved += r => gameLog.LogInformation("Partida salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS, {Secs:0} s medidos",

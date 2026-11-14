@@ -6,7 +6,7 @@ using AfsBench.Windows.Inventory;
 namespace AfsBench.Windows.Games;
 
 /// <summary>Janela em primeiro plano, nome do jogo, tamanho da área da janela e Hz do monitor onde ela está.</summary>
-public sealed partial class GameWindowInfo : IGameWindowInfo
+public sealed partial class GameWindowInfo(Func<IReadOnlyList<LibraryGame>>? scanLibrary = null) : IGameWindowInfo
 {
     private const uint MonitorDefaultToNearest = 2;
 
@@ -51,16 +51,48 @@ public sealed partial class GameWindowInfo : IGameWindowInfo
         }
     }
 
+    private static readonly TimeSpan RescanEvery = TimeSpan.FromMinutes(1);
+    private GameLibraryIndex? library;
+    private DateTime lastScan = DateTime.MinValue;
+
+    /// <summary>
+    /// Nome do jogo pela loja. Lê as bibliotecas na primeira vez e de novo quando um jogo não é achado
+    /// (no máximo uma vez por minuto: jogo instalado com o programa aberto).
+    /// </summary>
+    /// <summary>Lê as bibliotecas das lojas antes do primeiro jogo (fora do caminho de quem detecta o jogo).</summary>
+    public void WarmUp()
+    {
+        lastScan = DateTime.UtcNow;
+        library = new GameLibraryIndex((scanLibrary ?? StoreLibrary.Scan)());
+    }
+
+    private string? StoreName(string? exePath)
+    {
+        if (exePath is null)
+            return null;
+        if (library?.NameFor(exePath) is { } found)
+            return found;
+        if (DateTime.UtcNow - lastScan < RescanEvery)
+            return null;
+        lastScan = DateTime.UtcNow;
+        library = new GameLibraryIndex((scanLibrary ?? StoreLibrary.Scan)());
+        return library.NameFor(exePath);
+    }
+
     public GameInfo Describe(int pid, string processName)
     {
-        string? product = null, title = null;
+        string? product = null, title = null, exePath = null;
         nint hwnd = 0;
         try
         {
             using var p = Process.GetProcessById(pid);
             hwnd = p.MainWindowHandle;
             title = p.MainWindowTitle;
-            try { product = p.MainModule?.FileVersionInfo.ProductName; }
+            try
+            {
+                product = p.MainModule?.FileVersionInfo.ProductName;
+                exePath = p.MainModule?.FileName;
+            }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { }
@@ -69,7 +101,8 @@ public sealed partial class GameWindowInfo : IGameWindowInfo
         if (fg != 0 && GetWindowThreadProcessId(fg, out var fgPid) != 0 && fgPid == pid)
             hwnd = fg;
 
-        var name = Pick(product) ?? Pick(title) ?? ExeNameCleaner.Clean(processName);
+        // Ordem: nome da loja (Steam, Epic, GOG, Ubisoft) > nome do produto > título da janela > executável limpo.
+        var name = Pick(StoreName(exePath)) ?? Pick(product) ?? Pick(title) ?? ExeNameCleaner.Clean(processName);
         int? width = null, height = null, hz = null, maxHz = null;
         if (hwnd != 0 && GetClientRect(hwnd, out var rc) && rc.Right > 0 && rc.Bottom > 0)
         {
