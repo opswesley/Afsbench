@@ -42,10 +42,10 @@
             <StackPanel>
               <TextBlock Classes="label" Text="OVERLAY NA TELA DO JOGO" />
               <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap"
-                         Text="Aparece por cima do jogo quando ele está aberto (use janela sem bordas). O clique passa direto para o jogo." />
+                         Text="Marcado: fica sempre na tela, com ou sem jogo. Desmarcado: não aparece. O clique passa direto para o jogo (use janela sem bordas ou a tela cheia otimizada)." />
             </StackPanel>
             <Button Grid.Column="1" Content="MOSTRAR PRÉVIA (10 s)" Command="{Binding PreviewCommand}" VerticalAlignment="Center" Margin="16,0,10,0" />
-            <ToggleSwitch Grid.Column="2" IsChecked="{Binding OverlayEnabled}" OnContent="Ligado" OffContent="Desligado" VerticalAlignment="Center" />
+            <CheckBox Grid.Column="2" IsChecked="{Binding OverlayEnabled}" Content="Mostrar overlay na tela" FontWeight="SemiBold" VerticalAlignment="Center" />
           </Grid>
 
           <Grid ColumnDefinitions="*,Auto">

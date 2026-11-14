@@ -34,6 +34,7 @@ public partial class App : Application
     private GameTracker? gameTracker;
     private RawKeyListener? captureKeys;
     private OverlayController? overlay;
+    private bool shutDown;
 
     private long initializeMs;
 
@@ -138,7 +139,10 @@ public partial class App : Application
                     captureKeys.Start();
                 }, DispatcherPriority.Background);
             };
+            // Fechar a janela principal encerra tudo (o overlay é outra janela e não pode segurar o programa aberto).
+            desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             desktop.ShutdownRequested += (_, _) => Shutdown();
+            desktop.Exit += (_, _) => Shutdown();
             if (Program.Instance is { } instance)
             {
                 // Abriram o AfsBench de novo: em vez de outra cópia, este aparece na frente.
@@ -191,6 +195,10 @@ public partial class App : Application
 
     private void Shutdown()
     {
+        // Chamado pelo pedido de encerrar e pela saída: só a primeira vez faz o trabalho.
+        if (shutDown)
+            return;
+        shutDown = true;
         // Teste rodando: desliga as cargas antes de qualquer outra coisa.
         tests?.StopNow();
         memory?.StopNow();

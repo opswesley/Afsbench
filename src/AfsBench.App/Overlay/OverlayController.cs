@@ -65,20 +65,24 @@ public sealed class OverlayController : IDisposable
 
     private void Update()
     {
+        // Caixinha marcada: sempre na tela (fora de jogo mostra os sensores e o FPS fica "-").
+        // Desmarcada: nunca aparece, a não ser na prévia de 10 s.
         var preview = DateTime.UtcNow < previewUntil;
-        if (!preview)
+        // O timer próprio mantém os sensores atualizando mesmo se a leitura de FPS do Windows falhar.
+        if (preview || settings.Enabled)
+            previewTimer.Start();
+        else
             previewTimer.Stop();
-        var show = preview || (settings.Enabled && lastLive.Game is not null);
-        if (!show)
+        if (!preview && !settings.Enabled)
         {
             window?.Hide();
             return;
         }
 
         var (gpu, cpu) = names();
-        var data = lastLive.Game is not null
-            ? OverlayDataBuilder.Build(latest(), lastLive, gpu, cpu)
-            : OverlayDataBuilder.Sample with { GpuName = OverlayDataBuilder.ShortGpu(gpu ?? "RTX 5060"), CpuName = OverlayDataBuilder.ShortCpu(cpu ?? "XEON E5-2667 V4") };
+        var data = preview && lastLive.Game is null
+            ? OverlayDataBuilder.Sample with { GpuName = OverlayDataBuilder.ShortGpu(gpu ?? "RTX 5060"), CpuName = OverlayDataBuilder.ShortCpu(cpu ?? "XEON E5-2667 V4") }
+            : OverlayDataBuilder.Build(latest(), lastLive, gpu, cpu);
         vm.Apply(data, settings);
 
         if (window is null)
