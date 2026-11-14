@@ -38,6 +38,11 @@ public static class SensorPicker
 
     public static double? CpuMaxCoreLoad(SensorSnapshot s) => CpuCoreLoads(s) is { Count: > 0 } c ? c.Max() : null;
 
+    /// <summary>Nome da placa de vídeo que está trabalhando (maior uso do núcleo), para PCs com integrada + dedicada.</summary>
+    public static string? MainGpuName(SensorSnapshot s) =>
+        s.Readings.Where(r => r.ComponentType == "GPU" && r.Kind == SensorKind.Load && r.Name == "GPU Core" && r.Value is not null)
+            .MaxBy(r => r.Value)?.ComponentName;
+
     /// <summary>Núcleo mais ocupado em texto curto ("NÚCLEO 3"), ou null.</summary>
     public static string? CpuBusiestCore(SensorSnapshot s)
     {

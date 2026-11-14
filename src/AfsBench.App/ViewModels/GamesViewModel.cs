@@ -153,7 +153,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     private void SaveOverlay(Func<OverlaySettings, OverlaySettings> change)
     {
         var s = settings.Load();
-        settings.Save(s with { Overlay = change(s.Overlay).Normalize() });
+        TrySave(s with { Overlay = change(s.Overlay).Normalize() });
         overlayChanged?.Invoke();
     }
 
@@ -175,6 +175,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     public void Start()
     {
+        tracker.SetIgnored(settings.Load().IgnoredGames);
         foreach (var c in store.LoadCaptures())
             Captures.Add(new CaptureRow(c, NoteChanged));
         foreach (var s in store.LoadSessions())
@@ -240,13 +241,46 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         Captures.Remove(row);
     }
 
+    /// <summary>"Não é jogo": o app em primeiro plano (player de vídeo, editor...) deixa de ser reconhecido como jogo.</summary>
+    [RelayCommand]
+    private void NotAGame()
+    {
+        if (tracker.IgnoreCurrentGame() is not { } exe)
+        {
+            Hint = "Nenhum jogo reconhecido agora";
+            return;
+        }
+        var s = settings.Load();
+        if (TrySave(s with { IgnoredGames = [.. s.IgnoredGames, exe] }))
+            Hint = $"{exe} não será mais tratado como jogo";
+        CurrentGameExe = null;
+        Status = "Nenhum jogo detectado";
+    }
+
+    /// <summary>Grava as configurações sem derrubar o programa se o arquivo estiver preso (antivírus, outro programa).</summary>
+    private bool TrySave(AppSettings s)
+    {
+        try
+        {
+            settings.Save(s);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Hint = "Não foi possível salvar as configurações agora. Tente de novo.";
+            return false;
+        }
+    }
+
     [RelayCommand]
     private void RenameGame()
     {
         if (CurrentGameExe is not { } exe || string.IsNullOrWhiteSpace(RenameText))
             return;
         var s = settings.Load();
-        settings.Save(s with { GameNames = new Dictionary<string, string>(s.GameNames) { [exe] = RenameText.Trim() } });
+        var names = AppSettings.Editable(s.GameNames);
+        names[exe] = RenameText.Trim();
+        TrySave(s with { GameNames = names });
         Hint = "Nome salvo: vale a partir da próxima vez que o jogo abrir";
         RenameText = null;
     }
@@ -255,12 +289,12 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     {
         store.UpdateNote(row.Id, row.Note);
         var s = settings.Load();
-        var notes = new Dictionary<string, string>(s.GameNotes);
+        var notes = AppSettings.Editable(s.GameNotes);
         if (string.IsNullOrWhiteSpace(row.Note))
             notes.Remove(row.ExeName);
         else
             notes[row.ExeName] = row.Note.Trim();
-        settings.Save(s with { GameNotes = notes });
+        TrySave(s with { GameNotes = notes });
     }
 
     private static SessionRow ToRow(GameSessionRecord r)

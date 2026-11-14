@@ -264,6 +264,25 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void IgnoredProcess_NeverStarts()
+    {
+        tracker.SetIgnored(["GAME"]);
+        Play(20, 60);
+        Assert.Null(tracker.Live.Game);
+    }
+
+    [Fact]
+    public void IgnoreCurrentGame_StopsWithoutSaving()
+    {
+        Play(80, 60);
+        Assert.Equal("game", tracker.IgnoreCurrentGame());
+        Assert.Null(tracker.Live.Game);
+        Play(20, 60);
+        Assert.Null(tracker.Live.Game);
+        Assert.Empty(sessions);
+    }
+
+    [Fact]
     public void LiveState_HasRecentFrameTimes()
     {
         Play(10, 60);

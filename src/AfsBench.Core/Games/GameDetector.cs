@@ -24,6 +24,11 @@ public sealed class GameDetector(IReadOnlySet<string> excluded)
         "AfsBench", "dwm", "explorer", "ShellExperienceHost", "StartMenuExperienceHost", "SearchHost", "TextInputHost",
         "chrome", "msedge", "firefox", "opera", "brave", "Discord", "obs64", "obs32", "TikTok LIVE Studio",
         "Streamlabs OBS", "steamwebhelper", "EpicGamesLauncher", "Battle.net",
+        // Players de vídeo e apps que desenham animação contínua (não são jogo).
+        "vlc", "mpc-hc", "mpc-hc64", "mpc-be", "mpc-be64", "PotPlayer", "PotPlayerMini", "PotPlayerMini64", "wmplayer", "Video.UI",
+        "Microsoft.Media.Player", "ApplicationFrameHost", "msedgewebview2", "Spotify", "Teams", "ms-teams", "Zoom", "Slack",
+        "WhatsApp", "WhatsApp.Root", "Telegram", "claude", "Code", "devenv", "blender", "Photoshop", "Resolve", "CapCut",
+        "vivaldi", "ShareX", "NVIDIA app", "NVIDIA Overlay", "GameBar", "XboxPcApp",
     };
 
     private int? candidate;
@@ -31,6 +36,13 @@ public sealed class GameDetector(IReadOnlySet<string> excluded)
     private DateTimeOffset lastFrames;
 
     public int? ActivePid { get; private set; }
+
+    /// <summary>Esquece o jogo atual sem evento de fim (o usuário disse que não é jogo).</summary>
+    public void Forget()
+    {
+        ActivePid = null;
+        candidate = null;
+    }
 
     /// <param name="fpsLastSecond">FPS do processo no último segundo (0 sem quadros).</param>
     public GameEvent? Tick(DateTimeOffset now, ForegroundApp? foreground, Func<int, double> fpsLastSecond, Func<int, bool> processAlive)

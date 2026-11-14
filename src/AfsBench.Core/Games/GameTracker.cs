@@ -112,6 +112,7 @@ public sealed class GameTracker(
     private const int TraceEveryTicks = 10;
     private const int TracePlayingEveryTicks = 120;
     private int idleTicks, playingTicks;
+    private HashSet<string> ignored = new(StringComparer.OrdinalIgnoreCase);
     private bool exclusiveFullscreen;
     private DateTimeOffset lastActiveFrames;
     private static readonly TimeSpan CurrentFpsTimeout = TimeSpan.FromSeconds(2);
@@ -156,6 +157,33 @@ public sealed class GameTracker(
             if (session is not null)
                 session.Bottlenecks.Add(Sample(s, perPid.TryGetValue(activePid, out var p) ? p.LastFps : 0));
             capture?.Stats.Add(s);
+        }
+    }
+
+    /// <summary>Processos que o usuário marcou como "não é jogo" (comparação sem diferenciar maiúsculas).</summary>
+    public void SetIgnored(IEnumerable<string> exeNames)
+    {
+        lock (gate)
+            ignored = new HashSet<string>(exeNames, StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>"Não é jogo": esquece o jogo atual sem salvar a partida e não reconhece mais esse processo.</summary>
+    /// <returns>O nome do processo ignorado, ou null se não havia jogo.</returns>
+    public string? IgnoreCurrentGame()
+    {
+        lock (gate)
+        {
+            if (session is null)
+                return null;
+            var exe = session.Game.ExeName;
+            ignored = new HashSet<string>(ignored.Append(exe), StringComparer.OrdinalIgnoreCase);
+            session = null;
+            capture = null;
+            activePid = 0;
+            recent.Clear();
+            detector.Forget();
+            Live = LiveGameState.Idle;
+            return exe;
         }
     }
 
@@ -215,6 +243,8 @@ public sealed class GameTracker(
                 trace = TraceLine(foreground, foregroundError);
             else if (session is not null && ++playingTicks % TracePlayingEveryTicks == 0)
                 trace = $"Jogando: {session.Game.ExeName} (pid {activePid}), FPS agora {FpsLastSecond(activePid):0}, eventos perdidos: {frames.LostEvents}";
+            if (foreground is not null && ignored.Contains(foreground.ProcessName))
+                foreground = null;
             var ev = detector.Tick(time.GetUtcNow(), foreground, FpsLastSecond, IsAlive);
             switch (ev)
             {

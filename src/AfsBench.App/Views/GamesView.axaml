@@ -108,17 +108,19 @@
                       SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
 
             <TextBlock Grid.Row="2" Grid.Column="2" Classes="muted" Text="Velocidade manual" VerticalAlignment="Center" Margin="20,12,14,0" />
-            <Slider Grid.Row="2" Grid.Column="3" Margin="0,12,0,0" Minimum="0" Maximum="100" Value="{Binding ManualFanPercent}" />
+            <Slider Grid.Row="2" Grid.Column="3" Margin="0,12,0,0" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding ManualFanPercent}" />
           </Grid>
         </StackPanel>
       </Border>
 
       <!-- Renomear o jogo atual -->
       <Border Classes="card" IsVisible="{Binding CurrentGameExe, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <Grid ColumnDefinitions="Auto,*,Auto">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
           <TextBlock Classes="label" Text="NOME DO JOGO" VerticalAlignment="Center" Margin="0,0,14,0" />
           <TextBox Grid.Column="1" Text="{Binding RenameText}" PlaceholderText="Nome que aparece na tabela e no overlay" />
           <Button Grid.Column="2" Content="SALVAR" Command="{Binding RenameGameCommand}" Margin="10,0,0,0" />
+          <Button Grid.Column="3" Content="NÃO É JOGO" Command="{Binding NotAGameCommand}" Margin="10,0,0,0"
+                  ToolTip.Tip="Este programa não é um jogo (player de vídeo, editor...): para de medir e não reconhece mais" />
         </Grid>
       </Border>
 

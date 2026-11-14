@@ -104,15 +104,19 @@ public partial class App : Application
                 (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post);
             var settingsStore = new SettingsStore(paths);
             var gameStore = new GameStore(paths);
+            // Nome da placa: a que está trabalhando agora (integrada + dedicada), senão a primeira do inventário.
+            (string? Gpu, string? Cpu) GamePartNames() =>
+                ((engine?.Latest is { } snap ? SensorPicker.MainGpuName(snap) : null) ?? hardware.Inventory?.Gpus.FirstOrDefault()?.Name,
+                 hardware.Inventory?.Cpus.FirstOrDefault()?.Name);
             gameTracker = new GameTracker(new EtwFrameSource(), new GameWindowInfo(), gameStore, settingsStore.Load,
-                () => (hardware.Inventory?.Gpus.FirstOrDefault()?.Name, hardware.Inventory?.Cpus.FirstOrDefault()?.Name), TimeProvider.System);
+                GamePartNames, TimeProvider.System);
             var gameLog = loggerFactory.CreateLogger<GameTracker>();
             gameTracker.SessionSaved += r => gameLog.LogInformation("Partida salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS, {Secs:0} s medidos",
                 r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max, r.Fps.Measured.TotalSeconds);
             gameTracker.CaptureSaved += r => gameLog.LogInformation("Gravação salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS",
                 r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max);
             gameTracker.Trace += line => gameLog.LogInformation("{Line}", line);
-            var gameNames = () => (hardware.Inventory?.Gpus.FirstOrDefault()?.Name, hardware.Inventory?.Cpus.FirstOrDefault()?.Name);
+            var gameNames = GamePartNames;
             overlay = new OverlayController(gameTracker, settingsStore, () => engine?.Latest, gameNames, Post);
             var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview);
             var captureKey = settings.CaptureKey;

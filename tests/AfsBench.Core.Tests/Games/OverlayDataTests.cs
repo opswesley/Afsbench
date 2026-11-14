@@ -92,3 +92,21 @@ public sealed class CorePickerTests
         Assert.Equal(8192, AfsBench.Core.Testing.SensorPicker.VramTotalMb(s));
     }
 }
+
+public sealed class MainGpuTests
+{
+    [Fact]
+    public void MainGpu_IsTheBusiestOne()
+    {
+        var s = new AfsBench.Core.Sensors.SensorSnapshot(DateTimeOffset.Now,
+        [
+            new("i/load", "/igpu", "Intel UHD Graphics 770", "GPU", AfsBench.Core.Sensors.SensorKind.Load, "GPU Core", 5, "%"),
+            new("n/load", "/gpu-nvidia/0", "NVIDIA GeForce RTX 5060", "GPU", AfsBench.Core.Sensors.SensorKind.Load, "GPU Core", 97, "%"),
+        ]);
+        Assert.Equal("NVIDIA GeForce RTX 5060", AfsBench.Core.Testing.SensorPicker.MainGpuName(s));
+    }
+
+    [Fact]
+    public void MainGpu_NoGpu_IsNull() =>
+        Assert.Null(AfsBench.Core.Testing.SensorPicker.MainGpuName(new AfsBench.Core.Sensors.SensorSnapshot(DateTimeOffset.Now, [])));
+}

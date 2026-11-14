@@ -24,6 +24,9 @@ public sealed record AppSettings
 
     public OverlaySettings Overlay { get; init; } = new();
 
+    /// <summary>Processos que o usuário marcou como "não é jogo".</summary>
+    public IReadOnlyList<string> IgnoredGames { get; init; } = [];
+
     /// <summary>Corrige valores vindos de arquivo editado à mão ou de versão antiga.</summary>
     public AppSettings Normalize() => this with
     {
@@ -31,6 +34,8 @@ public sealed record AppSettings
         GameNames = Clean(GameNames, MaxNoteLength),
         GameNotes = Clean(GameNotes, MaxNoteLength),
         Overlay = (Overlay ?? new()).Normalize(),
+        IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),
         Theme = Themes.Contains(Theme) ? Theme : "escuro",
         ProtectedComponentIds = (ProtectedComponentIds ?? [])
@@ -42,6 +47,12 @@ public sealed record AppSettings
     private static Dictionary<string, string> Clean(IReadOnlyDictionary<string, string>? map, int maxLength) =>
         (map ?? new Dictionary<string, string>())
             .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && !string.IsNullOrWhiteSpace(kv.Value))
-            .ToDictionary(kv => kv.Key, kv => kv.Value.Trim() is var v && v.Length > maxLength ? v[..maxLength] : v.Trim(),
+            // "Game" e "game" são o mesmo processo no Windows: fica o último, sem derrubar a abertura do programa.
+            .GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Last().Value.Trim() is var v && v.Length > maxLength ? v[..maxLength] : v,
                 StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Cópia para alterar mantendo a comparação sem diferenciar maiúsculas.</summary>
+    public static Dictionary<string, string> Editable(IReadOnlyDictionary<string, string> map) =>
+        new(map.GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase).Select(g => g.Last()), StringComparer.OrdinalIgnoreCase);
 }

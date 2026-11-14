@@ -51,3 +51,21 @@ public sealed class AppSettingsTests
     [Fact]
     public void Defaults_UseInsert() => Assert.Equal(0x2D, new AppSettings().CaptureKey);
 }
+
+public sealed class AppSettingsGamesTests
+{
+    [Fact]
+    public void Normalize_KeysDifferingOnlyInCase_DoNotCrash()
+    {
+        var s = new AppSettings { GameNames = new Dictionary<string, string> { ["Game"] = "A", ["game"] = "B" } }.Normalize();
+        Assert.Single(s.GameNames);
+        Assert.True(s.GameNames.ContainsKey("GAME"));
+    }
+
+    [Fact]
+    public void Normalize_IgnoredGames_DistinctAndNotEmpty()
+    {
+        var s = new AppSettings { IgnoredGames = ["vlc", "VLC", " ", "spotify"] }.Normalize();
+        Assert.Equal(2, s.IgnoredGames.Count);
+    }
+}
