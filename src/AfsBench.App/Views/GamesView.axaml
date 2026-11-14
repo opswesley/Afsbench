@@ -26,6 +26,10 @@
             <TextBlock Text="{Binding Status}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Classes="mono" Text="{Binding SessionLine}" FontSize="16" FontFeatures="tnum" />
             <TextBlock Classes="muted" Text="{Binding Hint}" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Border Background="#33FFB020" BorderBrush="#FFB020" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,4,0,0"
+                    IsVisible="{Binding FullscreenWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="{Binding FullscreenWarning}" TextWrapping="Wrap" FontSize="13" Foreground="#FFD27A" />
+            </Border>
           </StackPanel>
           <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="8" Margin="20,0,0,0">
             <Button Classes="primary" Command="{Binding ToggleCaptureCommand}" HorizontalAlignment="Stretch"

@@ -212,6 +212,31 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void ExclusiveFullscreen_IsFlagged()
+    {
+        windows.Mode = ScreenMode.ExclusiveFullscreen;
+        Play(10, 60);
+        Assert.True(tracker.Live.ExclusiveFullscreen);
+    }
+
+    [Fact]
+    public void OpenGlCoveringTheScreen_IsFlagged()
+    {
+        windows.Mode = ScreenMode.CoversScreen;
+        frames.Dxgi = false;
+        Play(10, 60);
+        Assert.True(tracker.Live.ExclusiveFullscreen);
+    }
+
+    [Fact]
+    public void DirectXCoveringTheScreen_IsBorderless_NotFlagged()
+    {
+        windows.Mode = ScreenMode.CoversScreen;
+        Play(10, 60);
+        Assert.False(tracker.Live.ExclusiveFullscreen);
+    }
+
+    [Fact]
     public void ForegroundThatThrows_DoesNotStopTheTracker()
     {
         windows.Throw = true;
@@ -226,6 +251,8 @@ public sealed class GameTrackerTests : IDisposable
         public event Action<int, double>? Present;
         public long Lost { get; set; }
         public long LostEvents => Lost;
+        public bool Dxgi { get; set; } = true;
+        public bool PresentsThroughDxgi(int pid) => Dxgi;
         public string? Start() => null;
         public void Emit(int pid, double t) => Present?.Invoke(pid, t);
         public void Dispose() { }
@@ -235,6 +262,8 @@ public sealed class GameTrackerTests : IDisposable
     {
         public HashSet<int> Dead { get; } = [];
         public bool Throw { get; set; }
+        public ScreenMode Mode { get; set; }
+        public ScreenMode Screen(int pid) => Mode;
         public ForegroundApp? Foreground() => Throw ? throw new InvalidOperationException("sem acesso")
             : Dead.Contains(Pid) ? null : new ForegroundApp(Pid, "game");
         public bool IsAlive(int pid) => !Dead.Contains(pid);

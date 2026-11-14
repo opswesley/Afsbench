@@ -88,6 +88,16 @@ public sealed class GamesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ExclusiveFullscreen_ShowsWarning_AndGoesAway()
+    {
+        var vm = Vm();
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null) { ExclusiveFullscreen = true });
+        Assert.StartsWith("O jogo está em tela cheia exclusiva", vm.FullscreenWarning);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.Null(vm.FullscreenWarning);
+    }
+
+    [Fact]
     public void Live_PlayingShowsGameAndResolution()
     {
         var vm = Vm();

@@ -24,6 +24,8 @@ public sealed class EtwFrameSource : IFrameSource
 
     private readonly PresentDeduper dedupe = new();
 
+    public bool PresentsThroughDxgi(int pid) => dedupe.SawApi(pid);
+
     private TraceEventSession? session;
     private Thread? thread;
 

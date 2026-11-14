@@ -31,3 +31,10 @@ public class GameWindowInfoTests
     [Fact]
     public void IsAlive_CurrentProcess_IsTrue() => Assert.True(info.IsAlive(Environment.ProcessId));
 }
+
+public class GameWindowInfoScreenTests
+{
+    [Fact]
+    public void Screen_ProcessNotInFront_IsWindowed() =>
+        Assert.Equal(AfsBench.Core.Games.ScreenMode.Windowed, new GameWindowInfo().Screen(int.MaxValue - 7));
+}

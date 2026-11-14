@@ -15,14 +15,26 @@ public interface IFrameSource : IDisposable
 
     /// <summary>Eventos que o Windows descartou antes de chegar (FPS medido fica abaixo do real).</summary>
     long LostEvents => 0;
+
+    /// <summary>
+    /// true quando o processo entrega quadros pelo DXGI/D3D9. Jogos OpenGL/Vulkan sem isso, ocupando a tela
+    /// inteira, quase sempre estão em tela cheia exclusiva (nenhuma janela aparece por cima).
+    /// </summary>
+    bool PresentsThroughDxgi(int pid) => true;
 }
 
 /// <summary>Janela em primeiro plano e dados do jogo. Nunca lança.</summary>
+/// <summary>Como a janela do jogo ocupa a tela.</summary>
+public enum ScreenMode { Windowed, CoversScreen, ExclusiveFullscreen }
+
 public interface IGameWindowInfo
 {
     ForegroundApp? Foreground();
     bool IsAlive(int pid);
     GameInfo Describe(int pid, string processName);
+
+    /// <summary>Janela, tela inteira (sem bordas ou exclusiva) ou tela cheia exclusiva do DirectX.</summary>
+    ScreenMode Screen(int pid) => ScreenMode.Windowed;
 }
 
 public sealed record LiveGameState(
@@ -32,6 +44,9 @@ public sealed record LiveGameState(
 
     /// <summary>Processo do jogo (para achar o monitor dele).</summary>
     public int? Pid { get; init; }
+
+    /// <summary>O jogo parece estar em tela cheia exclusiva: o overlay não consegue aparecer por cima.</summary>
+    public bool ExclusiveFullscreen { get; init; }
 }
 
 public enum CaptureResult { Started, Saved, NoGame, TooShort }
@@ -84,6 +99,7 @@ public sealed class GameTracker(
     private const int TraceEveryTicks = 10;
     private const int TracePlayingEveryTicks = 120;
     private int idleTicks, playingTicks;
+    private bool exclusiveFullscreen;
     private DateTimeOffset lastActiveFrames;
     private static readonly TimeSpan CurrentFpsTimeout = TimeSpan.FromSeconds(2);
 
@@ -161,8 +177,10 @@ public sealed class GameTracker(
         string? foregroundError = null;
         try { foreground = windows.Foreground(); }
         catch (Exception ex) { foregroundError = ex.Message; }
+        var exclusive = ExclusiveNow(Volatile.Read(ref activePid));
         lock (gate)
         {
+            exclusiveFullscreen = exclusive;
             if (session is null && ++idleTicks % TraceEveryTicks == 0)
                 trace = TraceLine(foreground, foregroundError);
             else if (session is not null && ++playingTicks % TracePlayingEveryTicks == 0)
@@ -265,7 +283,31 @@ public sealed class GameTracker(
             return LiveGameState.Idle;
         var current = framesNow && recent.Count > 0 ? FpsAccumulator.CurrentFps(recent, recent[^1]) : null;
         return new LiveGameState(session.Game, current, current > 0 ? 1000 / current : null, session.Fps.Summary(),
-            capture?.Fps.Summary(), capture is null ? null : time.GetUtcNow() - capture.StartedAt) { Pid = activePid };
+            capture?.Fps.Summary(), capture is null ? null : time.GetUtcNow() - capture.StartedAt)
+        {
+            Pid = activePid,
+            ExclusiveFullscreen = exclusiveFullscreen,
+        };
+    }
+
+    /// <summary>Tela cheia exclusiva: a do DirectX, ou OpenGL/Vulkan ocupando a tela inteira sem passar pelo DXGI.</summary>
+    private bool ExclusiveNow(int pid)
+    {
+        if (pid == 0)
+            return false;
+        try
+        {
+            return windows.Screen(pid) switch
+            {
+                ScreenMode.ExclusiveFullscreen => true,
+                ScreenMode.CoversScreen => !frames.PresentsThroughDxgi(pid),
+                _ => false,
+            };
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     private void Persist(GameSessionRecord r)

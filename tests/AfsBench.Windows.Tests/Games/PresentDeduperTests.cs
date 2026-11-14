@@ -35,3 +35,15 @@ public class PresentDeduperTests
         Assert.True(d.KernelPresent(11, 1005));
     }
 }
+
+public class PresentDeduperApiTests
+{
+    [Fact]
+    public void SawApi_OnlyForDirectXProcesses()
+    {
+        var d = new PresentDeduper();
+        d.ApiPresent(10, 1000);
+        Assert.True(d.SawApi(10));
+        Assert.False(d.SawApi(11));
+    }
+}

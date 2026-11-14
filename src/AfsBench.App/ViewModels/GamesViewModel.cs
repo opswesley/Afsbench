@@ -53,6 +53,13 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     Action? overlayChanged = null, Action? showPreview = null) : ObservableObject
 {
     private const string NoGameHint = "Abra um jogo para gravar";
+
+    public const string ExclusiveFullscreenText =
+        "O jogo está em tela cheia exclusiva: o overlay não consegue aparecer por cima. Use janela sem bordas nas " +
+        "configurações de vídeo do jogo. Em jogos OpenGL/Vulkan (como o Minecraft no F11), no Painel de Controle da NVIDIA: " +
+        "Gerenciar as configurações 3D > Método de apresentação do Vulkan/OpenGL > Preferir em camadas na cadeia de troca DXGI.";
+
+    [ObservableProperty] public partial string? FullscreenWarning { get; private set; }
     private bool unavailable;
 
     // ---- Overlay ----
@@ -182,6 +189,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         if (unavailable)
             return;
         IsRecording = live.CaptureElapsed is not null;
+        FullscreenWarning = live.ExclusiveFullscreen ? ExclusiveFullscreenText : null;
         if (live.Game is not null && Hint == NoGameHint)
             Hint = null;
         CurrentGameExe = live.Game?.ExeName;
