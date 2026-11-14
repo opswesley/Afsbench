@@ -39,9 +39,15 @@ public sealed partial class GameWindowInfo : IGameWindowInfo
             using var p = Process.GetProcessById(pid);
             return !p.HasExited;
         }
-        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
-            return false;
+            return false; // o processo não existe mais
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // Acesso negado (anti-cheat protegendo o jogo): o processo existe. Na dúvida não encerra a partida;
+            // o fim vem pelos 10 s sem quadros.
+            return true;
         }
     }
 

@@ -34,7 +34,8 @@ public sealed class OverlayThumb : Decorator
         base.OnPropertyChanged(change);
         if (change.Property != StyleIdProperty && change.Property != AccentHexProperty)
             return;
-        var settings = new OverlaySettings { Style = StyleId ?? "vidro", Accent = AccentHex ?? OverlaySettings.DefaultAccent, Fans = FanMode.Manual }.Normalize();
+        // Miniatura parada: dezenas de ventoinhas girando na aba Jogos gastariam CPU e GPU enquanto se joga.
+        var settings = new OverlaySettings { Style = StyleId ?? "vidro", Accent = AccentHex ?? OverlaySettings.DefaultAccent, Fans = FanMode.Desligado }.Normalize();
         vm.Apply(OverlayDataBuilder.Sample, settings);
         if (change.Property == StyleIdProperty)
         {

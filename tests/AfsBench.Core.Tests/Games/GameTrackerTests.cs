@@ -231,6 +231,39 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void BottleneckFps_IsRight_EvenWhenSensorsArriveMidTick()
+    {
+        // Leitura de sensores chegando no meio do intervalo de 500 ms: antes o FPS saía 25% abaixo (60 virava 48).
+        Play(6, 60);
+        for (var s = 0; s < 20; s++)
+        {
+            for (var i = 0; i < 30; i++) frames.Emit(Pid, etw += 1000.0 / 60);
+            time.Advance(TimeSpan.FromMilliseconds(500));
+            for (var i = 0; i < 15; i++) frames.Emit(Pid, etw += 1000.0 / 60);
+            time.Advance(TimeSpan.FromMilliseconds(250));
+            tracker.OnSnapshot(Snap(R("g", "GPU", SensorKind.Load, "GPU Core", 40)));
+            for (var i = 0; i < 15; i++) frames.Emit(Pid, etw += 1000.0 / 60);
+            time.Advance(TimeSpan.FromMilliseconds(250));
+        }
+        Assert.Equal("FPS TRAVADO EM 60", tracker.Live.Warning?.Title);
+    }
+
+    [Fact]
+    public void SaveFailure_DoesNotCrash_AndIsReported()
+    {
+        var lines = new List<string>();
+        tracker.Trace += lines.Add;
+        // Um arquivo no lugar da pasta "jogos" faz toda gravação falhar.
+        Directory.CreateDirectory(paths.Root);
+        File.WriteAllText(Path.Combine(paths.Root, "jogos"), "bloqueado");
+        Play(80, 60);
+        Play(13, 0);
+        Assert.Contains(lines, l => l.StartsWith("Não foi possível salvar", StringComparison.Ordinal));
+        Play(10, 60);
+        Assert.Equal("game", tracker.Live.Game?.ExeName);
+    }
+
+    [Fact]
     public void LiveState_HasRecentFrameTimes()
     {
         Play(10, 60);

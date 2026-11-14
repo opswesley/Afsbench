@@ -71,6 +71,18 @@ public sealed class GpuCard : Control
         set => SetValue(TargetRpmProperty, value);
     }
 
+    private static readonly int[] SlotRows = [30, 48, 66];
+    private (IBrush? Brush, IPen Stripe, IPen Ring, IPen Mark) pens;
+
+    /// <summary>Canetas na cor do tema, refeitas só quando a cor muda (não a cada quadro).</summary>
+    private (IBrush? Brush, IPen Stripe, IPen Ring, IPen Mark) AccentPens()
+    {
+        var brush = Accent ?? Brushes.MediumPurple;
+        if (!ReferenceEquals(pens.Brush, brush))
+            pens = (brush, new Pen(brush, 3, lineCap: PenLineCap.Round), new Pen(brush, 1.5), new Pen(brush, 2));
+        return pens;
+    }
+
     public IBrush? Accent
     {
         get => GetValue(AccentProperty);
@@ -83,8 +95,11 @@ public sealed class GpuCard : Control
         var dt = (now - last).TotalSeconds;
         last = now;
         // Janela escondida: quase parado (meio segundo) e sem redesenhar.
-        var visible = TopLevel.GetTopLevel(this) is { IsVisible: true } && IsEffectivelyVisible;
-        timer.Interval = visible ? FrameInterval : IdleInterval;
+        // Parado (janela escondida ou minimizada, ou ventoinha parada sem alvo): quase sem custo e sem redesenhar.
+        var visible = TopLevel.GetTopLevel(this) is { IsVisible: true } top && IsEffectivelyVisible
+                      && top is not Window { WindowState: WindowState.Minimized };
+        var idle = !visible || (fans.Stopped && TargetRpm == 0);
+        timer.Interval = idle ? IdleInterval : FrameInterval;
         if (!visible)
             return;
         var before = fans.Angle;
@@ -105,11 +120,11 @@ public sealed class GpuCard : Control
         using var _ = ctx.PushTransform(Matrix.CreateScale(scale, scale));
 
         ctx.DrawGeometry(BracketFill, null, Bracket);
-        foreach (var y in new[] { 30, 48, 66 })
+        foreach (var y in SlotRows)
             ctx.DrawRectangle(Slot, null, new Rect(9, y, 6, 12), 1, 1);
         ctx.DrawGeometry(Silver, null, Shroud);
         ctx.DrawGeometry(Dark, null, ShroudInner);
-        var accentPen = new Pen(Accent ?? Brushes.MediumPurple, 3, lineCap: PenLineCap.Round);
+        var accentPen = AccentPens().Stripe;
         ctx.DrawLine(accentPen, new Point(232, 40), new Point(232, 96));
         DrawFan(ctx, new Point(77, 68), accentPen);
         DrawFan(ctx, new Point(178, 68), accentPen);
@@ -124,8 +139,8 @@ public sealed class GpuCard : Control
         {
             ctx.DrawGeometry(Blade, BladeEdge, Blades);
             ctx.DrawEllipse(Hub, HubEdge, new Point(0, 0), 15, 15);
-            ctx.DrawEllipse(null, new Pen(accentPen.Brush, 1.5), new Point(0, 0), 10, 10);
-            ctx.DrawLine(new Pen(accentPen.Brush, 2), new Point(-5, 0), new Point(5, 0));
+            ctx.DrawEllipse(null, AccentPens().Ring, new Point(0, 0), 10, 10);
+            ctx.DrawLine(AccentPens().Mark, new Point(-5, 0), new Point(5, 0));
         }
         ctx.DrawEllipse(null, FanRim, c, 48, 48);
     }

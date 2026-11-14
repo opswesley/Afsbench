@@ -74,6 +74,7 @@ public sealed class GameTracker(
     private sealed class PidFrames
     {
         public int Current, Older1, Older2, Older3; // meio segundo atual e os três anteriores
+        public double LastFps; // FPS dos últimos 2 s completos, fechado no tick (estável entre um tick e outro)
         public double StreakStart, Last;
     }
 
@@ -153,7 +154,7 @@ public sealed class GameTracker(
         {
             session?.Stats.Add(s);
             if (session is not null)
-                session.Bottlenecks.Add(Sample(s, FpsLastSecond(activePid)));
+                session.Bottlenecks.Add(Sample(s, perPid.TryGetValue(activePid, out var p) ? p.LastFps : 0));
             capture?.Stats.Add(s);
         }
     }
@@ -181,7 +182,22 @@ public sealed class GameTracker(
         return CaptureResult.Saved;
     }
 
+    private int ticking;
+
+    /// <summary>
+    /// Roda no ThreadPool: um erro aqui não pode fechar o programa no meio do jogo, e um tick lento não pode
+    /// encavalar com o próximo (os contadores de FPS girariam duas vezes).
+    /// </summary>
     private void Tick()
+    {
+        if (Interlocked.Exchange(ref ticking, 1) == 1)
+            return;
+        try { TickCore(); }
+        catch (Exception ex) { Trace?.Invoke($"Erro no acompanhamento do jogo: {ex.Message}"); }
+        finally { Volatile.Write(ref ticking, 0); }
+    }
+
+    private void TickCore()
     {
         GameSessionRecord? endedSession = null;
         CaptureRecord? endedCapture = null;
@@ -219,6 +235,7 @@ public sealed class GameTracker(
             {
                 if (p.Current + p.Older1 + p.Older2 + p.Older3 == 0 && pid != activePid)
                     perPid.Remove(pid);
+                p.LastFps = (p.Current + p.Older1 + p.Older2 + p.Older3) / (4 * TickInterval.TotalSeconds);
                 (p.Older3, p.Older2, p.Older1) = (p.Older2, p.Older1, p.Current);
                 p.Current = 0;
             }
@@ -350,13 +367,23 @@ public sealed class GameTracker(
 
     private void Persist(GameSessionRecord r)
     {
-        store.Save(r);
+        try { store.Save(r); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace?.Invoke($"Não foi possível salvar a partida de {r.Game.Name}: {ex.Message}");
+            return;
+        }
         SessionSaved?.Invoke(r);
     }
 
     private void Persist(CaptureRecord r)
     {
-        store.Save(r);
+        try { store.Save(r); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Trace?.Invoke($"Não foi possível salvar a gravação de {r.Game.Name}: {ex.Message}");
+            return;
+        }
         CaptureSaved?.Invoke(r);
     }
 
