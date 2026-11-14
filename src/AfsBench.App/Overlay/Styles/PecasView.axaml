@@ -4,7 +4,7 @@
   <!-- 17. Colorido por peça: cada peça com a sua cor (não usa a cor do tema) -->
   <UserControl.Styles>
     <Style Selector="Border.t"><Setter Property="CornerRadius" Value="18" /><Setter Property="Padding" Value="16,12" /><Setter Property="Width" Value="240" /><Setter Property="Margin" Value="0,0,8,8" /><Setter Property="BoxShadow" Value="0 8 20 0 #66000000" /></Style>
-    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="14" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="Opacity" Value="0.85" /></Style>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="14" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="Opacity" Value="1" /><Setter Property="FontWeight" Value="Bold" /></Style>
     <Style Selector="TextBlock.v"><Setter Property="FontSize" Value="54" /><Setter Property="LineHeight" Value="56" /></Style>
     <Style Selector="TextBlock.s"><Setter Property="FontSize" Value="17" /><Setter Property="Opacity" Value="0.9" /></Style>
   </UserControl.Styles>

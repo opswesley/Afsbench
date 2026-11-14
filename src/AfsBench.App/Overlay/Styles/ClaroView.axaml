@@ -9,7 +9,7 @@
   <Border Background="#C7FFFFFF" CornerRadius="22" Padding="22,16" BoxShadow="0 12 30 0 #59000000">
     <Grid ColumnDefinitions="Auto,Auto">
       <StackPanel VerticalAlignment="Center" Margin="0,0,26,0">
-        <TextBlock Classes="cl" FontSize="100" FontWeight="Bold" LineHeight="94"><Run Text="{Binding Fps}" Foreground="{Binding Accent}" /><Run Text=" FPS" FontSize="22" /></TextBlock>
+        <TextBlock Classes="cl" FontSize="100" FontWeight="Bold"><Run Text="{Binding Fps}" Foreground="{Binding Accent}" /><Run Text=" FPS" FontSize="22" /></TextBlock>
         <TextBlock Classes="cl" FontSize="17" Foreground="#55536A" Margin="0,6,0,0">
           <Run Text="MÍN " /><Run Text="{Binding Min}" FontWeight="SemiBold" Foreground="#16151C" /><Run Text="   MÉD " /><Run Text="{Binding Average}" FontWeight="SemiBold" Foreground="#16151C" /><Run Text="   MÁX " /><Run Text="{Binding Max}" FontWeight="SemiBold" Foreground="#16151C" /><Run Text="   1% " /><Run Text="{Binding Low}" FontWeight="SemiBold" Foreground="#16151C" />
         </TextBlock>
