@@ -43,70 +43,38 @@ public sealed class ReportBuilderTests
     }
 
     [Fact]
-    public void HasThePartsTestsAndGames()
+    public void FillsTheTemplateWithTheData()
     {
         var html = ReportBuilder.Html(Data());
-        Assert.Contains("NVIDIA GeForce RTX 5060", html);
-        Assert.Contains("8 núcleos / 16 threads", html);
-        Assert.Contains("M393A2K40BB1", html);
-        Assert.Contains("Extremo: CPU", html);
-        Assert.Contains("81 °C", html);
-        Assert.Contains("Abortado", html);
-        Assert.Contains("EA SPORTS FC 27", html);
+        Assert.DoesNotContain("/*AFSBENCH_DADOS*/", html);
+        Assert.Contains("\"Name\":\"NVIDIA GeForce RTX 5060\"", html);
+        Assert.Contains("\"Part\":\"M393A2K40BB1\"", html);
+        Assert.Contains("\"teste\":\"Extremo: CPU\"", html);
+        Assert.Contains("\"cpuMaxC\":81", html);
+        Assert.Contains("\"exe\":\"FC27\"", html);
         Assert.Contains("Limitado pela GPU em 80% do tempo", html);
+        Assert.Contains("\"errosHardware\":2", html);
     }
 
     [Fact]
-    public void GameAverage_IsWeightedByMeasuredTime()
+    public void TextTypedByTheUser_CannotCloseTheScript()
     {
-        // 30 min a 75 e 10 min a 65: (75*30 + 65*10) / 40 = 72,5 -> 73 (não 70).
-        var html = ReportBuilder.Html(Data());
-        Assert.Contains("<b>73</b>", html);
+        var html = ReportBuilder.Html(Data() with
+        {
+            Captures = [new CaptureRecord("c2", Fc, "</script><script>alert(1)</script>", null, null, T0, T0.AddSeconds(30),
+                new FpsSummary(1, 2, 3, 1, 1, TimeSpan.FromSeconds(30)))],
+        });
+        Assert.DoesNotContain("</script><script>alert", html);
+        Assert.Contains("\u003C/script\u003E", html);
     }
 
     [Fact]
-    public void ShortTitle_AndGamesGroupedByExe()
+    public void NoInventory_SaysNotRead_InsteadOfInventing()
     {
-        var mc1 = Session(80, 10) with { Game = new GameInfo("javaw", "Minecraft 1.21.11", 1920, 1080, 60) };
-        var mc2 = Session(90, 10) with { Game = new GameInfo("javaw", "Minecraft 1.21.11 - Singleplayer", 1920, 1080, 60), StartedAt = T0.AddDays(1) };
-        var html = ReportBuilder.Html(Data() with { Sessions = [mc1, mc2] });
-        Assert.Contains("<span class=\"part\">RTX 5060</span><span class=\"plus\">+</span><span class=\"part\">XEON E5-2667 V4</span>", html);
-        Assert.Contains("<span class=\"name\">Minecraft 1.21.11 - Singleplayer</span><span class=\"meta\">2 partidas", html);
-    }
-
-    [Fact]
-    public void EscapesTextTypedByTheUser()
-    {
-        var html = ReportBuilder.Html(Data());
-        Assert.DoesNotContain("<script>", html);
-        Assert.Contains("Ultra &lt;script&gt;", html);
-    }
-
-    [Fact]
-    public void Tiles_CountHardwareErrors()
-    {
-        var html = ReportBuilder.Html(Data());
-        Assert.Contains("com 2 erros de hardware", html);
-        Assert.Contains("nenhum erro de hardware", ReportBuilder.Html(Data() with { Tests = [Test()] }));
-    }
-
-    [Fact]
-    public void EveryTermHasItsQuestionMark()
-    {
-        var html = ReportBuilder.Html(Data());
-        Assert.Contains(ReportBuilder.Glossary["low1"], html);
-        Assert.Contains(ReportBuilder.Glossary["low01"], html);
-        Assert.Contains(ReportBuilder.Glossary["gargalo"], html);
-        Assert.Contains(ReportBuilder.Glossary["temp"], html);
-    }
-
-    [Fact]
-    public void EmptyData_StillMakesAPage()
-    {
-        var html = ReportBuilder.Html(new ReportData(T0, null, [], [], []));
-        Assert.StartsWith("<!doctype html>", html);
-        Assert.Contains("Meu PC", html);
-        Assert.DoesNotContain("Testes de estresse</h2>", html);
+        var json = ReportBuilder.Json(new ReportData(T0, null, [], [], []));
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        Assert.StartsWith("Placa de vídeo não lido", doc.RootElement.GetProperty("pc").GetProperty("gpu")[0].GetProperty("Name").GetString());
+        Assert.Contains("\"partidas\":[]", json);
     }
 
     [Fact]
@@ -117,7 +85,7 @@ public sealed class ReportBuilderTests
         {
             var file = ReportBuilder.Save(new AppPaths(root), Data());
             Assert.Equal(Path.Combine(root, "relatorios"), Path.GetDirectoryName(file));
-            Assert.Contains("Relatório do PC", File.ReadAllText(file));
+            Assert.Contains("const DATA = {", File.ReadAllText(file));
         }
         finally
         {
