@@ -137,8 +137,13 @@ public sealed class GameTracker(
         return error;
     }
 
+    /// <summary>Processo do próprio AfsBench: a janela do benchmark e do estresse de GPU desenham quadros, mas não são jogo.</summary>
+    public int OwnProcessId { get; init; } = Environment.ProcessId;
+
     private void OnPresent(int pid, double t)
     {
+        if (pid == OwnProcessId)
+            return;
         lock (gate)
         {
             if (!perPid.TryGetValue(pid, out var p))

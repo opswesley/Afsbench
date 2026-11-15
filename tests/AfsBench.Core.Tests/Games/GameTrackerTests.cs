@@ -50,6 +50,16 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void OwnWindow_BenchmarkOrStress_IsNotAGame()
+    {
+        using var own = new GameTracker(frames, windows, store, () => settings, () => (null, null), time) { OwnProcessId = Pid };
+        Assert.Null(own.Start());
+        Play(30, 60);
+        Assert.Null(own.Live.Game);
+        Assert.Equal("game", tracker.Live.Game?.ExeName);
+    }
+
+    [Fact]
     public void GameStartsAndSessionIsSavedWhenItEnds()
     {
         Play(80, 60);

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AfsBench.Core.Benchmarks;
 using AfsBench.Core.Games;
 using AfsBench.Core.Hardware;
 using AfsBench.Core.Storage;
@@ -13,7 +14,7 @@ namespace AfsBench.Core.Reports;
 /// <summary>Tudo que entra no relatório. Vem do que o programa já salvou; nada é medido de novo.</summary>
 public sealed record ReportData(
     DateTimeOffset GeneratedAt, HardwareInventory? Inventory, IReadOnlyList<TestRecord> Tests,
-    IReadOnlyList<GameSessionRecord> Sessions, IReadOnlyList<CaptureRecord> Captures);
+    IReadOnlyList<GameSessionRecord> Sessions, IReadOnlyList<CaptureRecord> Captures, IReadOnlyList<BenchmarkResult>? Benchmarks = null);
 
 /// <summary>
 /// Relatório em HTML de arquivo único (abre em qualquer navegador; sem internet usa as fontes do Windows), para
@@ -59,7 +60,20 @@ public static class ReportBuilder
             s.Fps.Excluded is not null, s.Fps.Excluded is { } ex ? Math.Round(ex.TotalMinutes, 1) : null))],
         [.. d.Captures.OrderByDescending(c => c.StartedAt).Select(c => new CaptureJson(
             c.Game.Name, c.Note, Date(c.StartedAt), Math.Round((c.EndedAt - c.StartedAt).TotalSeconds),
-            R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null))]);
+            R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null))],
+        Benchmarks(d.Benchmarks ?? []));
+
+    /// <summary>A última nota de cada teste, com a comparação com a vez anterior (o que o relatório mostra).</summary>
+    private static List<BenchJson> Benchmarks(IReadOnlyList<BenchmarkResult> all) =>
+        [.. BenchmarkCatalog.All
+            .Select(def => (def, last: all.Where(r => r.TestId == def.Id && r.Score is not null).MaxBy(r => r.StartedAt)))
+            .Where(x => x.last is not null)
+            .Select(x =>
+            {
+                var c = BenchmarkComparison.Of(x.last!, all);
+                return new BenchJson(x.def.Name, x.def.Config, x.def.Unit, Math.Round(x.last!.Score!.Value), Date(x.last.StartedAt),
+                    x.last.Reliable, c?.Text, c?.Change.ToString(), x.last.Note, all.Count(r => r.TestId == x.def.Id && r.Score is not null));
+            })];
 
     /// <summary>
     /// Peças sem número de série nem ID de dispositivo. O modelo espera pelo menos uma placa, um processador e um
@@ -99,7 +113,9 @@ public static class ReportBuilder
 // Formato do objeto DATA do modelo (nomes iguais aos que o JavaScript da página lê).
 #pragma warning disable IDE1006
 internal sealed record ReportJson(string geradoEm, PcJson pc, IReadOnlyList<TestJson> testesDeEstresse,
-    IReadOnlyList<SessionJson> partidas, IReadOnlyList<CaptureJson> gravacoes);
+    IReadOnlyList<SessionJson> partidas, IReadOnlyList<CaptureJson> gravacoes, IReadOnlyList<BenchJson> benchmarks);
+internal sealed record BenchJson(string teste, string config, string unidade, double nota, string inicio, bool confiavel,
+    string? comparacao, string? mudanca, string? anotacao, int vezes);
 internal sealed record PcJson(IReadOnlyList<CpuJson> cpu, IReadOnlyList<GpuJson> gpu, double ramGb, IReadOnlyList<RamJson> ram,
     BoardJson placaMae, IReadOnlyList<DiskJson> discos, IReadOnlyList<MonitorJson> monitores, string windows);
 internal sealed record CpuJson(string Name, int? Cores, int? Threads, int? MaxClockMhz);

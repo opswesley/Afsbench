@@ -379,6 +379,7 @@ footer{padding:0 0 40px;color:var(--ink3);font-size:14px;text-align:center}
   .card,.tcard,.why-i{break-inside:avoid}
   .sum .go,.chev{display:none}
 }
+.tcard.bcard{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -730,7 +731,7 @@ function thermo(max, lim, lv){
 function renderTestes(){
   if (!st.length) {
     $('p-testes').innerHTML = `<div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">O PC aguentou?</h1></div></div>
-      <div class="card empty">Nenhum teste de estresse ainda. Rode um na aba Testes ao vivo do AfsBench e gere o relatório de novo.</div>`;
+      <div class="card empty">Nenhum teste de estresse ainda. Rode um na aba Testes ao vivo do AfsBench e gere o relatório de novo.</div>${benchHTML()}`;
     return;
   }
   const quente = st.filter(t=>testInfo(t).h[0]==='warn').length;
@@ -749,6 +750,20 @@ function renderTestes(){
         <p class="t-sent">${i.peca} chegou a ${Math.round(i.max)} °C de ${i.lim} °C permitidos: ${verbo}.</p>
         <div class="pills">${pill(i.h[0],i.h[1])}${pill(t.errosHardware===0?'good':'bad', t.errosHardware===0?'Nenhum erro':`${t.errosHardware} erros`)}${pill(i.o[0],i.o[1])}</div></div></article>`; }).join('')}</div>
     ${quente?`<p class="note"><b>"Quente, mas seguro"</b> é comum no teste extremo: a peça trabalha no máximo o tempo todo, bem mais do que num jogo. ${passou?'':'Se um dia passar do limite: confira as ventoinhas, tire a poeira, melhore a ventilação do gabinete e, em placa antiga, considere trocar a pasta térmica.'}</p>`:''}</div>`;
+  $('p-testes').insertAdjacentHTML('beforeend', benchHTML());
+}
+
+/* Benchmarks: a última nota de cada teste e se melhorou ou piorou desde a vez anterior. */
+function benchHTML(){
+  const bs = DATA.benchmarks || [];
+  if (!bs.length) return '';
+  const lvl = m => m==='Melhor'?'good':m==='Pior'?'bad':'neutral';
+  return `<div class="sec" style="margin-top:34px"><div class="sec-head"><div><h2>Benchmarks</h2><p class="sec-sub">Notas para comparar o PC com ele mesmo: a mesma carga toda vez. Se a nota sobe depois de uma mudança (driver, pasta térmica, peça nova), melhorou ${q('Cada nota sai de 3 passadas; vale a do meio. "Confiável" quer dizer que as 3 deram quase igual (menos de 3% de diferença). Diferença pequena entre uma vez e outra conta como "igual", porque é a variação normal.')}.</p></div></div>
+    <div class="tests">${bs.map(b=>`<article class="card tcard bcard" style="--c:var(--${lvl(b.mudanca)})"><div>
+      <h3>${esc(b.teste)}</h3><div class="when">${esc(b.inicio)} · ${esc(b.config)} · ${b.vezes} ${plural(b.vezes,'vez','vezes')}</div>
+      <div class="deg">${fmt(b.nota,0)} <small>${esc(b.unidade)}</small></div>
+      <div class="pills">${b.comparacao?pill(lvl(b.mudanca), b.comparacao.replace(/ \(.*\)$/,'')):pill('neutral','Primeira vez')}${b.confiavel?pill('good','Confiável'):''}</div>
+      ${b.anotacao?`<p class="t-sent">O que mudou: ${esc(b.anotacao)}</p>`:''}</div></article>`).join('')}</div></div>`;
 }
 
 /* ================= MEU PC ================= */

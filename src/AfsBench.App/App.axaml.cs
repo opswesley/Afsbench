@@ -15,6 +15,9 @@ using AfsBench.Windows.Games;
 using AfsBench.Windows.Inventory;
 using AfsBench.Windows.Sensors;
 using AfsBench.Windows.Testing;
+using AfsBench.Core.Benchmarks;
+using AfsBench.Core.Benchmarks.Engines;
+using AfsBench.Windows.Benchmarks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -36,6 +39,7 @@ public partial class App : Application
     private RawKeyListener? captureKeys;
     private OverlayController? overlay;
     private NvmlReader? nvml;
+    private BenchmarksViewModel? benchmarks;
     private bool shutDown;
 
     private long initializeMs;
@@ -134,10 +138,25 @@ public partial class App : Application
             // Tecla de gravar e tecla do overlay (escolhidas na aba Jogos); o jogo continua recebendo a tecla.
             captureKeys = new RawKeyListener();
             captureKeys.KeyDown += vk => Post(() => games.OnKey(vk));
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games)
+            // Benchmarks: mesma guarda e mesmos limites do estresse; o teste de GPU usa a placa com mais memória.
+            var benchRunner = new BenchmarkRunner(TimeProvider.System);
+            IBenchmarkEngine EngineFor(BenchmarkDefinition d) =>
+                d == BenchmarkCatalog.CpuMulti ? new CpuRenderEngine(Environment.ProcessorCount)
+                : d == BenchmarkCatalog.CpuSingle ? new CpuRenderEngine(1)
+                : d == BenchmarkCatalog.CpuGame ? new CpuGameEngine()
+                : d == BenchmarkCatalog.GpuScene ? new GpuSceneEngine(null)
+                : d == BenchmarkCatalog.GpuRt ? new GpuRaytraceEngine(null)
+                : new DiskEngine(Path.Combine(paths.Root, "bench-disco"));
+            GuardLimits BenchLimits() => new(
+                ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
+            benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
+                () => tests.GpuProtected, () => runner.IsRunning, Post);
+            var benchmarksVm = benchmarks;
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
-                    hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(), gameStore.LoadSessions(), gameStore.LoadCaptures())),
+                    hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(), gameStore.LoadSessions(), gameStore.LoadCaptures(),
+                    new BenchmarkStore(paths).LoadAll())),
                 // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
                 RevealFile = file =>
                 {
@@ -184,6 +203,7 @@ public partial class App : Application
             _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
             {
                 runner.Feed(snapshot);
+                benchRunner.Feed(snapshot);
                 gameTracker.OnSnapshot(snapshot);
                 Post(() =>
                 {
@@ -223,6 +243,7 @@ public partial class App : Application
         shutDown = true;
         // Teste rodando: desliga as cargas antes de qualquer outra coisa.
         tests?.StopNow();
+        benchmarks?.StopNow();
         memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();

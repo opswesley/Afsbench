@@ -66,6 +66,19 @@ public sealed class ReportBuilderTests
     }
 
     [Fact]
+    public void Benchmarks_LastScoreOfEachTest_WithComparison()
+    {
+        AfsBench.Core.Benchmarks.BenchmarkResult B(int day, double? score, string? note = null) => new(
+            $"b{day}", "cpu-render-multi-v1", "x", "y", T0.AddDays(day), T0.AddDays(day), score is null ? "Abortado" : "Concluido", null,
+            [], score, 1, null, null, null, null, null, note);
+        var json = ReportBuilder.Json(Data() with { Benchmarks = [B(0, 400), B(2, 432, "pasta nova"), B(3, null)] });
+        Assert.Contains("\"nota\":432", json);
+        Assert.Contains("\"mudanca\":\"Melhor\"", json);
+        Assert.Contains("\"vezes\":2", json);
+        Assert.DoesNotContain("\"nota\":400", json);
+    }
+
+    [Fact]
     public void TextTypedByTheUser_CannotCloseTheScript()
     {
         var html = ReportBuilder.Html(Data() with
