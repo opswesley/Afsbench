@@ -1,26 +1,43 @@
 namespace AfsBench.Core.Games;
 
-public sealed record FpsSummary(double Min, double Average, double Max, double OnePercentLow, double PointOnePercentLow, TimeSpan Measured);
+/// <param name="Excluded">
+/// Tempo que ficou de fora por não ser jogo de verdade (menu a mil FPS, tela de carregamento a 5 FPS).
+/// null em partidas salvas antes desse filtro existir: os números delas podem incluir menus e carregamentos.
+/// </param>
+public sealed record FpsSummary(double Min, double Average, double Max, double OnePercentLow, double PointOnePercentLow, TimeSpan Measured,
+    TimeSpan? Excluded = null);
 
 /// <summary>
 /// Estatísticas de FPS de uma partida ou captura, a partir dos instantes em que cada quadro foi entregue.
 /// Mínimo e máximo são a pior e a melhor média de 1 s (um soluço sozinho não vira o mínimo).
-/// Os tempos de quadro ficam num histograma de tamanho fixo: uma partida de horas não cresce na memória
-/// e o 1% low sai sem ordenar milhões de quadros.
+/// Segundos muito fora do normal da partida (bem abaixo: carregamento; bem acima: menu sem limite de FPS) ficam de
+/// fora de todos os números. Travadinhas curtas dentro de um segundo normal continuam contando no 1% low.
 /// </summary>
 public sealed class FpsAccumulator(TimeSpan ignoreFirst)
 {
     private const double BinMs = 0.05;
     private const int Bins = 40_000; // até 2 s por quadro; acima disso cai no último
 
+    /// <summary>Com menos segundos que isso não dá para saber o que é normal: nada é excluído.</summary>
+    public const int MinSecondsToFilter = 10;
+
+    /// <summary>Segundo abaixo de 30% do FPS típico da partida: tela de carregamento ou vídeo travado, não jogo.</summary>
+    public const double LoadingShare = 0.30;
+
+    /// <summary>Segundo acima de 2,5 vezes o FPS típico: menu ou tela de carregamento desenhando sem limite.</summary>
+    public const double MenuShare = 2.5;
+
+    private readonly List<float> frameMs = [];
+    private readonly List<int> perSecond = [];
+    // Histograma reaproveitado a cada resumo: o 1% low sai sem ordenar milhões de quadros.
     private readonly int[] binCount = new int[Bins];
     private readonly double[] binSum = new double[Bins];
-    private readonly List<int> perSecond = [];
     private double? firstSeen;
     private double? start;
     private double last;
-    private int frames;
     private double paused;
+    private int cachedSeconds = -1;
+    private FpsSummary? cached;
 
     /// <summary>Intervalo a partir do qual a falta de quadros é pausa (jogo minimizado ou carregando), não travada.</summary>
     public const double PauseMs = 1000;
@@ -40,42 +57,87 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
         if (timestampMs <= last)
             return;
 
-        var frameMs = timestampMs - last;
+        var ms = timestampMs - last;
         // Mais de 1 s sem quadro: o jogo parou de desenhar (Alt+Tab, carregamento). É pausa, não travada:
         // não entra no mínimo, no 1%/0,1% low nem no tempo medido.
-        if (frameMs > PauseMs)
+        if (ms > PauseMs)
         {
-            paused += frameMs;
+            paused += ms;
             last = timestampMs;
             return;
         }
-        var bin = Math.Min(Bins - 1, (int)(frameMs / BinMs));
-        binCount[bin]++;
-        binSum[bin] += frameMs;
-        frames++;
+        frameMs.Add((float)ms);
         last = timestampMs;
 
-        // Quadro conta no segundo em que terminou: (k s, k+1 s].
+        // Quadro conta no segundo em que terminou: (k s, k+1 s]. Os quadros ficam em ordem, então os de cada
+        // segundo são um trecho contínuo de frameMs.
         var second = Math.Max(0, (int)Math.Ceiling((timestampMs - s - paused) / 1000 - 1e-9) - 1);
         while (perSecond.Count <= second)
             perSecond.Add(0);
         perSecond[second]++;
     }
 
-    /// <summary>Resumo, ou null se ainda não há 1 s completo medido.</summary>
+    /// <summary>Resumo, ou null se ainda não há 1 s completo de jogo medido.</summary>
     public FpsSummary? Summary()
     {
         if (start is not { } s || last - s - paused < 1000)
             return null;
-        var elapsed = last - s - paused;
-        var complete = (int)(elapsed / 1000);
-        var seconds = perSecond.Take(complete).ToList();
-        return new FpsSummary(seconds.Min(), frames * 1000 / elapsed, seconds.Max(),
-            LowFps(0.01), LowFps(0.001), TimeSpan.FromMilliseconds(elapsed));
+        var complete = Math.Min(perSecond.Count, (int)((last - s - paused) / 1000));
+        // Só muda quando fecha um segundo novo; o rastreador pede o resumo duas vezes por segundo.
+        if (complete == cachedSeconds)
+            return cached;
+        cachedSeconds = complete;
+        return cached = Compute(complete, last - s - paused);
+    }
+
+    private FpsSummary? Compute(int complete, double elapsedMs)
+    {
+        var (low, high) = TypicalRange(complete);
+        Array.Clear(binCount);
+        Array.Clear(binSum);
+        int frames = 0, keptSeconds = 0, min = int.MaxValue, max = 0;
+        double totalMs = 0;
+        var offset = 0;
+        for (var k = 0; k < complete; k++)
+        {
+            var n = perSecond[k];
+            if (n >= low && n <= high && n > 0)
+            {
+                keptSeconds++;
+                min = Math.Min(min, n);
+                max = Math.Max(max, n);
+                for (var i = offset; i < offset + n; i++)
+                {
+                    var ms = frameMs[i];
+                    var bin = Math.Min(Bins - 1, (int)(ms / BinMs));
+                    binCount[bin]++;
+                    binSum[bin] += ms;
+                    totalMs += ms;
+                }
+                frames += n;
+            }
+            offset += n;
+        }
+        if (keptSeconds == 0 || frames == 0)
+            return null;
+        return new FpsSummary(min, frames * 1000 / totalMs, max, LowFps(frames, 0.01), LowFps(frames, 0.001),
+            TimeSpan.FromMilliseconds(elapsedMs) - TimeSpan.FromSeconds(complete - keptSeconds), TimeSpan.FromSeconds(complete - keptSeconds));
+    }
+
+    /// <summary>Faixa de quadros por segundo que conta como jogo, a partir da mediana dos segundos da partida.</summary>
+    private (double Low, double High) TypicalRange(int complete)
+    {
+        if (complete < MinSecondsToFilter)
+            return (0, double.MaxValue);
+        var counts = perSecond.Take(complete).Where(n => n > 0).Order().ToList();
+        if (counts.Count == 0)
+            return (0, double.MaxValue);
+        double median = counts[counts.Count / 2];
+        return (median * LoadingShare, median * MenuShare);
     }
 
     /// <summary>FPS equivalente à média da fração de quadros mais lentos (mesma fórmula do SessionStats).</summary>
-    private double LowFps(double fraction)
+    private double LowFps(int frames, double fraction)
     {
         var take = Math.Max(1, (int)Math.Round(frames * fraction));
         double sum = 0;

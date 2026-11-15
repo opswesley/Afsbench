@@ -78,6 +78,49 @@ public sealed class FpsAccumulatorTests
     }
 
     [Fact]
+    public void MenusAndLoadingScreens_AreLeftOut()
+    {
+        // Caso real (007 First Light): menu a ~1000 FPS, carregamento a 5 FPS e o jogo a 60 com quedas para 45.
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        var t = 0.0;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 1000, 20);
+        Feed(acc, ref t, 5, 10);
+        for (var i = 0; i < 10; i++)
+        {
+            Feed(acc, ref t, 60, 9);
+            Feed(acc, ref t, 45, 1);
+        }
+        Feed(acc, ref t, 5, 5);
+
+        var s = acc.Summary()!;
+        Assert.InRange(s.Average, 57, 60);
+        Assert.InRange(s.Max, 59, 61);
+        Assert.InRange(s.Min, 44, 46);
+        Assert.InRange(s.OnePercentLow, 44, 46);
+        Assert.Equal(100, s.Measured.TotalSeconds, 1);
+        Assert.Equal(35, s.Excluded!.Value.TotalSeconds, 1);
+    }
+
+    [Fact]
+    public void RealStutterInsideNormalSeconds_StillCounts()
+    {
+        // Um quadro de 150 ms a cada 2 s num jogo a 60: o segundo continua normal, a travada aparece no 1% low.
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        var t = 0.0;
+        acc.AddPresent(t);
+        for (var i = 0; i < 30; i++)
+        {
+            Feed(acc, ref t, 60, 2);
+            t += 150;
+            acc.AddPresent(t);
+        }
+        var s = acc.Summary()!;
+        Assert.Equal(TimeSpan.Zero, s.Excluded);
+        Assert.True(s.OnePercentLow < 20, $"1% low {s.OnePercentLow}");
+    }
+
+    [Fact]
     public void LessThanOneSecond_ReturnsNull()
     {
         var acc = new FpsAccumulator(TimeSpan.Zero);

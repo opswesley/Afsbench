@@ -4,8 +4,13 @@
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <AssemblyName>AfsBench</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Ícone A (roxo, linha de montanha): .exe, barra de tarefas e Explorer. -->
+    <ApplicationIcon>Assets/afsbench.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
+  <ItemGroup>
+    <AvaloniaResource Include="Assets/afsbench.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AfsBench.Core\AfsBench.Core.csproj" />
     <ProjectReference Include="..\AfsBench.Windows\AfsBench.Windows.csproj" />

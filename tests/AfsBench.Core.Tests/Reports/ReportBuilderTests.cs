@@ -57,6 +57,15 @@ public sealed class ReportBuilderTests
     }
 
     [Fact]
+    public void MarksWhichSessionsLeftMenusAndLoadingOut()
+    {
+        var filtered = Session(60, 10) with { Fps = new FpsSummary(45, 60, 61, 44, 40, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(2)) };
+        var json = ReportBuilder.Json(Data() with { Sessions = [filtered, Session(73, 30)] });
+        Assert.Contains("\"filtrado\":true,\"minutosForaDoJogo\":2", json);
+        Assert.Contains("\"filtrado\":false,\"minutosForaDoJogo\":null", json);
+    }
+
+    [Fact]
     public void TextTypedByTheUser_CannotCloseTheScript()
     {
         var html = ReportBuilder.Html(Data() with

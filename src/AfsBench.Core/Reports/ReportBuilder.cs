@@ -55,10 +55,11 @@ public static class ReportBuilder
         [.. d.Sessions.OrderByDescending(s => s.StartedAt).Select(s => new SessionJson(
             s.Game.Name, s.Game.ExeName, Date(s.StartedAt), Math.Round(s.Fps.Measured.TotalMinutes, 1),
             $"{s.Game.Width}x{s.Game.Height}", s.Game.RefreshHz,
-            R(s.Fps.Min), R(s.Fps.Average), R(s.Fps.Max), R(s.Fps.OnePercentLow), R(s.Fps.PointOnePercentLow), s.Bottlenecks))],
+            R(s.Fps.Min), R(s.Fps.Average), R(s.Fps.Max), R(s.Fps.OnePercentLow), R(s.Fps.PointOnePercentLow), s.Bottlenecks,
+            s.Fps.Excluded is not null, s.Fps.Excluded is { } ex ? Math.Round(ex.TotalMinutes, 1) : null))],
         [.. d.Captures.OrderByDescending(c => c.StartedAt).Select(c => new CaptureJson(
             c.Game.Name, c.Note, Date(c.StartedAt), Math.Round((c.EndedAt - c.StartedAt).TotalSeconds),
-            R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow)))]);
+            R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null))]);
 
     /// <summary>
     /// Peças sem número de série nem ID de dispositivo. O modelo espera pelo menos uma placa, um processador e um
@@ -110,9 +111,10 @@ internal sealed record MonitorJson(string? Manufacturer, string? Model, int Widt
 internal sealed record TestJson(string teste, string resultado, string? motivo, string inicio, double minutos, double limiteCpuC,
     double limiteGpuC, double? cpuMaxC, double? gpuMaxC, long errosHardware, double? fpsMedioDoTesteGpu);
 internal sealed record SessionJson(string jogo, string exe, string inicio, double minutosMedidos, string resolucao, int? hz,
-    double fpsMin, double fpsMedio, double fpsMax, double low1, double low01, IReadOnlyList<string>? gargalo);
+    double fpsMin, double fpsMedio, double fpsMax, double low1, double low01, IReadOnlyList<string>? gargalo,
+    bool filtrado, double? minutosForaDoJogo);
 internal sealed record CaptureJson(string jogo, string? anotacao, string inicio, double segundos,
-    double fpsMin, double fpsMedio, double fpsMax, double low1, double low01);
+    double fpsMin, double fpsMedio, double fpsMax, double low1, double low01, bool filtrado);
 #pragma warning restore IDE1006
 
 [JsonSerializable(typeof(ReportJson))]

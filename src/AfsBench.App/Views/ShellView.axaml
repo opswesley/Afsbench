@@ -5,6 +5,7 @@
         x:Class="AfsBench.App.Views.ShellView"
         x:DataType="vm:ShellViewModel"
         Title="AfsBench"
+        Icon="/Assets/afsbench.ico"
         Width="1400" Height="900" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Afs.Background}"
@@ -20,9 +21,13 @@
     <!-- Barra de título própria (os botões de minimizar/fechar são os do Windows) -->
     <Grid DockPanel.Dock="Top" Height="44" IsHitTestVisible="False">
       <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center" Spacing="6">
-        <Border Background="{StaticResource Afs.Accent}" CornerRadius="6" Width="22" Height="22">
-          <TextBlock Text="A" FontWeight="Black" FontSize="13" Foreground="Black"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <!-- O mesmo desenho do ícone do programa (ícone A). -->
+        <Border CornerRadius="6" Width="22" Height="22">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#9B5CFF" Offset="0" /><GradientStop Color="#6A35E0" Offset="1" /></LinearGradientBrush>
+          </Border.Background>
+          <Path Data="M3,17 L8,11 L12,15 L16,8 L21,17" Stroke="White" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"
+                Width="24" Height="24" RenderTransform="scale(0.72)" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
         <TextBlock Text="AFS" FontWeight="Black" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" />
         <TextBlock Text="BENCH" FontSize="13" Foreground="{StaticResource Afs.Accent}" VerticalAlignment="Center" />

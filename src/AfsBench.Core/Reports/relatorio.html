@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatório do PC</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%239b5cff'/%3E%3Cstop offset='1' stop-color='%236a35e0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M13 44l13-15 10 10 10-17 9 22' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>
 (function(){var t=null;try{var u=new URLSearchParams(location.search).get('tema');if(u==='escuro')t='dark';else if(u==='claro')t='light';if(!t)t=localStorage.getItem('afs-tema');}catch(e){}
 if(t)document.documentElement.setAttribute('data-theme',t);})();
@@ -447,12 +448,13 @@ const curto = s => { const [d,h]=s.split(' '); return d.slice(0,5)+' '+h; };
 const plural = (n,a,b) => n===1?a:b;
 
 function smooth(f){ return f>=60?['good','Muito fluido']:f>=45?['ok','Fluido']:f>=30?['warn','Jogável']:['bad','Pesado']; }
-function stable(r){ return r>=0.6?['good','Estável']:r>=0.35?['warn','Algumas travadinhas']:['bad','Engasga bastante']; }
+// Piores momentos dividido pela média. Jogo liso fica perto de 0,6 a 0,8; abaixo de 0,3 dá para sentir as engasgadas.
+function stable(r){ return r>=0.5?['good','Estável']:r>=0.3?['warn','Algumas quedas']:['bad','Engasga']; }
 function heat(max, lim){ return max<=lim-10?['good','Tranquilo']:max<=lim?['warn','Quente, mas seguro']:['bad','Passou do limite']; }
 const outcome = {Concluido:['good','Rodou até o fim'],Interrompido:['neutral','Parado por mim'],Abortado:['bad','Parado por segurança']};
 
 const T_FPS = 'FPS: quantas imagens por segundo o jogo mostra. Mais é mais suave. 60 já é muito bom.';
-const T_PIOR = 'É a média dos 1% de momentos mais lentos do jogo (o "1% low"). Se fica muito abaixo do normal, você sente travadinhas.';
+const T_PIOR = 'É a média dos 1% de momentos mais lentos do jogo (o "1% low"). Se fica muito abaixo do normal, você sente travadinhas. Menus e telas de carregamento não entram nessa conta.';
 const T_GARG = 'Gargalo é a peça que "segura" o jogo: ela chega no máximo antes das outras e não deixa o FPS subir mais.';
 
 /* ---------- dados prontos ---------- */
@@ -466,14 +468,23 @@ DATA.partidas.forEach(p => {
   const g = groups[p.exe] ||= {exe:p.exe, sessoes:[], min:0, wf:0, wl:0};
   g.sessoes.push(p); g.min += p.minutosMedidos; g.wf += p.fpsMedio*p.minutosMedidos; g.wl += p.low1*p.minutosMedidos;
 });
+// Média pesada pelo tempo. Fontes, da mais confiável para a menos: partidas e gravações medidas já sem menus e
+// telas de carregamento; depois as antigas, que podem misturar menu e carregamento (sem selo de travadinha).
+const weighted = (list, w) => { const t = list.reduce((a,x)=>a+w(x),0); return t>0 ? [list.reduce((a,x)=>a+x.fpsMedio*w(x),0)/t, list.reduce((a,x)=>a+x.low1*w(x),0)/t] : null; };
 const games = Object.values(groups).map(g => {
   g.sessoes.sort((a,b)=>parse(b.inicio)-parse(a.inicio));
   g.nome = cleanName(g.sessoes[0].jogo);
   g.id = slug(g.nome);
-  g.fps = g.wf/g.min; g.low = g.wl/g.min; g.ratio = g.low/g.fps;
-  g.s = smooth(g.fps); g.t = stable(g.ratio);
   const nomes = new Set(g.sessoes.map(s=>cleanName(s.jogo)));
   g.recs = DATA.gravacoes.filter(r=>nomes.has(cleanName(r.jogo))).sort((a,b)=>parse(a.inicio)-parse(b.inicio));
+  const novas = g.sessoes.filter(p=>p.filtrado), recsNovas = g.recs.filter(r=>r.filtrado);
+  const src = novas.length ? ['novas', weighted(novas, p=>p.minutosMedidos)]
+            : recsNovas.length ? ['gravacoes', weighted(recsNovas, r=>r.segundos)]
+            : ['antigas', [g.wf/g.min, g.wl/g.min]];
+  g.fonte = src[0]; g.old = src[0]==='antigas';
+  [g.fps, g.low] = src[1] || [g.wf/g.min, g.wl/g.min];
+  g.ratio = g.low/g.fps;
+  g.s = smooth(g.fps); g.t = g.old ? ['neutral','Medição antiga'] : stable(g.ratio);
   return g;
 });
 const byMin = [...games].sort((a,b)=>b.min-a.min);
@@ -511,7 +522,8 @@ const legend = `<div class="board-foot"><span class="lg" style="--c:var(--good-b
 
 function renderResumo(){
   const fluid = games.filter(g=>g.fps>=45).length;
-  const trav = games.filter(g=>g.ratio<0.6).length;
+  const trav = games.filter(g=>!g.old && g.t[0]!=='good').length;
+  const confiaveis = games.filter(g=>!g.old).length;
   const sl = fluid===games.length?'good':fluid>=games.length/2?'ok':'warn';
   const noGames = !games.length, noTests = !st.length;
   const sums = noGames || noTests ? [
@@ -523,7 +535,8 @@ function renderResumo(){
             : ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':`${passou} ${plural(passou,'teste passou','testes passaram')} do limite`, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes'],
   ] : [
     ['jogos', IC.pad(22), sl, `${fluid} de ${games.length} jogos rodam fluidos`, `${games.length-fluid} ${plural(games.length-fluid,'fica','ficam')} só jogáveis ou pesados.`, 'Ver os jogos'],
-    ['jogos', IC.pulse(22), trav?'warn':'good', trav?(trav===games.length?`Os ${trav} jogos têm travadinhas`:`${trav} de ${games.length} jogos têm travadinhas`):'Nenhum jogo trava', 'A imagem cai de repente nos momentos mais pesados.', 'Ver o que segura'],
+    (confiaveis ? ['jogos', IC.pulse(22), trav?'warn':'good', trav?`${trav} de ${confiaveis} ${plural(confiaveis,'jogo tem','jogos têm')} quedas`:(confiaveis===games.length?'Nenhum jogo trava':`Nenhum dos ${confiaveis} medidos trava`), confiaveis<games.length?`${games.length-confiaveis} ${plural(games.length-confiaveis,'jogo ainda tem','jogos ainda têm')} só medição antiga.`:'Menus e telas de carregamento ficam de fora.', 'Ver o que segura']
+      : ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: medir de novo', 'As partidas foram medidas antes do AfsBench separar menus e carregamentos. Jogue de novo para ver.', 'Ver os jogos']),
     ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':`${passou} ${plural(passou,'teste passou','testes passaram')} do limite`, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes']
   ];
   $('p-resumo').innerHTML = `
@@ -668,8 +681,10 @@ function detailHTML(g, withBack){
     <div class="d-top"><div><h2 id="dt-${g.id}">${esc(g.nome)}</h2><div class="d-meta">${minutos(g.min)} jogados · ${n} ${plural(n,'vez','vezes')} · ${g.recs.length} ${plural(g.recs.length,'gravação','gravações')}</div></div></div>
     <div class="hero-n" style="--c:var(--${g.s[0]})"><div class="n">${f}</div><div class="n-l"><b>${g.s[1]}</b>quadros por segundo, em média ${q(T_FPS)}</div></div>
     <div class="pills">${pill(g.t[0],g.t[1])} ${q(T_PIOR)}</div>
-    <p class="say">${sentence(f,l)} ${g.t[0]==='good'?'A imagem fica firme.':g.t[0]==='warn'?'Às vezes a imagem dá umas paradinhas.':'Nessas horas a imagem dá engasgadas que dá para sentir.'}</p>
-    ${ruler(f,l)}
+    <p class="say">${g.old
+      ? `Em média <b>${f} quadros por segundo</b>. Este jogo foi medido antes do AfsBench separar menus e telas de carregamento do jogo, então os piores momentos não dizem se ele trava (e a média pode ter menu no meio). Jogue de novo com a versão nova para ver.`
+      : `${sentence(f,l)} ${g.t[0]==='good'?'A imagem fica firme.':g.t[0]==='warn'?'Às vezes dá para notar uma queda.':'Nessas horas dá para sentir a imagem engasgar.'}${g.fonte==='gravacoes'?' (Números das gravações de benchmark deste jogo.)':''}`}</p>
+    ${g.old?'':ruler(f,l)}
     <div class="blk"><h3>${IC.clock(20)} FPS ao longo do tempo</h3><p class="sub">${n>1?`Cada ponto é uma vez que você jogou. ${trend}`:'Este jogo só foi medido uma vez. Jogue de novo para ver a evolução aqui.'}</p>${chart(g)}
       <div class="key"><span><i></i>Média da partida</span><span><i class="d"></i>Piores momentos ${q(T_PIOR)}</span><span><i class="r"></i>Linha do 60: muito fluido</span></div></div>
     <div class="blk"><h3>${IC.scale(20)} O que segurou o FPS ${q(T_GARG)}</h3>${gargaloHTML(g)}</div>
@@ -778,7 +793,7 @@ function renderComo(){
   ];
   const gl = [
     ['Muito fluido / Fluido / Jogável / Pesado','O jeito que o jogo roda, pela média de FPS: 60 ou mais, 45 a 59, 30 a 44, e abaixo de 30.'],
-    ['Estável / Algumas travadinhas / Engasga bastante','Compara os piores momentos com a média. Se os piores ficam perto da média, a imagem é firme.'],
+    ['Estável / Algumas quedas / Engasga','Compara os piores momentos com a média. Se os piores ficam perto da média, a imagem é firme. Menus e telas de carregamento ficam de fora.'],
     ['Piores momentos', T_PIOR],
     ['Gargalo', T_GARG],
     ['Gravação de benchmark','Um trecho do jogo gravado de propósito para medir, às vezes com o nome da configuração usada, como "Alto" ou "Médio".'],
