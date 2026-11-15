@@ -33,3 +33,20 @@ public sealed class CpuEngineTests
         Assert.True(pass.Details!.ContainsKey("FPS nos piores momentos"));
     }
 }
+
+public sealed class DiskEngineTests
+{
+    [Fact]
+    public void SmallFile_GivesSpeeds_AndCleansUp()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "afsbench-disk", Guid.NewGuid().ToString("N"));
+        using (var engine = new DiskEngine(dir, fileMb: 16))
+        {
+            Assert.Null(engine.Prepare(CancellationToken.None));
+            var pass = engine.RunPass(TimeSpan.Zero, CancellationToken.None);
+            Assert.True(pass.Score > 0);
+            Assert.True(pass.Details!["Leitura sequencial (MB/s)"] > 0);
+        }
+        Assert.False(Directory.Exists(dir));
+    }
+}

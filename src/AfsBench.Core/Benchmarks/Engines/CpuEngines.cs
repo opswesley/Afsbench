@@ -32,3 +32,50 @@ public sealed class CpuGameEngine : IBenchmarkEngine
 
     public void Dispose() { }
 }
+
+/// <summary>
+/// Disco do sistema: arquivo de teste em %LocalAppData%\AfsBench\bench-disco, apagado no fim de cada passada.
+/// <paramref name="fileMb"/> menor só nos testes automáticos.
+/// </summary>
+public sealed class DiskEngine(string dir, long fileMb = 1024) : IBenchmarkEngine
+{
+    public string? Prepare(CancellationToken ct)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(Path.GetFullPath(dir));
+            if (root is null || new DriveInfo(root).TotalFreeSpace < (fileMb << 20) + DiskBench.SpareBytes)
+                return $"Pouco espaço livre no disco do sistema: o teste precisa de {fileMb + (DiskBench.SpareBytes >> 20)} MB.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return "Não foi possível ler o espaço livre do disco: " + ex.Message;
+        }
+        return null;
+    }
+
+    public BenchmarkPass RunPass(TimeSpan duration, CancellationToken ct)
+    {
+        var r = DiskBench.Run(dir, fileMb, (_, _) => { }, ct);
+        return new BenchmarkPass(r.Score, new Dictionary<string, double>
+        {
+            ["Leitura sequencial (MB/s)"] = r.SeqReadMBs,
+            ["Escrita sequencial (MB/s)"] = r.SeqWriteMBs,
+            ["Leitura 4K (operações/s)"] = r.ReadIopsQ1,
+            ["Escrita 4K (operações/s)"] = r.WriteIopsQ1,
+            ["Leitura 4K em paralelo (operações/s)"] = r.ReadIopsQ8,
+        });
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            // Só o arquivo do teste e a pasta vazia: nunca apaga nada além do que o próprio teste criou.
+            File.Delete(Path.Combine(dir, "bench.tmp"));
+            if (Directory.Exists(dir) && !Directory.EnumerateFileSystemEntries(dir).Any())
+                Directory.Delete(dir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* fica para a próxima */ }
+    }
+}
