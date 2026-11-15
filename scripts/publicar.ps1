@@ -1,8 +1,10 @@
 # Gera a pasta portátil do AfsBench (não exige .NET instalado na máquina de destino).
 # Sem single-file: nada é extraído para pastas temporárias.
+# -Pasta gera em outra pasta dentro de publish (ex.: com o AfsBench aberto, que trava a pasta de sempre).
+param([string]$Pasta = 'AfsBench')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$out = Join-Path $root 'publish\AfsBench'
+$out = Join-Path $root "publish\$Pasta"
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 dotnet publish (Join-Path $root 'src\AfsBench.App\AfsBench.App.csproj') -c Release -r win-x64 --self-contained true `
     -p:PublishReadyToRun=true -o $out
