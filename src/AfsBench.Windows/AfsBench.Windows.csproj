@@ -9,6 +9,8 @@
     <PackageReference Include="System.Management" />
     <PackageReference Include="Vortice.Direct3D11" />
     <PackageReference Include="Vortice.D3DCompiler" />
+    <PackageReference Include="Vortice.Direct3D12" />
+    <PackageReference Include="Vortice.Dxc" />
     <PackageReference Include="System.Diagnostics.EventLog" />
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" />
   </ItemGroup>
