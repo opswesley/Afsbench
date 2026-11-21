@@ -19,12 +19,26 @@ public sealed partial class HardwareViewModel(
     [ObservableProperty] public partial bool HardwareChanged { get; private set; }
     [ObservableProperty] public partial string? StatusText { get; private set; }
 
+    /// <summary>Lê as unidades (C:, pendrive, HD externo) com o espaço usado; montado no App.</summary>
+    public Func<IReadOnlyList<DriveCard>>? ReadDrives { get; init; }
+    [ObservableProperty] public partial IReadOnlyList<DriveCard> Drives { get; private set; } = [];
+
+    /// <summary>Relê as unidades em segundo plano (na abertura, ao analisar e quando um pendrive entra ou sai).</summary>
+    public async Task RefreshDrivesAsync()
+    {
+        if (ReadDrives is null)
+            return;
+        try { Drives = await Task.Run(ReadDrives); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para ler as unidades"); }
+    }
+
     /// <summary>
     /// Mostra o inventário salvo na hora; depois, em segundo plano, confere se alguma peça mudou.
     /// Se mudou, só avisa — quem decide analisar de novo é o usuário.
     /// </summary>
     public async Task InitializeAsync()
     {
+        _ = RefreshDrivesAsync();
         var saved = store.Load();
         if (saved is null)
         {
@@ -52,6 +66,7 @@ public sealed partial class HardwareViewModel(
     {
         IsBusy = true;
         StatusText = "Analisando o hardware…";
+        _ = RefreshDrivesAsync();
         try
         {
             var inventory = DiskSensorEnricher.Enrich(

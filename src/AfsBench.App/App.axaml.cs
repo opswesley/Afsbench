@@ -69,7 +69,7 @@ public partial class App : Application
 
             var collector = new WmiInventoryCollector(new DisplayCollector(), loggerFactory.CreateLogger<WmiInventoryCollector>());
             var hardware = new HardwareViewModel(collector, new InventoryStore(paths), loggerFactory.CreateLogger<HardwareViewModel>(),
-                () => engine?.Latest);
+                () => engine?.Latest) { ReadDrives = AfsBench.Windows.Inventory.DriveMap.Read };
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
             var pawnIo = new PawnIoInstaller(AppContext.BaseDirectory, loggerFactory.CreateLogger<PawnIoInstaller>());
             var uiLog = loggerFactory.CreateLogger("Interface");
@@ -155,14 +155,14 @@ public partial class App : Application
                 root is null || root.Equals(Path.GetPathRoot(paths.Root), StringComparison.OrdinalIgnoreCase)
                     ? Path.Combine(paths.Root, name)
                     : Path.Combine(root, "AfsBench-" + name);
-            IBenchmarkEngine EngineFor(BenchmarkDefinition d, string? drive) =>
+            IBenchmarkEngine EngineFor(BenchmarkDefinition d, string? drive, long diskMb) =>
                 d == BenchmarkCatalog.CpuMulti ? new CpuRenderEngine(Environment.ProcessorCount)
                 : d == BenchmarkCatalog.CpuSingle ? new CpuRenderEngine(1)
                 : d == BenchmarkCatalog.CpuGame ? new CpuGameEngine()
                 : d == BenchmarkCatalog.GpuScene ? new GpuChildEngine(GpuChild.Scene, Environment.ProcessPath!)
                 : d == BenchmarkCatalog.GpuRt ? new GpuChildEngine(GpuChild.Raytrace, Environment.ProcessPath!)
                 : d == BenchmarkCatalog.MapLoad ? new MapLoadEngine(BenchDir(drive, "bench-carregamento"))
-                : new DiskEngine(BenchDir(drive, "bench-disco"));
+                : new DiskEngine(BenchDir(drive, "bench-disco"), diskMb);
             GuardLimits BenchLimits() => new(
                 ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
@@ -188,6 +188,7 @@ public partial class App : Application
             var optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization, StandbyMemory.Purge, new StartupPrograms())
             {
                 StandbyBytes = StandbyMemory.StandbyBytes,
+                Hags = new HagsSetting(paths),
             };
             var benchStore = new BenchmarkStore(paths);
             var overview = new OverviewViewModel(() => hardware.Inventory, () => (BenchLimits().CpuC, BenchLimits().GpuC), results.LoadAll,
@@ -271,7 +272,8 @@ public partial class App : Application
                     catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o arquivo exportado"); }
                 });
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare)
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
+                new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))]), new DriversViewModel())
             {
                 ToggleThemeAction = () =>
                 {
@@ -342,6 +344,8 @@ public partial class App : Application
                             devices = new AfsBench.Windows.Devices.DeviceWatcher();
                             devices.Notice += n => Post(() =>
                             {
+                                // Pendrive ou HD externo entrou ou saiu: a lista de unidades muda.
+                                _ = hardware.RefreshDrivesAsync();
                                 if (!settingsStore.Load().DeviceToasts)
                                     return;
                                 toast ??= new AfsBench.App.Devices.ToastWindow();

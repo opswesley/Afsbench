@@ -22,7 +22,7 @@ public sealed partial class ShellViewModel : ObservableObject
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
         BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null,
         GpuViewModel? gpu = null, NetworkViewModel? network = null, BatteryViewModel? battery = null, AppsViewModel? apps = null,
-        LibraryViewModel? library = null, CompareViewModel? compare = null)
+        LibraryViewModel? library = null, CompareViewModel? compare = null, EstimateViewModel? estimate = null, DriversViewModel? drivers = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -56,12 +56,16 @@ public sealed partial class ShellViewModel : ObservableObject
             items.Add(new("Jogos", "", games, "JOGOS"));
         if (library is not null)
             items.Add(new("Biblioteca", "", library, games is null ? "JOGOS" : null));
+        if (estimate is not null)
+            items.Add(new("FPS esperado", "\uE9D9", estimate, games is null && library is null ? "JOGOS" : null));
         if (optimization is not null)
             items.Add(new("Otimização", "", optimization, "FERRAMENTAS"));
         if (network is not null)
             items.Add(new("Rede", "", network, optimization is null ? "FERRAMENTAS" : null));
         if (apps is not null)
             items.Add(new("Programas", "", apps, optimization is null && network is null ? "FERRAMENTAS" : null));
+        if (drivers is not null)
+            items.Add(new("Drivers", "\uE772", drivers, optimization is null && network is null && apps is null ? "FERRAMENTAS" : null));
         NavItems = items;
         SelectedNav = NavItems[0];
     }
@@ -92,6 +96,9 @@ public sealed partial class ShellViewModel : ObservableObject
         CurrentPage = value.Page;
         // A comparação lê os resultados de agora ao abrir a aba.
         (value.Page as CompareViewModel)?.Refresh();
+        (value.Page as EstimateViewModel)?.Refresh();
+        if (value.Page is DriversViewModel d)
+            _ = d.LoadAsync();
     }
 
     public void UpdateStatus(SensorSnapshot s)

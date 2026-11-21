@@ -1,0 +1,59 @@
+using AfsBench.Core.Hardware;
+using AfsBench.Windows.Drivers;
+using AfsBench.Windows.Inventory;
+
+namespace AfsBench.Windows.Tests.Drivers;
+
+/// <summary>Só as contas e os textos: nada consulta a internet nem instala driver.</summary>
+public sealed class DriverUpdatesTests
+{
+    [Theory]
+    [InlineData("32.0.15.8157", "581.57")]
+    [InlineData("31.0.15.4601", "546.01")]
+    [InlineData("bobagem", "bobagem")]
+    public void NvidiaFriendlyVersion(string wmi, string friendly) => Assert.Equal(friendly, DriverUpdates.NvidiaFriendly(wmi));
+
+    [Theory]
+    [InlineData("NVIDIA GeForce RTX 5060", "RTX 50 Series")]
+    [InlineData("NVIDIA GeForce GTX 1660 SUPER", "16 Series")]
+    [InlineData("NVIDIA GeForce GTX 1060 6GB", "10 Series")]
+    [InlineData("NVIDIA GeForce GT 710", "700 Series")]
+    public void NvidiaSeries(string gpu, string series) => Assert.Equal(series, DriverUpdates.NvidiaSeries(gpu));
+
+    [Theory]
+    [InlineData("AMD Radeon RX 5500 XT", "radeon-rx-5000-series/amd-radeon-rx-5500-xt.html")]
+    [InlineData("Radeon RX 580 Series", "radeon-rx-500-series/amd-radeon-rx-580.html")]
+    public void AmdModelPage(string gpu, string tail) => Assert.EndsWith(tail, DriverUpdates.AmdPage(gpu));
+
+    [Theory]
+    [InlineData("https://us.download.nvidia.com/Windows/581.57/581.57-desktop-win10-win11-64bit-international-dch-whql.exe", true)]
+    [InlineData("https://drivers.amd.com/drivers/whql-amd-software-adrenalin-edition-25.10.2-win11.exe", true)]
+    [InlineData("http://us.download.nvidia.com/x.exe", false)]
+    [InlineData("https://us.download.nvidia.com.golpe.com/x.exe", false)]
+    [InlineData("https://us.download.nvidia.com/x.zip", false)]
+    public void OnlyOfficialDownloads(string url, bool ok) => Assert.Equal(ok, DriverUpdates.IsTrustedDownload(url));
+
+    [Fact]
+    public void NvidiaVersionsCompareAsNumbers()
+    {
+        Assert.True(DriverUpdates.CompareVersions("581.57", "576.88") > 0);
+        Assert.Equal(0, DriverUpdates.CompareVersions("581.57", "581.57"));
+    }
+
+    [Fact]
+    public void SupportPage_KnownBrands_AndChineseBoardHasNone()
+    {
+        Assert.Equal("MSI", DriverUpdates.SupportPage("Micro-Star International Co., Ltd.", "MAG B550").Brand);
+        Assert.Equal("", DriverUpdates.SupportPage("HUANANZHI", "X99-H9S").Brand);
+    }
+
+    [Fact]
+    public void DriveMap_WmiReference_AndCardText()
+    {
+        Assert.Equal(@"\\.\PHYSICALDRIVE0", DriveMap.RefId("""\\PC\root\cimv2:Win32_DiskDrive.DeviceID="\\\\.\\PHYSICALDRIVE0" """.Trim()));
+        var c = new DriveCard("Z:", "", "Interno", "NTFS", "ST2000DM008", 2000L << 30, 100L << 30, false);
+        Assert.Equal("95%", c.UsedPercent);
+        Assert.True(c.AlmostFull);
+        Assert.Equal("Interno · NTFS · ST2000DM008", c.Meta);
+    }
+}

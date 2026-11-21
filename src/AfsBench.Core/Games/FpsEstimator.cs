@@ -1,0 +1,193 @@
+// Adaptado de ResetExplode (MIT): GameCatalog.cs e BottleneckAnalyzer.Balance.
+// Mudanças: tabelas com Xeon, processadores antigos e placas antigas (RX 500, RX 5000, GTX 900/1000, GT 710...),
+// índice calibrado pelos benchmarks do próprio AfsBench quando a peça não está na tabela, sem a API da HowManyFPS.
+namespace AfsBench.Core.Games;
+
+/// <summary>
+/// Jogo do catálogo. Valores de referência APROXIMADOS (de benchmarks públicos): GpuRef = FPS médio em 1080p/Alto numa
+/// RTX 4070 (índice 100); CpuCap = teto de FPS pelo processador num Ryzen 7 7700X (índice 100); EngineCap = trava do jogo.
+/// </summary>
+public sealed record CatalogGame(string Name, string Genre, double GpuRef, double CpuCap, double EngineCap = 0);
+
+public enum FpsLimiter { Gpu, Cpu, Engine }
+
+public sealed record FpsEstimate(double Avg, double Low1, FpsLimiter Limiter);
+
+/// <summary>Índice de uma peça e de onde veio (tabela, benchmark do AfsBench ou chute padrão).</summary>
+public sealed record PartIndex(double Value, string Source);
+
+public static class FpsEstimator
+{
+    public static IReadOnlyList<string> Resolutions { get; } = ["1920x1080", "2560x1440", "3840x2160"];
+    public static IReadOnlyList<string> Presets { get; } = ["Baixo", "Médio", "Alto", "Ultra"];
+    public static IReadOnlyList<string> Upscalings { get; } = ["Desligado", "Quality", "Performance"];
+
+    public static IReadOnlyList<CatalogGame> Games { get; } =
+    [
+        new("Counter-Strike 2", "FPS competitivo", 340, 420),
+        new("VALORANT", "FPS competitivo", 600, 650),
+        new("Fortnite", "Battle royale", 160, 250),
+        new("League of Legends", "MOBA", 420, 480),
+        new("Dota 2", "MOBA", 260, 280),
+        new("Apex Legends", "Battle royale", 220, 300),
+        new("PUBG: Battlegrounds", "Battle royale", 180, 220),
+        new("Call of Duty: Black Ops 6", "FPS", 140, 220),
+        new("Call of Duty: Warzone", "Battle royale", 130, 200),
+        new("Battlefield 6", "FPS", 120, 170),
+        new("Rainbow Six Siege", "FPS tático", 350, 430),
+        new("Overwatch 2", "FPS heroico", 280, 380),
+        new("Marvel Rivals", "FPS heroico", 110, 160),
+        new("Rocket League", "Esporte", 400, 450),
+        new("EA Sports FC 25", "Esporte", 220, 260),
+        new("Minecraft", "Sandbox", 300, 340),
+        new("GTA V", "Mundo aberto", 160, 190),
+        new("Red Dead Redemption 2", "Mundo aberto", 95, 160),
+        new("Cyberpunk 2077", "RPG mundo aberto", 95, 150),
+        new("The Witcher 3: Wild Hunt", "RPG", 120, 160),
+        new("Elden Ring", "RPG de ação", 110, 140, 60),
+        new("Baldur's Gate 3", "RPG", 110, 120),
+        new("Hogwarts Legacy", "RPG de ação", 90, 120),
+        new("Starfield", "RPG espacial", 65, 90),
+        new("Black Myth: Wukong", "Ação", 70, 140),
+        new("Alan Wake 2", "Terror / ação", 60, 140),
+        new("God of War Ragnarök", "Ação", 110, 170),
+        new("Forza Horizon 5", "Corrida", 140, 200),
+        new("Helldivers 2", "Cooperativo", 90, 110),
+        new("Monster Hunter Wilds", "Ação", 60, 85),
+        new("Assassin's Creed Shadows", "Ação mundo aberto", 65, 110),
+        new("Borderlands 4", "Looter shooter", 55, 110),
+    ];
+
+    /// <summary>Desempenho relativo em jogos (raster, 1080p), RTX 4070 = 100. Aproximado.</summary>
+    public static IReadOnlyList<(string Key, double Index)> GpuTable { get; } =
+    [
+        ("RTX 5090", 265), ("RTX 5080", 175), ("RTX 5070 Ti", 150), ("RTX 5070", 118), ("RTX 5060 Ti", 95), ("RTX 5060", 85),
+        ("RTX 4090", 210), ("RTX 4080 SUPER", 160), ("RTX 4080", 157), ("RTX 4070 Ti SUPER", 136), ("RTX 4070 Ti", 124),
+        ("RTX 4070 SUPER", 116), ("RTX 4070", 100), ("RTX 4060 Ti", 82), ("RTX 4060", 70),
+        ("RTX 3090 Ti", 135), ("RTX 3090", 125), ("RTX 3080 Ti", 122), ("RTX 3080", 112), ("RTX 3070 Ti", 92), ("RTX 3070", 86),
+        ("RTX 3060 Ti", 78), ("RTX 3060", 60), ("RTX 3050", 40),
+        ("RTX 2080 Ti", 98), ("RTX 2080 SUPER", 85), ("RTX 2080", 80), ("RTX 2070 SUPER", 76), ("RTX 2070", 68),
+        ("RTX 2060 SUPER", 64), ("RTX 2060", 55),
+        ("GTX 1660 SUPER", 40), ("GTX 1660 Ti", 41), ("GTX 1660", 38), ("GTX 1650 SUPER", 32), ("GTX 1650", 28),
+        ("GTX 1080 Ti", 70), ("GTX 1080", 56), ("GTX 1070 Ti", 50), ("GTX 1070", 46), ("GTX 1060", 33), ("GTX 1050 Ti", 20), ("GTX 1050", 16),
+        ("GTX 980 Ti", 48), ("GTX 980", 38), ("GTX 970", 31), ("GTX 960", 20), ("GTX 950", 15), ("GTX 750 Ti", 11),
+        ("GT 1030", 9), ("GT 730", 4), ("GT 710", 2.5),
+        ("RX 9070 XT", 160), ("RX 9070", 140), ("RX 7900 XTX", 170), ("RX 7900 XT", 150), ("RX 7900 GRE", 128),
+        ("RX 7800 XT", 115), ("RX 7700 XT", 98), ("RX 7600 XT", 72), ("RX 7600", 70),
+        ("RX 6950 XT", 125), ("RX 6900 XT", 118), ("RX 6800 XT", 112), ("RX 6800", 98), ("RX 6750 XT", 86), ("RX 6700 XT", 82),
+        ("RX 6650 XT", 68), ("RX 6600 XT", 65), ("RX 6600", 58), ("RX 6500 XT", 25),
+        ("RX 5700 XT", 62), ("RX 5700", 55), ("RX 5600 XT", 48), ("RX 5600", 44), ("RX 5500 XT", 32), ("RX 5500", 28),
+        ("RX Vega 64", 47), ("RX Vega 56", 42),
+        ("RX 590", 35), ("RX 580", 32), ("RX 570", 28), ("RX 480", 30), ("RX 470", 26), ("RX 560", 15), ("RX 550", 10), ("RX 540", 8),
+        ("Arc B580", 80), ("Arc A770", 68), ("Arc A750", 62), ("Arc A380", 22),
+        ("Radeon(TM) Graphics", 6), ("Radeon Graphics", 6),
+    ];
+
+    /// <summary>Desempenho relativo em jogos limitados pelo processador, Ryzen 7 7700X = 100. Aproximado.</summary>
+    public static IReadOnlyList<(string Key, double Index)> CpuTable { get; } =
+    [
+        ("9950X3D", 138), ("9800X3D", 140), ("7950X3D", 126), ("7800X3D", 128), ("5800X3D", 95), ("5700X3D", 90),
+        ("9950X", 112), ("9900X", 110), ("9700X", 108), ("9600X", 104), ("7950X", 104), ("7900X", 102), ("7700X", 100),
+        ("7700", 97), ("7600X", 96), ("7600", 93), ("5950X", 82), ("5900X", 81), ("5800X", 80), ("5700X", 77), ("5600X", 76), ("5600", 73),
+        ("5500", 68), ("5600G", 66), ("4500", 62), ("3700X", 67), ("3600", 65), ("3300X", 60), ("2600", 52), ("1700", 46), ("1600", 45),
+        ("285K", 112), ("265K", 108), ("245K", 100), ("14900K", 116), ("14700K", 112), ("14600K", 104), ("13900K", 113),
+        ("13700K", 108), ("13600K", 101), ("13400", 84), ("12900K", 98), ("12700K", 95), ("12600K", 90), ("12400", 78), ("12100", 72),
+        ("11400", 68), ("10400", 63), ("9400", 60), ("8700K", 66), ("7700K", 58), ("6700K", 55),
+        ("i7-4790K", 52), ("i7-4770", 46), ("i5-4590", 42), ("i7-3770K", 42), ("i7-3770", 40), ("i5-3470", 34), ("i7-2600", 35),
+        // Xeon (clock em jogo pesa mais que núcleos): Broadwell/Haswell-EP, Sandy/Ivy e os antigos X5600.
+        ("E5-1650 v4", 50), ("E5-1650 v3", 48), ("E5-1620 v4", 48),
+        ("E5-2667 v4", 45), ("E5-2690 v4", 41), ("E5-2680 v4", 38), ("E5-2697 v4", 40), ("E5-2650 v4", 35), ("E5-2640 v4", 37),
+        ("E5-2699 v4", 37), ("E5-2696 v4", 38), ("E5-2630 v4", 35), ("E5-2620 v4", 33),
+        ("E5-2667 v3", 43), ("E5-2690 v3", 40), ("E5-2680 v3", 37), ("E5-2678 v3", 36), ("E5-2670 v3", 34), ("E5-2699 v3", 36),
+        ("E5-2650 v3", 33), ("E5-2640 v3", 38), ("E5-2620 v3", 32),
+        ("E5-2690 v2", 35), ("E5-2680 v2", 32), ("E5-2670 v2", 31), ("E5-2689", 33), ("E5-2670", 26), ("E3-1230 v3", 45),
+        ("X5690", 25), ("X5670", 22), ("X5650", 21),
+    ];
+
+    /// <summary>
+    /// Benchmarks do AfsBench de referência para calibrar peças fora da tabela: o Xeon E5-2667 v4 (índice 45) fez 142 FPS
+    /// no "Processador em jogo" e a RTX 5060 (índice 85) fez 4.258 na "Cena de jogo".
+    /// </summary>
+    public const double CpuGamePerIndex = 142.0 / 45, GpuScenePerIndex = 4258.0 / 85;
+
+    public static double? GpuPerf(string gpuName) => Lookup(GpuTable, gpuName) ?? Lookup(GpuTable, ShortGpuName(gpuName));
+    public static double? CpuPerf(string cpuName) => Lookup(CpuTable, cpuName);
+
+    /// <summary>Tabela; senão o benchmark de cena do AfsBench; senão um valor médio (aí o resultado é só um palpite).</summary>
+    public static PartIndex GpuIndex(string? name, double? sceneScore) =>
+        name is not null && GpuPerf(name) is { } t ? new(t, "tabela")
+        : sceneScore is > 0 ? new(sceneScore.Value / GpuScenePerIndex, "seu benchmark de cena")
+        : new(50, "palpite (placa fora da tabela e sem benchmark)");
+
+    public static PartIndex CpuIndex(string? name, double? cpuGameScore) =>
+        name is not null && CpuPerf(name) is { } t ? new(t, "tabela")
+        : cpuGameScore is > 0 ? new(cpuGameScore.Value / CpuGamePerIndex, "seu benchmark de processador em jogo")
+        : new(80, "palpite (processador fora da tabela e sem benchmark)");
+
+    /// <summary>A chave mais longa contida no nome vence ("RTX 5070 Ti" antes de "RTX 5070").</summary>
+    private static double? Lookup(IReadOnlyList<(string Key, double Index)> table, string name)
+    {
+        var hit = table.Where(t => name.Contains(t.Key, StringComparison.OrdinalIgnoreCase)).OrderByDescending(t => t.Key.Length).FirstOrDefault();
+        return hit.Key is null ? null : hit.Index;
+    }
+
+    public static double ResolutionFactor(string res) => res switch { "2560x1440" => 0.72, "3840x2160" => 0.42, _ => 1.0 };
+
+    public static double PresetFactor(string preset) => preset switch { "Baixo" => 1.6, "Médio" => 1.3, "Ultra" => 0.82, _ => 1.0 };
+
+    /// <summary>Upscaling (DLSS/FSR) só alivia a placa; o ganho cresce com a resolução.</summary>
+    public static double UpscalingFactor(string upscaling, string res) => upscaling switch
+    {
+        "Quality" => res == "1920x1080" ? 1.25 : 1.4,
+        "Performance" => res == "1920x1080" ? 1.45 : 1.75,
+        _ => 1.0,
+    };
+
+    /// <summary>FPS = o menor entre o teto da placa, o teto do processador e a trava do jogo.</summary>
+    public static FpsEstimate Estimate(CatalogGame g, double gpuIdx, double cpuIdx, string res, string preset, string upscaling)
+    {
+        var gpuFps = g.GpuRef * gpuIdx / 100 * ResolutionFactor(res) * PresetFactor(preset) * UpscalingFactor(upscaling, res);
+        var cpuFps = g.CpuCap * cpuIdx / 100 * (preset == "Baixo" ? 1.1 : preset == "Ultra" ? 0.95 : 1.0);
+        var fps = Math.Min(gpuFps, cpuFps);
+        var limiter = gpuFps <= cpuFps ? FpsLimiter.Gpu : FpsLimiter.Cpu;
+        if (g.EngineCap > 0 && g.EngineCap < fps)
+        {
+            fps = g.EngineCap;
+            limiter = FpsLimiter.Engine;
+        }
+        return new FpsEstimate(Math.Round(fps), Math.Round(fps * 0.75), limiter);
+    }
+
+    /// <summary>Equilíbrio teórico: razão placa ÷ processador e o que ela quer dizer.</summary>
+    public static (double Ratio, string Text) Balance(double gpuIdx, double cpuIdx)
+    {
+        var ratio = gpuIdx / cpuIdx;
+        var text = ratio switch
+        {
+            > 1.8 => "Placa muito mais forte que o processador: em boa parte dos jogos o processador vai limitar o FPS, principalmente em 1080p.",
+            > 1.3 => "Placa um pouco à frente do processador: jogos competitivos em 1080p tendem a ficar limitados pelo processador; em 1440p e 4K a placa volta a ser o limite.",
+            >= 0.7 => "Equilibrado: na maioria dos jogos a placa de vídeo será o limite, que é o ideal.",
+            > 0.4 => "Processador mais forte que a placa: a placa de vídeo é o limite. Trocar a placa traria o maior ganho.",
+            _ => "Placa muito fraca para este processador: ela limita quase tudo.",
+        };
+        return (ratio, text);
+    }
+
+    /// <summary>Posição de 0 a 1 na barra (escala logarítmica de 0,4× a 2,5×; o meio é equilibrado).</summary>
+    public static double BalancePosition(double ratio) =>
+        Math.Clamp((Math.Log(ratio) - Math.Log(0.4)) / (Math.Log(2.5) - Math.Log(0.4)), 0, 1);
+
+    /// <summary>"NVIDIA GeForce RTX 5060" vira "RTX 5060".</summary>
+    public static string ShortGpuName(string name)
+    {
+        var s = name.Replace("(TM)", "").Replace("(R)", "");
+        foreach (var w in new[] { "NVIDIA", "GeForce", "AMD", "Intel" })
+            s = s.Replace(w, "");
+        if (s.Contains("Radeon RX"))
+            s = s.Replace("Radeon", "");
+        s = string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (s.StartsWith("Arc", StringComparison.Ordinal) && s.EndsWith(" Graphics", StringComparison.Ordinal))
+            s = s[..^9];
+        return s;
+    }
+}

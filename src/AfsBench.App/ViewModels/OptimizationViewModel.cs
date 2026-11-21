@@ -237,6 +237,65 @@ public sealed partial class OptimizationViewModel : ObservableObject
         }
     }
 
+    // ---- HAGS (agendamento de GPU por hardware): fora do modo jogo, porque só vale depois de reiniciar ----
+    private AfsBench.Windows.Optimization.HagsSetting? hags;
+
+    /// <summary>Montado no App; null esconde o cartão.</summary>
+    public AfsBench.Windows.Optimization.HagsSetting? Hags
+    {
+        get => hags;
+        init
+        {
+            hags = value;
+            RefreshHags();
+        }
+    }
+
+    public bool HasHags => hags is not null;
+    [ObservableProperty] public partial string HagsState { get; private set; } = "";
+    [ObservableProperty] public partial bool HagsCanRestore { get; private set; }
+    [ObservableProperty] public partial string? HagsMessage { get; private set; }
+
+    private void RefreshHags()
+    {
+        if (hags is null)
+            return;
+        try
+        {
+            HagsState = hags.IsOn ? "Ligado no registro" : "Desligado no registro";
+            HagsCanRestore = hags.HasBackup;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            HagsState = "Não deu para ler: " + ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private void HagsOn() => ChangeHags(() => hags!.Set(true), "HAGS ligado. Reinicie o PC para valer.");
+
+    [RelayCommand]
+    private void HagsOff() => ChangeHags(() => hags!.Set(false), "HAGS desligado. Reinicie o PC para valer.");
+
+    [RelayCommand]
+    private void HagsRestore() => ChangeHags(() => hags!.RestoreOriginal(), "HAGS voltou a ser como era antes. Reinicie o PC para valer.");
+
+    private void ChangeHags(Action change, string done)
+    {
+        if (hags is null)
+            return;
+        try
+        {
+            change();
+            HagsMessage = done;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)
+        {
+            HagsMessage = "Não deu para mudar: " + ex.Message;
+        }
+        RefreshHags();
+    }
+
     /// <summary>Quanto está na memória em espera agora (para mostrar antes e depois de liberar).</summary>
     public Func<long?>? StandbyBytes { get; init; }
 

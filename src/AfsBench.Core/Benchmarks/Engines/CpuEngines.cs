@@ -45,7 +45,7 @@ public sealed class DiskEngine(string dir, long fileMb = 1024) : IBenchmarkEngin
         {
             var root = Path.GetPathRoot(Path.GetFullPath(dir));
             if (root is null || new DriveInfo(root).TotalFreeSpace < (fileMb << 20) + DiskBench.SpareBytes)
-                return $"Pouco espaço livre no disco do sistema: o teste precisa de {fileMb + (DiskBench.SpareBytes >> 20)} MB.";
+                return $"Pouco espaço livre nesta unidade: o teste precisa de {fileMb + (DiskBench.SpareBytes >> 20)} MB.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
         {

@@ -10,6 +10,12 @@ using CommunityToolkit.Mvvm.Input;
 namespace AfsBench.App.ViewModels;
 
 /// <summary>Unidade de disco para os testes de disco e de carregamento.</summary>
+/// <summary>Tamanho do arquivo do teste de disco.</summary>
+public sealed record DiskSizeChoice(long Mb, string Label)
+{
+    public override string ToString() => Label;
+}
+
 public sealed record DriveChoice(string Root, string Label)
 {
     public override string ToString() => Label;
@@ -41,6 +47,7 @@ public sealed partial class BenchmarkRow(BenchmarkDefinition test) : ObservableO
     public string Name => Test.Name;
     public string Description => Test.Description;
     public bool UsesDrive => Test.UsesDrive;
+    public bool IsDisk => Test == BenchmarkCatalog.Disk;
     public string Config => $"{Test.Config} · cerca de {Math.Ceiling(Test.Estimated.TotalMinutes):0} min";
 
     [ObservableProperty] public partial string ScoreText { get; set; } = "-";
@@ -93,7 +100,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
 
     private readonly BenchmarkRunner runner;
     private readonly BenchmarkStore store;
-    private readonly Func<BenchmarkDefinition, string?, IBenchmarkEngine> engineFor;
+    private readonly Func<BenchmarkDefinition, string?, long, IBenchmarkEngine> engineFor;
     private readonly Func<GuardLimits> limits;
     private readonly Func<(string? Cpu, string? Gpu)> parts;
     private readonly Func<bool> gpuProtected;
@@ -105,7 +112,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     /// <summary>Cada resultado terminado (para o log).</summary>
     public event Action<BenchmarkResult>? Finished;
 
-    public BenchmarksViewModel(BenchmarkRunner runner, BenchmarkStore store, Func<BenchmarkDefinition, string?, IBenchmarkEngine> engineFor,
+    public BenchmarksViewModel(BenchmarkRunner runner, BenchmarkStore store, Func<BenchmarkDefinition, string?, long, IBenchmarkEngine> engineFor,
         Func<GuardLimits> limits, Func<(string? Cpu, string? Gpu)> parts, Func<bool> gpuProtected, Func<bool> busyElsewhere, Action<Action> post)
     {
         this.runner = runner;
@@ -132,6 +139,19 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     public IReadOnlyList<DriveChoice> Drives { get; } = DriveChoice.List();
     [ObservableProperty] public partial DriveChoice? SelectedDrive { get; set; }
 
+    /// <summary>Tamanho do arquivo do teste de disco (do ResetExplode): maior pega o disco depois do cache dele.</summary>
+    public IReadOnlyList<DiskSizeChoice> DiskSizes { get; } = [new(512, "512 MB"), new(1024, "1 GB"), new(4096, "4 GB")];
+    [ObservableProperty] public partial DiskSizeChoice DiskSize { get; set; } = new(1024, "1 GB"); // igual ao da lista (record)
+
+    partial void OnDiskSizeChanged(DiskSizeChoice value)
+    {
+        if (Rows is not null)
+            Reload();
+    }
+
+    /// <summary>"Arquivo de 4 GB, sem cache do Windows": cada tamanho tem o seu histórico (a nota muda com o tamanho).</summary>
+    public static string DiskConfig(DiskSizeChoice size) => BenchmarkCatalog.Disk.Config.Replace("1 GB", size.Label, StringComparison.Ordinal);
+
     // Trocar a unidade mostra a nota e o histórico de disco e carregamento daquela unidade.
     partial void OnSelectedDriveChanged(DriveChoice? value)
     {
@@ -144,6 +164,8 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     {
         if (BenchmarkCatalog.Find(r.TestId)?.UsesDrive != true || SelectedDrive is not { } d)
             return true;
+        if (r.TestId == BenchmarkCatalog.Disk.Id && !r.Config.StartsWith(DiskConfig(DiskSize), StringComparison.Ordinal))
+            return false;
         var letter = d.Root.TrimEnd('\\');
         var i = r.Config.LastIndexOf("unidade ", StringComparison.Ordinal);
         return i >= 0
@@ -207,8 +229,9 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         {
             // Disco e carregamento: a unidade entra na configuração (a comparação só junta a mesma unidade).
             var drive = row.Test.UsesDrive ? SelectedDrive ?? Drives.FirstOrDefault() : null;
-            var test = drive is null ? row.Test : row.Test with { Config = $"{row.Test.Config} · unidade {drive.Label}" };
-            var result = await runner.RunAsync(test, engineFor(row.Test, drive?.Root), limits(), parts(), cts.Token);
+            var config = row.Test == BenchmarkCatalog.Disk ? DiskConfig(DiskSize) : row.Test.Config;
+            var test = drive is null ? row.Test with { Config = config } : row.Test with { Config = $"{config} · unidade {drive.Label}" };
+            var result = await runner.RunAsync(test, engineFor(row.Test, drive?.Root, DiskSize.Mb), limits(), parts(), cts.Token);
             Finished?.Invoke(result);
             try { store.Save(result); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não foi possível salvar o resultado: " + ex.Message; }

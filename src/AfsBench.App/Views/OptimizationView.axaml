@@ -55,6 +55,28 @@
         </StackPanel>
       </Border>
 
+      <!-- HAGS (fora do modo jogo: só vale depois de reiniciar) -->
+      <Border Classes="card" IsVisible="{Binding HasHags}">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+          <StackPanel Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="label" Text="AGENDAMENTO DE GPU POR HARDWARE (HAGS)" />
+              <TextBlock Text="PRECISA REINICIAR" FontSize="11" Foreground="{StaticResource Afs.Warning}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="A própria placa de vídeo organiza a fila de trabalho dela, em vez do processador. Necessário para o Frame Generation do DLSS 3/4 e pode reduzir o atraso. Precisa de placa e driver compatíveis. É o mesmo interruptor de Configurações &gt; Tela &gt; Gráficos. Na primeira troca o AfsBench anota como estava, e VOLTAR AO ORIGINAL desfaz." />
+            <TextBlock Text="{Binding HagsState}" FontWeight="SemiBold" FontSize="13" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0,0,0">
+            <Button Content="LIGAR" Command="{Binding HagsOnCommand}" />
+            <Button Content="DESLIGAR" Command="{Binding HagsOffCommand}" />
+            <Button Content="VOLTAR AO ORIGINAL" Command="{Binding HagsRestoreCommand}" IsEnabled="{Binding HagsCanRestore}" />
+          </StackPanel>
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding HagsMessage}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,10,0,0"
+                     IsVisible="{Binding HagsMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+      </Border>
+
       <!-- Memória em espera (botão à parte: não é ajuste, não precisa desfazer) -->
       <Border Classes="card" IsVisible="{Binding CanPurgeMemory}">
         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
