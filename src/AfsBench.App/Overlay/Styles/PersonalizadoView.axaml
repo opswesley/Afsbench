@@ -1,0 +1,22 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay" xmlns:g="using:AfsBench.Core.Games"
+             x:Class="AfsBench.App.Overlay.Styles.PersonalizadoView" x:DataType="vm:OverlayViewModel">
+  <!-- 31. Personalizado: estilo RTSS/Afterburner, uma linha por peça só com os itens marcados na aba Jogos. -->
+  <Border Background="#D90B0B10" CornerRadius="12" Padding="16,12" BorderBrush="#33FFFFFF" BorderThickness="1" MinWidth="260">
+    <StackPanel Spacing="2">
+      <ItemsControl ItemsSource="{Binding CustomLines}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="g:OverlayLine">
+            <Grid ColumnDefinitions="64,Auto" Margin="0,1">
+              <TextBlock Classes="neo" FontSize="18" FontWeight="Bold" Foreground="{Binding $parent[UserControl].((vm:OverlayViewModel)DataContext).Accent}"
+                         Text="{Binding Label}" />
+              <TextBlock Grid.Column="1" Classes="neo" FontSize="22" Text="{Binding Value}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <o:FrameTimeGraph Height="44" MinWidth="240" Values="{Binding FrameTimes}" Stroke="{Binding Accent}" Margin="0,6,0,0" IsVisible="{Binding CustomGraph}" />
+      <TextBlock Classes="neo" FontSize="15" Foreground="#FF4F6A" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    </StackPanel>
+  </Border>
+</UserControl>

@@ -34,6 +34,15 @@ public sealed record AccentOption(string Hex, string Name)
 }
 
 /// <summary>Um modelo no seletor do overlay.</summary>
+/// <summary>Item do overlay personalizado, com a caixinha de marcar.</summary>
+public sealed partial class CustomItemRow(OverlayItem item, bool isChecked, Action changed) : ObservableObject
+{
+    public OverlayItem Item { get; } = item;
+    public string Text => $"{Item.Group}: {Item.Label}";
+    [ObservableProperty] public partial bool IsChecked { get; set; } = isChecked;
+    partial void OnIsCheckedChanged(bool value) => changed();
+}
+
 public sealed partial class OverlayStyleOption(string id, string name) : ObservableObject
 {
     public string Id { get; } = id;
@@ -123,7 +132,24 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         foreach (var s in Styles)
             s.IsSelected = s == option;
         SaveOverlay(o => o with { Style = option.Id });
+        IsCustomStyle = option.Id == "personalizado";
     }
+
+    // ---- Overlay personalizado: o que aparece ----
+    [ObservableProperty] public partial bool IsCustomStyle { get; private set; } = settings.Load().Overlay.Style == "personalizado";
+
+    private IReadOnlyList<CustomItemRow>? customItems;
+
+    public IReadOnlyList<CustomItemRow> CustomItems => customItems ??= BuildCustomItems();
+
+    private List<CustomItemRow> BuildCustomItems()
+    {
+        var chosen = settings.Load().Overlay.CustomItems.ToHashSet();
+        return [.. OverlayLines.All.Select(i => new CustomItemRow(i, chosen.Contains(i.Key), SaveCustomItems))];
+    }
+
+    private void SaveCustomItems() =>
+        SaveOverlay(o => o with { CustomItems = [.. CustomItems.Where(r => r.IsChecked).Select(r => r.Item.Key)] });
 
     [RelayCommand]
     private void ToggleFavorite(OverlayStyleOption? option)
