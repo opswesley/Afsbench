@@ -14,6 +14,7 @@ public sealed class ChangeIs(string kind) : IValueConverter
     public static readonly ChangeIs Atencao = new("Atencao");
     public static readonly ChangeIs Problema = new("Problema");
     public static readonly ChangeIs SemDado = new("SemDado");
+    public static readonly ChangeIs Ruim = new("Ruim");
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value as string == kind;
 

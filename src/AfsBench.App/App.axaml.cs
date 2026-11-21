@@ -180,8 +180,10 @@ public partial class App : Application
             var benchStore = new BenchmarkStore(paths);
             var overview = new OverviewViewModel(() => hardware.Inventory, () => (BenchLimits().CpuC, BenchLimits().GpuC), results.LoadAll,
                 benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], TimeProvider.System);
+            var networkVm = new NetworkViewModel(AfsBench.Core.Network.NetworkTest.Run, (p, ct) => AfsBench.Core.Network.DnsBenchmark.TestAsync(p, ct),
+                ct => AfsBench.Core.Network.Traceroute.RunAsync(NetworkViewModel.RouteTarget, ct), new AfsBench.Windows.Network.DnsSwitcher(paths), Post);
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm)
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),

@@ -22,6 +22,7 @@
     <DataTemplate DataType="vm:OptimizationViewModel"><views:OptimizationView /></DataTemplate>
     <DataTemplate DataType="vm:OverviewViewModel"><views:OverviewView /></DataTemplate>
     <DataTemplate DataType="vm:GpuViewModel"><views:GpuView /></DataTemplate>
+    <DataTemplate DataType="vm:NetworkViewModel"><views:NetworkView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Styles>
