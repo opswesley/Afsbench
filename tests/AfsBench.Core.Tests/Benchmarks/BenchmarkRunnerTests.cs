@@ -130,6 +130,19 @@ public sealed class BenchmarkRunnerTests
     }
 
     [Fact]
+    public void Comparison_LowerIsBetter_AndOnlySameDrive()
+    {
+        var t0 = DateTimeOffset.UnixEpoch;
+        BenchmarkResult Load(string id, int day, double seconds, string drive) =>
+            Result(id, t0.AddDays(day), seconds, test: "carregamento-v1") with { Config = "Mapa · unidade " + drive };
+        // SSD: de 8 s para 6 s = melhorou 25%. O HD (20 s) não entra na comparação do SSD.
+        var c = BenchmarkComparison.Of(Load("c", 3, 6, "C:"), [Load("a", 0, 8, "C:"), Load("b", 1, 20, "D:")])!;
+        Assert.Equal(BenchmarkChange.Melhor, c.Change);
+        Assert.Equal(25, c.ChangePct, 1);
+        Assert.Null(BenchmarkComparison.Of(Load("d", 4, 21, "E:"), [Load("a", 0, 8, "C:")]));
+    }
+
+    [Fact]
     public void Comparison_NoiseFollowsTheMeasuredVariation()
     {
         // As duas execuções variaram 6% entre passadas: 5% de diferença ainda é "igual".

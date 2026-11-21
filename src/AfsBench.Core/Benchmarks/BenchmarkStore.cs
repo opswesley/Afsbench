@@ -79,17 +79,23 @@ public sealed record BenchmarkComparison(BenchmarkResult Previous, double Change
         }
     }
 
-    /// <summary>Resultado anterior com nota do mesmo teste. Ruído: 3% ou a variação medida, o que for maior.</summary>
+    /// <summary>
+    /// Resultado anterior com nota do mesmo teste e da mesma configuração (nos testes de disco, a mesma unidade).
+    /// Ruído: 3% ou a variação medida, o que for maior. Em testes de tempo (menos é melhor), cair o tempo é melhorar.
+    /// </summary>
     public static BenchmarkComparison? Of(BenchmarkResult current, IEnumerable<BenchmarkResult> history)
     {
         if (current.Score is not { } now || now <= 0)
             return null;
         var previous = history
-            .Where(h => h.TestId == current.TestId && h.Id != current.Id && h.Score is > 0 && h.StartedAt < current.StartedAt)
+            .Where(h => h.TestId == current.TestId && h.Config == current.Config && h.Id != current.Id && h.Score is > 0
+                        && h.StartedAt < current.StartedAt)
             .MaxBy(h => h.StartedAt);
         if (previous?.Score is not { } before)
             return null;
         var pct = (now - before) / before * 100;
+        if (BenchmarkCatalog.Find(current.TestId)?.LowerIsBetter == true)
+            pct = -pct;
         var noise = Math.Max(NoisePct, Math.Max(current.VariationPct ?? 0, previous.VariationPct ?? 0));
         var change = Math.Abs(pct) < noise ? BenchmarkChange.Igual : pct > 0 ? BenchmarkChange.Melhor : BenchmarkChange.Pior;
         return new BenchmarkComparison(previous, pct, change);

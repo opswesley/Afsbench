@@ -9,8 +9,11 @@ public enum BenchmarkPart { Cpu, Gpu, Disco }
 /// <param name="Unit">Como a nota é lida ("pontos", "FPS").</param>
 public sealed record BenchmarkDefinition(
     string Id, string Name, string Config, string Description, BenchmarkPart Part, string Unit,
-    TimeSpan Warmup, TimeSpan Pass, int Passes = 3)
+    TimeSpan Warmup, TimeSpan Pass, int Passes = 3, bool LowerIsBetter = false)
 {
+    /// <summary>Testes de disco rodam na unidade escolhida (HD, SSD, externo); a comparação só junta a mesma unidade.</summary>
+    public bool UsesDrive => Part == BenchmarkPart.Disco;
+
     public bool UsesGpu => Part == BenchmarkPart.Gpu;
     public bool HeatsCpu => Part == BenchmarkPart.Cpu;
 
@@ -48,7 +51,12 @@ public static class BenchmarkCatalog
         "Arquivo de 1 GB, sem cache do Windows", "Leitura e escrita em sequência (arquivos grandes) e aleatória (muitos arquivos pequenos).",
         BenchmarkPart.Disco, "pontos", TimeSpan.Zero, TimeSpan.FromSeconds(27));
 
-    public static IReadOnlyList<BenchmarkDefinition> All { get; } = [CpuMulti, CpuSingle, CpuGame, GpuScene, GpuRt, Disk];
+    public static readonly BenchmarkDefinition MapLoad = new("carregamento-v1", "Carregamento de jogo",
+        "Mapa de 512 MB e mil arquivos pequenos, sem cache do Windows",
+        "Quanto tempo uma tela de carregamento leva neste disco: um pacote grande e mil arquivos pequenos (texturas, sons). Menos é melhor.",
+        BenchmarkPart.Disco, "s", TimeSpan.Zero, TimeSpan.FromSeconds(20), LowerIsBetter: true);
+
+    public static IReadOnlyList<BenchmarkDefinition> All { get; } = [CpuMulti, CpuSingle, CpuGame, GpuScene, GpuRt, Disk, MapLoad];
 
     public static BenchmarkDefinition? Find(string id) => All.FirstOrDefault(d => d.Id == id);
 }

@@ -50,3 +50,23 @@ public sealed class DiskEngineTests
         Assert.False(Directory.Exists(dir));
     }
 }
+
+public sealed class MapLoadEngineTests
+{
+    [Fact]
+    public void SmallMap_GivesSeconds_AndCleansOnlyItsFiles()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "afsbench-mapa", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "do-usuario.txt"), "não pode sumir");
+        using (var engine = new MapLoadEngine(dir, packBytes: 8L << 20, assetCount: 20, assetBytes: 4096))
+        {
+            Assert.Null(engine.Prepare(CancellationToken.None));
+            var pass = engine.RunPass(TimeSpan.Zero, CancellationToken.None);
+            Assert.True(pass.Score > 0);
+            Assert.True(pass.Details!["Arquivos por segundo"] > 0);
+        }
+        Assert.Equal(["do-usuario.txt"], Directory.GetFiles(dir).Select(Path.GetFileName));
+        Directory.Delete(dir, true);
+    }
+}

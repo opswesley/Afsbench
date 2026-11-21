@@ -9,6 +9,31 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
+/// <summary>Unidade de disco para os testes de disco e de carregamento.</summary>
+public sealed record DriveChoice(string Root, string Label)
+{
+    public override string ToString() => Label;
+
+    /// <summary>Unidades fixas e removíveis prontas, com pelo menos 2 GB livres (o teste de carregamento precisa de ~1,1 GB).</summary>
+    public static IReadOnlyList<DriveChoice> List()
+    {
+        var list = new List<DriveChoice>();
+        foreach (var d in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!d.IsReady || d.DriveType is not (DriveType.Fixed or DriveType.Removable) || d.TotalFreeSpace < (2L << 30))
+                    continue;
+                var name = string.IsNullOrWhiteSpace(d.VolumeLabel) ? "" : $" {d.VolumeLabel}";
+                var kind = d.DriveType == DriveType.Removable ? " (removível)" : "";
+                list.Add(new DriveChoice(d.Name, $"{d.Name.TrimEnd('\\')}{name}{kind}"));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        return list;
+    }
+}
+
 /// <summary>Um benchmark na lista: a última nota e a comparação com a vez anterior.</summary>
 public sealed partial class BenchmarkRow(BenchmarkDefinition test) : ObservableObject
 {
@@ -36,7 +61,8 @@ public sealed partial class BenchmarkHistoryRow(BenchmarkResult result, Benchmar
 
     public BenchmarkResult Result { get; private set; } = result;
     public string Date => Result.StartedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm", PtBr);
-    public string ScoreText => Result.Score is { } s ? s.ToString("N0", PtBr) : OutcomeText;
+    public string ScoreText => Result.Score is { } s ? BenchmarksViewModel.Score(Result.TestId, s) : OutcomeText;
+    public string Config => Result.Config;
     public string OutcomeText => Result.Outcome switch
     {
         nameof(TestOutcome.Abortado) => "Parado por segurança",
@@ -66,7 +92,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
 
     private readonly BenchmarkRunner runner;
     private readonly BenchmarkStore store;
-    private readonly Func<BenchmarkDefinition, IBenchmarkEngine> engineFor;
+    private readonly Func<BenchmarkDefinition, string?, IBenchmarkEngine> engineFor;
     private readonly Func<GuardLimits> limits;
     private readonly Func<(string? Cpu, string? Gpu)> parts;
     private readonly Func<bool> gpuProtected;
@@ -78,7 +104,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     /// <summary>Cada resultado terminado (para o log).</summary>
     public event Action<BenchmarkResult>? Finished;
 
-    public BenchmarksViewModel(BenchmarkRunner runner, BenchmarkStore store, Func<BenchmarkDefinition, IBenchmarkEngine> engineFor,
+    public BenchmarksViewModel(BenchmarkRunner runner, BenchmarkStore store, Func<BenchmarkDefinition, string?, IBenchmarkEngine> engineFor,
         Func<GuardLimits> limits, Func<(string? Cpu, string? Gpu)> parts, Func<bool> gpuProtected, Func<bool> busyElsewhere, Action<Action> post)
     {
         this.runner = runner;
@@ -92,11 +118,22 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         Rows = [.. BenchmarkCatalog.All.Select(d => new BenchmarkRow(d))];
         runner.Progress += p => post(() => OnProgress(p));
         Selected = Rows[0];
+        // Padrão: a unidade do Windows (onde costumam estar os jogos).
+        SelectedDrive = Drives.FirstOrDefault(d => d.Root.Equals(Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase))
+                        ?? Drives.FirstOrDefault();
         Selected.IsSelected = true;
         Reload();
     }
 
     public IReadOnlyList<BenchmarkRow> Rows { get; }
+
+    /// <summary>Unidades para os testes de disco e de carregamento (HD, SSD, externo).</summary>
+    public IReadOnlyList<DriveChoice> Drives { get; } = DriveChoice.List();
+    [ObservableProperty] public partial DriveChoice? SelectedDrive { get; set; }
+
+    /// <summary>Nota para a tela: segundos com uma casa (menos é melhor), o resto inteiro.</summary>
+    public static string Score(string testId, double score) =>
+        BenchmarkCatalog.Find(testId)?.LowerIsBetter == true ? score.ToString("0.0", PtBr) : score.ToString("N0", PtBr);
     public ObservableCollection<BenchmarkHistoryRow> History { get; } = [];
 
     [ObservableProperty] public partial BenchmarkRow Selected { get; private set; }
@@ -148,7 +185,10 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         cts = new CancellationTokenSource();
         try
         {
-            var result = await runner.RunAsync(row.Test, engineFor(row.Test), limits(), parts(), cts.Token);
+            // Disco e carregamento: a unidade entra na configuração (a comparação só junta a mesma unidade).
+            var drive = row.Test.UsesDrive ? SelectedDrive ?? Drives.FirstOrDefault() : null;
+            var test = drive is null ? row.Test : row.Test with { Config = $"{row.Test.Config} · unidade {drive.Label}" };
+            var result = await runner.RunAsync(test, engineFor(row.Test, drive?.Root), limits(), parts(), cts.Token);
             Finished?.Invoke(result);
             try { store.Save(result); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não foi possível salvar o resultado: " + ex.Message; }
@@ -185,7 +225,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
                 nameof(TestOutcome.Interrompido) => "Benchmark parado. Nada foi salvo como nota.",
                 _ => $"O benchmark não rodou: {r.Reason}",
             };
-        var text = $"{r.Name}: {score.ToString("N0", PtBr)} {BenchmarkCatalog.Find(r.TestId)?.Unit}.";
+        var text = $"{r.Name}: {Score(r.TestId, score)} {BenchmarkCatalog.Find(r.TestId)?.Unit}.";
         if (BenchmarkComparison.Of(r, history) is { } c)
             text += " " + c.Text + ".";
         if (!r.Reliable)
@@ -219,7 +259,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         foreach (var row in Rows)
         {
             var last = history.Where(h => h.TestId == row.Test.Id && h.Score is not null).MaxBy(h => h.StartedAt);
-            row.ScoreText = last?.Score is { } s ? s.ToString("N0", PtBr) : "-";
+            row.ScoreText = last?.Score is { } s ? Score(row.Test.Id, s) : "-";
             row.UnitText = last is null ? "ainda não rodou" : row.Test.Unit;
             row.WhenText = last?.StartedAt.ToLocalTime().ToString("dd/MM 'às' HH:mm", PtBr);
             var c = last is null ? null : BenchmarkComparison.Of(last, history);
@@ -246,7 +286,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         }
         double lo = scored.Min(), hi = scored.Max(), span = Math.Max(hi - lo, hi * 0.05);
         ChartPoints = [.. scored.Select((v, i) => new Point(i * ChartWidth / (scored.Count - 1), ChartHeight - 8 - (v - lo) / span * (ChartHeight - 16)))];
-        ChartRange = $"de {lo.ToString("N0", PtBr)} a {hi.ToString("N0", PtBr)}";
+        ChartRange = $"de {Score(Selected.Test.Id, lo)} a {Score(Selected.Test.Id, hi)}";
     }
 
     private void SaveNote(BenchmarkHistoryRow row, string? note)

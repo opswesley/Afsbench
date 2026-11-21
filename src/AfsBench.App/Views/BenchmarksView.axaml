@@ -46,7 +46,17 @@
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
       </Border>
 
-      <!-- Os seis testes -->
+      <!-- Unidade dos testes de disco -->
+      <Border Classes="card" Padding="16,10">
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Text="Unidade para os testes de disco e de carregamento:" VerticalAlignment="Center" />
+          <ComboBox ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}" MinWidth="200" IsEnabled="{Binding !IsRunning}" />
+          <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
+                     Text="Rode no HD e depois no SSD para comparar. Cada unidade tem o seu próprio histórico." />
+        </StackPanel>
+      </Border>
+
+      <!-- Os testes -->
       <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
@@ -116,6 +126,7 @@
                                Classes.pior="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Pior}}"
                                IsVisible="{Binding ChangeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
                     <TextBlock Classes="muted" Text="{Binding Details}" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted" Text="{Binding Config}" FontSize="11" TextWrapping="Wrap" Opacity="0.7" />
                   </StackPanel>
                   <TextBox Grid.Column="3" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="o que mudou? ex.: driver novo"
                            MaxLength="200" VerticalAlignment="Center" />

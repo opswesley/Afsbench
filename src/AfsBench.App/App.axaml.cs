@@ -147,13 +147,19 @@ public partial class App : Application
             captureKeys.KeyDown += vk => Post(() => games.OnKey(vk));
             // Benchmarks: mesma guarda e mesmos limites do estresse; o teste de GPU usa a placa com mais memória.
             var benchRunner = new BenchmarkRunner(TimeProvider.System);
-            IBenchmarkEngine EngineFor(BenchmarkDefinition d) =>
+            // Disco e carregamento: na unidade do Windows usa a pasta do AfsBench; em outra unidade, uma pasta própria nela.
+            string BenchDir(string? root, string name) =>
+                root is null || root.Equals(Path.GetPathRoot(paths.Root), StringComparison.OrdinalIgnoreCase)
+                    ? Path.Combine(paths.Root, name)
+                    : Path.Combine(root, "AfsBench-" + name);
+            IBenchmarkEngine EngineFor(BenchmarkDefinition d, string? drive) =>
                 d == BenchmarkCatalog.CpuMulti ? new CpuRenderEngine(Environment.ProcessorCount)
                 : d == BenchmarkCatalog.CpuSingle ? new CpuRenderEngine(1)
                 : d == BenchmarkCatalog.CpuGame ? new CpuGameEngine()
                 : d == BenchmarkCatalog.GpuScene ? new GpuChildEngine(GpuChild.Scene, Environment.ProcessPath!)
                 : d == BenchmarkCatalog.GpuRt ? new GpuChildEngine(GpuChild.Raytrace, Environment.ProcessPath!)
-                : new DiskEngine(Path.Combine(paths.Root, "bench-disco"));
+                : d == BenchmarkCatalog.MapLoad ? new MapLoadEngine(BenchDir(drive, "bench-carregamento"))
+                : new DiskEngine(BenchDir(drive, "bench-disco"));
             GuardLimits BenchLimits() => new(
                 ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
