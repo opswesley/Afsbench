@@ -4,6 +4,7 @@ using AfsBench.App.ViewModels;
 using AfsBench.App.Views;
 using AfsBench.Core.Formatting;
 using AfsBench.Core.Games;
+using AfsBench.Core.Hardware;
 using AfsBench.Core.Reports;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
@@ -65,6 +66,12 @@ public partial class App : Application
             var settings = new SettingsStore(paths).Load();
             loggerFactory = LoggerFactory.Create(b => b.AddProvider(new FileLoggerProvider(paths.LogsDir)));
             var log = loggerFactory.CreateLogger<App>();
+            // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
+            void RevealInExplorer(string file)
+            {
+                try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
+                catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
+            }
             log.LogInformation("AfsBench iniciado (administrador: {Elevated})", AdminStatus.IsElevated());
 
             var collector = new WmiInventoryCollector(new DisplayCollector(), loggerFactory.CreateLogger<WmiInventoryCollector>());
@@ -147,7 +154,15 @@ public partial class App : Application
             gameTracker.Trace += line => gameLog.LogInformation("{Line}", line);
             var gameNames = GamePartNames;
             overlay = new OverlayController(gameTracker, settingsStore, () => engine?.Latest, gameNames, Post);
-            var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview);
+            var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview)
+            {
+                // Relatório só de jogos (um ou todos), salvo junto com os outros relatórios.
+                MakeGamesReport = exe => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
+                    hardware.Inventory ?? new InventoryStore(paths).Load(), [],
+                    [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
+                    new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, Kind: ReportKind.Jogos, OnlyExe: exe)),
+                RevealFile = RevealInExplorer,
+            };
             // Tecla de gravar e tecla do overlay (escolhidas na aba Jogos); o jogo continua recebendo a tecla.
             captureKeys = new RawKeyListener();
             captureKeys.KeyDown += vk => Post(() => games.OnKey(vk));
@@ -224,6 +239,14 @@ public partial class App : Application
             // IDs PCI para o guia de overclock (o chipset): lidos uma vez, em segundo plano.
             var pciIds = new Lazy<IReadOnlyList<string>>(ChipsetProbe.PciIds);
             _ = Task.Run(() => pciIds.Value);
+            // Compatibilidade de overclock na BIOS para o relatório completo.
+            OcGuideResult OcReport()
+            {
+                var inv = hardware.Inventory ?? new InventoryStore(paths).Load();
+                var board = inv?.Board;
+                return OcGuide.Build(inv?.Cpus.FirstOrDefault()?.Name, board?.Manufacturer, board?.Model,
+                    OcGuide.Chipset(board?.Model, pciIds.Value), BatteryPresence.HasBattery());
+            }
             launcher = new GameLauncher(paths.Root);
             var gameLauncher = launcher;
             // Plano de energia que ficou trocado por um JOGAR (o AfsBench caiu ou fechou com o jogo aberto): volta.
@@ -379,13 +402,8 @@ public partial class App : Application
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                     [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
-                    new BenchmarkStore(paths).LoadAll())),
-                // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
-                RevealFile = file =>
-                {
-                    try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
-                    catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
-                },
+                    new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, OcReport())),
+                RevealFile = RevealInExplorer,
             };
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",

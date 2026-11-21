@@ -51,6 +51,12 @@ public sealed partial class OverlayStyleOption(string id, string name) : Observa
     [ObservableProperty] public partial bool IsSelected { get; set; }
 }
 
+/// <summary>Opção da caixa do relatório de jogos: um jogo (pelo processo) ou todos (Exe = null).</summary>
+public sealed record ReportGameChoice(string? Exe, string Label)
+{
+    public override string ToString() => Label;
+}
+
 public sealed record SessionRow(string Date, string Game, string Duration, string Resolution, string Min, string Average,
     string Max, string Low, string Hardware, string Bottlenecks = "")
 {
@@ -298,16 +304,66 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             OverlayEnabled = !OverlayEnabled;
     }
 
+    // ---- Relatório de jogos (para comparar configurações e PCs) ----
+
+    /// <summary>Gera o relatório de jogos (null = todos, ou o processo de um jogo) e devolve o arquivo. Montado no App.</summary>
+    public Func<string?, string>? MakeGamesReport { get; init; }
+    /// <summary>Mostra o arquivo na pasta (Explorer). Montado no App.</summary>
+    public Action<string>? RevealFile { get; init; }
+    public bool CanReport => MakeGamesReport is not null;
+
+    public ObservableCollection<ReportGameChoice> ReportGames { get; } = [new(null, "Todos os jogos")];
+    [ObservableProperty] public partial ReportGameChoice? ReportGame { get; set; }
+    [ObservableProperty] public partial string? ReportText { get; private set; }
+
+    /// <summary>Jogos com partida ou gravação, do mais recente para o mais antigo (os marcados como "não é jogo" ficam de fora).</summary>
+    public void RefreshReportGames()
+    {
+        var ignored = settings.Load().IgnoredGames;
+        var keep = ReportGame?.Exe;
+        var found = store.LoadSessions().Select(s => (s.Game, s.StartedAt))
+            .Concat(store.LoadCaptures().Select(c => (c.Game, c.StartedAt)))
+            .Where(x => !GameDetector.DefaultExcluded.Contains(x.Game.ExeName) && !ignored.Contains(x.Game.ExeName, StringComparer.OrdinalIgnoreCase))
+            .GroupBy(x => x.Game.ExeName, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.MaxBy(x => x.StartedAt))
+            .OrderByDescending(x => x.StartedAt)
+            .Select(x => new ReportGameChoice(x.Game.ExeName, x.Game.Name.Replace("*", "").Trim()))
+            .ToList();
+        ReportGames.Clear();
+        ReportGames.Add(new(null, "Todos os jogos"));
+        foreach (var g in found)
+            ReportGames.Add(g);
+        ReportGame = ReportGames.FirstOrDefault(g => g.Exe == keep) ?? ReportGames[0];
+    }
+
+    [RelayCommand]
+    private void ExportReport()
+    {
+        if (MakeGamesReport is null)
+            return;
+        try
+        {
+            var file = MakeGamesReport(ReportGame?.Exe);
+            ReportText = $"Relatório salvo ({ReportGame?.Label ?? "Todos os jogos"}). Abra o arquivo no navegador.";
+            RevealFile?.Invoke(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ReportText = "Não foi possível salvar o relatório agora. Tente de novo.";
+        }
+    }
+
     public void Start()
     {
         tracker.SetIgnored(settings.Load().IgnoredGames);
+        RefreshReportGames();
         foreach (var c in store.LoadCaptures())
             Captures.Add(new CaptureRow(c, NoteChanged));
         foreach (var s in store.LoadSessions())
             Sessions.Add(ToRow(s));
         tracker.Updated += live => post(() => Apply(live));
         tracker.CaptureSaved += r => post(() => OnCaptureSaved(r));
-        tracker.SessionSaved += r => post(() => Sessions.Insert(0, ToRow(r)));
+        tracker.SessionSaved += r => post(() => { Sessions.Insert(0, ToRow(r)); RefreshReportGames(); });
         if (tracker.Start() is { } error)
         {
             unavailable = true;

@@ -11,10 +11,18 @@ using AfsBench.Core.Testing;
 
 namespace AfsBench.Core.Reports;
 
+/// <summary>Completo (o do botão RELATÓRIO) ou só de jogos (o da aba Jogos, para comparar).</summary>
+public enum ReportKind { Completo, Jogos }
+
 /// <summary>Tudo que entra no relatório. Vem do que o programa já salvou; nada é medido de novo.</summary>
+/// <param name="GraphicsNotes">Configuração gráfica anotada por jogo (chave: nome do processo, sem .exe).</param>
+/// <param name="Oc">Compatibilidade de overclock na BIOS (só no completo).</param>
+/// <param name="OnlyExe">Relatório de um jogo só (nome do processo); null = todos.</param>
 public sealed record ReportData(
     DateTimeOffset GeneratedAt, HardwareInventory? Inventory, IReadOnlyList<TestRecord> Tests,
-    IReadOnlyList<GameSessionRecord> Sessions, IReadOnlyList<CaptureRecord> Captures, IReadOnlyList<BenchmarkResult>? Benchmarks = null);
+    IReadOnlyList<GameSessionRecord> Sessions, IReadOnlyList<CaptureRecord> Captures, IReadOnlyList<BenchmarkResult>? Benchmarks = null,
+    IReadOnlyDictionary<string, string>? GraphicsNotes = null, OcGuideResult? Oc = null,
+    ReportKind Kind = ReportKind.Completo, string? OnlyExe = null);
 
 /// <summary>
 /// Relatório em HTML de arquivo único (abre em qualquer navegador; sem internet usa as fontes do Windows), para
@@ -33,7 +41,10 @@ public static class ReportBuilder
     {
         var dir = Path.Combine(paths.Root, "relatorios");
         Directory.CreateDirectory(dir);
-        var file = Path.Combine(dir, $"relatorio_{data.GeneratedAt.ToLocalTime():yyyy-MM-dd_HHmmss}.html");
+        var name = data.Kind == ReportKind.Jogos
+            ? "relatorio-jogos" + (data.OnlyExe is { } exe ? "_" + SafeName(exe) : "")
+            : "relatorio";
+        var file = Path.Combine(dir, $"{name}_{data.GeneratedAt.ToLocalTime():yyyy-MM-dd_HHmmss}.html");
         File.WriteAllText(file, Html(data), new UTF8Encoding(false));
         return file;
     }
@@ -46,33 +57,72 @@ public static class ReportBuilder
     /// </summary>
     public static string Json(ReportData d) => JsonSerializer.Serialize(Build(d), ReportJsonContext.Default.ReportJson);
 
-    private static ReportJson Build(ReportData d) => new(
+    private static ReportJson Build(ReportData d)
+    {
+        var games = d.Kind == ReportKind.Jogos;
+        bool Pick(GameInfo g) => d.OnlyExe is null || string.Equals(g.ExeName, d.OnlyExe, StringComparison.OrdinalIgnoreCase);
+        var sessions = d.Sessions.Where(s => Pick(s.Game)).ToList();
+        var captures = d.Captures.Where(c => Pick(c.Game)).ToList();
+        var (gpuIdx, cpuIdx) = Indexes(d);
+        string? Note(GameInfo g) => d.GraphicsNotes is { } n && n.TryGetValue(g.ExeName, out var v) && !string.IsNullOrWhiteSpace(v) ? v : null;
+        double? Expected(GameInfo g) => FpsEstimator.Find(g.Name) is { } cat
+            ? Math.Round(FpsEstimator.Estimate(cat, gpuIdx.Value, cpuIdx.Value, FpsCalibration.ResolutionKey(g.Width ?? 1920), "Alto", "Desligado").Avg)
+            : null;
+        var (ratio, balanceText) = FpsEstimator.Balance(gpuIdx.Value, cpuIdx.Value);
+        return new(
         Date(d.GeneratedAt),
+        games ? "jogos" : "completo",
+        d.OnlyExe is null ? null : sessions.Select(s => s.Game.Name).Concat(captures.Select(c => c.Game.Name)).FirstOrDefault() ?? d.OnlyExe,
         Pc(d.Inventory),
-        [.. d.Tests.OrderByDescending(t => t.StartedAt).Select(t => new TestJson(
+        new BalanceJson(balanceText, Math.Round(FpsEstimator.BalancePosition(ratio), 3), Math.Round(ratio, 2), gpuIdx.Source, cpuIdx.Source),
+        games || d.Oc is null ? null : new OcJson(d.Oc.Summary, d.Oc.Chipset,
+            [.. d.Oc.Checks.Select(c => new OcItemJson(c.What, c.Support.ToString(), c.Why))]),
+        games ? [] : [.. d.Tests.OrderByDescending(t => t.StartedAt).Select(t => new TestJson(
             t.Profile, t.Outcome, t.Reason, Date(t.StartedAt), Math.Round((t.EndedAt - t.StartedAt).TotalMinutes, 1),
             t.CpuLimitC, t.GpuLimitC, MetricMax(t, Metric.CpuTemp), MetricMax(t, Metric.GpuTemp),
             t.CpuErrors + t.MemoryErrors + t.HardwareErrors, t.FpsAverage))],
-        [.. d.Sessions.OrderByDescending(s => s.StartedAt).Select(s => new SessionJson(
+        [.. sessions.OrderByDescending(s => s.StartedAt).Select(s => new SessionJson(
             s.Game.Name, s.Game.ExeName, Date(s.StartedAt), Math.Round(s.Fps.Measured.TotalMinutes, 1),
             $"{s.Game.Width}x{s.Game.Height}", s.Game.RefreshHz,
             R(s.Fps.Min), R(s.Fps.Average), R(s.Fps.Max), R(s.Fps.OnePercentLow), R(s.Fps.PointOnePercentLow), s.Bottlenecks,
-            s.Fps.Excluded is not null, s.Fps.Excluded is { } ex ? Math.Round(ex.TotalMinutes, 1) : null))],
-        [.. d.Captures.OrderByDescending(c => c.StartedAt).Select(c => new CaptureJson(
+            s.Fps.Excluded is not null, s.Fps.Excluded is { } ex ? Math.Round(ex.TotalMinutes, 1) : null,
+            Note(s.Game), Expected(s.Game), FpsCalibration.LooksCapped(s.Fps)))],
+        [.. captures.OrderByDescending(c => c.StartedAt).Select(c => new CaptureJson(
             c.Game.Name, c.Note, Date(c.StartedAt), Math.Round((c.EndedAt - c.StartedAt).TotalSeconds),
-            R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null))],
-        Benchmarks(d.Benchmarks ?? []));
+            R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null,
+            $"{c.Game.Width}x{c.Game.Height}"))],
+        games ? [] : Benchmarks(d.Benchmarks ?? []));
+    }
 
-    /// <summary>A última nota de cada teste, com a comparação com a vez anterior (o que o relatório mostra).</summary>
+    /// <summary>Força da placa e do processador para o FPS esperado (tabela; senão os benchmarks do AfsBench; senão um palpite).</summary>
+    private static (PartIndex Gpu, PartIndex Cpu) Indexes(ReportData d)
+    {
+        double? Last(string id) => (d.Benchmarks ?? []).Where(b => b.TestId == id && b.Score is > 0).MaxBy(b => b.StartedAt)?.Score;
+        return (FpsEstimator.GpuIndex(d.Inventory?.Gpus.FirstOrDefault()?.Name, Last(BenchmarkCatalog.GpuScene.Id)),
+                FpsEstimator.CpuIndex(d.Inventory?.Cpus.FirstOrDefault()?.Name, Last(BenchmarkCatalog.CpuGame.Id)));
+    }
+
+    private static string SafeName(string s)
+    {
+        var t = new string(s.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '-').ToArray()).Trim('-');
+        return t.Length == 0 ? "jogo" : t.Length > 40 ? t[..40] : t;
+    }
+
+    /// <summary>
+    /// A última nota de cada teste em cada configuração (no disco, cada unidade e tamanho de arquivo aparece separado),
+    /// com a comparação com a vez anterior.
+    /// </summary>
     private static List<BenchJson> Benchmarks(IReadOnlyList<BenchmarkResult> all) =>
         [.. BenchmarkCatalog.All
-            .Select(def => (def, last: all.Where(r => r.TestId == def.Id && r.Score is not null).MaxBy(r => r.StartedAt)))
-            .Where(x => x.last is not null)
+            .SelectMany(def => all.Where(r => r.TestId == def.Id && r.Score is not null)
+                .GroupBy(r => r.Config)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => (def, last: g.MaxBy(r => r.StartedAt)!, count: g.Count())))
             .Select(x =>
             {
-                var c = BenchmarkComparison.Of(x.last!, all);
-                return new BenchJson(x.def.Name, x.def.Config, x.def.Unit, Math.Round(x.last!.Score!.Value), Date(x.last.StartedAt),
-                    x.last.Reliable, c?.Text, c?.Change.ToString(), x.last.Note, all.Count(r => r.TestId == x.def.Id && r.Score is not null));
+                var c = BenchmarkComparison.Of(x.last, all);
+                return new BenchJson(x.def.Name, x.last.Config, x.def.Unit, Math.Round(x.last.Score!.Value), Date(x.last.StartedAt),
+                    x.last.Reliable, c?.Text, c?.Change.ToString(), x.last.Note, x.count);
             })];
 
     /// <summary>
@@ -112,7 +162,8 @@ public static class ReportBuilder
 
 // Formato do objeto DATA do modelo (nomes iguais aos que o JavaScript da página lê).
 #pragma warning disable IDE1006
-internal sealed record ReportJson(string geradoEm, PcJson pc, IReadOnlyList<TestJson> testesDeEstresse,
+internal sealed record ReportJson(string geradoEm, string modo, string? jogoUnico, PcJson pc, BalanceJson equilibrio, OcJson? overclock,
+    IReadOnlyList<TestJson> testesDeEstresse,
     IReadOnlyList<SessionJson> partidas, IReadOnlyList<CaptureJson> gravacoes, IReadOnlyList<BenchJson> benchmarks);
 internal sealed record BenchJson(string teste, string config, string unidade, double nota, string inicio, bool confiavel,
     string? comparacao, string? mudanca, string? anotacao, int vezes);
@@ -128,9 +179,12 @@ internal sealed record TestJson(string teste, string resultado, string? motivo, 
     double limiteGpuC, double? cpuMaxC, double? gpuMaxC, long errosHardware, double? fpsMedioDoTesteGpu);
 internal sealed record SessionJson(string jogo, string exe, string inicio, double minutosMedidos, string resolucao, int? hz,
     double fpsMin, double fpsMedio, double fpsMax, double low1, double low01, IReadOnlyList<string>? gargalo,
-    bool filtrado, double? minutosForaDoJogo);
+    bool filtrado, double? minutosForaDoJogo, string? configGrafica, double? esperado, bool travado);
 internal sealed record CaptureJson(string jogo, string? anotacao, string inicio, double segundos,
-    double fpsMin, double fpsMedio, double fpsMax, double low1, double low01, bool filtrado);
+    double fpsMin, double fpsMedio, double fpsMax, double low1, double low01, bool filtrado, string resolucao);
+internal sealed record BalanceJson(string texto, double posicao, double razao, string fontePlaca, string fonteProcessador);
+internal sealed record OcJson(string resumo, string? chipset, IReadOnlyList<OcItemJson> itens);
+internal sealed record OcItemJson(string oque, string status, string porque);
 #pragma warning restore IDE1006
 
 [JsonSerializable(typeof(ReportJson))]

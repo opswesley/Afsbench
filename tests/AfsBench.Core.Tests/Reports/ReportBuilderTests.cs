@@ -100,6 +100,64 @@ public sealed class ReportBuilderTests
     }
 
     [Fact]
+    public void Benchmarks_EachDriveSeparately()
+    {
+        AfsBench.Core.Benchmarks.BenchmarkResult D(int day, string drive, double score) => new(
+            $"d{day}", "disco-v1", "Disco", $"Arquivo de 1 GB · unidade {drive}", T0.AddDays(day), T0.AddDays(day), "Concluido", null,
+            [], score, 1, null, null, null, null, null);
+        var json = ReportBuilder.Json(Data() with { Benchmarks = [D(0, "C:", 3000), D(1, "Z:", 180), D(2, "C:", 3100)] });
+        Assert.Contains("unidade C:", json);
+        Assert.Contains("unidade Z:", json);
+        Assert.Contains("\"nota\":3100", json);
+        Assert.Contains("\"nota\":180", json);
+        Assert.DoesNotContain("\"nota\":3000", json);
+    }
+
+    [Fact]
+    public void NewData_GraphicsNote_Expected_Balance_AndOc()
+    {
+        var cs2 = new GameInfo("cs2", "Counter-Strike 2", 1920, 1080, 144);
+        var s = new GameSessionRecord("s1", cs2, null, null, T0, T0.AddMinutes(20), new FpsSummary(90, 240, 400, 150, 100, TimeSpan.FromMinutes(20)), []);
+        var oc = OcGuide.Build("Intel Xeon E5-2667 v4", "INTEL", "X99-H9S", "X99", false);
+        var json = ReportBuilder.Json(Data() with
+        {
+            Sessions = [s],
+            GraphicsNotes = new Dictionary<string, string> { ["cs2"] = "Baixo, 1080p, sem anti-aliasing" },
+            Oc = oc,
+        });
+        using var doc = System.Text.Json.JsonDocument.Parse(json);
+        var p = doc.RootElement.GetProperty("partidas")[0];
+        Assert.Equal("Baixo, 1080p, sem anti-aliasing", p.GetProperty("configGrafica").GetString());
+        Assert.True(p.GetProperty("esperado").GetDouble() > 0);
+        Assert.False(p.GetProperty("travado").GetBoolean());
+        Assert.Equal("completo", doc.RootElement.GetProperty("modo").GetString());
+        Assert.False(string.IsNullOrEmpty(doc.RootElement.GetProperty("equilibrio").GetProperty("texto").GetString()));
+        Assert.Equal("X99", doc.RootElement.GetProperty("overclock").GetProperty("chipset").GetString());
+    }
+
+    [Fact]
+    public void GamesReport_OnlyGames_AndCanBeOneGame()
+    {
+        var other = new GameInfo("League of Legends", "League of Legends", 1920, 1080, 75);
+        var lol = new GameSessionRecord("l1", other, null, null, T0, T0.AddMinutes(30), new FpsSummary(90, 117, 121, 100, 80, TimeSpan.FromMinutes(30)), []);
+        var d = Data() with { Sessions = [Session(75, 30), lol], Kind = ReportKind.Jogos, OnlyExe = "fc27", Oc = OcGuide.Build("x", null, null, null, false) };
+        using var doc = System.Text.Json.JsonDocument.Parse(ReportBuilder.Json(d));
+        var root = doc.RootElement;
+        Assert.Equal("jogos", root.GetProperty("modo").GetString());
+        Assert.Equal("EA SPORTS FC 27", root.GetProperty("jogoUnico").GetString());
+        Assert.Equal(1, root.GetProperty("partidas").GetArrayLength());
+        Assert.Equal(1, root.GetProperty("gravacoes").GetArrayLength());
+        Assert.Equal(0, root.GetProperty("testesDeEstresse").GetArrayLength());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, root.GetProperty("overclock").ValueKind);
+
+        var root2 = Path.Combine(Path.GetTempPath(), "afsbench-report", Guid.NewGuid().ToString("N"));
+        try { Assert.StartsWith("relatorio-jogos_fc27_", Path.GetFileName(ReportBuilder.Save(new AppPaths(root2), d))); }
+        finally { if (Directory.Exists(root2)) Directory.Delete(root2, true); }
+        // LoL travado em ~120 é marcado para a comparação com o esperado não enganar.
+        Assert.Contains("\"travado\":true", ReportBuilder.Json(d with { OnlyExe = null }));
+    }
+
+    [Fact]
     public void Save_WritesUnderRelatorios()
     {
         var root = Path.Combine(Path.GetTempPath(), "afsbench-report", Guid.NewGuid().ToString("N"));

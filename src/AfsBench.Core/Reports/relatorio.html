@@ -401,7 +401,7 @@ footer{padding:0 0 40px;color:var(--ink3);font-size:14px;text-align:center}
   <section class="panel" id="p-pc" role="tabpanel" aria-labelledby="t-pc" hidden></section>
   <section class="panel" id="p-como-ler" role="tabpanel" aria-labelledby="t-como-ler" hidden></section>
 </main>
-<footer class="wrap">Gerado pelo AfsBench em <span id="gerado2"></span>. Sem números de série.</footer>
+<footer class="wrap">Gerado pelo AfsBench em <span id="gerado2"></span>. Sem números de série nem dados pessoais.</footer>
 
 <script>
 const DATA = /*AFSBENCH_DADOS*/{};
@@ -504,7 +504,13 @@ const mon = pc.monitores[0];
 const monTip = mon && mon.MaxRefreshHz > mon.CurrentRefreshHz;
 
 /* ---------- abas ---------- */
-const TABS = [['resumo','Resumo',IC.home],['jogos','Jogos',IC.pad],['testes','Testes',IC.temp],['pc','Meu PC',IC.chip],['como-ler','Como ler',IC.book]];
+// "jogos": o relatório da aba Jogos (para comparar), sem testes de estresse e benchmarks.
+const SO_JOGOS = DATA.modo === 'jogos';
+const TITULO = SO_JOGOS ? (DATA.jogoUnico ? `Relatório de ${cleanName(DATA.jogoUnico)}` : 'Relatório de jogos') : 'Relatório do PC';
+const TABS = SO_JOGOS
+  ? [['resumo','Resumo',IC.home],['jogos','Jogos',IC.pad],['pc','Meu PC',IC.chip],['como-ler','Como ler',IC.book]]
+  : [['resumo','Resumo',IC.home],['jogos','Jogos',IC.pad],['testes','Testes',IC.temp],['pc','Meu PC',IC.chip],['como-ler','Como ler',IC.book]];
+if (SO_JOGOS) document.getElementById('p-testes').remove();
 $('tabs').innerHTML = TABS.map(([id,l,ic])=>`<a class="tab" role="tab" id="t-${id}" href="#${id}" aria-controls="p-${id}" aria-selected="false" tabindex="-1">${ic(18)}<span class="tl">${l}</span></a>`).join('');
 $('gerado-top').textContent = DATA.geradoEm;
 $('gerado2').textContent = DATA.geradoEm;
@@ -527,7 +533,14 @@ function renderResumo(){
   const confiaveis = games.filter(g=>!g.old).length;
   const sl = fluid===games.length?'good':fluid>=games.length/2?'ok':'warn';
   const noGames = !games.length, noTests = !st.length;
-  const sums = noGames || noTests ? [
+  const sums = SO_JOGOS ? [
+    noGames ? ['jogos', IC.pad(22), 'neutral', 'Nenhum jogo medido ainda', 'Jogue com o AfsBench aberto: cada partida aparece aqui sozinha.', 'Ver os jogos']
+            : ['jogos', IC.pad(22), sl, `${fluid} de ${games.length} ${plural(games.length,'jogo roda','jogos rodam')} fluido${games.length===1?'':'s'}`, `${minutos(games.reduce((a,g)=>a+g.min,0))} de jogo medidos, ${DATA.gravacoes.length} ${plural(DATA.gravacoes.length,'gravação','gravações')} de benchmark.`, 'Ver os jogos'],
+    noGames ? ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: sem dados', 'Aparece depois da primeira partida medida.', 'Ver os jogos']
+            : (confiaveis ? ['jogos', IC.pulse(22), trav?'warn':'good', trav?`${trav} de ${confiaveis} ${plural(confiaveis,'jogo tem','jogos têm')} quedas`:'Nenhum jogo trava', 'Menus e telas de carregamento ficam de fora.', 'Ver o que segura']
+                          : ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: medir de novo', 'Partidas medidas antes do AfsBench separar menus e carregamentos.', 'Ver os jogos']),
+    ['pc', IC.scale(22), 'accent', 'Processador x placa de vídeo', DATA.equilibrio.texto, 'Ver o PC'],
+  ] : noGames || noTests ? [
     noGames ? ['jogos', IC.pad(22), 'neutral', 'Nenhum jogo medido ainda', 'Jogue com o AfsBench aberto: cada partida aparece aqui sozinha.', 'Ver os jogos']
             : ['jogos', IC.pad(22), sl, `${fluid} de ${games.length} jogos rodam fluidos`, `${games.length-fluid} ${plural(games.length-fluid,'fica','ficam')} só jogáveis ou pesados.`, 'Ver os jogos'],
     noGames ? ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: sem dados', 'Aparece depois da primeira partida medida.', 'Ver os jogos']
@@ -541,10 +554,10 @@ function renderResumo(){
     ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':`${passou} ${plural(passou,'teste passou','testes passaram')} do limite`, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes']
   ];
   $('p-resumo').innerHTML = `
-    <p class="eyebrow">Relatório do PC</p>
+    <p class="eyebrow">${TITULO}</p>
     <h1><span style="white-space:nowrap">${esc(gpuName)}</span> + <span style="white-space:nowrap">${esc(cpuName)}</span></h1>
-    <p class="lead">${pc.ramGb} GB de RAM. Resultado de ${games.length} jogos e ${st.length} testes de estresse, explicado em palavras simples.</p>
-    <div class="summary">${sums.map(([tab,ic,lv,b,s,go])=>`<a class="card sum" href="#${tab}"><span class="sum-ico" style="background:var(--${lv}-bg);color:var(--${lv})">${ic}</span><span><b>${b}</b><span class="s">${s}</span><span class="go">${go} →</span></span></a>`).join('')}</div>
+    <p class="lead">${pc.ramGb} GB de RAM. ${SO_JOGOS ? `FPS de ${games.length} ${plural(games.length,'jogo','jogos')} medidos neste PC, para comparar com outras configurações e outros PCs.` : `Resultado de ${games.length} jogos e ${st.length} testes de estresse, explicado em palavras simples.`}</p>
+    <div class="summary">${sums.map(([tab,ic,lv,b,s,go])=>`<a class="card sum" href="#${tab}"><span class="sum-ico" style="background:var(--${lv==='accent'?'accent-soft':lv+'-bg'});color:var(--${lv==='accent'?'accent':lv})">${ic}</span><span><b>${b}</b><span class="s">${s}</span><span class="go">${go} →</span></span></a>`).join('')}</div>
     <div class="sec">
       <div class="sec-head"><div><h2>O placar</h2><p class="sec-sub">Do jogo mais leve ao mais pesado. Quanto maior o número, mais lisinha a imagem ${q(T_FPS)}. Toque num jogo para ver tudo sobre ele.</p></div></div>
       ${games.length?`<div class="card board">${byFps.map((g,i)=>rowHTML(g,i,{top:true})).join('')}${legend}</div>`:`<div class="card empty">O placar aparece depois da primeira partida medida.</div>`}
@@ -642,7 +655,7 @@ function recsHTML(g){
   const S = Math.max(120, ...rs.map(r=>r.fpsMedio)), p = v=>Math.min(100,v/S*100);
   let o = `<p class="sub">Trechos gravados de propósito para medir. A barra grossa é a média; a fininha escura, os piores momentos.</p><div class="cmp">`;
   o += rs.map(r=>{ const lv = smooth(r.fpsMedio)[0];
-    return `<div class="cmp-r"><div class="t">${r.anotacao?esc(r.anotacao):'Gravação sem anotação'}<small>${esc(curto(r.inicio))} · ${minutos(r.segundos/60)}</small></div>
+    return `<div class="cmp-r"><div class="t">${r.anotacao?esc(r.anotacao):'Gravação sem anotação'}<small>${esc(curto(r.inicio))} · ${minutos(r.segundos/60)}${r.resolucao?` · ${esc(r.resolucao.replace('x',' x '))}`:''}</small></div>
       <div class="cbar" role="img" aria-label="Média ${r.fpsMedio}, piores momentos ${r.low1}"><span class="a" style="width:${p(r.fpsMedio)}%;background:var(--${lv}-bar)"></span><span class="l" style="width:${p(r.low1)}%"></span><span class="m60" style="left:${p(60)}%"></span></div>
       <div class="n" style="color:var(--${lv})">${r.fpsMedio}</div></div>`; }).join('');
   o += `</div>`;
@@ -668,6 +681,24 @@ function sessHTML(g){
   <details class="tech"><summary>Números técnicos ${q('Para quem entende: 1% low e 0,1% low são as médias dos momentos mais lentos. Mín e máx são instantes isolados e podem pegar telas de carregamento, por isso não entram no resumo.')}</summary><div class="tech-b"><table class="tt"><thead><tr><th>Quando</th><th>Média</th><th>1% low</th><th>0,1% low</th><th>Mín</th><th>Máx</th></tr></thead><tbody>${g.sessoes.map(s=>`<tr><td>${esc(curto(s.inicio))}</td><td>${s.fpsMedio}</td><td>${s.low1}</td><td>${s.low01}</td><td>${s.fpsMin}</td><td>${s.fpsMax}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
 
+/* Configuração gráfica anotada e o que a tabela do AfsBench previa para este PC. */
+function extraHTML(g, f){
+  const s = g.sessoes[0];
+  const cfg = g.sessoes.find(x=>x.configGrafica)?.configGrafica;
+  const esp = s.esperado;
+  const trav = g.sessoes.filter(x=>x.travado).length*2 >= g.sessoes.length;
+  let espTxt = '';
+  if (esp) {
+    const d = Math.round((f-esp)/esp*100);
+    espTxt = trav ? `A tabela do AfsBench previa cerca de <b>${esp}</b> FPS neste PC (gráficos Alto). O FPS deste jogo parece <b>travado num limite</b> (V-Sync ou limite de FPS), então a comparação não vale.`
+      : `A tabela do AfsBench previa cerca de <b>${esp}</b> FPS neste PC (gráficos Alto, na sua resolução). Você mediu <b>${f}</b>: ${Math.abs(d)<=10?'dentro do esperado':d>0?`${d}% acima do esperado`:`${-d}% abaixo do esperado`}.`;
+  }
+  if (!cfg && !espTxt) return '';
+  return `<div class="blk"><h3>${IC.chip(20)} Configuração e comparação ${q('A configuração gráfica é a que você anotou na aba Jogos do AfsBench. O esperado vem da tabela do AfsBench para estas peças: serve de referência, não é uma medida.')}</h3>
+    ${cfg?`<p class="say" style="margin:0 0 10px"><span style="color:var(--ink3)">Configuração gráfica anotada:</span> <b>${esc(cfg)}</b></p>`:''}
+    ${espTxt?`<p class="sub" style="margin:0">${espTxt}</p>`:''}</div>`;
+}
+
 function detailHTML(g, withBack){
   const f = Math.round(g.fps), l = Math.round(g.low);
   const ss = g.sessoes, n = ss.length;
@@ -686,6 +717,7 @@ function detailHTML(g, withBack){
       ? `Em média <b>${f} quadros por segundo</b>. Este jogo foi medido antes do AfsBench separar menus e telas de carregamento do jogo, então os piores momentos não dizem se ele trava (e a média pode ter menu no meio). Jogue de novo com a versão nova para ver.`
       : `${sentence(f,l)} ${g.t[0]==='good'?'A imagem fica firme.':g.t[0]==='warn'?'Às vezes dá para notar uma queda.':'Nessas horas dá para sentir a imagem engasgar.'}${g.fonte==='gravacoes'?' (Números das gravações de benchmark deste jogo.)':''}`}</p>
     ${g.old?'':ruler(f,l)}
+    ${extraHTML(g, f)}
     <div class="blk"><h3>${IC.clock(20)} FPS ao longo do tempo</h3><p class="sub">${n>1?`Cada ponto é uma vez que você jogou. ${trend}`:'Este jogo só foi medido uma vez. Jogue de novo para ver a evolução aqui.'}</p>${chart(g)}
       <div class="key"><span><i></i>Média da partida</span><span><i class="d"></i>Piores momentos ${q(T_PIOR)}</span><span><i class="r"></i>Linha do 60: muito fluido</span></div></div>
     <div class="blk"><h3>${IC.scale(20)} O que segurou o FPS ${q(T_GARG)}</h3>${gargaloHTML(g)}</div>
@@ -767,6 +799,22 @@ function benchHTML(){
 }
 
 /* ================= MEU PC ================= */
+function balanceHTML(){
+  const e = DATA.equilibrio; if (!e) return '';
+  const pos = Math.round(e.posicao*100);
+  const palpite = /palpite/.test(e.fontePlaca+e.fonteProcessador);
+  return `<div class="card" style="padding:22px 24px;margin-bottom:18px"><div class="part-k">Processador x placa de vídeo ${q('Compara a força das duas peças pela tabela do AfsBench (ou pelos seus benchmarks). No meio é equilibrado: a placa de vídeo vira o limite, que é o ideal.')}</div>
+    <div style="position:relative;height:14px;border-radius:7px;margin:16px 0 8px;background:linear-gradient(90deg,var(--warn-bar),var(--good-bar) 40%,var(--good-bar) 60%,var(--warn-bar))"><span style="position:absolute;top:-5px;left:calc(${pos}% - 3px);width:6px;height:24px;border-radius:3px;background:var(--ink)"></span></div>
+    <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--ink3)"><span>Placa mais fraca</span><span>Equilibrado</span><span>Processador mais fraco</span></div>
+    <p class="part-d" style="margin-top:12px">${esc(e.texto)}${palpite?' <b>(Uma das peças não está na tabela: é só um palpite.)</b>':''}</p></div>`;
+}
+function ocHTML(){
+  const o = DATA.overclock; if (!o) return '';
+  const lv = {Sim:'good',Parcial:'warn',Nao:'bad',Desconhecido:'neutral'}, tx = {Sim:'Compatível',Parcial:'Em parte',Nao:'Não compatível',Desconhecido:'Não sei'};
+  return `<div class="card" style="padding:22px 24px;margin-bottom:18px"><div class="part-k">Overclock na BIOS${o.chipset?` · chipset ${esc(o.chipset)}`:''}</div>
+    <p class="part-d" style="margin:8px 0 12px">${esc(o.resumo)}</p>
+    <div class="why">${o.itens.map(i=>`<div class="why-i"><span>${pill(lv[i.status]||'neutral', tx[i.status]||i.status)}</span><div><b>${esc(i.oque)}</b><p>${esc(i.porque)}</p></div></div>`).join('')}</div></div>`;
+}
 function renderPC(){
   const ram = pc.ram;
   const tb = d => d.Gb>=1000?fmt(d.Gb/1000,0)+' TB':Math.round(d.Gb)+' GB';
@@ -780,6 +828,7 @@ function renderPC(){
   ];
   $('p-pc').innerHTML = `
     <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">Meu PC</h1><p class="sec-sub">O que tem dentro, explicado sem complicação.</p></div></div>
+    ${balanceHTML()}${ocHTML()}
     <div class="parts">${parts.map(([i,k,v,d])=>`<div class="card part"><div class="part-ico">${i}</div><div class="part-k">${k}</div><div class="part-v">${esc(v)}</div><div class="part-d">${d}</div></div>`).join('')}
       <div class="card part wide"><div class="part-ico">${IC.disk(26)}</div><div class="part-k">Armazenamento</div><div class="part-v">Onde ficam jogos e arquivos</div><p class="part-d">${ssd?`O SSD é o disco rápido: jogos instalados nele carregam mais depressa. O seu ainda tem <b>${ssd.LifePercent}% da vida útil</b>.`:'Os discos guardam jogos e arquivos.'}</p><div class="part-x">${discos}</div></div>
       ${mon?`<div class="card part"><div class="part-ico">${IC.mon(26)}</div><div class="part-k">Monitor</div><div class="part-v">${esc(mon.Manufacturer)} ${esc(mon.Model)}</div><p class="part-d">Imagem de ${mon.Width} x ${mon.Height}${mon.Width===1920&&mon.Height===1080?' (Full HD)':''}. Está em <b>${mon.CurrentRefreshHz} Hz</b> ${q('Hz: quantas vezes por segundo o monitor troca a imagem. Mais Hz deixa o movimento mais suave.')}.</p>
@@ -812,7 +861,9 @@ function renderComo(){
     ['Piores momentos', T_PIOR],
     ['Gargalo', T_GARG],
     ['Gravação de benchmark','Um trecho do jogo gravado de propósito para medir, às vezes com o nome da configuração usada, como "Alto" ou "Médio".'],
-    ['Teste de estresse','O AfsBench força uma peça ao máximo por alguns minutos para ver se ela esquenta demais ou dá erro.'],
+    ['FPS esperado','O que a tabela do AfsBench calcula para estas peças com gráficos Alto. Serve de referência: se você mediu bem abaixo, algo pode estar segurando o PC.'],
+    ['Processador x placa de vídeo','Compara a força das duas peças. Equilibrado é quando a placa de vídeo vira o limite na maioria dos jogos.'],
+    ...(SO_JOGOS ? [] : [['Teste de estresse','O AfsBench força uma peça ao máximo por alguns minutos para ver se ela esquenta demais ou dá erro.']]),
     ['GPU, CPU, RAM, VRAM','Placa de vídeo, processador, memória do PC e memória da placa de vídeo.'],
     ['Hz','Quantas vezes por segundo o monitor troca a imagem.']
   ];
@@ -838,7 +889,7 @@ function route(){
     t.setAttribute('aria-selected', on); t.tabIndex = on?0:-1;
     $('p-'+id).hidden = !on;
   });
-  document.title = (tab==='resumo'?'Relatório do PC':TABS.find(t=>t[0]===tab)[1]+(selId?': '+games.find(g=>g.id===selId).nome:'')+' · Relatório do PC');
+  document.title = (tab==='resumo'?TITULO:TABS.find(t=>t[0]===tab)[1]+(selId?': '+games.find(g=>g.id===selId).nome:'')+' · '+TITULO);
   if (route.ready) window.scrollTo({top:0});
   route.ready = true;
 }
@@ -879,7 +930,7 @@ function place(w){
 document.addEventListener('mouseover', e => { const w = e.target.closest('.q'); if (w) place(w); });
 document.addEventListener('focusin', e => { const w = e.target.closest('.q'); if (w) place(w); });
 
-renderResumo(); renderTestes(); renderPC(); renderComo(); renderJogos();
+renderResumo(); if (!SO_JOGOS) renderTestes(); renderPC(); renderComo(); renderJogos();
 route();
 </script>
 </body>
