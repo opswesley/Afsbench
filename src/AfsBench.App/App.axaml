@@ -29,6 +29,7 @@
     <DataTemplate DataType="vm:CompareViewModel"><views:CompareView /></DataTemplate>
     <DataTemplate DataType="vm:EstimateViewModel"><views:EstimateView /></DataTemplate>
     <DataTemplate DataType="vm:DriversViewModel"><views:DriversView /></DataTemplate>
+    <DataTemplate DataType="vm:OcGuideViewModel"><views:OcGuideView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Styles>

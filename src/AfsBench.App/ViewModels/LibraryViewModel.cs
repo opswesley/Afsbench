@@ -6,8 +6,19 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
-public sealed record LibraryRow(LibraryGame Game, string Measured, bool HasProfile = false)
+/// <summary>Imagem do jogo: a capa da loja (vertical) ou o ícone do .exe ampliado.</summary>
+public sealed record GameArtImage(Avalonia.Media.IImage Image, bool IsCover);
+
+public sealed record LibraryRow(LibraryGame Game, string Measured, bool HasProfile = false, GameArtImage? Art = null)
 {
+    public Avalonia.Media.IImage? Cover => Art is { IsCover: true } a ? a.Image : null;
+    public Avalonia.Media.IImage? Icon => Art is { IsCover: false } a ? a.Image : null;
+    public bool HasCover => Art is { IsCover: true };
+    public bool HasIcon => Art is { IsCover: false };
+    public bool NoArt => Art is null;
+    /// <summary>Letra grande quando não tem imagem nenhuma.</summary>
+    public string Initial => Name.FirstOrDefault(char.IsLetterOrDigit) is var c && c != default ? char.ToUpperInvariant(c).ToString() : "?";
+
     public string Name => Game.Name;
     public string Store => Game.Store;
 
@@ -60,6 +71,10 @@ public sealed partial class LibraryViewModel : ObservableObject
     public Func<Task<string?>>? PickHelperFile { get; init; }
 
     public bool CanProfile => GetProfile is not null && SaveProfile is not null;
+
+    /// <summary>Carrega a imagem do jogo (roda fora da tela); null = sem imagem. Montado no App.</summary>
+    public Func<LibraryGame, GameArtImage?>? LoadArt { get; init; }
+    private readonly Dictionary<string, GameArtImage?> art = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Perfil sendo editado (null = editor fechado).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsEditing))] public partial LaunchProfileEditor? Editor { get; private set; }
@@ -121,6 +136,16 @@ public sealed partial class LibraryViewModel : ObservableObject
                 .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }))];
             Filter();
             Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
+            if (LoadArt is not null)
+            {
+                // As imagens chegam depois da lista (as que já foram lidas ficam guardadas).
+                var missing = all.Select(r => r.Game).Where(g => !art.ContainsKey(LaunchProfile.KeyOf(g))).ToList();
+                var loaded = await Task.Run(() => missing.Select(g => (Key: LaunchProfile.KeyOf(g), Art: SafeArt(g))).ToList());
+                foreach (var (key, a) in loaded)
+                    art[key] = a;
+                all = [.. all.Select(r => r with { Art = art.GetValueOrDefault(LaunchProfile.KeyOf(r.Game)) })];
+                Filter();
+            }
         }
         finally
         {
@@ -256,6 +281,13 @@ public sealed partial class LibraryViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para remover agora."; return; }
         await RefreshAsync();
         Message = $"{row.Name} saiu da Biblioteca (o jogo continua no PC).";
+    }
+
+    private GameArtImage? SafeArt(LibraryGame g)
+    {
+        try { return LoadArt!(g); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+                                       or ArgumentException or System.Runtime.InteropServices.COMException) { return null; }
     }
 
     /// <summary>"D:\Jogos\Hollow Knight\hollow_knight.exe" vira "Hollow Knight" (o nome da pasta costuma ser o do jogo).</summary>

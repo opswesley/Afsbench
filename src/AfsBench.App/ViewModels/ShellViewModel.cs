@@ -22,7 +22,8 @@ public sealed partial class ShellViewModel : ObservableObject
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
         BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null,
         GpuViewModel? gpu = null, NetworkViewModel? network = null, BatteryViewModel? battery = null, AppsViewModel? apps = null,
-        LibraryViewModel? library = null, CompareViewModel? compare = null, EstimateViewModel? estimate = null, DriversViewModel? drivers = null)
+        LibraryViewModel? library = null, CompareViewModel? compare = null, EstimateViewModel? estimate = null, DriversViewModel? drivers = null,
+        OcGuideViewModel? ocGuide = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -66,6 +67,8 @@ public sealed partial class ShellViewModel : ObservableObject
             items.Add(new("Programas", "", apps, optimization is null && network is null ? "FERRAMENTAS" : null));
         if (drivers is not null)
             items.Add(new("Drivers", "\uE772", drivers, optimization is null && network is null && apps is null ? "FERRAMENTAS" : null));
+        if (ocGuide is not null)
+            items.Add(new("Overclock na BIOS", "", ocGuide, optimization is null && network is null && apps is null && drivers is null ? "FERRAMENTAS" : null));
         NavItems = items;
         SelectedNav = NavItems[0];
     }
@@ -98,6 +101,7 @@ public sealed partial class ShellViewModel : ObservableObject
         (value.Page as CompareViewModel)?.Refresh();
         (value.Page as EstimateViewModel)?.Refresh();
         (value.Page as GpuViewModel)?.Tuning?.Refresh();
+        (value.Page as OcGuideViewModel)?.Refresh();
         if (value.Page is DriversViewModel d)
             _ = d.LoadAsync();
     }

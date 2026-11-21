@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:hw="using:AfsBench.Core.Hardware"
+             x:Class="AfsBench.App.Views.OcGuideView"
+             x:DataType="vm:OcGuideViewModel">
+  <UserControl.Styles>
+    <!-- Selo do quadro: verde compatível, laranja em parte, vermelho não compatível, cinza não sei -->
+    <Style Selector="Border.octag"><Setter Property="Background" Value="{StaticResource Afs.Line}" /></Style>
+    <Style Selector="Border.octag.rapido"><Setter Property="Background" Value="#3DDC8A" /></Style>
+    <Style Selector="Border.octag.medio"><Setter Property="Background" Value="#FF9F1C" /></Style>
+    <Style Selector="Border.octag.lento"><Setter Property="Background" Value="{StaticResource Afs.Danger}" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Spacing="14" Margin="0,0,0,20">
+      <StackPanel>
+        <TextBlock Classes="h1" Text="Overclock na BIOS" />
+        <TextBlock Classes="sub" TextWrapping="Wrap"
+                   Text="O AfsBench confere se o seu processador e a sua placa-mãe deixam fazer overclock e mostra só os passos possíveis, com o caminho no menu da sua marca. Ele não mexe na BIOS: você faz as mudanças, uma por vez, e testa cada uma na aba Testes ao vivo." />
+      </StackPanel>
+
+      <Border Classes="card" Padding="16,14">
+        <StackPanel Spacing="6">
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
+          <TextBlock Classes="muted" FontSize="12" Text="{Binding Platform}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0" />
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Padding="16,14">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="COMPATIBILIDADE" />
+          <ItemsControl ItemsSource="{Binding Checks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:OcCheckRow">
+                <Grid ColumnDefinitions="150,*" Margin="0,0,0,10">
+                  <Border Classes="octag" CornerRadius="4" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Top"
+                          Classes.rapido="{Binding Kind, Converter={x:Static vm:ChangeIs.Rapido}}"
+                          Classes.medio="{Binding Kind, Converter={x:Static vm:ChangeIs.Medio}}"
+                          Classes.lento="{Binding Kind, Converter={x:Static vm:ChangeIs.Lento}}">
+                    <TextBlock Text="{Binding Tag}" FontSize="11" FontWeight="Bold" Foreground="Black" />
+                  </Border>
+                  <StackPanel Grid.Column="1">
+                    <TextBlock Text="{Binding What}" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Why}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card" Padding="16,14" IsVisible="{Binding HasSteps}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="label" Text="PASSO A PASSO (SÓ O QUE DÁ NO SEU PC)" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                     Text="Uma mudança por vez e teste depois de cada uma. Os menus mudam um pouco com a versão da BIOS. Os valores são pontos de partida seguros, não garantia: cada peça é diferente." />
+          <ItemsControl ItemsSource="{Binding Steps}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="hw:OcStep">
+                <Grid ColumnDefinitions="36,*" Margin="0,0,0,12">
+                  <Border Width="26" Height="26" CornerRadius="13" Background="{StaticResource Afs.Accent}" VerticalAlignment="Top">
+                    <TextBlock Text="{Binding Number}" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock Classes="mono" FontSize="12" Text="{Binding Where}" Foreground="{StaticResource Afs.Accent}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="12" Text="{Binding What}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -90,14 +90,26 @@
           <TextBox Text="{Binding Extra}" PlaceholderText="Extras (ex.: -novid -high)" />
           <TextBlock Text="{Binding ExtraError}" Foreground="{StaticResource Afs.Danger}" FontSize="12" TextWrapping="Wrap"
                      IsVisible="{Binding ExtraError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <ItemsControl ItemsSource="{Binding Presets}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+          <ItemsControl ItemsSource="{Binding PresetGroups}" x:Name="PresetList">
             <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:ExtraPreset">
-                <Button Content="{Binding Label}" FontSize="12" Margin="0,0,6,6" ToolTip.Tip="{Binding Hint}"
-                        Command="{Binding $parent[ItemsControl].((vm:LaunchProfileEditor)DataContext).AddPresetCommand}" CommandParameter="{Binding}" />
+              <DataTemplate x:DataType="core:PresetGroup">
+                <StackPanel Spacing="4" Margin="0,0,0,6">
+                  <TextBlock Text="{Binding Title}" FontSize="12" Foreground="{StaticResource Afs.Muted}" />
+                  <ItemsControl ItemsSource="{Binding Presets}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="core:ExtraPreset">
+                        <!-- Texto num TextBlock: no Content o "_" de +fps_max viraria atalho de teclado e sumiria -->
+                        <Button FontSize="12" Margin="0,0,6,6" ToolTip.Tip="{Binding Hint}"
+                                Command="{Binding #PresetList.((vm:LaunchProfileEditor)DataContext).AddPresetCommand}" CommandParameter="{Binding}">
+                          <TextBlock Text="{Binding Label}" />
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
@@ -137,7 +149,26 @@
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:LibraryRow">
             <Border Classes="card" Margin="0,0,12,12">
-              <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto">
+              <Grid ColumnDefinitions="100,14,*">
+              <!-- Capa da Steam, ou o ícone do .exe ampliado sobre um fundo, ou a inicial do nome -->
+              <Border Width="100" Height="150" CornerRadius="6" ClipToBounds="True" VerticalAlignment="Top"
+                      BorderBrush="{StaticResource Afs.Line}" BorderThickness="1">
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                    <GradientStop Color="{StaticResource Afs.AccentDeepColor}" Offset="0" />
+                    <GradientStop Color="{StaticResource Afs.SurfaceColor}" Offset="1" />
+                  </LinearGradientBrush>
+                </Border.Background>
+                <Panel>
+                  <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill"
+                         RenderOptions.BitmapInterpolationMode="HighQuality" />
+                  <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="72" Height="72" Stretch="Uniform"
+                         RenderOptions.BitmapInterpolationMode="HighQuality" />
+                  <TextBlock Text="{Binding Initial}" IsVisible="{Binding NoArt}" FontSize="44" FontWeight="Bold" Foreground="White" Opacity="0.85"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Panel>
+              </Border>
+              <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto">
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
                 <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
                   <TextBlock Classes="muted" Text="{Binding Store}" FontSize="12" />
@@ -153,6 +184,7 @@
                 <Button Grid.Row="5" Content="REMOVER DA LISTA" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0"
                         IsVisible="{Binding IsManual}" FontSize="12"
                         Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+              </Grid>
               </Grid>
             </Border>
           </DataTemplate>

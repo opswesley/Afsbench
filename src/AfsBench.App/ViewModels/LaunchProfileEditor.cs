@@ -32,7 +32,8 @@ public sealed partial class LaunchProfileEditor : ObservableObject
         [new(0, "Do jogo"), new(60, "60 Hz"), new(75, "75 Hz"), new(120, "120 Hz"), new(144, "144 Hz"), new(165, "165 Hz"), new(180, "180 Hz"), new(240, "240 Hz")];
     public static IReadOnlyList<Choice<string>> StyleChoices { get; } =
         [new("auto", "Automático (pela pasta)"), new("source", "Source / Valve (CS2, Dota 2)"), new("unity", "Unity"), new("unreal", "Unreal")];
-    public IReadOnlyList<ExtraPreset> Presets => LaunchArgs.Presets;
+    /// <summary>Atalhos da engine escolhida (no automático, todos), em grupos.</summary>
+    public IReadOnlyList<PresetGroup> PresetGroups => LaunchArgs.GroupsFor(Style.Value);
 
     public LaunchProfileEditor(LibraryRow row, LaunchProfile profile)
     {
@@ -61,7 +62,7 @@ public sealed partial class LaunchProfileEditor : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview))] public partial Choice<string> WinMode { get; set; }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview))] public partial Choice<string> Res { get; set; }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview))] public partial Choice<int> Hz { get; set; }
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview))] public partial Choice<string> Style { get; set; }
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview), nameof(PresetGroups))] public partial Choice<string> Style { get; set; }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview), nameof(ExtraError))] public partial string Extra { get; set; }
 
     public ObservableCollection<HelperRow> Helpers { get; } = [];

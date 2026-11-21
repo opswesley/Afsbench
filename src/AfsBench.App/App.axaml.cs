@@ -220,6 +220,10 @@ public partial class App : Application
                 .. settingsStore.Load().ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name,
                     m.Store ?? LibraryRow.ManualStore, m.Path, Manual: true)),
             ];
+            var steamDir = new Lazy<string?>(GameArt.SteamDir);
+            // IDs PCI para o guia de overclock (o chipset): lidos uma vez, em segundo plano.
+            var pciIds = new Lazy<IReadOnlyList<string>>(ChipsetProbe.PciIds);
+            _ = Task.Run(() => pciIds.Value);
             launcher = new GameLauncher(paths.Root);
             var gameLauncher = launcher;
             // Plano de energia que ficou trocado por um JOGAR (o AfsBench caiu ou fechou com o jogo aberto): volta.
@@ -283,6 +287,17 @@ public partial class App : Application
                 LaunchWithProfile = (g, lp) => gameLauncher.Launch(g, lp) is var o ? (o.Error, o.Notes) : default,
                 Watch = (g, lp, status) => Task.Run(() => gameLauncher.WatchAsync(g, lp, s => Dispatcher.UIThread.Post(() => status(s)), CancellationToken.None)),
                 PickHelperFile = () => PickExe("Programa que abre junto com o jogo"),
+                LoadArt = g =>
+                {
+                    // Capa da Steam (do cache dela, nada baixado); senão o ícone do .exe em 256 px, ampliado com suavização na tela.
+                    if (GameArt.SteamCover(g.LaunchUri, steamDir.Value) is { } cover)
+                    {
+                        using var fs = File.OpenRead(cover);
+                        return new GameArtImage(Avalonia.Media.Imaging.Bitmap.DecodeToWidth(fs, 240, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality), true);
+                    }
+                    var source = GameLauncher.MainExe(g) ?? (g.LaunchUri is { } u && !u.Contains("://") ? u : null);
+                    return source is not null && GameArt.Icon(source) is { } px ? new GameArtImage(ToBitmap(px), false) : null;
+                },
             };
             _ = library.RefreshAsync();
             var fpsDb = new FpsDatabase(paths);
@@ -349,7 +364,8 @@ public partial class App : Application
                             return null;
                         return (fpsDb.Import(bundle, gameStore.LoadSessions().Select(x => x.Id)), bundle.Name);
                     },
-                }, new DriversViewModel())
+                }, new DriversViewModel(),
+                new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery))
             {
                 ToggleThemeAction = () =>
                 {
@@ -496,6 +512,17 @@ public partial class App : Application
     private void LogOptimization(string what, OptimizationReport r) =>
         optimizationLog?.LogInformation("{What}: {Done}{Warnings}", what, string.Join("; ", r.Done),
             r.Warnings.Count > 0 ? " | avisos: " + string.Join(" ", r.Warnings) : "");
+
+    /// <summary>Pixels BGRA do ícone viram uma imagem da tela.</summary>
+    private static Avalonia.Media.Imaging.WriteableBitmap ToBitmap(IconPixels px)
+    {
+        var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(px.Width, px.Height), new Vector(96, 96),
+            Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
+        using var fb = bmp.Lock();
+        for (var y = 0; y < px.Height; y++)
+            System.Runtime.InteropServices.Marshal.Copy(px.Bgra, y * px.Width * 4, fb.Address + y * fb.RowBytes, px.Width * 4);
+        return bmp;
+    }
 
     private string? gpuProfileFile;
     private GameLauncher? launcher;

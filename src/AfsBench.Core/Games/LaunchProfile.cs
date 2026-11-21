@@ -73,21 +73,56 @@ public sealed partial record LaunchProfile
     private static partial Regex ExtraChars();
 }
 
-/// <summary>Atalho de "Extras": o texto do botão, a opção e uma dica (quando precisa de aviso).</summary>
-public sealed record ExtraPreset(string Label, string Token, string? Hint = null);
+/// <summary>Atalho de "Extras": o texto do botão, a opção, uma dica e a engine em que funciona ("geral" = vários jogos).</summary>
+public sealed record ExtraPreset(string Label, string Token, string? Hint = null, string Group = "source");
+
+/// <summary>Grupo de atalhos na tela (título e os atalhos).</summary>
+public sealed record PresetGroup(string Title, IReadOnlyList<ExtraPreset> Presets);
 
 public static partial class LaunchArgs
 {
     public static readonly IReadOnlyList<ExtraPreset> Presets =
     [
+        // Valve: CS2, Dota 2 e outros jogos Source
         new("Pular intro (-novid)", "-novid"),
-        new("Prioridade alta (-high)", "-high"),
-        new("Sem limite de FPS (+fps_max 0)", "+fps_max 0", "Jogos da Valve (CS2, Dota 2). Em outros jogos não faz nada."),
+        new("Prioridade alta (-high)", "-high", "Mesmo efeito da prioridade alta do perfil, mas pela própria Steam."),
+        new("Sem limite de FPS (+fps_max 0)", "+fps_max 0"),
+        new("Mostrar FPS (+cl_showfps 1)", "+cl_showfps 1"),
+        new("Rodar o autoexec (+exec autoexec)", "+exec autoexec", "Roda o arquivo autoexec.cfg da pasta cfg do jogo (suas configs de mira, binds etc.)."),
+        new("Vulkan (-vulkan)", "-vulkan", "CS2 e Dota 2 podem rodar em Vulkan em vez de DirectX. Em algumas placas dá mais FPS, em outras menos: meça com o AfsBench."),
+        new("Sem partículas suaves (-softparticlesdefaultoff)", "-softparticlesdefaultoff", "Fumaça e fogo mais simples: ajuda placa fraca."),
+        new("Jogo em inglês (-language english)", "-language english"),
         new("Sem joystick (-nojoy)", "-nojoy"),
         new("Abrir console (-console)", "-console"),
         new("Programas de terceiros (-allow_third_party_software)", "-allow_third_party_software",
             "CS2: libera a captura de jogo do OBS, ReShade e overlays que o modo confiável bloqueia. Pode baixar o Fator de Confiança da conta."),
+        // Unreal
+        new("DirectX 11 (-dx11)", "-dx11", "Placa antiga ou travadinhas no DirectX 12: costuma ficar mais estável.", "unreal"),
+        new("DirectX 12 (-dx12)", "-dx12", null, "unreal"),
+        new("Usar todos os núcleos (-USEALLAVAILABLECORES)", "-USEALLAVAILABLECORES", "Ajuda em processador com muitos núcleos, como os Xeon.", "unreal"),
+        new("Pular telas de abertura (-nosplash)", "-nosplash", null, "unreal"),
+        new("Sem streaming de texturas (-notexturestreaming)", "-notexturestreaming", "Carrega tudo na VRAM: menos texturas borradas, mas só com placa de 8 GB ou mais.", "unreal"),
+        // Unity
+        new("DirectX 11 (-force-d3d11)", "-force-d3d11", null, "unity"),
+        new("DirectX 12 (-force-d3d12)", "-force-d3d12", null, "unity"),
+        new("Vulkan (-force-vulkan)", "-force-vulkan", null, "unity"),
+        new("Tela cheia exclusiva (-window-mode exclusive)", "-window-mode exclusive", "Menos atraso que a tela cheia sem borda.", "unity"),
+        new("Abrir no 2º monitor (-monitor 2)", "-monitor 2", null, "unity"),
+        // Vários jogos
+        new("DirectX 11 (-dx11)", "-dx11", "Muitos jogos aceitam (GTA V, Rainbow Six, jogos Unreal).", "geral"),
+        new("DirectX 12 (-dx12)", "-dx12", null, "geral"),
+        new("Vulkan (-vulkan)", "-vulkan", "Jogos da id (Doom), Valve e alguns outros.", "geral"),
+        new("GTA V: ignorar a outra placa (-ignoreDifferentVideoCard)", "-ignoreDifferentVideoCard",
+            "Evita o aviso de \"placa de vídeo mudou\" e configurações voltando ao padrão.", "geral"),
     ];
+
+    /// <summary>Atalhos para a engine escolhida ("auto" = todos), com os de vários jogos no fim.</summary>
+    public static IReadOnlyList<PresetGroup> GroupsFor(string style)
+    {
+        (string Key, string Title)[] all = [("source", "Valve (CS2, Dota 2)"), ("unreal", "Unreal"), ("unity", "Unity"), ("geral", "Vários jogos")];
+        return [.. all.Where(g => style is "auto" || g.Key == style || g.Key == "geral")
+            .Select(g => new PresetGroup(g.Title, [.. Presets.Where(p => p.Group == g.Key)]))];
+    }
 
     /// <summary>Soma um atalho aos extras sem repetir.</summary>
     public static string AddToken(string extra, string token) =>
