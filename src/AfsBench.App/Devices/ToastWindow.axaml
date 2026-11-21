@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="AfsBench.App.Devices.ToastWindow"
+        SystemDecorations="None" Topmost="True" ShowInTaskbar="False" ShowActivated="False" CanResize="False"
+        SizeToContent="WidthAndHeight" Background="Transparent" TransparencyLevelHint="Transparent">
+  <!-- Aviso no canto da tela (ideia do ToastWindow do ResetExplode). -->
+  <Border Background="#F2121214" BorderBrush="{StaticResource Afs.Accent}" BorderThickness="1" CornerRadius="12" Padding="16,12" Width="340" Margin="8">
+    <Grid ColumnDefinitions="Auto,*">
+      <TextBlock x:Name="Glyph" Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="22" Foreground="{StaticResource Afs.Accent}"
+                 VerticalAlignment="Top" Margin="0,2,12,0" />
+      <StackPanel Grid.Column="1" Spacing="2">
+        <TextBlock x:Name="Heading" FontWeight="SemiBold" Foreground="White" />
+        <TextBlock x:Name="Body" Foreground="#B3B3B3" FontSize="12" TextWrapping="Wrap" />
+      </StackPanel>
+    </Grid>
+  </Border>
+</Window>

@@ -43,6 +43,8 @@ public partial class App : Application
     private NvmlReader? nvml;
     private BenchmarksViewModel? benchmarks;
     private OptimizationSession? optimization;
+    private AfsBench.Windows.Devices.DeviceWatcher? devices;
+    private AfsBench.App.Devices.ToastWindow? toast;
     private ILogger? optimizationLog;
     private bool shutDown;
 
@@ -185,7 +187,15 @@ public partial class App : Application
             var optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization, StandbyMemory.Purge, new StartupPrograms());
             var benchStore = new BenchmarkStore(paths);
             var overview = new OverviewViewModel(() => hardware.Inventory, () => (BenchLimits().CpuC, BenchLimits().GpuC), results.LoadAll,
-                benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], TimeProvider.System);
+                benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], TimeProvider.System)
+            {
+                GetDeviceToasts = () => settingsStore.Load().DeviceToasts,
+                SetDeviceToasts = on =>
+                {
+                    try { settingsStore.Save(settingsStore.Load() with { DeviceToasts = on }); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para salvar o aviso de USB"); }
+                },
+            };
             var networkVm = new NetworkViewModel(AfsBench.Core.Network.NetworkTest.Run, (p, ct) => AfsBench.Core.Network.DnsBenchmark.TestAsync(p, ct),
                 ct => AfsBench.Core.Network.Traceroute.RunAsync(NetworkViewModel.RouteTarget, ct), new AfsBench.Windows.Network.DnsSwitcher(paths), Post);
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
@@ -216,6 +226,26 @@ public partial class App : Application
                     if (games.Status.StartsWith("Medição de FPS indisponível", StringComparison.Ordinal))
                         gameLog.LogWarning("{Status}", games.Status);
                     captureKeys.Start();
+                    // Aviso de pendrive, HD externo e USB (WMI): liga depois da janela, sem atrasar a abertura.
+                    _ = Task.Run(() =>
+                    {
+                        try
+                        {
+                            devices = new AfsBench.Windows.Devices.DeviceWatcher();
+                            devices.Notice += n => Post(() =>
+                            {
+                                if (!settingsStore.Load().DeviceToasts)
+                                    return;
+                                toast ??= new AfsBench.App.Devices.ToastWindow();
+                                toast.Notify(n.Title, n.Text, n.Arrived);
+                            });
+                            devices.Start();
+                        }
+                        catch (Exception ex) when (ex is System.Management.ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+                        {
+                            log.LogWarning(ex, "Aviso de USB indisponível");
+                        }
+                    });
                 }, DispatcherPriority.Background);
             };
             // Fechar a janela principal encerra tudo (o overlay é outra janela e não pode segurar o programa aberto).
@@ -300,6 +330,8 @@ public partial class App : Application
         memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();
+        devices?.Dispose();
+        toast?.Close();
         overlay?.Dispose();
         captureKeys?.Dispose();
         gameTracker?.Dispose();

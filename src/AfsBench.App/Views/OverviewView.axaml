@@ -22,7 +22,10 @@
       <StackPanel>
         <TextBlock Classes="label" Text="VISÃO GERAL" />
         <TextBlock Text="{Binding PcTitle}" FontSize="34" FontWeight="Bold" />
-        <TextBlock Classes="sub" Text="{Binding PcSubtitle}" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="sub" Text="{Binding PcSubtitle}" />
+          <CheckBox Grid.Column="1" IsChecked="{Binding DeviceToasts}" Content="Avisar quando conectar pendrive, HD ou USB" />
+        </Grid>
       </StackPanel>
 
       <!-- Temperaturas dos últimos 15 minutos -->

@@ -28,6 +28,9 @@ public sealed record AppSettings
 
     public OverlaySettings Overlay { get; init; } = new();
 
+    /// <summary>Aviso no canto da tela ao conectar ou desconectar pendrive, HD externo ou dispositivo USB.</summary>
+    public bool DeviceToasts { get; init; } = true;
+
     /// <summary>Processos que o usuário marcou como "não é jogo".</summary>
     public IReadOnlyList<string> IgnoredGames { get; init; } = [];
 

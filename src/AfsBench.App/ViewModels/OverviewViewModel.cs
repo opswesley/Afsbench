@@ -39,6 +39,20 @@ public sealed partial class OverviewViewModel(
     private SensorSnapshot? latest;
     private int ticks;
 
+    /// <summary>Liga e desliga o aviso de USB (salvo nas configurações pelo App).</summary>
+    public Func<bool>? GetDeviceToasts { get; init; }
+    public Action<bool>? SetDeviceToasts { get; init; }
+
+    public bool DeviceToasts
+    {
+        get => GetDeviceToasts?.Invoke() ?? true;
+        set
+        {
+            SetDeviceToasts?.Invoke(value);
+            OnPropertyChanged();
+        }
+    }
+
     [ObservableProperty] public partial string PcTitle { get; private set; } = "Seu PC";
     [ObservableProperty] public partial string PcSubtitle { get; private set; } = "Lendo as peças...";
     [ObservableProperty] public partial string CpuNow { get; private set; } = "-";
