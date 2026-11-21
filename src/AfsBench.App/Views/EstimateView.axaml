@@ -3,13 +3,35 @@
              xmlns:vm="using:AfsBench.App.ViewModels"
              x:Class="AfsBench.App.Views.EstimateView"
              x:DataType="vm:EstimateViewModel">
+  <UserControl.Styles>
+    <!-- Verde: medido de verdade; roxo: simulado pelos seus jogos; cinza: só a tabela. -->
+    <Style Selector="TextBlock.fonte"><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
+    <Style Selector="TextBlock.fonte.medido"><Setter Property="Foreground" Value="#3DDC8A" /></Style>
+    <Style Selector="TextBlock.fonte.simulado"><Setter Property="Foreground" Value="{StaticResource Afs.Accent}" /></Style>
+  </UserControl.Styles>
   <ScrollViewer>
     <StackPanel Spacing="14" Margin="0,0,0,20">
       <StackPanel>
         <TextBlock Classes="h1" Text="FPS esperado" />
         <TextBlock Classes="sub" TextWrapping="Wrap"
-                   Text="Quanto cada jogo deve rodar com este processador e esta placa, sem precisar jogar. Troque as peças para simular outro PC (ex.: essa placa combina com esse Xeon?). É uma estimativa por tabela de referência: o FPS de verdade o AfsBench mede quando você joga." />
+                   Text="Quanto cada jogo roda neste PC. Os que você jogou com o AfsBench aberto mostram o FPS medido de verdade; os outros são simulados a partir deles (ou pela tabela, enquanto não houver medida). Troque as peças para simular outro PC (ex.: essa placa combina com esse Xeon?). Tudo fica só no seu PC." />
       </StackPanel>
+
+      <!-- Banco de FPS: exportar e importar (PCs de teste pelo pendrive, banco principal no HD externo) -->
+      <Border Classes="card" Padding="16,12">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Classes="label" Text="BANCO DE FPS" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="No PC de teste: EXPORTAR BANCO salva tudo que foi medido num arquivo .afsbench (sem números de série). No PC principal: IMPORTAR soma as partidas ao banco, sem repetir. Cada partida vale para o processador e a placa em que foi medida; escolha essas peças acima para ver." />
+            </StackPanel>
+            <Button Grid.Column="1" Content="EXPORTAR BANCO" Command="{Binding ExportCommand}" VerticalAlignment="Top" Margin="16,0,8,0" />
+            <Button Grid.Column="2" Classes="primary" Content="IMPORTAR" Command="{Binding ImportCommand}" VerticalAlignment="Top" />
+          </Grid>
+          <TextBlock Text="{Binding DbMessage}" TextWrapping="Wrap" FontWeight="SemiBold" IsVisible="{Binding DbMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Border>
 
       <!-- Peças -->
       <Border Classes="card">
@@ -66,24 +88,26 @@
       <!-- Jogos -->
       <Border Classes="card">
         <StackPanel Spacing="4">
-          <Grid ColumnDefinitions="2*,*,90,90,140,150" Margin="0,0,0,4">
+          <TextBlock Text="{Binding FactorText}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
+          <Grid ColumnDefinitions="2*,*,90,90,140,220" Margin="0,0,0,4">
             <TextBlock Classes="muted" FontSize="12" Text="JOGO" />
             <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="TIPO" />
             <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="FPS MÉDIO" HorizontalAlignment="Right" />
             <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="1% LOW" HorizontalAlignment="Right" />
             <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="QUEM LIMITA" Margin="16,0,0,0" />
-            <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="NO SEU PC" />
+            <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="DE ONDE VEIO" />
           </Grid>
           <ItemsControl ItemsSource="{Binding Rows}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:EstimateRow">
-                <Grid ColumnDefinitions="2*,*,90,90,140,150" Margin="0,4">
+                <Grid ColumnDefinitions="2*,*,90,90,140,220" Margin="0,4">
                   <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Genre}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="2" Text="{Binding Fps}" FontWeight="SemiBold" Foreground="{StaticResource Afs.Accent}" HorizontalAlignment="Right" FontFeatures="tnum" />
                   <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Low}" HorizontalAlignment="Right" FontFeatures="tnum" />
                   <TextBlock Grid.Column="4" Classes="muted" Text="{Binding Limiter}" FontSize="12" VerticalAlignment="Center" Margin="16,0,0,0" />
-                  <TextBlock Grid.Column="5" Text="{Binding Measured}" FontSize="12" Foreground="#3DDC8A" VerticalAlignment="Center" IsVisible="{Binding HasMeasured}" />
+                  <TextBlock Grid.Column="5" Text="{Binding Source}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Classes="fonte" Classes.medido="{Binding IsMeasured}" Classes.simulado="{Binding IsSimulated}" />
                 </Grid>
               </DataTemplate>
             </ItemsControl.ItemTemplate>

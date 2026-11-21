@@ -8,9 +8,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace AfsBench.App.ViewModels;
 
 /// <summary>Um jogo na tabela de FPS esperado.</summary>
-public sealed record EstimateRow(string Name, string Genre, string Fps, string Low, string Limiter, string? Measured)
+/// <param name="Source">"medido (3 partidas, 1920x1080)", "simulado pelos seus jogos" ou "tabela".</param>
+public sealed record EstimateRow(string Name, string Genre, string Fps, string Low, string Limiter, string Source, FpsSource Kind)
 {
-    public bool HasMeasured => Measured is not null;
+    public bool IsMeasured => Kind == FpsSource.Medido;
+    public bool IsSimulated => Kind == FpsSource.Simulado;
 }
 
 /// <summary>
@@ -25,6 +27,38 @@ public sealed partial class EstimateViewModel : ObservableObject
     private readonly Func<HardwareInventory?> inventory;
     private readonly Func<IReadOnlyList<BenchmarkResult>> benchmarks;
     private readonly Func<IReadOnlyList<GameSessionRecord>> sessions;
+
+    /// <summary>Partidas importadas de outros PCs (banco de FPS); montado no App.</summary>
+    public Func<IReadOnlyList<GameSessionRecord>>? Database { get; init; }
+    /// <summary>Exporta o banco (este PC + importados) e devolve o arquivo; montado no App.</summary>
+    public Func<string?>? ExportDatabase { get; init; }
+    /// <summary>Escolhe um .afsbench e soma ao banco; devolve quantas partidas entraram (null = cancelou ou arquivo ruim).</summary>
+    public Func<Task<(int Added, string Name)?>>? ImportDatabase { get; init; }
+
+    [ObservableProperty] public partial string? DbMessage { get; private set; }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void Export()
+    {
+        try { DbMessage = ExportDatabase?.Invoke() is { } file ? $"Banco salvo em {file}. Leve para o HD externo ou para o PC principal." : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DbMessage = "Não deu para salvar: " + ex.Message; }
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private async Task ImportAsync()
+    {
+        if (ImportDatabase is null)
+            return;
+        try
+        {
+            var r = await ImportDatabase();
+            if (r is not { } ok)
+                return;
+            DbMessage = ok.Added == 0 ? $"{ok.Name}: nenhuma partida nova (já estavam no banco)." : $"{ok.Name}: {ok.Added} partida(s) somada(s) ao banco.";
+            Refresh();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DbMessage = "Não deu para importar: " + ex.Message; }
+    }
 
     public EstimateViewModel(Func<HardwareInventory?> inventory, Func<IReadOnlyList<BenchmarkResult>> benchmarks,
         Func<IReadOnlyList<GameSessionRecord>> sessions)
@@ -82,30 +116,61 @@ public sealed partial class EstimateViewModel : ObservableObject
         BalanceText = text;
         BalanceDot = new Avalonia.Thickness(FpsEstimator.BalancePosition(ratio) * (BarWidth - 16), 0, 0, 0);
 
-        // FPS que o AfsBench já mediu jogando (só faz sentido com as peças deste PC).
-        var played = thisCpu && thisGpu ? sessions() : [];
+        // Banco local: as partidas medidas neste PC. Os jogados mostram o medido; os outros, a tabela corrigida pelo
+        // fator do PC (medido ÷ previsto nos jogos sem trava).
+        // Deste PC: as partidas daqui (quando as peças são as deste PC) e as do banco com o mesmo processador e placa.
+        var fromDb = (Database?.Invoke() ?? []).Where(s => FpsEstimator.SamePart(s.Cpu, cpuName, FpsEstimator.CpuKey)
+                                                          && FpsEstimator.SamePart(s.Gpu, gpuName, FpsEstimator.GpuKey));
+        var pool = (thisCpu && thisGpu ? sessions() : []).Concat(fromDb).DistinctBy(s => s.Id).ToList();
+        var measured = FpsCalibration.Measure(pool);
+        var factor = FpsCalibration.Factor(measured, gpu.Value, cpu.Value);
+        FactorText = factor is { } f
+            ? $"Fator do seu PC: {f.Value.ToString("0.00", PtBr)}x (a partir de {f.Games} jogo(s) que você jogou sem trava de FPS). Os jogos que você ainda não jogou usam a tabela corrigida por esse fator."
+            : thisCpu && thisGpu
+                ? "Jogue com o AfsBench aberto (sem limite de FPS) para ele aprender o seu PC: cada jogo medido corrige a estimativa dos outros."
+                : "Nenhuma partida com essas peças no banco ainda: só a tabela. Importe os resultados do PC de teste para ele aprender.";
+
+        var cap = int.TryParse(Cap.Split(' ')[0], out var c) ? c : 0;
         Rows.Clear();
         foreach (var g in FpsEstimator.Games)
         {
-            var cap = int.TryParse(Cap.Split(' ')[0], out var c) ? c : 0;
-            var e = FpsEstimator.Estimate(g, gpu.Value, cpu.Value, Resolution, Preset, Upscaling, cap);
-            Rows.Add(new EstimateRow(g.Name, g.Genre, e.Avg.ToString("0", PtBr), e.Low1.ToString("0", PtBr),
-                e.Limiter switch { FpsLimiter.Gpu => "placa de vídeo", FpsLimiter.Cpu => "processador", FpsLimiter.UserCap => "seu limite", _ => "trava do jogo" },
-                Measured(g.Name, played)));
+            var e = FpsEstimator.Estimate(g, gpu.Value, cpu.Value, Resolution, Preset, Upscaling);
+            var limiter = Limiter(e.Limiter);
+            var m = measured.FirstOrDefault(x => FpsEstimator.Find(x.Game) == g);
+            if (m is not null)
+            {
+                Rows.Add(new EstimateRow(g.Name, g.Genre, Whole(m.Average), Whole(m.OnePercentLow), m.Capped ? "trava de FPS" : limiter,
+                    $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido));
+                continue;
+            }
+            double avg = e.Avg, low = e.Low1;
+            var source = FpsSource.Tabela;
+            if (factor is { } k && e.Limiter != FpsLimiter.Engine)
+            {
+                (avg, low, source) = (avg * k.Value, low * k.Value, FpsSource.Simulado);
+            }
+            if (cap > 0 && avg > cap)
+            {
+                (avg, low, limiter) = (cap, Math.Min(low, cap), "seu limite");
+            }
+            Rows.Add(new EstimateRow(g.Name, g.Genre, Whole(avg), Whole(low), limiter,
+                source == FpsSource.Simulado ? "simulado pelos seus jogos" : "tabela", source));
         }
+        // Jogos medidos que não estão na tabela também entram: é resultado real.
+        foreach (var m in measured.Where(x => FpsEstimator.Find(x.Game) is null).OrderBy(x => x.Game, StringComparer.CurrentCultureIgnoreCase))
+            Rows.Add(new EstimateRow(m.Game, "jogado por você", Whole(m.Average), Whole(m.OnePercentLow), m.Capped ? "trava de FPS" : "-",
+                $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido));
     }
 
-    private static string? Measured(string game, IReadOnlyList<GameSessionRecord> played)
+    [ObservableProperty] public partial string FactorText { get; private set; } = "";
+
+    private static string Whole(double v) => Math.Round(v).ToString("0", PtBr);
+
+    private static string Limiter(FpsLimiter l) => l switch
     {
-        var mine = played.Where(s => Same(s.Game.Name, game)).ToList();
-        if (mine.Count == 0)
-            return null;
-        var secs = mine.Sum(s => s.Fps.Measured.TotalSeconds);
-        var avg = secs > 0 ? mine.Sum(s => s.Fps.Average * s.Fps.Measured.TotalSeconds) / secs : mine.Average(s => s.Fps.Average);
-        return $"medido: {Math.Round(avg).ToString("0", PtBr)} FPS";
-    }
-
-    /// <summary>"Minecraft" casa com "Minecraft 1.21"; "VALORANT" com "Valorant".</summary>
-    private static bool Same(string played, string catalog) =>
-        played.Equals(catalog, StringComparison.OrdinalIgnoreCase) || played.StartsWith(catalog + " ", StringComparison.OrdinalIgnoreCase);
+        FpsLimiter.Gpu => "placa de vídeo",
+        FpsLimiter.Cpu => "processador",
+        FpsLimiter.UserCap => "seu limite",
+        _ => "trava do jogo",
+    };
 }

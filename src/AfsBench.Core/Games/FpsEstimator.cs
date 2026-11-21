@@ -112,6 +112,24 @@ public static class FpsEstimator
     /// </summary>
     public const double CpuGamePerIndex = 142.0 / 45, GpuScenePerIndex = 4258.0 / 85;
 
+    /// <summary>Jogo do catálogo pelo nome jogado ("Minecraft* 1.21.11 - Singleplayer" acha "Minecraft"; "Valorant" acha "VALORANT").</summary>
+    public static CatalogGame? Find(string played) =>
+        Games.FirstOrDefault(g => played.StartsWith(g.Name, StringComparison.OrdinalIgnoreCase)
+                                  && (played.Length == g.Name.Length || !char.IsLetterOrDigit(played[g.Name.Length])));
+
+    /// <summary>A peça da tabela que o nome é (para saber se duas partidas foram no mesmo processador ou placa).</summary>
+    public static string? GpuKey(string? name) => name is null ? null : KeyOf(GpuTable, name) ?? KeyOf(GpuTable, ShortGpuName(name));
+    public static string? CpuKey(string? name) => name is null ? null : KeyOf(CpuTable, name);
+
+    /// <summary>Mesma peça: a mesma linha da tabela, ou o mesmo nome quando ela não está na tabela.</summary>
+    public static bool SamePart(string? a, string? b, Func<string?, string?> key) =>
+        a is not null && b is not null && (key(a) is { } ka ? ka == key(b) : Norm(a) == Norm(b));
+
+    private static string Norm(string s) => string.Join(' ', s.Replace("(R)", "").Replace("(TM)", "").Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
+
+    private static string? KeyOf(IReadOnlyList<(string Key, double Index)> table, string name) =>
+        table.Where(t => name.Contains(t.Key, StringComparison.OrdinalIgnoreCase)).OrderByDescending(t => t.Key.Length).Select(t => t.Key).FirstOrDefault();
+
     public static double? GpuPerf(string gpuName) => Lookup(GpuTable, gpuName) ?? Lookup(GpuTable, ShortGpuName(gpuName));
     public static double? CpuPerf(string cpuName) => Lookup(CpuTable, cpuName);
 

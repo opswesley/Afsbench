@@ -251,6 +251,19 @@ public partial class App : Application
                 },
             };
             _ = library.RefreshAsync();
+            var fpsDb = new FpsDatabase(paths);
+            async Task<string?> PickBundle()
+            {
+                if (desktop.MainWindow?.StorageProvider is not { } sp)
+                    return null;
+                var picked = await sp.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = "Importar resultado do AfsBench",
+                    AllowMultiple = false,
+                    FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Resultado do AfsBench") { Patterns = ["*" + ResultBundle.Extension] }],
+                });
+                return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+            }
             // Resultados: o pacote de agora junta o que já está salvo (inventário sem números de série).
             var compare = new CompareViewModel(
                 name => ResultBundle.Create(name, DateTimeOffset.Now, hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll(),
@@ -287,7 +300,22 @@ public partial class App : Application
             });
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post) { Tuning = tuning };
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
-                new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))]), new DriversViewModel())
+                new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))])
+                {
+                    Database = fpsDb.Load,
+                    // O banco exportado leva as partidas deste PC e as já importadas (o arquivo principal pode morar no HD externo).
+                    ExportDatabase = () => BundleStore.Write(ResultBundle.Create($"Banco de FPS {Environment.MachineName}", DateTimeOffset.Now,
+                        hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll(), results.LoadAll(),
+                        [.. gameStore.LoadSessions().Where(x => IsGame(x.Game)).Concat(fpsDb.Load()).DistinctBy(x => x.Id)],
+                        [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))]),
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AfsBench")),
+                    ImportDatabase = async () =>
+                    {
+                        if (await PickBundle() is not { } file || BundleStore.Read(file) is not { } bundle)
+                            return null;
+                        return (fpsDb.Import(bundle, gameStore.LoadSessions().Select(x => x.Id)), bundle.Name);
+                    },
+                }, new DriversViewModel())
             {
                 ToggleThemeAction = () =>
                 {
