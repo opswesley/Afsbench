@@ -55,4 +55,49 @@ public sealed class LibraryViewModelTests
         Assert.Equal("Dead Cells", vm.NewGameName);
         Assert.Equal("Game", LibraryViewModel.NameFromFile(Path.Combine("C:\\", "Jogos", "X", "bin", "Game.exe"))); // pasta genérica: usa o nome do arquivo
     }
+
+    [Fact]
+    public async Task Profile_EditSave_PlayUsesIt_AndResetGoesBackToNormal()
+    {
+        var saved = new Dictionary<string, LaunchProfile>();
+        LaunchProfile? launchedWith = null;
+        var plainLaunches = 0;
+        var watched = 0;
+        var cs2 = new LibraryGame(@"C:\Steam\cs2", "Counter-Strike 2", "Steam", "steam://rungameid/730");
+        var vm = new LibraryViewModel(() => [cs2], () => [], _ => { plainLaunches++; return null; }, () => { }, null)
+        {
+            GetProfile = g => saved.TryGetValue(LaunchProfile.KeyOf(g), out var p) ? p : new LaunchProfile(),
+            SaveProfile = (g, p) => { if (p.IsDefault) saved.Remove(LaunchProfile.KeyOf(g)); else saved[LaunchProfile.KeyOf(g)] = p; },
+            LaunchWithProfile = (g, p) => { launchedWith = p; return (null, ["teste"]); },
+            Watch = (g, p, s) => { watched++; s("fechado"); return Task.CompletedTask; },
+        };
+        await vm.RefreshAsync();
+        vm.EditProfileCommand.Execute(vm.Games[0]);
+        var ed = vm.Editor!;
+        ed.Priority = LaunchProfileEditor.PriorityChoices.Single(c => c.Value == "high");
+        ed.WinMode = LaunchProfileEditor.WinModeChoices.Single(c => c.Value == "full");
+        ed.AddPresetCommand.Execute(LaunchArgs.Presets[0]);
+        ed.AddPresetCommand.Execute(LaunchArgs.Presets[0]);
+        Assert.Equal("-fullscreen -novid", ed.ArgsPreview);
+        ed.Extra = "-novid & calc";
+        Assert.NotNull(ed.ExtraError);
+        await vm.SaveProfileCommand.ExecuteAsync(null);
+        Assert.Empty(saved); // extras perigosos: não salva
+        ed.Extra = "-novid";
+        await vm.SaveProfileCommand.ExecuteAsync(null);
+        Assert.False(vm.IsEditing);
+        Assert.True(vm.Games[0].HasProfile);
+
+        await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
+        Assert.Equal("high", launchedWith!.Priority);
+        Assert.Equal(1, watched); // prioridade alta: acompanha o jogo
+        Assert.Equal("fechado", vm.Message);
+
+        vm.EditProfileCommand.Execute(vm.Games[0]);
+        await vm.ResetProfileCommand.ExecuteAsync(null);
+        Assert.Empty(saved);
+        Assert.False(vm.Games[0].HasProfile);
+        await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
+        Assert.Equal(1, plainLaunches); // sem perfil: abre do jeito de sempre
+    }
 }

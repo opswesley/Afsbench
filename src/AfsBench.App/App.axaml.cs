@@ -220,6 +220,22 @@ public partial class App : Application
                 .. settingsStore.Load().ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name,
                     m.Store ?? LibraryRow.ManualStore, m.Path, Manual: true)),
             ];
+            launcher = new GameLauncher(paths.Root);
+            var gameLauncher = launcher;
+            // Plano de energia que ficou trocado por um JOGAR (o AfsBench caiu ou fechou com o jogo aberto): volta.
+            _ = Task.Run(gameLauncher.RestorePlanIfMarked);
+            async Task<string?> PickExe(string title)
+            {
+                if (desktop.MainWindow?.StorageProvider is not { } sp)
+                    return null;
+                var picked = await sp.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = title,
+                    AllowMultiple = false,
+                    FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Programa") { Patterns = ["*.exe"] }],
+                });
+                return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+            }
             var library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
                 () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null))
             {
@@ -249,6 +265,24 @@ public partial class App : Application
                     var cur = settingsStore.Load();
                     settingsStore.Save(cur with { ManualGames = [.. cur.ManualGames.Where(m => !m.Path.Equals(file, StringComparison.OrdinalIgnoreCase))] });
                 },
+                GetProfile = g => settingsStore.Load().LaunchProfiles.TryGetValue(LaunchProfile.KeyOf(g), out var lp) ? lp : new LaunchProfile(),
+                SaveProfile = (g, lp) =>
+                {
+                    var cur = settingsStore.Load();
+                    var map = new Dictionary<string, LaunchProfile>(cur.LaunchProfiles, StringComparer.OrdinalIgnoreCase);
+                    var had = map.TryGetValue(LaunchProfile.KeyOf(g), out var old) ? old : null;
+                    if (lp.IsDefault)
+                        map.Remove(LaunchProfile.KeyOf(g));
+                    else
+                        map[LaunchProfile.KeyOf(g)] = lp;
+                    settingsStore.Save(cur with { LaunchProfiles = map });
+                    // Placa dedicada e tela cheia ficam no .exe: acerta agora (desmarcar tira o que o AfsBench pôs).
+                    if ((had is not null || !lp.IsDefault) && GameLauncher.MainExe(g) is { } exe)
+                        gameLauncher.ApplyExeSettings(exe, lp);
+                },
+                LaunchWithProfile = (g, lp) => gameLauncher.Launch(g, lp) is var o ? (o.Error, o.Notes) : default,
+                Watch = (g, lp, status) => Task.Run(() => gameLauncher.WatchAsync(g, lp, s => Dispatcher.UIThread.Post(() => status(s)), CancellationToken.None)),
+                PickHelperFile = () => PickExe("Programa que abre junto com o jogo"),
             };
             _ = library.RefreshAsync();
             var fpsDb = new FpsDatabase(paths);
@@ -464,6 +498,7 @@ public partial class App : Application
             r.Warnings.Count > 0 ? " | avisos: " + string.Join(" ", r.Warnings) : "");
 
     private string? gpuProfileFile;
+    private GameLauncher? launcher;
 
     /// <summary>Se há perfil da placa aplicado, volta ao padrão de fábrica e apaga a marca.</summary>
     private void ResetGpuProfileIfMarked()
@@ -496,6 +531,7 @@ public partial class App : Application
             }
         }
         ResetGpuProfileIfMarked();
+        launcher?.RestorePlanIfMarked();
         memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();

@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
-public sealed record LibraryRow(LibraryGame Game, string Measured)
+public sealed record LibraryRow(LibraryGame Game, string Measured, bool HasProfile = false)
 {
     public string Name => Game.Name;
     public string Store => Game.Store;
@@ -47,6 +47,23 @@ public sealed partial class LibraryViewModel : ObservableObject
     public Action<string>? RemoveManual { get; init; }
 
     public bool CanAdd => PickGameFile is not null && AddManual is not null;
+
+    /// <summary>Perfil salvo do jogo (o padrão quando não tem).</summary>
+    public Func<LibraryGame, LaunchProfile>? GetProfile { get; init; }
+    /// <summary>Salva o perfil do jogo (o padrão apaga) e já acerta a placa e a tela cheia no .exe.</summary>
+    public Action<LibraryGame, LaunchProfile>? SaveProfile { get; init; }
+    /// <summary>Abre o jogo com o perfil: o motivo de não ter aberto (null = abriu) e avisos.</summary>
+    public Func<LibraryGame, LaunchProfile, (string? Error, IReadOnlyList<string> Notes)>? LaunchWithProfile { get; init; }
+    /// <summary>Acompanha o jogo depois de aberto (prioridade, voltar o plano de energia, fechar auxiliares).</summary>
+    public Func<LibraryGame, LaunchProfile, Action<string>, Task>? Watch { get; init; }
+    /// <summary>Escolhe o .exe de um programa auxiliar; null se cancelou.</summary>
+    public Func<Task<string?>>? PickHelperFile { get; init; }
+
+    public bool CanProfile => GetProfile is not null && SaveProfile is not null;
+
+    /// <summary>Perfil sendo editado (null = editor fechado).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsEditing))] public partial LaunchProfileEditor? Editor { get; private set; }
+    public bool IsEditing => Editor is not null;
 
     [ObservableProperty] public partial string NewGameName { get; set; } = "";
     [ObservableProperty] public partial string NewGameStore { get; set; } = "";
@@ -101,7 +118,7 @@ public sealed partial class LibraryViewModel : ObservableObject
             all = [.. games
                 .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                 .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(g => new LibraryRow(g, Measured(g, played)))];
+                .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }))];
             Filter();
             Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
         }
@@ -118,9 +135,84 @@ public sealed partial class LibraryViewModel : ObservableObject
             enableOverlay();
         if (WithGameMode && turnOnGameMode is not null)
             await turnOnGameMode();
-        Message = launch(row.Game) is { } error
-            ? $"Não deu para abrir {row.Name}: {error}."
-            : $"Abrindo {row.Name}" + (row.Game.LaunchUri is not null ? $" pela {row.Store}" : "") + "...";
+        var profile = GetProfile?.Invoke(row.Game) ?? new LaunchProfile();
+        var (error, notes) = LaunchWithProfile is not null && !profile.IsDefault
+            ? LaunchWithProfile(row.Game, profile)
+            : (launch(row.Game), []);
+        if (error is not null)
+        {
+            Message = $"Não deu para abrir {row.Name}: {error}.";
+            return;
+        }
+        Message = $"Abrindo {row.Name}" + (row.Game.LaunchUri is { } u && u.Contains("://") ? $" pela {row.Store}" : "")
+                  + (profile.IsDefault ? "" : " com o perfil") + "..." + string.Concat(notes.Select(n => $" Aviso: {n}."));
+        // Só acompanha quando tem o que fazer depois de abrir.
+        if (Watch is not null && (profile.Priority != "normal" || profile.HighPerfPlan || profile.Helpers.Any(h => h.CloseWithGame)))
+            _ = WatchQuietly(row.Game, profile);
+    }
+
+    /// <summary>Acompanha sem segurar o botão JOGAR (dá para abrir outro jogo enquanto este roda).</summary>
+    private async Task WatchQuietly(LibraryGame game, LaunchProfile profile)
+    {
+        try { await Watch!(game, profile, s => Message = s); }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or System.ComponentModel.Win32Exception)
+        {
+            Message = $"Parei de acompanhar o {game.Name}: {ex.Message}";
+        }
+    }
+
+    [RelayCommand]
+    private void EditProfile(LibraryRow row)
+    {
+        if (GetProfile is null)
+            return;
+        Editor = new LaunchProfileEditor(row, GetProfile(row.Game));
+    }
+
+    [RelayCommand]
+    private void CloseProfile() => Editor = null;
+
+    [RelayCommand]
+    private async Task SaveProfileAsync()
+    {
+        if (Editor is not { } ed || SaveProfile is null)
+            return;
+        if (ed.ExtraError is not null)
+        {
+            Message = "Os extras têm algo que não é opção de jogo: " + ed.ExtraError;
+            return;
+        }
+        var profile = ed.ToProfile();
+        try { SaveProfile(ed.Row.Game, profile); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Message = "Não deu para salvar o perfil agora. Tente de novo.";
+            return;
+        }
+        Editor = null;
+        await RefreshAsync();
+        Message = profile.IsDefault
+            ? $"{ed.Row.Name} volta a abrir do jeito normal."
+            : $"Perfil de {ed.Row.Name} salvo. Vale no próximo JOGAR.";
+    }
+
+    [RelayCommand]
+    private async Task ResetProfileAsync()
+    {
+        if (Editor is not { } ed || SaveProfile is null)
+            return;
+        try { SaveProfile(ed.Row.Game, new LaunchProfile()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para salvar agora."; return; }
+        Editor = null;
+        await RefreshAsync();
+        Message = $"{ed.Row.Name} volta a abrir do jeito normal (placa e tela cheia do Windows voltaram também).";
+    }
+
+    [RelayCommand]
+    private async Task AddHelperAsync()
+    {
+        if (Editor is { } ed && PickHelperFile is not null && await PickHelperFile() is { } file)
+            ed.AddHelper(file);
     }
 
     [RelayCommand]

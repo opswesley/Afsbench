@@ -37,6 +37,10 @@ public sealed record AppSettings
     /// <summary>Jogos que o usuário adicionou à Biblioteca à mão (portáteis, outros launchers).</summary>
     public IReadOnlyList<ManualGame> ManualGames { get; init; } = [];
 
+    /// <summary>Jeito de abrir cada jogo da Biblioteca (chave: <see cref="AfsBench.Core.Games.LaunchProfile.KeyOf"/>).</summary>
+    public IReadOnlyDictionary<string, AfsBench.Core.Games.LaunchProfile> LaunchProfiles { get; init; } =
+        new Dictionary<string, AfsBench.Core.Games.LaunchProfile>();
+
     /// <summary>Processos que o usuário marcou como "não é jogo".</summary>
     public IReadOnlyList<string> IgnoredGames { get; init; } = [];
 
@@ -54,6 +58,10 @@ public sealed record AppSettings
             .Select(g => new ManualGame(g.Name.Trim() is var n && n.Length > MaxNoteLength ? n[..MaxNoteLength] : n, g.Path.Trim(),
                 string.IsNullOrWhiteSpace(g.Store) ? null : g.Store.Trim() is var st && st.Length > 60 ? st[..60] : g.Store.Trim()))
             .DistinctBy(g => g.Path, StringComparer.OrdinalIgnoreCase).ToList(),
+        LaunchProfiles = (LaunchProfiles ?? new Dictionary<string, AfsBench.Core.Games.LaunchProfile>())
+            .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null && !kv.Value.IsDefault)
+            .GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.Last().Value.Normalize(), StringComparer.OrdinalIgnoreCase),
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),

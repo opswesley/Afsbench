@@ -1,29 +1,292 @@
-// Adaptado de ResetExplode (MIT): GameLauncher.cs (achar o .exe principal e abrir sem privilégio de administrador).
-// Mudanças: sem perfis, prioridade e plano de energia (isso fica com o modo jogo); tudo abre pelo Explorer.
+// Adaptado de ResetExplode (MIT): GameLauncher.cs (achar o .exe principal, perfil por jogo, plano de energia, prioridade,
+// placa dedicada, otimização de tela cheia e programas auxiliares).
+// Mudanças: tudo abre pelo Explorer (o jogo não herda o administrador); argumentos no .exe vão por um atalho .lnk em vez de
+// abrir direto; na Steam vão pelo steam://run (o Reset ignorava os argumentos nos jogos da Steam); o plano de energia usa o
+// powrprof (sem criar plano novo) e fica marcado num arquivo para voltar mesmo se o AfsBench fechar no meio; os auxiliares
+// só recebem o pedido de fechar (sem matar o processo: o OBS pode estar gravando).
 using System.Diagnostics;
 using System.Text.RegularExpressions;
 using AfsBench.Core.Games;
+using AfsBench.Windows.Optimization;
+using Microsoft.Win32;
 
 namespace AfsBench.Windows.Games;
 
-public static partial class GameLauncher
+/// <summary>Resultado do JOGAR: o motivo de não ter aberto (null = abriu) e avisos (ex.: a loja não aceita argumentos).</summary>
+public sealed record LaunchOutcome(string? Error, IReadOnlyList<string> Notes);
+
+public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot = null)
 {
     private static readonly string[] IgnoredExe =
         ["unins", "crash", "redist", "vc_", "vcredist", "dxsetup", "dotnet", "easyanticheat", "beservice", "cef", "setup", "uninstall", "launcher_helper", "notification"];
 
+    private const string GpuPrefKey = @"Software\Microsoft\DirectX\UserGpuPreferences";
+    private const string CompatKey = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+
+    private RegistryKey User => userRoot ?? Registry.CurrentUser;
+    private string Explorer => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+
+    /// <summary>Arquivo com o plano de energia de antes do jogo (para voltar mesmo se o AfsBench fechar no meio).</summary>
+    public string PlanMarker => Path.Combine(dataRoot, "plano-energia-original.txt");
+    private string ShortcutDir => Path.Combine(dataRoot, "atalhos");
+
+    /// <summary>Abre o jogo como sempre, sem perfil.</summary>
+    public static string? Launch(LibraryGame game) => new GameLauncher(Path.GetTempPath()).Launch(game, new LaunchProfile()).Error;
+
     /// <summary>
-    /// Abre o jogo pelo Explorer: pela loja (link steam://, epic, uplay) ou pelo .exe. O AfsBench roda como administrador
-    /// e um jogo aberto direto por ele herdaria isso (atrapalha anti-cheat, overlay da Steam e o arrastar-e-soltar).
-    /// Devolve null ou o motivo de não ter dado.
+    /// Aplica a parte do perfil que vem antes do jogo (plano de energia, placa, tela cheia, auxiliares) e abre o jogo pelo
+    /// Explorer: pela loja (link steam://, epic, uplay) ou pelo .exe. O AfsBench roda como administrador e um jogo aberto
+    /// direto por ele herdaria isso (atrapalha anti-cheat, overlay da Steam e o arrastar-e-soltar).
     /// </summary>
-    public static string? Launch(LibraryGame game)
+    public LaunchOutcome Launch(LibraryGame game, LaunchProfile profile)
     {
-        var target = game.LaunchUri ?? FindMainExe(game.InstallDir, game.Name);
+        var p = profile.Normalize();
+        var notes = new List<string>();
+        var exe = MainExe(game);
+        var fileTarget = game.LaunchUri is { } u && !u.Contains("://") ? u : null;
+        var target = game.LaunchUri ?? exe;
         if (target is null)
-            return "não achei o executável do jogo na pasta dele";
-        var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-        Process.Start(new ProcessStartInfo(explorer) { ArgumentList = { target }, UseShellExecute = false })?.Dispose();
-        return null;
+            return new("não achei o executável do jogo na pasta dele", notes);
+
+        if (!p.IsDefault && exe is not null)
+            ApplyExeSettings(exe, p);
+        if (p.HighPerfPlan && SwitchPlan() is { } planNote)
+            notes.Add(planNote);
+        foreach (var h in p.Helpers.Where(h => File.Exists(h.Path)))
+            Open(h.Path);
+
+        var args = LaunchArgs.Build(p, p.Style == "auto" ? GuessStyle(game.InstallDir) : p.Style);
+        if (args.Length > 0)
+        {
+            if (LaunchArgs.SteamRunUri(game.LaunchUri, args) is { } steam)
+                target = steam;
+            else if ((fileTarget ?? (game.LaunchUri is null ? exe : null)) is { } file && file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                target = Shortcut(game.Name, file, args) ?? target;
+            else
+                notes.Add((fileTarget is not null ? "este arquivo não é um .exe e não recebe argumentos" : $"a {game.Store} não aceita argumentos de fora")
+                          + "; modo de tela, resolução e extras ficam para o menu do jogo");
+        }
+        Open(target);
+        return new(null, notes);
+    }
+
+    /// <summary>
+    /// Placa dedicada e otimização de tela cheia ficam no registro do usuário só para o .exe do jogo. Desmarcar tira só o
+    /// que o AfsBench pôs (a preferência de outra placa ou outras opções de compatibilidade ficam como estavam).
+    /// </summary>
+    public void ApplyExeSettings(string exe, LaunchProfile p)
+    {
+        try
+        {
+            using (var k = User.CreateSubKey(GpuPrefKey))
+            {
+                if (p.GpuHigh)
+                    k.SetValue(exe, "GpuPreference=2;", RegistryValueKind.String);
+                else if (k.GetValue(exe) is string v && v.StartsWith("GpuPreference=2", StringComparison.Ordinal))
+                    k.DeleteValue(exe, false);
+            }
+            using (var k = User.CreateSubKey(CompatKey))
+            {
+                var now = k.GetValue(exe) as string;
+                if (LaunchArgs.CompatFlags(now, p.DisableFso) is { } flags)
+                {
+                    if (flags != now)
+                        k.SetValue(exe, flags, RegistryValueKind.String);
+                }
+                else if (now is not null)
+                    k.DeleteValue(exe, false);
+            }
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }
+    }
+
+    /// <summary>O .exe do jogo: o arquivo adicionado à mão ou o principal da pasta.</summary>
+    public static string? MainExe(LibraryGame game) =>
+        game.LaunchUri is { } u && !u.Contains("://") && u.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? u
+        : game.LaunchUri is { } f && !f.Contains("://") ? null
+        : FindMainExe(game.InstallDir, game.Name);
+
+    // ---------------- Plano de energia ----------------
+
+    /// <summary>Liga o Alto desempenho e marca o plano de antes. Devolve um aviso se não deu.</summary>
+    private string? SwitchPlan()
+    {
+        var plan = new PowerPlanTweak();
+        try
+        {
+            var before = plan.Capture();
+            if (before is null || Guid.Parse(before) == PowerPlanTweak.HighPerformance)
+                return null; // já estava em Alto desempenho: nada a voltar
+            // Já marcado (outro jogo aberto antes): fica o plano original, não o Alto desempenho.
+            if (!File.Exists(PlanMarker))
+            {
+                Directory.CreateDirectory(dataRoot);
+                File.WriteAllText(PlanMarker, before);
+            }
+            return plan.Apply();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or FormatException)
+        {
+            return "não deu para trocar o plano de energia: " + ex.Message;
+        }
+    }
+
+    /// <summary>Volta ao plano de energia de antes do jogo, se ele foi trocado (também ao abrir e ao fechar o AfsBench).</summary>
+    public void RestorePlanIfMarked()
+    {
+        try
+        {
+            if (!File.Exists(PlanMarker))
+                return;
+            if (ParsePlan(File.ReadAllText(PlanMarker)) is { } guid)
+                new PowerPlanTweak().Restore(guid.ToString());
+            File.Delete(PlanMarker);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>O arquivo de marca é lido de volta: só um GUID, nada mais.</summary>
+    public static Guid? ParsePlan(string text) => Guid.TryParseExact(text.Trim(), "D", out var g) ? g : null;
+
+    // ---------------- Depois de abrir ----------------
+
+    /// <summary>
+    /// Espera o processo do jogo aparecer (até 3 min), põe a prioridade e acompanha até fechar. Ao fechar volta o plano de
+    /// energia e pede para fechar os auxiliares marcados. Jogo que não apareceu: os ajustes ficam até fechar o AfsBench.
+    /// </summary>
+    public async Task WatchAsync(LibraryGame game, LaunchProfile profile, Action<string> status, CancellationToken ct)
+    {
+        var p = profile.Normalize();
+        var exe = MainExe(game);
+        try
+        {
+            Process? proc = null;
+            for (var i = 0; i < 120 && proc is null; i++)
+            {
+                await Task.Delay(1500, ct);
+                proc = FindGameProcess(game.InstallDir, exe);
+            }
+            if (proc is null)
+            {
+                status($"Não vi o {game.Name} abrir (pode ter demorado). O plano de energia volta ao fechar o AfsBench.");
+                return;
+            }
+            while (proc is not null)
+            {
+                if (p.Priority != "normal")
+                {
+                    try { proc.PriorityClass = p.Priority == "high" ? ProcessPriorityClass.High : ProcessPriorityClass.AboveNormal; }
+                    catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+                }
+                status($"{game.Name} aberto" + (p.Priority == "normal" ? "." : $", prioridade {(p.Priority == "high" ? "alta" : "acima do normal")}."));
+                try { await proc.WaitForExitAsync(ct); }
+                catch (InvalidOperationException) { }
+                proc.Dispose();
+                proc = null;
+                // Alguns jogos fecham o launcher e abrem o jogo de verdade: espera mais um pouco.
+                for (var i = 0; i < 6 && proc is null; i++)
+                {
+                    await Task.Delay(1000, ct);
+                    proc = FindGameProcess(game.InstallDir, exe);
+                }
+            }
+            RestorePlanIfMarked();
+            CloseHelpers(p);
+            status($"{game.Name} fechado." + (p.HighPerfPlan ? " O plano de energia voltou ao de antes." : ""));
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private static void CloseHelpers(LaunchProfile p)
+    {
+        foreach (var h in p.Helpers.Where(h => h.CloseWithGame))
+        {
+            foreach (var pr in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(h.Path)))
+            {
+                try
+                {
+                    if (string.Equals(pr.MainModule?.FileName, h.Path, StringComparison.OrdinalIgnoreCase))
+                        pr.CloseMainWindow();
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+                finally { pr.Dispose(); }
+            }
+        }
+    }
+
+    private static Process? FindGameProcess(string dir, string? exe)
+    {
+        var prefix = dir.TrimEnd('\\') + "\\";
+        Process? found = null;
+        foreach (var pr in Process.GetProcesses())
+        {
+            var keep = false;
+            try
+            {
+                if (found is null && pr.MainModule?.FileName is { } path
+                    && ((exe is not null && path.Equals(exe, StringComparison.OrdinalIgnoreCase))
+                        || path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                {
+                    found = pr;
+                    keep = true;
+                }
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+            if (!keep)
+                pr.Dispose();
+        }
+        return found;
+    }
+
+    // ---------------- Abrir ----------------
+
+    private void Open(string target) =>
+        Process.Start(new ProcessStartInfo(Explorer) { ArgumentList = { target }, UseShellExecute = false })?.Dispose();
+
+    /// <summary>
+    /// Atalho .lnk com os argumentos, na pasta do AfsBench: o Explorer abre o atalho como usuário comum. (O Explorer não
+    /// passa argumentos para um .exe aberto direto por ele.) Null se o Windows não criou o atalho.
+    /// </summary>
+    private string? Shortcut(string name, string exe, string args)
+    {
+        try
+        {
+            Directory.CreateDirectory(ShortcutDir);
+            var lnk = Path.Combine(ShortcutDir, SafeFileName(name) + ".lnk");
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException())!;
+            dynamic s = shell.CreateShortcut(lnk);
+            s.TargetPath = exe;
+            s.Arguments = args;
+            s.WorkingDirectory = Path.GetDirectoryName(exe) ?? "";
+            s.Save();
+            return File.Exists(lnk) ? lnk : null;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+        {
+            return null;
+        }
+    }
+
+    public static string SafeFileName(string name)
+    {
+        var s = NotSafe().Replace(name, "_").Trim('_', '.', ' ');
+        return s.Length == 0 ? "jogo" : s.Length > 60 ? s[..60] : s;
+    }
+
+    /// <summary>Engine pela pasta do jogo (olha só os primeiros níveis).</summary>
+    public static string GuessStyle(string dir)
+    {
+        try
+        {
+            if (!Directory.Exists(dir))
+                return "source";
+            var files = new DirectoryInfo(dir)
+                .EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })
+                .Take(3000)
+                .Select(f => Path.GetRelativePath(dir, f.FullName));
+            return LaunchArgs.GuessStyle(files);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "source"; }
     }
 
     /// <summary>O .exe principal na pasta do jogo: nome parecido com o do jogo; senão, o maior. Pode errar.</summary>
@@ -54,4 +317,7 @@ public static partial class GameLauncher
 
     [GeneratedRegex("[^a-z0-9]")]
     private static partial Regex NotAlnum();
+
+    [GeneratedRegex(@"[^A-Za-z0-9 _\-]")]
+    private static partial Regex NotSafe();
 }
