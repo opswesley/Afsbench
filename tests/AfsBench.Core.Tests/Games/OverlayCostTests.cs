@@ -29,7 +29,7 @@ public sealed class OverlayCostTests
     public void GameVaryingAlone_IsUnreliable()
     {
         var r = Run(round => round switch { 0 => 100, 1 => 100, 2 => 80, _ => 80 })!;
-        Assert.True(r.Unreliable);
+        Assert.True(r.Unreliable); // 20% de variação sozinho
     }
 
     [Fact]

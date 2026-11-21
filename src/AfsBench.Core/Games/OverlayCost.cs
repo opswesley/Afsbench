@@ -3,8 +3,11 @@ namespace AfsBench.Core.Games;
 /// <summary>Resultado: FPS médio com e sem overlay, o custo e o quanto o jogo variou sozinho entre as rodadas.</summary>
 public sealed record OverlayCostResult(double OnAvg, double OffAvg, double CostFps, double CostPct, double NoisePct)
 {
-    /// <summary>O jogo variou mais entre rodadas iguais do que a diferença medida: o número não é confiável.</summary>
-    public bool Unreliable => NoisePct > Math.Max(2, Math.Abs(CostPct));
+    /// <summary>O jogo variou demais sozinho (mais de 8%): nem dá para dizer um limite para o custo.</summary>
+    public bool Unreliable => NoisePct > 8;
+
+    /// <summary>A diferença medida cabe na variação natural do jogo: o custo é no máximo essa variação.</summary>
+    public bool WithinNoise => Math.Abs(CostPct) <= NoisePct;
 }
 
 /// <summary>

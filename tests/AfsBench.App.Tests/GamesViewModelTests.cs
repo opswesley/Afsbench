@@ -276,3 +276,17 @@ public sealed class GamesViewModelTests : IDisposable
         public GameInfo Describe(int pid, string processName) => new(processName, processName, null, null, null);
     }
 }
+
+public sealed class OverlayCostSummaryTests
+{
+    [Fact]
+    public void LucasLolResult_SaysAtMostTheNoise_AndHintsTheCap()
+    {
+        // 116 com overlay, 117 sem, 2,2% de variação sozinho (LoL travado perto de 117)
+        var text = GamesViewModel.CostSummary(new AfsBench.Core.Games.OverlayCostResult(116, 117, 1, 0.85, 2.2));
+        Assert.Contains("não faz diferença", text);
+        Assert.Contains("limite de FPS", text);
+        var noisy = GamesViewModel.CostSummary(new AfsBench.Core.Games.OverlayCostResult(150, 155, 5, 3.2, 4.0));
+        Assert.Contains("no máximo", noisy);
+    }
+}

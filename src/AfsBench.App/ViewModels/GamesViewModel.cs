@@ -391,10 +391,16 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         var pt = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
         var head = $"Com overlay: {r.OnAvg.ToString("0", pt)} FPS. Sem: {r.OffAvg.ToString("0", pt)} FPS. ";
         if (r.Unreliable)
-            return head + $"O jogo variou {r.NoisePct.ToString("0.#", pt)}% sozinho entre rodadas iguais, mais que a diferença: não dá para concluir. " +
+            return head + $"O jogo variou {r.NoisePct.ToString("0.#", pt)}% sozinho entre rodadas iguais: não dá para concluir. " +
                    "Tente de novo parado num lugar só (sem câmera mexendo).";
+        // FPS quase igual o tempo todo costuma ser limite de FPS ou V-Sync: o overlay cabe na folga da placa.
+        var capped = Math.Abs(r.OffAvg - Math.Round(r.OffAvg / 10) * 10) <= 4 && r.NoisePct < 3
+            ? " Se o jogo tem limite de FPS ou V-Sync, isso mostra que o overlay não derruba abaixo do limite; para o custo puro, deixe o FPS ilimitado e meça de novo."
+            : "";
         if (Math.Abs(r.CostPct) < 1)
-            return head + "O overlay não faz diferença que dê para medir (menos de 1%).";
+            return head + "O overlay não faz diferença que dê para medir (menos de 1%)." + capped;
+        if (r.WithinNoise)
+            return head + $"A diferença cabe na variação natural do jogo ({r.NoisePct.ToString("0.#", pt)}%): o overlay custa no máximo isso, provavelmente nada." + capped;
         return r.CostFps > 0
             ? head + $"O overlay custa cerca de {r.CostFps.ToString("0.#", pt)} FPS ({r.CostPct.ToString("0.#", pt)}%)."
             : head + "Com o overlay ficou até um pouco mais alto: na prática, não custa nada.";
