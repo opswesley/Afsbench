@@ -128,7 +128,10 @@ public partial class App : Application
             {
                 nvml = NvmlReader.TryOpen();
                 if (nvml is { } reader)
+                {
                     tracker.GpuThermalThrottle = reader.ThermalThrottle;
+                    tracker.GpuPowerLimited = reader.PowerLimited;
+                }
             });
             var gameLog = loggerFactory.CreateLogger<GameTracker>();
             gameTracker.SessionSaved += r => gameLog.LogInformation("Partida salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS, {Secs:0} s medidos",

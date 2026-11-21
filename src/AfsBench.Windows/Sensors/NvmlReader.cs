@@ -10,8 +10,10 @@ namespace AfsBench.Windows.Sensors;
 /// </summary>
 public sealed unsafe class NvmlReader : IDisposable
 {
-    // Bits de nvmlClocksEventReasons: 0x20 = térmico por software, 0x40 = térmico por hardware.
+    // Bits de nvmlClocksEventReasons: 0x20 = térmico por software, 0x40 = térmico por hardware;
+    // 0x04 = limite de energia (power cap), 0x80 = freio de energia por hardware.
     private const ulong ThermalReasons = 0x20 | 0x40;
+    private const ulong PowerReasons = 0x04 | 0x80;
 
     private readonly nint lib;
     private readonly delegate* unmanaged<int> shutdown;
@@ -80,7 +82,12 @@ public sealed unsafe class NvmlReader : IDisposable
     }
 
     /// <summary>Alguma placa NVIDIA está cortando clock por calor agora? null quando o driver não responde.</summary>
-    public bool? ThermalThrottle()
+    public bool? ThermalThrottle() => AnyReason(ThermalReasons);
+
+    /// <summary>Alguma placa NVIDIA está segurando o clock no limite de energia? null quando o driver não responde.</summary>
+    public bool? PowerLimited() => AnyReason(PowerReasons);
+
+    private bool? AnyReason(ulong mask)
     {
         bool? any = null;
         foreach (var d in devices)
@@ -88,7 +95,7 @@ public sealed unsafe class NvmlReader : IDisposable
             ulong r;
             if (reasons(d, &r) != 0)
                 continue;
-            any = (any ?? false) || (r & ThermalReasons) != 0;
+            any = (any ?? false) || (r & mask) != 0;
         }
         return any;
     }
