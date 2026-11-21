@@ -1,0 +1,71 @@
+using AfsBench.Core.Settings;
+
+namespace AfsBench.Core.Tests.Settings;
+
+public sealed class AppSettingsTests
+{
+    [Theory]
+    [InlineData(0)]
+    [InlineData(300)]
+    public void Normalize_ResetsInvalidCaptureKey(int key) =>
+        Assert.Equal(0x2D, new AppSettings { CaptureKey = key }.Normalize().CaptureKey);
+
+    [Fact]
+    public void Normalize_TrimsLongNotes()
+    {
+        var s = new AppSettings { GameNotes = new Dictionary<string, string> { ["game"] = new string('x', 500) } }.Normalize();
+        Assert.Equal(200, s.GameNotes["game"].Length);
+    }
+
+    [Fact]
+    public void Normalize_DropsEmptyKeysAndNames()
+    {
+        var s = new AppSettings { GameNames = new Dictionary<string, string> { [""] = "x", ["game"] = " ", ["ok"] = "Jogo" } }.Normalize();
+        Assert.Equal("Jogo", Assert.Single(s.GameNames).Value);
+    }
+
+    [Fact]
+    public void Overlay_Normalize_FixesBadValues()
+    {
+        var o = new AppSettings
+        {
+            Overlay = new OverlaySettings { Scale = 9, Accent = "roxo", Style = "xyz", Favorites = ["grande", "xyz"], ManualFanPercent = 300 },
+        }.Normalize().Overlay;
+        Assert.Equal(2, o.Scale);
+        Assert.Equal("#B06BFF", o.Accent);
+        Assert.Equal("vidro", o.Style);
+        Assert.Equal(["grande"], o.Favorites);
+        Assert.Equal(100, o.ManualFanPercent);
+    }
+
+    [Fact]
+    public void Overlay_Defaults()
+    {
+        var o = new AppSettings().Overlay;
+        Assert.False(o.Enabled);
+        Assert.Equal("vidro", o.Style);
+        Assert.Equal(OverlayCorner.SuperiorDireito, o.Corner);
+        Assert.Equal(FanMode.Automatico, o.Fans);
+    }
+
+    [Fact]
+    public void Defaults_UseInsert() => Assert.Equal(0x2D, new AppSettings().CaptureKey);
+}
+
+public sealed class AppSettingsGamesTests
+{
+    [Fact]
+    public void Normalize_KeysDifferingOnlyInCase_DoNotCrash()
+    {
+        var s = new AppSettings { GameNames = new Dictionary<string, string> { ["Game"] = "A", ["game"] = "B" } }.Normalize();
+        Assert.Single(s.GameNames);
+        Assert.True(s.GameNames.ContainsKey("GAME"));
+    }
+
+    [Fact]
+    public void Normalize_IgnoredGames_DistinctAndNotEmpty()
+    {
+        var s = new AppSettings { IgnoredGames = ["vlc", "VLC", " ", "spotify"] }.Normalize();
+        Assert.Equal(2, s.IgnoredGames.Count);
+    }
+}

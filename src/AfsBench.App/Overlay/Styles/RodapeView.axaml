@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.RodapeView" x:DataType="vm:OverlayViewModel">
+  <!-- 20. Rodapé com a placa: embaixo, no centro, a placa num pedestal -->
+  <UserControl.Styles>
+    <Style Selector="Border.s"><Setter Property="Background" Value="#EB080A0C" /><Setter Property="Height" Value="96" /><Setter Property="Padding" Value="28,0" /><Setter Property="BorderThickness" Value="0,0,0,3" /><Setter Property="VerticalAlignment" Value="Bottom" /></Style>
+    <Style Selector="TextBlock.ik"><Setter Property="FontSize" Value="12" /><Setter Property="LetterSpacing" Value="2" /></Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal">
+    <Border Classes="s" CornerRadius="16,0,0,16" BorderBrush="{Binding Accent}">
+      <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
+        <TextBlock Classes="neo" FontSize="70" FontWeight="Bold" LineHeight="66" Foreground="{Binding Accent}"><Run Text="{Binding Fps}" /><Run Text=" FPS" FontSize="14" Foreground="White" /></TextBlock>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Classes="neo" FontSize="16" Foreground="#B5BCC4" LetterSpacing="1"><Run Text="MÍN " /><Run Text="{Binding Min}" Foreground="White" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" Foreground="White" /></TextBlock>
+          <TextBlock Classes="neo" FontSize="16" Foreground="#B5BCC4" LetterSpacing="1"><Run Text="MÁX " /><Run Text="{Binding Max}" Foreground="White" /><Run Text=" · 1% " /><Run Text="{Binding Low}" Foreground="White" /></TextBlock>
+          <TextBlock Classes="neo" FontSize="14" Foreground="#FF4F6A" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    <Border BorderBrush="{Binding Accent}" BorderThickness="2,2,2,3" CornerRadius="20,20,0,0" Padding="14,8,14,6" VerticalAlignment="Bottom" BoxShadow="0 0 22 0 #592CF58E">
+      <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#F5161E1A" Offset="0" /><GradientStop Color="#F5080A0C" Offset="1" /></LinearGradientBrush></Border.Background>
+      <StackPanel>
+        <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+        <TextBlock Classes="neo" FontSize="16" LetterSpacing="3" HorizontalAlignment="Center"><Run Text="{Binding GpuName}" /><Run Text=" · " /><Run Text="{Binding FanText}" Foreground="{Binding Accent}" /><Run Text=" " /><Run Text="{Binding FanUnit}" Foreground="{Binding Accent}" /></TextBlock>
+      </StackPanel>
+    </Border>
+    <Border Classes="s" CornerRadius="0,16,16,0" BorderBrush="{Binding Accent}">
+      <StackPanel Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
+        <StackPanel><TextBlock Classes="neo ik" Text="GPU" Foreground="{Binding Accent}" /><TextBlock Classes="neo" FontSize="30"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock></StackPanel>
+        <StackPanel><TextBlock Classes="neo ik" Text="CPU" Foreground="{Binding Accent}" /><TextBlock Classes="neo" FontSize="30"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock></StackPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

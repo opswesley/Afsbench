@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.ClaroView" x:DataType="vm:OverlayViewModel">
+  <!-- 15. Vidro claro: versão branca do vidro, boa em jogos escuros -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.cl"><Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" /><Setter Property="Foreground" Value="#16151C" /><Setter Property="FontFeatures" Value="tnum" /></Style>
+    <Style Selector="Border.tag"><Setter Property="Width" Value="44" /><Setter Property="Height" Value="28" /><Setter Property="CornerRadius" Value="8" /><Setter Property="Margin" Value="0,0,12,0" /></Style>
+  </UserControl.Styles>
+  <Border Background="#C7FFFFFF" CornerRadius="22" Padding="22,16" BoxShadow="0 12 30 0 #59000000">
+    <Grid ColumnDefinitions="Auto,Auto">
+      <StackPanel VerticalAlignment="Center" Margin="0,0,26,0">
+        <TextBlock Classes="cl" FontSize="100" FontWeight="Bold"><Run Text="{Binding Fps}" Foreground="{Binding Accent}" /><Run Text=" FPS" FontSize="22" /></TextBlock>
+        <TextBlock Classes="cl" FontSize="17" Foreground="#55536A" Margin="0,6,0,0">
+          <Run Text="MÍN " /><Run Text="{Binding Min}" FontWeight="SemiBold" Foreground="#16151C" /><Run Text="   MÉD " /><Run Text="{Binding Average}" FontWeight="SemiBold" Foreground="#16151C" /><Run Text="   MÁX " /><Run Text="{Binding Max}" FontWeight="SemiBold" Foreground="#16151C" /><Run Text="   1% " /><Run Text="{Binding Low}" FontWeight="SemiBold" Foreground="#16151C" />
+        </TextBlock>
+        <TextBlock Classes="cl" FontSize="15" Foreground="#D6264A" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="10">
+        <StackPanel Orientation="Horizontal"><Border Classes="tag" Background="{Binding Accent}"><TextBlock Classes="cl" Foreground="White" FontSize="13" Text="GPU" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+          <TextBlock Classes="cl" FontSize="28" VerticalAlignment="Center"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock></StackPanel>
+        <StackPanel Orientation="Horizontal"><Border Classes="tag" Background="{Binding Accent}"><TextBlock Classes="cl" Foreground="White" FontSize="13" Text="CPU" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+          <TextBlock Classes="cl" FontSize="28" VerticalAlignment="Center"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock></StackPanel>
+        <StackPanel Orientation="Horizontal"><Border Classes="tag" Background="{Binding Accent}"><TextBlock Classes="cl" Foreground="White" FontSize="13" Text="RAM" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
+          <TextBlock Classes="cl" FontSize="28" VerticalAlignment="Center"><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock></StackPanel>
+      </StackPanel>
+    </Grid>
+  </Border>
+</UserControl>

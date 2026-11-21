@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.TaticoView" x:DataType="vm:OverlayViewModel">
+  <!-- 27. Tático: mira de jogo militar, cantoneiras, cor de areia (a cor do tema substitui a areia) -->
+  <UserControl.Styles>
+    <Style Selector="Border.cn"><Setter Property="Width" Value="22" /><Setter Property="Height" Value="22" /></Style>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="12" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.mk"><Setter Property="FontSize" Value="10" /><Setter Property="LetterSpacing" Value="2" /></Style>
+    <Style Selector="ProgressBar.b"><Setter Property="Height" Value="6" /><Setter Property="MinHeight" Value="6" /><Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" /><Setter Property="Background" Value="#26D6C27A" /><Setter Property="CornerRadius" Value="0" /><Setter Property="Margin" Value="0,2,0,6" /></Style>
+  </UserControl.Styles>
+  <Panel Background="#D10E100A">
+    <Border Classes="cn" BorderBrush="{Binding Accent}" BorderThickness="2,2,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <Border Classes="cn" BorderBrush="{Binding Accent}" BorderThickness="0,2,2,0" HorizontalAlignment="Right" VerticalAlignment="Top" />
+    <Border Classes="cn" BorderBrush="{Binding Accent}" BorderThickness="2,0,0,2" HorizontalAlignment="Left" VerticalAlignment="Bottom" />
+    <Border Classes="cn" BorderBrush="{Binding Accent}" BorderThickness="0,0,2,2" HorizontalAlignment="Right" VerticalAlignment="Bottom" />
+    <Grid ColumnDefinitions="Auto,Auto" Margin="24,18">
+      <StackPanel Margin="0,0,26,0" VerticalAlignment="Center">
+        <TextBlock Classes="neo k" Foreground="{Binding Accent}" Text="// AFSBENCH · TELEMETRIA" />
+        <TextBlock Classes="neo" FontSize="100" FontWeight="Bold" LineHeight="92" Foreground="#E9E4CF"><Run Text="{Binding Fps}" /><Run Text=" FPS" FontSize="20" Foreground="{Binding Accent}" /></TextBlock>
+        <StackPanel Orientation="Horizontal" Spacing="14" Margin="0,6,0,0">
+          <StackPanel><TextBlock Classes="neo mk" Foreground="{Binding Accent}" Text="MÍN" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Min}" /></StackPanel>
+          <StackPanel><TextBlock Classes="neo mk" Foreground="{Binding Accent}" Text="MÉD" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Average}" /></StackPanel>
+          <StackPanel><TextBlock Classes="neo mk" Foreground="{Binding Accent}" Text="MÁX" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Max}" /></StackPanel>
+          <StackPanel><TextBlock Classes="neo mk" Foreground="{Binding Accent}" Text="1% LOW" /><TextBlock Classes="neo" FontSize="22" Text="{Binding Low}" /></StackPanel>
+        </StackPanel>
+        <TextBlock Classes="neo" FontSize="14" Foreground="#FF4F6A" Margin="0,6,0,0" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <Grid Grid.Column="1" ColumnDefinitions="52,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" VerticalAlignment="Center" MinWidth="220">
+        <TextBlock Classes="neo k" Foreground="{Binding Accent}" Text="GPU" />
+        <TextBlock Grid.Column="1" Classes="neo" FontSize="26"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock>
+        <ProgressBar Grid.Row="1" Grid.Column="1" Classes="b" Value="{Binding GpuLoadFraction}" Foreground="{Binding Accent}" />
+        <TextBlock Grid.Row="2" Classes="neo k" Foreground="{Binding Accent}" Text="CPU" />
+        <TextBlock Grid.Row="2" Grid.Column="1" Classes="neo" FontSize="26"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
+        <ProgressBar Grid.Row="3" Grid.Column="1" Classes="b" Value="{Binding CpuLoadFraction}" Foreground="{Binding Accent}" />
+        <TextBlock Grid.Row="4" Classes="neo k" Foreground="{Binding Accent}" Text="RAM" />
+        <TextBlock Grid.Row="4" Grid.Column="1" Classes="neo" FontSize="26"><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>
+        <ProgressBar Grid.Row="5" Grid.Column="1" Classes="b" Value="{Binding RamFraction}" Foreground="{Binding Accent}" />
+      </Grid>
+    </Grid>
+  </Panel>
+</UserControl>

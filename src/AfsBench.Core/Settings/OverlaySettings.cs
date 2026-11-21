@@ -1,0 +1,43 @@
+using System.Text.RegularExpressions;
+
+namespace AfsBench.Core.Settings;
+
+public enum FanMode { Automatico, Manual, Desligado }
+
+public enum OverlayCorner { SuperiorEsquerdo, SuperiorDireito, InferiorEsquerdo, InferiorDireito, TopoCentro, BaseCentro }
+
+public sealed partial record OverlaySettings
+{
+    public const string DefaultAccent = "#B06BFF";
+    public const double MinScale = 0.5, MaxScale = 2.0;
+
+    /// <summary>Modelos que já existem (ids do anexo de modelos). A ordem é a do seletor.</summary>
+    public static IReadOnlyList<string> Styles { get; } =
+    [
+        "grande", "medio", "vidro", "faixa", "gauges", "cyber", "coluna", "placar", "holo", "vitrine", "aneis", "sunset", "fita", "luta", "claro",
+        "carbono", "pecas", "capsula", "arco", "rodape", "c3d", "vasas", "aovivo", "torre", "nave", "vidro-placa", "tatico", "bench", "synth", "build",
+    ];
+
+    public bool Enabled { get; init; }
+    public string Style { get; init; } = "vidro";
+    public IReadOnlyList<string> Favorites { get; init; } = ["vidro", "vidro-placa", "grande", "medio"];
+    public string Accent { get; init; } = DefaultAccent;
+    public OverlayCorner Corner { get; init; } = OverlayCorner.SuperiorDireito;
+    public double Scale { get; init; } = 1.0;
+    public FanMode Fans { get; init; } = FanMode.Automatico;
+    public int ManualFanPercent { get; init; } = 50;
+
+    public OverlaySettings Normalize() => this with
+    {
+        Style = Styles.Contains(Style) ? Style : "vidro",
+        Favorites = (Favorites ?? []).Where(Styles.Contains).Distinct().ToList(),
+        Accent = Accent is not null && HexColor().IsMatch(Accent) ? Accent.ToUpperInvariant() : DefaultAccent,
+        Corner = Enum.IsDefined(Corner) ? Corner : OverlayCorner.SuperiorDireito,
+        Scale = double.IsFinite(Scale) ? Math.Clamp(Scale, MinScale, MaxScale) : 1.0,
+        Fans = Enum.IsDefined(Fans) ? Fans : FanMode.Automatico,
+        ManualFanPercent = Math.Clamp(ManualFanPercent, 0, 100),
+    };
+
+    [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
+    private static partial Regex HexColor();
+}

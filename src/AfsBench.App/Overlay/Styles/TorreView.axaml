@@ -1,0 +1,39 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.TorreView" x:DataType="vm:OverlayViewModel">
+  <!-- 24. Torre de tempos: coluna de corrida de Fórmula 1 -->
+  <UserControl.Styles>
+    <Style Selector="Grid.r"><Setter Property="Height" Value="44" /><Setter Property="Background" Value="#ED0C0C10" /></Style>
+    <Style Selector="Grid.r.alt"><Setter Property="Background" Value="#ED16161C" /></Style>
+    <Style Selector="Path.tag"><Setter Property="Stretch" Value="Fill" /><Setter Property="Data" Value="M0,0 H66 L56,44 H0 Z" /><Setter Property="Fill" Value="White" /></Style>
+    <Style Selector="TextBlock.tk"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#0B0B10" /><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="0,0,8,0" /></Style>
+    <Style Selector="TextBlock.lb"><Setter Property="FontSize" Value="13" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="Foreground" Value="#9AA3B2" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="12,0,0,0" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="FontSize" Value="28" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="Margin" Value="0,0,14,0" /></Style>
+  </UserControl.Styles>
+  <StackPanel Width="300">
+    <Border Background="{Binding Accent}" Padding="14,6">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="neo" FontSize="18" FontWeight="Bold" LetterSpacing="3" Text="AFSBENCH" />
+        <Border Grid.Column="1" Background="#4D000000" CornerRadius="3" Padding="8,2" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Classes="neo" FontSize="12" LetterSpacing="2" Text="{Binding RecordingText}" />
+        </Border>
+      </Grid>
+    </Border>
+    <Grid Classes="r" ColumnDefinitions="66,*,Auto" Height="72">
+      <Grid.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#66FF3D3D" Offset="0" /><GradientStop Color="#ED0C0C10" Offset="1" /></LinearGradientBrush></Grid.Background>
+      <Path Classes="tag" Fill="{Binding Accent}" /><TextBlock Classes="neo tk" FontSize="18" Foreground="White" Text="FPS" />
+      <TextBlock Grid.Column="1" Classes="neo lb" Text="AGORA" />
+      <TextBlock Grid.Column="2" Classes="neo v" FontSize="58" Text="{Binding Fps}" />
+    </Grid>
+    <Grid Classes="r alt" ColumnDefinitions="66,*,Auto"><Path Classes="tag" /><TextBlock Classes="neo tk" Text="MÍN" /><TextBlock Grid.Column="1" Classes="neo lb" Text="PIOR SEGUNDO" /><TextBlock Grid.Column="2" Classes="neo v" Text="{Binding Min}" /></Grid>
+    <Grid Classes="r" ColumnDefinitions="66,*,Auto"><Path Classes="tag" /><TextBlock Classes="neo tk" Text="MÉD" /><TextBlock Grid.Column="1" Classes="neo lb" Text="MÉDIA" /><TextBlock Grid.Column="2" Classes="neo v" Text="{Binding Average}" /></Grid>
+    <Grid Classes="r alt" ColumnDefinitions="66,*,Auto"><Path Classes="tag" /><TextBlock Classes="neo tk" Text="MÁX" /><TextBlock Grid.Column="1" Classes="neo lb" Text="MELHOR" /><TextBlock Grid.Column="2" Classes="neo v" Text="{Binding Max}" /></Grid>
+    <Grid Classes="r" ColumnDefinitions="66,*,Auto"><Path Classes="tag" /><TextBlock Classes="neo tk" Text="1%" /><TextBlock Grid.Column="1" Classes="neo lb" Text="1% LOW" /><TextBlock Grid.Column="2" Classes="neo v" Text="{Binding Low}" /></Grid>
+    <Grid Classes="r alt" ColumnDefinitions="66,*,Auto"><Path Classes="tag" /><TextBlock Classes="neo tk" Text="GPU" />
+      <TextBlock Grid.Column="1" Classes="neo lb"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuPower}" /><Run Text=" W" /></TextBlock>
+      <TextBlock Grid.Column="2" Classes="neo v"><Run Text="{Binding GpuTemp}" /><Run Text="°" /></TextBlock></Grid>
+    <Grid Classes="r" ColumnDefinitions="66,*,Auto"><Path Classes="tag" /><TextBlock Classes="neo tk" Text="CPU" />
+      <TextBlock Grid.Column="1" Classes="neo lb"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>
+      <TextBlock Grid.Column="2" Classes="neo v"><Run Text="{Binding CpuTemp}" /><Run Text="°" /></TextBlock></Grid>
+  </StackPanel>
+</UserControl>

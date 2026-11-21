@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.LutaView" x:DataType="vm:OverlayViewModel">
+  <!-- 14. Placar de luta: barras de vida (uso da placa e do processador) e o FPS no lugar do relógio -->
+  <UserControl.Styles>
+    <Style Selector="Border.hp"><Setter Property="Height" Value="34" /><Setter Property="Background" Value="#2A0B0B" /><Setter Property="BorderBrush" Value="White" /><Setter Property="BorderThickness" Value="3" />
+      <Setter Property="ClipToBounds" Value="True" /><Setter Property="RenderTransform"><SkewTransform AngleX="-20" /></Setter></Style>
+    <Style Selector="TextBlock.sh"><Setter Property="Effect"><DropShadowEffect OffsetX="0" OffsetY="2" BlurRadius="4" Color="Black" Opacity="1" /></Setter></Style>
+  </UserControl.Styles>
+  <StackPanel Width="820">
+    <Grid ColumnDefinitions="*,120,*">
+      <Border Classes="hp" VerticalAlignment="Center">
+        <ProgressBar Value="{Binding GpuLoadFraction}" Minimum="0" Maximum="1" Height="28" MinHeight="28" Background="Transparent" CornerRadius="0"
+                     RenderTransformOrigin="50%,50%" RenderTransform="scaleX(-1)">
+          <ProgressBar.Foreground><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#FFF27A" Offset="0" /><GradientStop Color="#FFCC3D" Offset="0.5" /><GradientStop Color="#E08A00" Offset="1" /></LinearGradientBrush></ProgressBar.Foreground>
+        </ProgressBar>
+      </Border>
+      <Border Grid.Column="1" Height="96" Margin="-6,0" ZIndex="1" Background="#0B0B10" BorderBrush="White" BorderThickness="3" CornerRadius="14">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Classes="neo" FontSize="56" FontWeight="Bold" LineHeight="54" HorizontalAlignment="Center" Text="{Binding Fps}" Foreground="#FFCC3D" />
+          <TextBlock Classes="neo" FontSize="13" LetterSpacing="3" HorizontalAlignment="Center" Text="FPS" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="2" Classes="hp" VerticalAlignment="Center">
+        <ProgressBar Value="{Binding CpuLoadFraction}" Minimum="0" Maximum="1" Height="28" MinHeight="28" Background="Transparent" CornerRadius="0">
+          <ProgressBar.Foreground><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#FFF27A" Offset="0" /><GradientStop Color="#FFCC3D" Offset="0.5" /><GradientStop Color="#E08A00" Offset="1" /></LinearGradientBrush></ProgressBar.Foreground>
+        </ProgressBar>
+      </Border>
+    </Grid>
+    <Grid ColumnDefinitions="*,*" Margin="4,-22,4,0">
+      <StackPanel>
+        <TextBlock Classes="neo sh" FontSize="26" FontWeight="Bold" FontStyle="Italic" Text="{Binding GpuName}" />
+        <TextBlock Classes="neo sh" FontSize="16"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C · " /><Run Text="{Binding GpuPower}" /><Run Text=" W" /></TextBlock>
+      </StackPanel>
+      <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="0,0,12,0">
+        <TextBlock Classes="neo sh" FontSize="26" FontWeight="Bold" FontStyle="Italic" HorizontalAlignment="Right" Text="{Binding CpuName}" />
+        <TextBlock Classes="neo sh" FontSize="16" HorizontalAlignment="Right"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C · " /><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>
+      </StackPanel>
+    </Grid>
+    <TextBlock Classes="neo sh" FontSize="18" LetterSpacing="3" HorizontalAlignment="Center" Margin="0,4,0,0">
+      <Run Text="MÍN " /><Run Text="{Binding Min}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" /><Run Text=" · 1% LOW " /><Run Text="{Binding Low}" />
+    </TextBlock>
+    <TextBlock Classes="neo sh" FontSize="16" Foreground="#FF4F6A" HorizontalAlignment="Center" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
+</UserControl>

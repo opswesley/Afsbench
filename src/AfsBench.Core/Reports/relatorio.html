@@ -1,0 +1,886 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório do PC</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%239b5cff'/%3E%3Cstop offset='1' stop-color='%236a35e0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M13 44l13-15 10 10 10-17 9 22' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>
+(function(){var t=null;try{var u=new URLSearchParams(location.search).get('tema');if(u==='escuro')t='dark';else if(u==='claro')t='light';if(!t)t=localStorage.getItem('afs-tema');}catch(e){}
+if(t)document.documentElement.setAttribute('data-theme',t);})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#F2F5F9; --card:#FFFFFF; --card2:#F7F9FC; --ink:#111A2E; --ink2:#46526A; --ink3:#69748A; --line:#E2E7EF; --line2:#C9D1DE;
+  --accent:#2F5BEA; --accent-soft:#E8EEFE; --accent-ink:#1B2C66; --on-accent:#fff;
+  --good:#17784A; --good-bg:#DFF4E8; --good-bar:#22A065;
+  --ok:#4A7A0C; --ok-bg:#ECF5D9; --ok-bar:#7DB52A;
+  --warn:#9A5600; --warn-bg:#FFF0D6; --warn-bar:#F0A22E;
+  --bad:#B42318; --bad-bg:#FDE5E2; --bad-bar:#E5484D;
+  --neutral:#46526A; --neutral-bg:#EDF0F5;
+  --track:#EDF0F5; --shadow:0 1px 2px rgba(17,26,46,.05),0 4px 16px rgba(17,26,46,.04);
+  --head-bg:rgba(242,245,249,.86); --pop-bg:#111A2E; --pop-ink:#fff;
+  --radius:20px;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#000000; --card:#0E0E0E; --card2:#080808; --ink:#F5F5F5; --ink2:#C2C2C2; --ink3:#8C8C8C; --line:#1F1F1F; --line2:#3A3A3A;
+  --accent:#9B6BFF; --accent-soft:#2A1A4A; --accent-ink:#E3D6FF; --on-accent:#0B0614;
+  --good:#45D99A; --good-bg:rgba(69,217,154,.12); --good-bar:#2FBF82;
+  --ok:#BDE35F; --ok-bg:rgba(189,227,95,.11); --ok-bar:#A5CF45;
+  --warn:#F5A524; --warn-bg:rgba(245,165,36,.13); --warn-bar:#F5A524;
+  --bad:#FF6B6D; --bad-bg:rgba(255,77,79,.14); --bad-bar:#FF4D4F;
+  --neutral:#C2C2C2; --neutral-bg:#181818;
+  --track:#1F1F1F; --shadow:0 0 0 1px #1F1F1F;
+  --head-bg:rgba(0,0,0,.82); --pop-bg:#181818; --pop-ink:#F5F5F5;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#000000; --card:#0E0E0E; --card2:#080808; --ink:#F5F5F5; --ink2:#C2C2C2; --ink3:#8C8C8C; --line:#1F1F1F; --line2:#3A3A3A;
+    --accent:#9B6BFF; --accent-soft:#2A1A4A; --accent-ink:#E3D6FF; --on-accent:#0B0614;
+    --good:#45D99A; --good-bg:rgba(69,217,154,.12); --good-bar:#2FBF82;
+    --ok:#BDE35F; --ok-bg:rgba(189,227,95,.11); --ok-bar:#A5CF45;
+    --warn:#F5A524; --warn-bg:rgba(245,165,36,.13); --warn-bar:#F5A524;
+    --bad:#FF6B6D; --bad-bg:rgba(255,77,79,.14); --bad-bar:#FF4D4F;
+    --neutral:#C2C2C2; --neutral-bg:#181818;
+    --track:#1F1F1F; --shadow:0 0 0 1px #1F1F1F;
+    --head-bg:rgba(0,0,0,.82); --pop-bg:#181818; --pop-ink:#F5F5F5;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:90px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;font-size:17px;line-height:1.55;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+svg{flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ===== cabeçalho fixo ===== */
+.head{position:sticky;top:0;z-index:30;background:var(--head-bg);backdrop-filter:saturate(1.4) blur(12px);-webkit-backdrop-filter:saturate(1.4) blur(12px);border-bottom:1px solid var(--line)}
+.head .wrap{display:flex;align-items:center;gap:20px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand-mark{width:32px;height:32px;border-radius:10px;background:var(--accent);display:grid;place-items:center}
+.brand-mark svg path{stroke:var(--on-accent)}
+.brand small{display:block;font-size:12px;font-weight:600;color:var(--ink3);line-height:1.1}
+.tabs{display:flex;gap:4px;margin:0 auto;background:var(--track);padding:4px;border-radius:14px}
+.tab{appearance:none;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;font-weight:700;font-size:15px;color:var(--ink3);text-decoration:none;white-space:nowrap}
+.tab svg{width:18px;height:18px}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(17,26,46,.12)}
+:root[data-theme="dark"] .tab[aria-selected="true"]{background:var(--accent-soft);color:var(--accent-ink);box-shadow:none}
+.theme-btn{appearance:none;border:1px solid var(--line2);background:var(--card);border-radius:12px;width:42px;height:42px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.theme-btn:hover{border-color:var(--accent)}
+.theme-btn .moon{display:block}.theme-btn .sun{display:none}
+:root[data-theme="dark"] .theme-btn .moon{display:none}
+:root[data-theme="dark"] .theme-btn .sun{display:block}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .theme-btn .moon{display:none}:root:not([data-theme="light"]) .theme-btn .sun{display:block}:root:not([data-theme="light"]) .tab[aria-selected="true"]{background:var(--accent-soft);color:var(--accent-ink);box-shadow:none}}
+
+/* ===== painéis ===== */
+.panel{padding:40px 0 72px}
+.panel[hidden]{display:none}
+.eyebrow{font-size:14px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:0 0 8px}
+h1{font-size:clamp(32px,5vw,54px);line-height:1.05;letter-spacing:-.025em;margin:0 0 12px;font-weight:800}
+.lead{font-size:20px;color:var(--ink2);max-width:680px;margin:0}
+h2{font-size:clamp(24px,3vw,30px);letter-spacing:-.02em;line-height:1.15;margin:0;font-weight:800}
+h3{margin:0}
+.sec{margin-top:48px}
+.sec-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;margin-bottom:16px;flex-wrap:wrap}
+.sec-sub{color:var(--ink2);margin:6px 0 0;font-size:16px}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow)}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:5px 12px 5px 10px;font-weight:700;font-size:14.5px;line-height:1.2;white-space:nowrap}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor;display:block}
+.v-good{color:var(--good);background:var(--good-bg)}
+.v-ok{color:var(--ok);background:var(--ok-bg)}
+.v-warn{color:var(--warn);background:var(--warn-bg)}
+.v-bad{color:var(--bad);background:var(--bad-bg)}
+.v-neutral{color:var(--neutral);background:var(--neutral-bg)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* resumo */
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+.sum{padding:20px 22px;display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;border:1px solid transparent;transition:border-color .15s}
+.sum:hover{border-color:var(--line2)}
+.sum-ico{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center}
+.sum b{display:block;font-size:18px;line-height:1.25;margin-bottom:2px}
+.sum span.s{color:var(--ink2);font-size:15px;display:block}
+.sum .go{font-size:14px;font-weight:700;color:var(--accent);margin-top:6px;display:block}
+
+/* placar */
+.board{overflow:hidden}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto 24px;align-items:center;gap:14px;padding:14px 22px;border-top:1px solid var(--line);text-decoration:none;color:inherit;position:relative}
+.row:first-child{border-top:0}
+.row:hover{background:var(--card2)}
+.row.top1{padding:22px;background:linear-gradient(90deg,var(--c-bg),transparent 80%)}
+.pos{font-size:26px;font-weight:800;color:var(--ink3);letter-spacing:-.02em}
+.pos small{font-size:.6em;vertical-align:.35em;margin-right:1px}
+.top1 .pos{color:var(--c);font-size:36px}
+.nm{font-weight:800;font-size:18px;line-height:1.2}
+.top1 .nm{font-size:22px}
+.vd{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:12.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--c);margin-top:4px}
+.vd::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c)}
+.vd em{font-style:normal;color:var(--ink3);letter-spacing:.04em}
+.fpsn{text-align:right}
+.fpsn b{display:block;font-size:36px;line-height:1;font-weight:800;letter-spacing:-.03em;color:var(--c)}
+.top1 .fpsn b{font-size:52px}
+.fpsn i{font-style:normal;font-size:11.5px;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.chev{color:var(--ink3)}
+.board-foot{padding:14px 22px;border-top:1px solid var(--line);font-size:14px;color:var(--ink2);display:flex;flex-wrap:wrap;gap:6px 18px;background:var(--card2)}
+.lg{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.lg::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--c)}
+
+.tipbox{display:flex;gap:16px;align-items:flex-start;background:var(--accent-soft);border-radius:var(--radius);padding:20px 22px;color:var(--accent-ink)}
+.tipbox b{display:block;font-size:17px}
+.tip-ico{flex:none;width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center;color:var(--accent)}
+
+/* ===== jogos ===== */
+.jg{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+.toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.seg{display:flex;background:var(--track);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;appearance:none;border:0;background:transparent;border-radius:9px;padding:7px 8px;font-weight:700;font-size:14px;color:var(--ink3);cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(17,26,46,.12)}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:#181818;box-shadow:none}
+.seg-l{font-size:12.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em;margin:0 0 4px 2px}
+.glist{display:flex;flex-direction:column;gap:8px}
+.gi{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px 14px 0;text-decoration:none;color:inherit;border:2px solid transparent;overflow:hidden}
+.gi::before{content:"";align-self:stretch;background:var(--c);border-radius:0 4px 4px 0;margin:-14px 0}
+.gi:hover{border-color:var(--line2)}
+.gi[aria-current="true"]{border-color:var(--accent)}
+.gi .nm{font-size:16.5px}
+.gi .meta{font-size:13.5px;color:var(--ink3);font-weight:600}
+.gi .fpsn b{font-size:30px}
+.empty{color:var(--ink3);padding:20px;text-align:center}
+
+.detail{padding:28px;position:sticky;top:88px}
+.back{display:none;align-items:center;gap:6px;font-weight:700;font-size:15px;color:var(--accent);text-decoration:none;margin-bottom:14px}
+.d-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.d-top h2{font-size:clamp(26px,3vw,34px)}
+.d-meta{color:var(--ink3);font-size:14px;font-weight:600;margin-top:4px}
+.hero-n{display:flex;align-items:center;gap:22px;margin:22px 0 6px;flex-wrap:wrap}
+.hero-n .n{font-size:96px;line-height:.85;font-weight:800;letter-spacing:-.045em;color:var(--c)}
+.hero-n .n-l{font-size:15px;font-weight:600;color:var(--ink2);line-height:1.3}
+.hero-n .n-l b{display:block;font-size:26px;color:var(--ink);letter-spacing:-.01em;line-height:1.15;margin-bottom:4px}
+.say{font-size:18px;margin:16px 0 0}
+
+/* régua: a peça ousada */
+.ruler{margin:26px 0 8px;padding:34px 0 34px;position:relative}
+.zones{display:flex;height:22px;border-radius:8px;overflow:hidden}
+.zones span{display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#fff;white-space:nowrap;overflow:hidden}
+.zones .z-bad{background:var(--bad-bar);width:25%}
+.zones .z-warn{background:var(--warn-bar);width:12.5%;color:#3a2200}
+.zones .z-ok{background:var(--ok-bar);width:12.5%;color:#1d2e05}
+.zones .z-good{background:var(--good-bar);width:50%}
+.zones span{opacity:.92}
+.mk{position:absolute;font-size:13.5px;font-weight:700;white-space:nowrap;color:var(--ink)}
+.mk.up{top:0}
+.mk.dn{bottom:0;color:var(--ink2)}
+.stem{position:absolute;width:3px;height:16px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
+.stem.up{top:21px;height:13px}
+.stem.dn{bottom:21px;height:13px;background:var(--ink3)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--ink3);font-weight:600;position:absolute;left:0;right:0;bottom:-6px;pointer-events:none}
+.ticks span{position:absolute;transform:translateX(-50%)}
+
+.blk{margin-top:30px;padding-top:24px;border-top:1px solid var(--line)}
+.blk h3{font-size:19px;display:flex;align-items:flex-start;gap:8px;line-height:1.3}
+.blk h3 svg{margin-top:2px}
+.blk .sub{color:var(--ink2);font-size:15px;margin:4px 0 14px}
+.chart{width:100%;height:auto;display:block}
+.chart .lbl{font:600 12px Figtree,"Segoe UI",system-ui,sans-serif;fill:var(--ink3)}
+.chart .val{font:800 14px Figtree,"Segoe UI",system-ui,sans-serif;fill:var(--ink)}
+.chart .val2{font:700 12px Figtree,"Segoe UI",system-ui,sans-serif;fill:var(--ink3)}
+.chart .grid{stroke:var(--line)}
+.chart .ref{stroke:var(--good-bar);stroke-width:1.5;stroke-dasharray:2 4}
+.chart .avg{stroke:var(--accent);fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.chart .low{stroke:var(--ink3);fill:none;stroke-width:2;stroke-dasharray:6 5}
+.chart .area{fill:var(--accent);opacity:.08}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--ink2);font-weight:600;margin-top:8px}
+.key > span{display:inline-flex;align-items:center;gap:7px}
+.key i{display:inline-block;width:20px;height:0;border-top:3px solid var(--accent)}
+.key i.d{border-top:2px dashed var(--ink3)}
+.key i.r{border-top:2px dotted var(--good-bar)}
+
+.why{display:grid;gap:10px}
+.why-i{display:flex;gap:14px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.why-i b{display:block;font-size:16px}
+.why-i p{margin:2px 0 0;color:var(--ink2);font-size:15px}
+.why-ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center}
+
+.cmp{display:grid;gap:12px}
+.cmp-r{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr) 44px;gap:14px;align-items:center}
+.cmp-r .t{font-weight:700;font-size:15px;line-height:1.25}
+.cmp-r .t small{display:block;color:var(--ink3);font-weight:600;font-size:13px}
+.cmp-r .n{font-weight:800;font-size:20px;text-align:right}
+.cbar{position:relative;height:30px;background:var(--track);border-radius:8px;overflow:hidden}
+.cbar .a{position:absolute;left:0;top:0;bottom:0;border-radius:8px}
+.cbar .l{position:absolute;left:0;bottom:0;height:7px;background:var(--ink);opacity:.55;border-radius:0 4px 4px 0}
+.cbar .m60{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.35}
+.verdict-box{margin-top:14px;background:var(--accent-soft);color:var(--accent-ink);border-radius:14px;padding:14px 18px;font-size:16px}
+.verdict-box b{font-weight:800}
+
+.sess{display:grid;gap:0}
+.se{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.se:first-child{border-top:0}
+.se .when{font-weight:700;font-size:15.5px}
+.se .when small{display:block;color:var(--ink3);font-weight:600;font-size:13.5px}
+.se .nums{font-size:15px;color:var(--ink2);text-align:right}
+.se .nums b{color:var(--ink);font-size:18px}
+
+details.tech{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}
+details.tech summary{cursor:pointer;padding:14px 18px;font-weight:700;font-size:15.5px;list-style:none;display:flex;align-items:center;gap:8px}
+details.tech summary::-webkit-details-marker{display:none}
+details.tech summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink3);border-bottom:2px solid var(--ink3);transform:rotate(45deg);transition:transform .2s}
+details.tech[open] summary::after{transform:rotate(-135deg)}
+.tech-b{padding:0 18px 16px;font-size:14.5px;color:var(--ink2)}
+.tt{width:100%;border-collapse:collapse;font-size:14px}
+.tt th,.tt td{text-align:right;padding:8px 6px;border-top:1px solid var(--line)}
+.tt th:first-child,.tt td:first-child{text-align:left}
+.tt th{color:var(--ink3);font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+
+/* ===== testes ===== */
+.answer{display:flex;gap:24px;align-items:center;padding:28px 30px}
+.answer .big-ico{flex:none;width:84px;height:84px;border-radius:24px;display:grid;place-items:center}
+.answer h2{font-size:clamp(28px,3.6vw,40px)}
+.answer p{margin:6px 0 0;color:var(--ink2);font-size:17px}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tests{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.tcard{padding:22px 24px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:18px;align-items:start}
+.therm{width:64px;height:150px}
+.therm .tube{fill:var(--track)}
+.therm .lim{stroke:var(--ink);stroke-width:2.5}
+.therm .tl{font:700 10.5px Figtree,"Segoe UI",system-ui,sans-serif;fill:var(--ink3)}
+.tcard h3{font-size:19px;line-height:1.2}
+.tcard .when{color:var(--ink3);font-size:14px;font-weight:600;margin-top:2px}
+.tcard .t-sent{margin:10px 0 12px;font-size:16px}
+.tcard .deg{font-size:34px;font-weight:800;letter-spacing:-.02em;line-height:1;color:var(--c);margin-top:12px}
+.tcard .deg small{font-size:15px;color:var(--ink3);font-weight:700;letter-spacing:0}
+.note{margin-top:16px;color:var(--ink2);font-size:15.5px}
+
+/* ===== meu pc ===== */
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.part{padding:24px}
+.part.wide{grid-column:span 2}
+.part-ico{width:50px;height:50px;border-radius:14px;background:var(--accent-soft);display:grid;place-items:center;margin-bottom:14px;color:var(--accent)}
+.part-k{font-size:13.5px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;display:flex;align-items:center;gap:6px}
+.part-v{font-size:25px;font-weight:800;letter-spacing:-.015em;line-height:1.2;margin:4px 0 8px}
+.part-d{color:var(--ink2);font-size:15.5px;margin:0}
+.part-x{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink2)}
+.sticks{display:flex;gap:6px;margin-top:12px}
+.sticks span{flex:1;height:30px;border-radius:5px;background:var(--accent-soft);border:1.5px solid var(--accent);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--accent-ink)}
+.disk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.disk:first-of-type{border-top:0}
+.disk b{font-size:16px}
+.disk .dm{color:var(--ink3);font-size:13.5px;font-weight:600}
+.life{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink2);font-weight:600}
+.life .track{flex:1;height:10px;background:var(--track);border-radius:99px;overflow:hidden}
+.life .track i{display:block;height:100%;background:var(--good-bar);border-radius:99px}
+.spec{display:grid;grid-template-columns:200px 1fr;gap:0 20px;margin:0}
+.spec dt,.spec dd{padding:12px 0;border-top:1px solid var(--line);margin:0}
+.spec dt{color:var(--ink3);font-weight:600;font-size:15px}
+.spec dd{font-size:15.5px}
+.rmeta{color:var(--ink3);font-size:14px}
+details.more{margin-top:14px}
+details.more summary{list-style:none;cursor:pointer;padding:20px 24px;display:flex;align-items:center;gap:14px;font-weight:700;font-size:18px;border-radius:var(--radius)}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2.2px solid var(--ink3);border-bottom:2.2px solid var(--ink3);transform:rotate(45deg)}
+details.more[open] summary::after{transform:rotate(-135deg)}
+.more-body{padding:0 24px 20px}
+
+/* ===== como ler ===== */
+.howto{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.how{padding:20px 22px;display:flex;gap:14px}
+.how b{display:block;font-size:17px;margin-bottom:2px}
+.how p{margin:0;color:var(--ink2);font-size:15.5px}
+.gloss{margin:0}
+.gloss div{display:grid;grid-template-columns:190px 1fr;gap:16px;padding:14px 24px;border-top:1px solid var(--line)}
+.gloss div:first-child{border-top:0}
+.gloss dt{font-weight:800}
+.gloss dd{margin:0;color:var(--ink2)}
+
+/* ? */
+.q{position:relative;display:inline-block;vertical-align:middle;line-height:1}
+.q-btn{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);background:var(--card);color:var(--ink2);font:700 13px/1 Figtree,"Segoe UI",system-ui,sans-serif;cursor:pointer;padding:0;display:grid;place-items:center;text-transform:none;letter-spacing:0}
+.q-btn:hover{border-color:var(--accent);color:var(--accent)}
+.q-pop{display:none;position:absolute;z-index:40;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);width:260px;max-width:calc(100vw - 32px);background:var(--pop-bg);color:var(--pop-ink);font-size:14px;font-weight:500;line-height:1.45;padding:12px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);text-transform:none;letter-spacing:0;text-align:left;white-space:normal;border:1px solid var(--line2)}
+.q:hover .q-pop,.q:focus-within .q-pop,.q.open .q-pop{display:block}
+
+footer{padding:0 0 40px;color:var(--ink3);font-size:14px;text-align:center}
+.print-only{display:none}
+
+@media (max-width:980px){
+  .tab span.tl{display:none}
+  .tab{padding:9px 12px}
+  .jg{grid-template-columns:1fr}
+  .detail{position:static}
+  .jg.has-sel .side{display:none}
+  .jg:not(.has-sel) .detail{display:none}
+  .back{display:inline-flex}
+}
+@media (max-width:860px){
+  .summary,.parts,.tests,.howto{grid-template-columns:1fr}
+  .part.wide{grid-column:auto}
+}
+@media (max-width:640px){
+  body{font-size:16px}
+  .wrap{padding:0 16px}
+  .head .wrap{height:auto;flex-wrap:wrap;gap:0;padding-top:10px}
+  .brand{flex:1}
+  .tabs{order:3;width:calc(100% + 32px);margin:10px -16px 0;border-radius:0;background:transparent;padding:0;border-top:1px solid var(--line);gap:0}
+  .tab{flex:1;flex-direction:column;gap:3px;padding:8px 2px 9px;font-size:12px;border-radius:0;justify-content:center}
+  .tab span.tl{display:block}
+  .tab[aria-selected="true"]{background:transparent !important;box-shadow:inset 0 -3px 0 var(--accent) !important;color:var(--accent) !important}
+  .theme-btn{width:38px;height:38px}
+  html{scroll-padding-top:130px}
+  .panel{padding:26px 0 56px}
+  .lead{font-size:17.5px}
+  .row{grid-template-columns:34px minmax(0,1fr) auto;padding:13px 16px;gap:10px}
+  .row .chev{display:none}
+  .board .vd em{display:none}
+  .row.top1{padding:18px 16px}
+  .pos{font-size:20px}.top1 .pos{font-size:28px}
+  .nm{font-size:16px}.top1 .nm{font-size:18px}
+  .fpsn b{font-size:30px}.top1 .fpsn b{font-size:42px}
+  .board-foot{padding:12px 16px}
+  .detail{padding:20px}
+  .hero-n .n{font-size:76px}
+  .zones span{font-size:0}
+  .cmp-r{grid-template-columns:minmax(0,1fr) 40px;gap:6px 10px}
+  .cmp-r .t{grid-column:1/-1}
+  .answer{flex-direction:column;align-items:flex-start;padding:22px;gap:14px}
+  .answer .big-ico{width:64px;height:64px;border-radius:18px}
+  .tcard{padding:18px;gap:14px;grid-template-columns:56px minmax(0,1fr)}
+  .therm{width:56px;height:136px}
+  .spec{grid-template-columns:1fr}
+  .spec dd{border-top:0;padding-top:0}
+  .gloss div{grid-template-columns:1fr;gap:2px;padding:14px 18px}
+  details.more summary{padding:18px 20px;font-size:17px}
+  .more-body{padding:0 20px 18px}
+  .se{grid-template-columns:minmax(0,1fr) auto}
+  .se .pill{grid-column:1/-1;justify-self:start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto !important}}
+@media print{
+  :root,:root[data-theme="dark"]{color-scheme:light;--bg:#fff;--card:#fff;--card2:#F7F9FC;--ink:#111A2E;--ink2:#46526A;--ink3:#69748A;--line:#E2E7EF;--line2:#C9D1DE;--accent:#2F5BEA;--accent-soft:#E8EEFE;--accent-ink:#1B2C66;--good:#17784A;--good-bg:#DFF4E8;--good-bar:#22A065;--ok:#4A7A0C;--ok-bg:#ECF5D9;--ok-bar:#7DB52A;--warn:#9A5600;--warn-bg:#FFF0D6;--warn-bar:#F0A22E;--bad:#B42318;--bad-bg:#FDE5E2;--bad-bar:#E5484D;--neutral:#46526A;--neutral-bg:#EDF0F5;--track:#EDF0F5;--shadow:0 0 0 1px #E2E7EF}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .head{position:static;background:#fff;border:0}
+  .tabs,.theme-btn,.q-btn,.toolbar,.jg,.back{display:none !important}
+  .panel,.panel[hidden]{display:block !important;padding:24px 0}
+  .panel + .panel{break-before:page}
+  .print-only{display:block}
+  .print-only .detail{position:static;break-inside:auto;margin-top:16px;box-shadow:0 0 0 1px #E2E7EF}
+  .print-only .detail + .detail{break-before:page}
+  .card,.tcard,.why-i{break-inside:avoid}
+  .sum .go,.chev{display:none}
+}
+.tcard.bcard{grid-template-columns:1fr}
+</style>
+</head>
+<body>
+<header class="head">
+  <div class="wrap">
+    <a class="brand" href="#resumo"><span class="brand-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span><span>AfsBench<small id="gerado-top"></small></span></a>
+    <nav class="tabs" role="tablist" aria-label="Partes do relatório" id="tabs"></nav>
+    <button class="theme-btn" id="theme" type="button" aria-label="Trocar tema claro ou escuro" title="Trocar tema">
+      <svg class="moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel" id="p-resumo" role="tabpanel" aria-labelledby="t-resumo"></section>
+  <section class="panel" id="p-jogos" role="tabpanel" aria-labelledby="t-jogos" hidden></section>
+  <section class="panel" id="p-testes" role="tabpanel" aria-labelledby="t-testes" hidden></section>
+  <section class="panel" id="p-pc" role="tabpanel" aria-labelledby="t-pc" hidden></section>
+  <section class="panel" id="p-como-ler" role="tabpanel" aria-labelledby="t-como-ler" hidden></section>
+</main>
+<footer class="wrap">Gerado pelo AfsBench em <span id="gerado2"></span>. Sem números de série.</footer>
+
+<script>
+const DATA = /*AFSBENCH_DADOS*/{};
+
+/* ---------- ícones ---------- */
+const sv = (p, s=22, w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = {
+  home: s=>sv('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',s),
+  pad: s=>sv('<path d="M6 8h12a4 4 0 0 1 3.9 4.9l-.8 3.6a2.5 2.5 0 0 1-4.3 1.1L15 15.5H9l-1.8 2.1a2.5 2.5 0 0 1-4.3-1.1l-.8-3.6A4 4 0 0 1 6 8z"/><path d="M8 10.5v3M6.5 12h3"/><path d="M16 11h.01M17.5 13h.01"/>',s),
+  temp: s=>sv('<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/>',s),
+  chip: s=>sv('<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',s),
+  book: s=>sv('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/>',s),
+  gpu: s=>sv('<rect x="2" y="6" width="20" height="11" rx="2"/><circle cx="9" cy="11.5" r="3"/><path d="M15 9.5h4M15 13.5h4M5 17v3M9 17v3"/>',s),
+  ram: s=>sv('<rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 10.5v2M10 10.5v2M14 10.5v2M18 10.5v2M5 16v2M9 16v2M15 16v2M19 16v2"/>',s),
+  board: s=>sv('<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="6" height="6" rx="1"/><path d="M16 7h2M16 10h2M7 16h10"/>',s),
+  disk: s=>sv('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="4"/><path d="M12 12h.01M17 17h.01"/>',s),
+  mon: s=>sv('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',s),
+  win: s=>sv('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',s),
+  shield: s=>sv('<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',s),
+  alert: s=>sv('<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/>',s),
+  bulb: s=>sv('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',s),
+  scale: s=>sv('<path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/>',s),
+  rec: s=>sv('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/>',s),
+  clock: s=>sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',s),
+  chevR: s=>sv('<path d="M9 6l6 6-6 6"/>',s,2.4),
+  chevL: s=>sv('<path d="M15 6l-6 6 6 6"/>',s,2.4),
+  pulse: s=>sv('<path d="M2 12h5l2-6 3 12 2-6h8"/>',s),
+  dots: s=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="var(--good-bar)"/><circle cx="17" cy="7" r="4" fill="var(--ok-bar)"/><circle cx="7" cy="17" r="4" fill="var(--warn-bar)"/><circle cx="17" cy="17" r="4" fill="var(--bad-bar)"/></svg>`
+};
+
+/* ---------- utilidades ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (n, d=0) => Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const cleanName = s => String(s).replace(/\*/g,'').replace(/\s+-\s+Singleplayer$/,'').trim();
+const slug = s => cleanName(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const cls = {good:'v-good',ok:'v-ok',warn:'v-warn',bad:'v-bad',neutral:'v-neutral'};
+const bar = {good:'var(--good-bar)',ok:'var(--ok-bar)',warn:'var(--warn-bar)',bad:'var(--bad-bar)',neutral:'var(--ink3)'};
+const pill = (lvl, txt) => `<span class="pill ${cls[lvl]}"><i></i>${esc(txt)}</span>`;
+let qid = 0;
+const q = txt => `<span class="q"><button type="button" class="q-btn" aria-label="O que é isso?" aria-describedby="qp${++qid}">?</button><span class="q-pop" role="tooltip" id="qp${qid}">${esc(txt)}</span></span>`;
+const minutos = m => m >= 60 ? `${Math.floor(m/60)} h ${Math.round(m%60)} min` : `${Math.max(1,Math.round(m))} min`;
+const parse = s => { const [d,h]=s.split(' '); const [dd,mm,yy]=d.split('/'); return new Date(`${yy}-${mm}-${dd}T${h}`); };
+const curto = s => { const [d,h]=s.split(' '); return d.slice(0,5)+' '+h; };
+const plural = (n,a,b) => n===1?a:b;
+
+function smooth(f){ return f>=60?['good','Muito fluido']:f>=45?['ok','Fluido']:f>=30?['warn','Jogável']:['bad','Pesado']; }
+// Piores momentos dividido pela média. Jogo liso fica perto de 0,6 a 0,8; abaixo de 0,3 dá para sentir as engasgadas.
+function stable(r){ return r>=0.5?['good','Estável']:r>=0.3?['warn','Algumas quedas']:['bad','Engasga']; }
+function heat(max, lim){ return max<=lim-10?['good','Tranquilo']:max<=lim?['warn','Quente, mas seguro']:['bad','Passou do limite']; }
+const outcome = {Concluido:['good','Rodou até o fim'],Interrompido:['neutral','Parado por mim'],Abortado:['bad','Parado por segurança']};
+
+const T_FPS = 'FPS: quantas imagens por segundo o jogo mostra. Mais é mais suave. 60 já é muito bom.';
+const T_PIOR = 'É a média dos 1% de momentos mais lentos do jogo (o "1% low"). Se fica muito abaixo do normal, você sente travadinhas. Menus e telas de carregamento não entram nessa conta.';
+const T_GARG = 'Gargalo é a peça que "segura" o jogo: ela chega no máximo antes das outras e não deixa o FPS subir mais.';
+
+/* ---------- dados prontos ---------- */
+const pc = DATA.pc;
+const gpuName = pc.gpu[0].Name.replace(/^NVIDIA\s+GeForce\s+|^AMD\s+Radeon\s+|^Intel\(R\)\s+/i,'');
+const cpuName = pc.cpu[0].Name.replace(/^Intel\(R\)\s+Xeon\(R\)\s+CPU\s+/,'Xeon ').replace(/^Intel\(R\)\s+Core\(TM\)\s+/,'').replace(/\s*@.*$/,'').replace(/\(R\)|\(TM\)/g,'').trim();
+const vram = Math.round(pc.gpu[0].VramGb);
+
+const groups = {};
+DATA.partidas.forEach(p => {
+  const g = groups[p.exe] ||= {exe:p.exe, sessoes:[], min:0, wf:0, wl:0};
+  g.sessoes.push(p); g.min += p.minutosMedidos; g.wf += p.fpsMedio*p.minutosMedidos; g.wl += p.low1*p.minutosMedidos;
+});
+// Média pesada pelo tempo. Fontes, da mais confiável para a menos: partidas e gravações medidas já sem menus e
+// telas de carregamento; depois as antigas, que podem misturar menu e carregamento (sem selo de travadinha).
+const weighted = (list, w) => { const t = list.reduce((a,x)=>a+w(x),0); return t>0 ? [list.reduce((a,x)=>a+x.fpsMedio*w(x),0)/t, list.reduce((a,x)=>a+x.low1*w(x),0)/t] : null; };
+const games = Object.values(groups).map(g => {
+  g.sessoes.sort((a,b)=>parse(b.inicio)-parse(a.inicio));
+  g.nome = cleanName(g.sessoes[0].jogo);
+  g.id = slug(g.nome);
+  const nomes = new Set(g.sessoes.map(s=>cleanName(s.jogo)));
+  g.recs = DATA.gravacoes.filter(r=>nomes.has(cleanName(r.jogo))).sort((a,b)=>parse(a.inicio)-parse(b.inicio));
+  const novas = g.sessoes.filter(p=>p.filtrado), recsNovas = g.recs.filter(r=>r.filtrado);
+  const src = novas.length ? ['novas', weighted(novas, p=>p.minutosMedidos)]
+            : recsNovas.length ? ['gravacoes', weighted(recsNovas, r=>r.segundos)]
+            : ['antigas', [g.wf/g.min, g.wl/g.min]];
+  g.fonte = src[0]; g.old = src[0]==='antigas';
+  [g.fps, g.low] = src[1] || [g.wf/g.min, g.wl/g.min];
+  g.ratio = g.low/g.fps;
+  g.s = smooth(g.fps); g.t = g.old ? ['neutral','Medição antiga'] : stable(g.ratio);
+  return g;
+});
+const byMin = [...games].sort((a,b)=>b.min-a.min);
+const byFps = [...games].sort((a,b)=>b.fps-a.fps);
+const st = DATA.testesDeEstresse;
+const testInfo = t => {
+  const isGpu = /GPU/i.test(t.teste);
+  const max = isGpu ? t.gpuMaxC : t.cpuMaxC, lim = isGpu ? t.limiteGpuC : t.limiteCpuC;
+  return {isGpu, max, lim, h:heat(max,lim), o:outcome[t.resultado]||['neutral',t.resultado], peca:isGpu?'Placa de vídeo':'Processador'};
+};
+const passou = st.filter(t=>testInfo(t).h[0]==='bad').length;
+const erros = st.reduce((a,t)=>a+(t.errosHardware||0),0);
+const abort = st.filter(t=>t.resultado==='Abortado').length;
+const aguentou = !passou && !erros && !abort;
+const mon = pc.monitores[0];
+const monTip = mon && mon.MaxRefreshHz > mon.CurrentRefreshHz;
+
+/* ---------- abas ---------- */
+const TABS = [['resumo','Resumo',IC.home],['jogos','Jogos',IC.pad],['testes','Testes',IC.temp],['pc','Meu PC',IC.chip],['como-ler','Como ler',IC.book]];
+$('tabs').innerHTML = TABS.map(([id,l,ic])=>`<a class="tab" role="tab" id="t-${id}" href="#${id}" aria-controls="p-${id}" aria-selected="false" tabindex="-1">${ic(18)}<span class="tl">${l}</span></a>`).join('');
+$('gerado-top').textContent = DATA.geradoEm;
+$('gerado2').textContent = DATA.geradoEm;
+
+/* ================= RESUMO ================= */
+function rowHTML(g, i, opts={}){
+  const c = `var(--${g.s[0]})`, cb = `var(--${g.s[0]}-bg)`;
+  return `<a class="row${i===0&&opts.top?' top1':''}" style="--c:${c};--c-bg:${cb}" href="#jogo=${g.id}" aria-label="${esc(g.nome)}: ${Math.round(g.fps)} FPS em média, ${g.s[1]}. Abrir detalhes">
+    <div class="pos"><small>#</small>${i+1}</div>
+    <div><div class="nm">${esc(g.nome)}</div><div class="vd">${g.s[1]} <em>· ${g.t[1].toLowerCase()}</em></div></div>
+    <div class="fpsn"><b>${Math.round(g.fps)}</b><i>FPS em média</i></div>
+    <span class="chev">${IC.chevR(20)}</span>
+  </a>`;
+}
+const legend = `<div class="board-foot"><span class="lg" style="--c:var(--good-bar)">Muito fluido: 60 ou mais</span><span class="lg" style="--c:var(--ok-bar)">Fluido: 45 a 59</span><span class="lg" style="--c:var(--warn-bar)">Jogável: 30 a 44</span><span class="lg" style="--c:var(--bad-bar)">Pesado: abaixo de 30</span></div>`;
+
+function renderResumo(){
+  const fluid = games.filter(g=>g.fps>=45).length;
+  const trav = games.filter(g=>!g.old && g.t[0]!=='good').length;
+  const confiaveis = games.filter(g=>!g.old).length;
+  const sl = fluid===games.length?'good':fluid>=games.length/2?'ok':'warn';
+  const noGames = !games.length, noTests = !st.length;
+  const sums = noGames || noTests ? [
+    noGames ? ['jogos', IC.pad(22), 'neutral', 'Nenhum jogo medido ainda', 'Jogue com o AfsBench aberto: cada partida aparece aqui sozinha.', 'Ver os jogos']
+            : ['jogos', IC.pad(22), sl, `${fluid} de ${games.length} jogos rodam fluidos`, `${games.length-fluid} ${plural(games.length-fluid,'fica','ficam')} só jogáveis ou pesados.`, 'Ver os jogos'],
+    noGames ? ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: sem dados', 'Aparece depois da primeira partida medida.', 'Ver os jogos']
+            : ['jogos', IC.pulse(22), trav?'warn':'good', trav?`${trav} de ${games.length} jogos têm travadinhas`:'Nenhum jogo trava', 'A imagem cai de repente nos momentos mais pesados.', 'Ver o que segura'],
+    noTests ? ['testes', IC.shield(22), 'neutral', 'Nenhum teste de estresse ainda', 'Rode um teste na aba Testes ao vivo do AfsBench.', 'Ver os testes']
+            : ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':`${passou} ${plural(passou,'teste passou','testes passaram')} do limite`, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes'],
+  ] : [
+    ['jogos', IC.pad(22), sl, `${fluid} de ${games.length} jogos rodam fluidos`, `${games.length-fluid} ${plural(games.length-fluid,'fica','ficam')} só jogáveis ou pesados.`, 'Ver os jogos'],
+    (confiaveis ? ['jogos', IC.pulse(22), trav?'warn':'good', trav?`${trav} de ${confiaveis} ${plural(confiaveis,'jogo tem','jogos têm')} quedas`:(confiaveis===games.length?'Nenhum jogo trava':`Nenhum dos ${confiaveis} medidos trava`), confiaveis<games.length?`${games.length-confiaveis} ${plural(games.length-confiaveis,'jogo ainda tem','jogos ainda têm')} só medição antiga.`:'Menus e telas de carregamento ficam de fora.', 'Ver o que segura']
+      : ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: medir de novo', 'As partidas foram medidas antes do AfsBench separar menus e carregamentos. Jogue de novo para ver.', 'Ver os jogos']),
+    ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':`${passou} ${plural(passou,'teste passou','testes passaram')} do limite`, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes']
+  ];
+  $('p-resumo').innerHTML = `
+    <p class="eyebrow">Relatório do PC</p>
+    <h1><span style="white-space:nowrap">${esc(gpuName)}</span> + <span style="white-space:nowrap">${esc(cpuName)}</span></h1>
+    <p class="lead">${pc.ramGb} GB de RAM. Resultado de ${games.length} jogos e ${st.length} testes de estresse, explicado em palavras simples.</p>
+    <div class="summary">${sums.map(([tab,ic,lv,b,s,go])=>`<a class="card sum" href="#${tab}"><span class="sum-ico" style="background:var(--${lv}-bg);color:var(--${lv})">${ic}</span><span><b>${b}</b><span class="s">${s}</span><span class="go">${go} →</span></span></a>`).join('')}</div>
+    <div class="sec">
+      <div class="sec-head"><div><h2>O placar</h2><p class="sec-sub">Do jogo mais leve ao mais pesado. Quanto maior o número, mais lisinha a imagem ${q(T_FPS)}. Toque num jogo para ver tudo sobre ele.</p></div></div>
+      ${games.length?`<div class="card board">${byFps.map((g,i)=>rowHTML(g,i,{top:true})).join('')}${legend}</div>`:`<div class="card empty">O placar aparece depois da primeira partida medida.</div>`}
+    </div>
+    ${monTip?`<div class="sec" style="margin-top:20px"><div class="tipbox"><span class="tip-ico">${IC.bulb(24)}</span><div><b>Dica fácil</b>Seu monitor está em ${mon.CurrentRefreshHz} Hz, mas aceita ${mon.MaxRefreshHz} Hz ${q('Hz: quantas vezes por segundo o monitor troca a imagem. Mais Hz deixa o movimento mais suave.')}. Dá para subir nas configurações de vídeo do Windows, sem gastar nada.</div></div></div>`:''}`;
+}
+
+/* ================= JOGOS ================= */
+let sortBy = 'min', filterBy = 'todos', selId = null;
+function listHTML(){
+  let arr = sortBy==='min'?byMin:sortBy==='fps'?byFps:[...byFps].reverse();
+  if (filterBy==='fluidos') arr = arr.filter(g=>g.fps>=45);
+  if (filterBy==='lentos') arr = arr.filter(g=>g.fps<45);
+  if (!arr.length) return `<div class="card empty">Nenhum jogo neste filtro.</div>`;
+  return arr.map(g=>`<a class="card gi" style="--c:var(--${g.s[0]}-bar)" href="#jogo=${g.id}" ${g.id===selId?'aria-current="true"':''}>
+    <div><div class="nm">${esc(g.nome)}</div><div class="meta">${minutos(g.min)} jogados · ${g.s[1]}</div></div>
+    <div class="fpsn" style="--c:var(--${g.s[0]})"><b>${Math.round(g.fps)}</b><i>FPS</i></div></a>`).join('');
+}
+function sentence(f,l){ return `Em média <b>${f} quadros por segundo</b>. Nos momentos mais pesados, cai para <b>${l}</b>.`; }
+
+function ruler(f,l){
+  const S=120, p=v=>Math.min(100,Math.max(0,v/S*100));
+  return `<div class="ruler" role="img" aria-label="Régua de FPS: normalmente ${f}, nos piores momentos ${l}">
+    <div class="mk up" style="left:${p(f)}%;transform:translateX(-${p(f)}%)">Normalmente ${f}</div><span class="stem up" style="left:${p(f)}%"></span>
+    <div class="zones" aria-hidden="true"><span class="z-bad">Pesado</span><span class="z-warn">Jogável</span><span class="z-ok">Fluido</span><span class="z-good">Muito fluido</span></div>
+    <span class="stem dn" style="left:${p(l)}%"></span><div class="mk dn" style="left:${p(l)}%;transform:translateX(-${p(l)}%)">Piores momentos ${l}</div>
+  </div>`;
+}
+
+function chart(g){
+  const ss = [...g.sessoes].sort((a,b)=>parse(a.inicio)-parse(b.inicio));
+  const narrow = window.innerWidth < 640;
+  const W = narrow?360:640, H = narrow?230:250, L=34, R=narrow?18:26, Tp=26, B=40;
+  const maxV = Math.max(120, ...ss.map(s=>s.fpsMedio));
+  const y = v => Tp + (1 - v/maxV)*(H-Tp-B);
+  const n = ss.length;
+  const x = i => n===1 ? (L+W-R)/2 : L+12 + i*((W-R-L-24)/(n-1));
+  let o = `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="FPS médio em cada vez que o jogo foi medido: ${ss.map(s=>curto(s.inicio)+' '+s.fpsMedio).join(', ')}">`;
+  [0,30,60,90,120].filter(v=>v<=maxV).forEach(v=>{ o += `<line class="${v===60?'ref':'grid'}" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="lbl" x="${L-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`; });
+  if (n>1){
+    const pts = ss.map((s,i)=>`${x(i)},${y(s.fpsMedio)}`).join(' ');
+    o += `<polygon class="area" points="${x(0)},${y(0)} ${pts} ${x(n-1)},${y(0)}"/>`;
+    o += `<polyline class="low" points="${ss.map((s,i)=>`${x(i)},${y(s.low1)}`).join(' ')}"/>`;
+    o += `<polyline class="avg" points="${pts}"/>`;
+  }
+  ss.forEach((s,i)=>{
+    const lv = smooth(s.fpsMedio)[0];
+    o += `<circle cx="${x(i)}" cy="${y(s.low1)}" r="3.5" fill="var(--card)" stroke="var(--ink3)" stroke-width="2"/>`;
+    o += `<circle cx="${x(i)}" cy="${y(s.fpsMedio)}" r="7" fill="var(--${lv}-bar)" stroke="var(--card)" stroke-width="2.5"/>`;
+    o += `<text class="val" x="${x(i)}" y="${y(s.fpsMedio)-13}" text-anchor="middle">${s.fpsMedio}</text>`;
+    const [d,h] = s.inicio.split(' ');
+    o += `<text class="lbl" x="${x(i)}" y="${H-22}" text-anchor="middle">${d.slice(0,5)}</text><text class="lbl" x="${x(i)}" y="${H-7}" text-anchor="middle">${h}</text>`;
+  });
+  return o + `</svg>`;
+}
+
+const ADV = {
+  gpu:['Placa de vídeo no máximo','Normal em jogo pesado: a placa de vídeo está sendo bem aproveitada. Para ganhar FPS, baixe a resolução ou a qualidade gráfica, ou ative DLSS/FSR.','warn'],
+  cpu:['O processador segurou o FPS','O processador não acompanha a placa de vídeo. Subir resolução ou gráficos quase não custa FPS. Para ganhar FPS, baixe opções que pesam na CPU (distância de visão, multidões, física), feche programas em segundo plano e confira se o XMP/EXPO da RAM está ligado na BIOS.','warn'],
+  trava:['FPS travado num limite','O FPS está preso num valor fixo com a placa e o processador folgados: é o limite de FPS do jogo, o V-Sync ou o limite do driver. Para medir o máximo, desligue o V-Sync e o limite.','neutral'],
+  vram:['Memória da placa de vídeo cheia','A memória da placa de vídeo encheu, o que causa travadas. Baixe a qualidade das texturas ou a resolução, ou ative DLSS/FSR.','bad'],
+  ram:['Memória RAM quase cheia','A memória RAM do sistema está quase cheia. Feche navegador e programas em segundo plano; se acontecer sempre, vale colocar mais RAM.','bad'],
+  temp:['Temperatura alta','Confira as ventoinhas, tire a poeira, melhore a ventilação do gabinete e, em placa antiga, considere trocar a pasta térmica.','bad']
+};
+function gargaloItem(s){
+  let k = null;
+  if (/monitor|\bHz\b/i.test(s)) return {lv:'accent', ico:IC.mon(20), t:'Dica do monitor', p:s};
+  if (/sem gargalo/i.test(s)) return {lv:'good', ico:IC.scale(20), t:'Nenhuma peça segurou o jogo', p:'O AfsBench não viu uma peça trabalhando no limite sozinha. O PC ficou equilibrado neste jogo.'};
+  if (/vram|mem[oó]ria da placa/i.test(s)) k='vram';
+  else if (/\bram\b|mem[oó]ria/i.test(s)) k='ram';
+  else if (/travad|preso|limite de fps|v-?sync/i.test(s)) k='trava';
+  else if (/gpu|placa de v[ií]deo/i.test(s)) k='gpu';
+  else if (/cpu|processador/i.test(s)) k='cpu';
+  else if (/temperat|quente/i.test(s)) k='temp';
+  if (!k) return {lv:'neutral', ico:IC.scale(20), t:s, p:''};
+  const a = ADV[k];
+  return {lv:a[2], ico:IC.scale(20), t:a[0], p:`<span style="display:block;color:var(--ink3);font-size:13.5px;font-weight:600;margin-bottom:2px">O AfsBench viu: ${esc(s)}</span>${esc(a[1])}`, raw:true};
+}
+function gargaloHTML(g){
+  const s = g.sessoes.find(x=>Array.isArray(x.gargalo) && x.gargalo.length);
+  if (!s) return `<p class="sub" style="margin:0">Quando este jogo foi medido, o AfsBench ainda não analisava qual peça segurava o FPS. Na próxima vez que você jogar, isso aparece aqui.</p>`;
+  return `<p class="sub">Da vez mais recente em que isso foi analisado (${esc(curto(s.inicio))}).</p><div class="why">${s.gargalo.map(t=>{
+    const it = gargaloItem(t);
+    const bg = it.lv==='accent'?'var(--accent-soft)':`var(--${it.lv}-bg)`, fg = it.lv==='accent'?'var(--accent)':`var(--${it.lv})`;
+    return `<div class="why-i"><span class="why-ico" style="background:${bg};color:${fg}">${it.ico}</span><div><b>${esc(it.t)}</b>${it.p?`<p>${it.raw?it.p:esc(it.p)}</p>`:''}</div></div>`;
+  }).join('')}</div>`;
+}
+
+function recsHTML(g){
+  const rs = g.recs;
+  if (!rs.length) return `<p class="sub" style="margin:0">Nenhuma gravação de benchmark deste jogo.</p>`;
+  const labelCount = {};
+  rs.forEach(r=>{ const k=r.anotacao||''; labelCount[k]=(labelCount[k]||0)+1; });
+  const nome = r => r.anotacao ? (labelCount[r.anotacao]>1 ? `"${r.anotacao}" de ${curto(r.inicio)}` : `"${r.anotacao}"`) : `a de ${curto(r.inicio)}`;
+  const S = Math.max(120, ...rs.map(r=>r.fpsMedio)), p = v=>Math.min(100,v/S*100);
+  let o = `<p class="sub">Trechos gravados de propósito para medir. A barra grossa é a média; a fininha escura, os piores momentos.</p><div class="cmp">`;
+  o += rs.map(r=>{ const lv = smooth(r.fpsMedio)[0];
+    return `<div class="cmp-r"><div class="t">${r.anotacao?esc(r.anotacao):'Gravação sem anotação'}<small>${esc(curto(r.inicio))} · ${minutos(r.segundos/60)}</small></div>
+      <div class="cbar" role="img" aria-label="Média ${r.fpsMedio}, piores momentos ${r.low1}"><span class="a" style="width:${p(r.fpsMedio)}%;background:var(--${lv}-bar)"></span><span class="l" style="width:${p(r.low1)}%"></span><span class="m60" style="left:${p(60)}%"></span></div>
+      <div class="n" style="color:var(--${lv})">${r.fpsMedio}</div></div>`; }).join('');
+  o += `</div>`;
+  if (rs.length >= 2){
+    const sorted = [...rs].sort((a,b)=>b.fpsMedio-a.fpsMedio), A = sorted[0], Z = sorted[sorted.length-1];
+    const d = A.fpsMedio - Z.fpsMedio;
+    let t;
+    if (d < 3) t = `As gravações ficaram quase iguais: médias entre <b>${Z.fpsMedio}</b> e <b>${A.fpsMedio}</b> quadros por segundo.`;
+    else t = `A gravação ${esc(nome(A))} foi a melhor: <b>${d} quadros por segundo a mais</b> que a ${esc(nome(Z))} (${A.fpsMedio} contra ${Z.fpsMedio}). Nos piores momentos: ${A.low1} contra ${Z.low1}.`;
+    if (A.anotacao && A.anotacao===Z.anotacao && d>=3) t += ` As duas têm a mesma configuração anotada, então a diferença pode vir do trecho do jogo que foi gravado.`;
+    else if (!A.anotacao || !Z.anotacao) t += ` Dica: dê um nome às gravações (por exemplo "Alto" ou "Médio") para saber qual configuração rendeu mais.`;
+    o += `<div class="verdict-box">${t}</div>`;
+  } else if (!rs[0].anotacao) {
+    o += `<div class="verdict-box">Para comparar, grave de novo com outra configuração e escreva o nome dela (por exemplo "Alto" ou "Médio") no campo de anotação da lista GRAVAÇÕES, na aba Jogos do AfsBench.</div>`;
+  } else {
+    o += `<div class="verdict-box">Só existe a gravação "${esc(rs[0].anotacao)}". Grave com outra configuração para comparar aqui.</div>`;
+  }
+  return o;
+}
+
+function sessHTML(g){
+  return `<div class="sess">${g.sessoes.map(s=>{const v=smooth(s.fpsMedio);return `<div class="se"><div class="when">${esc(curto(s.inicio))}<small>${minutos(s.minutosMedidos)} · ${esc(s.resolucao.replace('x',' x '))}</small></div><div class="nums"><b>${s.fpsMedio}</b> em média · piores ${s.low1}</div>${pill(v[0],v[1])}</div>`;}).join('')}</div>
+  <details class="tech"><summary>Números técnicos ${q('Para quem entende: 1% low e 0,1% low são as médias dos momentos mais lentos. Mín e máx são instantes isolados e podem pegar telas de carregamento, por isso não entram no resumo.')}</summary><div class="tech-b"><table class="tt"><thead><tr><th>Quando</th><th>Média</th><th>1% low</th><th>0,1% low</th><th>Mín</th><th>Máx</th></tr></thead><tbody>${g.sessoes.map(s=>`<tr><td>${esc(curto(s.inicio))}</td><td>${s.fpsMedio}</td><td>${s.low1}</td><td>${s.low01}</td><td>${s.fpsMin}</td><td>${s.fpsMax}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
+
+function detailHTML(g, withBack){
+  const f = Math.round(g.fps), l = Math.round(g.low);
+  const ss = g.sessoes, n = ss.length;
+  let trend = '';
+  if (n>1){
+    const asc=[...ss].sort((a,b)=>parse(a.inicio)-parse(b.inicio)), first=asc[0].fpsMedio, last=asc[n-1].fpsMedio;
+    trend = last>first+3?`Da primeira para a última vez, a média subiu de ${first} para ${last}.`:last<first-3?`Da primeira para a última vez, a média caiu de ${first} para ${last}.`:`A média ficou parecida da primeira (${first}) para a última vez (${last}).`;
+    trend += ` Cada partida pode ter cenas e configurações diferentes.`;
+  }
+  return `<article class="card detail" aria-labelledby="dt-${g.id}">
+    ${withBack?`<a class="back" href="#jogos">${IC.chevL(18)} Todos os jogos</a>`:''}
+    <div class="d-top"><div><h2 id="dt-${g.id}">${esc(g.nome)}</h2><div class="d-meta">${minutos(g.min)} jogados · ${n} ${plural(n,'vez','vezes')} · ${g.recs.length} ${plural(g.recs.length,'gravação','gravações')}</div></div></div>
+    <div class="hero-n" style="--c:var(--${g.s[0]})"><div class="n">${f}</div><div class="n-l"><b>${g.s[1]}</b>quadros por segundo, em média ${q(T_FPS)}</div></div>
+    <div class="pills">${pill(g.t[0],g.t[1])} ${q(T_PIOR)}</div>
+    <p class="say">${g.old
+      ? `Em média <b>${f} quadros por segundo</b>. Este jogo foi medido antes do AfsBench separar menus e telas de carregamento do jogo, então os piores momentos não dizem se ele trava (e a média pode ter menu no meio). Jogue de novo com a versão nova para ver.`
+      : `${sentence(f,l)} ${g.t[0]==='good'?'A imagem fica firme.':g.t[0]==='warn'?'Às vezes dá para notar uma queda.':'Nessas horas dá para sentir a imagem engasgar.'}${g.fonte==='gravacoes'?' (Números das gravações de benchmark deste jogo.)':''}`}</p>
+    ${g.old?'':ruler(f,l)}
+    <div class="blk"><h3>${IC.clock(20)} FPS ao longo do tempo</h3><p class="sub">${n>1?`Cada ponto é uma vez que você jogou. ${trend}`:'Este jogo só foi medido uma vez. Jogue de novo para ver a evolução aqui.'}</p>${chart(g)}
+      <div class="key"><span><i></i>Média da partida</span><span><i class="d"></i>Piores momentos ${q(T_PIOR)}</span><span><i class="r"></i>Linha do 60: muito fluido</span></div></div>
+    <div class="blk"><h3>${IC.scale(20)} O que segurou o FPS ${q(T_GARG)}</h3>${gargaloHTML(g)}</div>
+    <div class="blk"><h3>${IC.rec(20)} Gravações: qual configuração rendeu mais</h3>${recsHTML(g)}</div>
+    <div class="blk"><h3>${IC.pad(20)} Cada vez que jogou</h3>${sessHTML(g)}</div>
+  </article>`;
+}
+
+function renderJogos(){
+  const sel = games.find(g=>g.id===selId);
+  const seg = (name, cur, opts) => `<div><p class="seg-l">${name}</p><div class="seg" role="group" aria-label="${name}">${opts.map(([v,l])=>`<button type="button" data-${name==='Ordem'?'sort':'filter'}="${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div></div>`;
+  const shown = sel || (window.innerWidth>980 ? byMin[0] : null);
+  $('p-jogos').innerHTML = `
+    <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">Jogos</h1><p class="sec-sub">${games.length} jogos medidos. Escolha um para ver como ele rodou, o que segurou o FPS e as gravações.</p></div></div>
+    <div class="jg ${sel?'has-sel':''}">
+      <div class="side">
+        <div class="toolbar">${seg('Ordem',sortBy,[['min','Mais jogado'],['fps','Mais FPS'],['fpsAsc','Menos FPS']])}${seg('Mostrar',filterBy,[['todos','Todos'],['fluidos','Fluidos'],['lentos','Mais lentos']])}</div>
+        <nav class="glist" aria-label="Lista de jogos" id="glist">${listHTML()}</nav>
+      </div>
+      <div id="dwrap">${shown?detailHTML(shown,true):''}</div>
+    </div>
+    <div class="print-only">${byMin.map(g=>detailHTML(g,false)).join('')}</div>`;
+  if (!sel && shown) { const a = $('glist').querySelector(`[href="#jogo=${shown.id}"]`); if (a) a.setAttribute('aria-current','true'); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-sort],[data-filter]'); if (!b) return;
+  if (b.dataset.sort) sortBy = b.dataset.sort; else filterBy = b.dataset.filter;
+  b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', x===b));
+  $('glist').innerHTML = listHTML();
+  if (!selId && byMin.length && window.innerWidth>980){ const a = $('glist').querySelector(`[href="#jogo=${byMin[0].id}"]`); if (a) a.setAttribute('aria-current','true'); }
+});
+
+/* ================= TESTES ================= */
+function thermo(max, lim, lv){
+  const top = lim + 15, H = 150, tubeT = 8, tubeB = 112, y = v => tubeB - Math.min(1, v/top)*(tubeB-tubeT);
+  return `<svg class="therm" viewBox="0 0 64 150" aria-hidden="true">
+    <rect class="tube" x="17" y="4" width="20" height="116" rx="10"/><circle class="tube" cx="27" cy="128" r="17"/>
+    <rect x="21" y="${y(max)}" width="12" height="${124-y(max)}" rx="6" fill="var(--${lv}-bar)"/><circle cx="27" cy="128" r="12" fill="var(--${lv}-bar)"/>
+    <line class="lim" x1="11" x2="43" y1="${y(lim)}" y2="${y(lim)}"/>
+    <text class="tl" x="46" y="${y(lim)+4}" text-anchor="start">${lim}</text>
+  </svg>`;
+}
+function renderTestes(){
+  if (!st.length) {
+    $('p-testes').innerHTML = `<div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">O PC aguentou?</h1></div></div>
+      <div class="card empty">Nenhum teste de estresse ainda. Rode um na aba Testes ao vivo do AfsBench e gere o relatório de novo.</div>${benchHTML()}`;
+    return;
+  }
+  const quente = st.filter(t=>testInfo(t).h[0]==='warn').length;
+  const big = aguentou ? ['good',IC.shield(44),'Sim, o PC aguentou.',`Nenhum dos ${st.length} testes passou do limite de temperatura e não houve nenhum erro de hardware.`]
+                       : ['bad',IC.alert(44),'Atenção: algo passou do limite.',`${passou} ${plural(passou,'teste passou','testes passaram')} do limite de temperatura${erros?` e houve ${erros} erros de hardware`:''}.`];
+  $('p-testes').innerHTML = `
+    <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">O PC aguentou?</h1><p class="sec-sub">Num teste de estresse o AfsBench força uma peça ao máximo por alguns minutos e vigia a temperatura ${q('Toda peça tem uma temperatura máxima segura, definida pelo fabricante. Esquentar abaixo dela é normal.')}.</p></div></div>
+    <div class="card answer"><span class="big-ico" style="background:var(--${big[0]}-bg);color:var(--${big[0]})">${big[1]}</span><div><h2>${big[2]}</h2><p>${big[3]}</p>
+      <div class="facts">${pill('good',`${st.length-quente-passou} ${plural(st.length-quente-passou,'tranquilo','tranquilos')}`)}${quente?pill('warn',`${quente} ${plural(quente,'quente, mas seguro','quentes, mas seguros')}`):''}${passou?pill('bad',`${passou} passou do limite`):''}${pill(erros?'bad':'good',erros?`${erros} erros`:'Nenhum erro')}</div></div></div>
+    <div class="sec" style="margin-top:28px"><div class="sec-head"><div><h2>Teste por teste</h2><p class="sec-sub">O termômetro mostra a temperatura mais alta que a peça chegou. O traço é o limite seguro.</p></div></div>
+    <div class="tests">${st.map(t=>{ const i = testInfo(t);
+      const verbo = i.h[0]==='good'?'tranquilo':i.h[0]==='warn'?'quente, mas seguro':'passou do limite';
+      return `<article class="card tcard" style="--c:var(--${i.h[0]})">${thermo(i.max,i.lim,i.h[0])}<div>
+        <h3>${esc(t.teste.replace(':',' ·'))}</h3><div class="when">${esc(t.inicio)} · ${fmt(t.minutos, t.minutos%1?1:0)} min</div>
+        <div class="deg">${Math.round(i.max)} °C <small>de ${i.lim} °C</small></div>
+        <p class="t-sent">${i.peca} chegou a ${Math.round(i.max)} °C de ${i.lim} °C permitidos: ${verbo}.</p>
+        <div class="pills">${pill(i.h[0],i.h[1])}${pill(t.errosHardware===0?'good':'bad', t.errosHardware===0?'Nenhum erro':`${t.errosHardware} erros`)}${pill(i.o[0],i.o[1])}</div></div></article>`; }).join('')}</div>
+    ${quente?`<p class="note"><b>"Quente, mas seguro"</b> é comum no teste extremo: a peça trabalha no máximo o tempo todo, bem mais do que num jogo. ${passou?'':'Se um dia passar do limite: confira as ventoinhas, tire a poeira, melhore a ventilação do gabinete e, em placa antiga, considere trocar a pasta térmica.'}</p>`:''}</div>`;
+  $('p-testes').insertAdjacentHTML('beforeend', benchHTML());
+}
+
+/* Benchmarks: a última nota de cada teste e se melhorou ou piorou desde a vez anterior. */
+function benchHTML(){
+  const bs = DATA.benchmarks || [];
+  if (!bs.length) return '';
+  const lvl = m => m==='Melhor'?'good':m==='Pior'?'bad':'neutral';
+  return `<div class="sec" style="margin-top:34px"><div class="sec-head"><div><h2>Benchmarks</h2><p class="sec-sub">Notas para comparar o PC com ele mesmo: a mesma carga toda vez. Se a nota sobe depois de uma mudança (driver, pasta térmica, peça nova), melhorou ${q('Cada nota sai de 3 passadas; vale a do meio. "Confiável" quer dizer que as 3 deram quase igual (menos de 3% de diferença). Diferença pequena entre uma vez e outra conta como "igual", porque é a variação normal.')}.</p></div></div>
+    <div class="tests">${bs.map(b=>`<article class="card tcard bcard" style="--c:var(--${lvl(b.mudanca)})"><div>
+      <h3>${esc(b.teste)}</h3><div class="when">${esc(b.inicio)} · ${esc(b.config)} · ${b.vezes} ${plural(b.vezes,'vez','vezes')}</div>
+      <div class="deg">${fmt(b.nota,0)} <small>${esc(b.unidade)}</small></div>
+      <div class="pills">${b.comparacao?pill(lvl(b.mudanca), b.comparacao.replace(/ \(.*\)$/,'')):pill('neutral','Primeira vez')}${b.confiavel?pill('good','Confiável'):''}</div>
+      ${b.anotacao?`<p class="t-sent">O que mudou: ${esc(b.anotacao)}</p>`:''}</div></article>`).join('')}</div></div>`;
+}
+
+/* ================= MEU PC ================= */
+function renderPC(){
+  const ram = pc.ram;
+  const tb = d => d.Gb>=1000?fmt(d.Gb/1000,0)+' TB':Math.round(d.Gb)+' GB';
+  const discos = pc.discos.map(d=>`<div class="disk"><div><b>${d.MediaType==='SSD'?'SSD':d.MediaType==='HDD'?'HD':'Disco'} de ${tb(d)}</b><div class="dm">${esc(d.Model)}</div></div><span class="pill v-neutral">${d.TemperatureC!=null?d.TemperatureC+' °C':''}</span>
+    ${d.LifePercent!=null?`<div class="life">Vida útil ${q('O SSD se desgasta devagar conforme grava dados. Este número mostra quanto da vida dele ainda resta.')}<span class="track"><i style="width:${d.LifePercent}%"></i></span><b style="color:var(--ink)">${d.LifePercent}% restante</b></div>`:''}</div>`).join('');
+  const ssd = pc.discos.find(d=>d.LifePercent!=null);
+  const parts = [
+    [IC.gpu(26),'Placa de vídeo (GPU)',gpuName,`Desenha as imagens do jogo na tela. É a peça que mais conta para jogar. Tem ${vram} GB de memória própria ${q('VRAM: a memória da placa de vídeo. Guarda texturas e imagens do jogo.')}.`],
+    [IC.chip(26),'Processador (CPU)',cpuName,`O "cérebro" do PC: cuida da lógica do jogo, da física e dos personagens. Tem ${pc.cpu[0].Cores} núcleos ${q('Núcleos são como trabalhadores dentro do processador. Vários trabalham ao mesmo tempo.')}.`],
+    [IC.ram(26),'Memória (RAM)',`${pc.ramGb} GB de RAM`,`Espaço de trabalho rápido para o que está aberto agora. ${ram.length} pentes ${esc(ram[0].Type)} a ${ram[0].ConfiguredSpeedMts} MT/s ${q('MT/s é a velocidade da memória. Quanto maior, mais rápido ela entrega os dados.')}.<div class="sticks">${ram.map(r=>`<span>${r.Gb} GB</span>`).join('')}</div>`],
+  ];
+  $('p-pc').innerHTML = `
+    <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">Meu PC</h1><p class="sec-sub">O que tem dentro, explicado sem complicação.</p></div></div>
+    <div class="parts">${parts.map(([i,k,v,d])=>`<div class="card part"><div class="part-ico">${i}</div><div class="part-k">${k}</div><div class="part-v">${esc(v)}</div><div class="part-d">${d}</div></div>`).join('')}
+      <div class="card part wide"><div class="part-ico">${IC.disk(26)}</div><div class="part-k">Armazenamento</div><div class="part-v">Onde ficam jogos e arquivos</div><p class="part-d">${ssd?`O SSD é o disco rápido: jogos instalados nele carregam mais depressa. O seu ainda tem <b>${ssd.LifePercent}% da vida útil</b>.`:'Os discos guardam jogos e arquivos.'}</p><div class="part-x">${discos}</div></div>
+      ${mon?`<div class="card part"><div class="part-ico">${IC.mon(26)}</div><div class="part-k">Monitor</div><div class="part-v">${esc(mon.Manufacturer)} ${esc(mon.Model)}</div><p class="part-d">Imagem de ${mon.Width} x ${mon.Height}${mon.Width===1920&&mon.Height===1080?' (Full HD)':''}. Está em <b>${mon.CurrentRefreshHz} Hz</b> ${q('Hz: quantas vezes por segundo o monitor troca a imagem. Mais Hz deixa o movimento mais suave.')}.</p>
+        ${monTip?`<div class="tipbox" style="margin-top:14px;padding:14px 16px;font-size:15px"><div><b style="font-size:15.5px">Dica fácil</b>Ele aceita ${mon.MaxRefreshHz} Hz. Dá para subir nas configurações de vídeo do Windows, sem gastar nada.</div></div>`:''}</div>`:''}
+      <div class="card part"><div class="part-ico">${IC.board(26)}</div><div class="part-k">Placa-mãe</div><div class="part-v">${esc(pc.placaMae.Manufacturer)} ${esc(pc.placaMae.Model)}</div><p class="part-d">A placa onde todas as peças se encaixam e conversam entre si.</p></div>
+      <div class="card part wide"><div class="part-ico">${IC.win(26)}</div><div class="part-k">Sistema</div><div class="part-v">${esc(pc.windows.replace(/^Microsoft\s+/,''))}</div><p class="part-d">O programa principal que faz o PC funcionar e roda os jogos.</p></div>
+    </div>
+    <details class="card more"><summary>Ver ficha completa do PC</summary><div class="more-body"><dl class="spec">${[
+      ['Placa de vídeo', `${esc(pc.gpu[0].Name)}, ${vram} GB de VRAM<br><span class="rmeta">Driver ${esc(pc.gpu[0].DriverVersion)}</span>`],
+      ['Processador', `${esc(pc.cpu[0].Name.replace(/\(R\)|\(TM\)/g,''))}<br><span class="rmeta">${pc.cpu[0].Cores} núcleos, ${pc.cpu[0].Threads} threads</span>`],
+      ['Memória', `${pc.ramGb} GB ${esc(ram[0].Type)} a ${ram[0].ConfiguredSpeedMts} MT/s<br><span class="rmeta">${ram.map(r=>esc(r.Part)+' ('+r.Gb+' GB)').join(', ')}</span>`],
+      ['Placa-mãe', `${esc(pc.placaMae.Manufacturer)} ${esc(pc.placaMae.Model)}<br><span class="rmeta">BIOS ${esc(pc.placaMae.BiosVersion)}</span>`],
+      ['Discos', pc.discos.map(d=>`${esc(d.MediaType||'Disco')} ${esc(d.Model)}, ${tb(d)}${d.LifePercent!=null?`, ${d.LifePercent}% de vida`:''}`).join('<br>')],
+      ['Monitor', pc.monitores.map(m=>`${esc(m.Manufacturer)} ${esc(m.Model)}, ${m.Width}x${m.Height}, ${m.CurrentRefreshHz} Hz (aceita até ${m.MaxRefreshHz} Hz)`).join('<br>')],
+      ['Sistema', esc(pc.windows)]
+    ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div></details>`;
+}
+
+/* ================= COMO LER ================= */
+function renderComo(){
+  const how = [
+    [IC.rec(22),'accent','FPS: quadros por segundo','Um jogo é uma sequência de imagens. Quanto mais imagens por segundo, mais suave fica. 60 já é muito bom.'],
+    [IC.dots(24),'good','As cores','Verde é ótimo, verde-claro é bom, laranja pede atenção e vermelho é ruim. Valem para a página toda.'],
+    [IC.pulse(22),'warn','Travadinhas','São pequenas paradas na imagem, quando o jogo cai de repente para poucos quadros. Quanto menos, melhor.'],
+    [IC.temp(22),'bad','Temperatura','Toda peça tem um limite seguro. Abaixo dele está tudo certo, mesmo que esquente.']
+  ];
+  const gl = [
+    ['Muito fluido / Fluido / Jogável / Pesado','O jeito que o jogo roda, pela média de FPS: 60 ou mais, 45 a 59, 30 a 44, e abaixo de 30.'],
+    ['Estável / Algumas quedas / Engasga','Compara os piores momentos com a média. Se os piores ficam perto da média, a imagem é firme. Menus e telas de carregamento ficam de fora.'],
+    ['Piores momentos', T_PIOR],
+    ['Gargalo', T_GARG],
+    ['Gravação de benchmark','Um trecho do jogo gravado de propósito para medir, às vezes com o nome da configuração usada, como "Alto" ou "Médio".'],
+    ['Teste de estresse','O AfsBench força uma peça ao máximo por alguns minutos para ver se ela esquenta demais ou dá erro.'],
+    ['GPU, CPU, RAM, VRAM','Placa de vídeo, processador, memória do PC e memória da placa de vídeo.'],
+    ['Hz','Quantas vezes por segundo o monitor troca a imagem.']
+  ];
+  $('p-como-ler').innerHTML = `
+    <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">Como ler este relatório</h1><p class="sec-sub">Quatro coisas para entender tudo em poucos segundos.</p></div></div>
+    <div class="howto">${how.map(([i,lv,b,p])=>`<div class="card how"><span class="sum-ico" style="background:var(--${lv==='accent'?'accent-soft':lv+'-bg'});color:var(--${lv==='accent'?'accent':lv})">${i}</span><div><b>${b}</b><p>${p}</p></div></div>`).join('')}</div>
+    <div class="sec"><div class="sec-head"><div><h2>Palavras que aparecem aqui</h2></div></div>
+      <dl class="card gloss">${gl.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>
+    <p class="note">Dica: dá para mandar o link de uma parte direto. Por exemplo, o link que termina em <b>#testes</b> abre nesta página já na aba Testes.</p>`;
+}
+
+/* ---------- navegação pelo # ---------- */
+function route(){
+  const h = decodeURIComponent(location.hash.replace(/^#/,''));
+  let tab = 'resumo', jogo = null;
+  if (h.startsWith('jogo=')) { tab = 'jogos'; jogo = h.slice(5); }
+  else if (TABS.some(t=>t[0]===h)) tab = h;
+  const changedGame = jogo !== selId;
+  selId = games.some(g=>g.id===jogo) ? jogo : null;
+  if (tab==='jogos' && (changedGame || !$('p-jogos').innerHTML)) renderJogos();
+  TABS.forEach(([id])=>{
+    const on = id===tab, t = $('t-'+id);
+    t.setAttribute('aria-selected', on); t.tabIndex = on?0:-1;
+    $('p-'+id).hidden = !on;
+  });
+  document.title = (tab==='resumo'?'Relatório do PC':TABS.find(t=>t[0]===tab)[1]+(selId?': '+games.find(g=>g.id===selId).nome:'')+' · Relatório do PC');
+  if (route.ready) window.scrollTo({top:0});
+  route.ready = true;
+}
+$('tabs').addEventListener('keydown', e => {
+  if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+  const list = [...$('tabs').querySelectorAll('.tab')], i = list.indexOf(document.activeElement);
+  let n = e.key==='Home'?0:e.key==='End'?list.length-1:(i + (e.key==='ArrowRight'?1:-1) + list.length) % list.length;
+  e.preventDefault(); list[n].focus(); list[n].click();
+});
+window.addEventListener('hashchange', route);
+let rz; window.addEventListener('resize', ()=>{ clearTimeout(rz); rz = setTimeout(()=>{ if (!$('p-jogos').hidden) renderJogos(); }, 200); });
+
+/* ---------- tema ---------- */
+$('theme').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const nx = cur==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme', nx);
+  try { localStorage.setItem('afs-tema', nx); } catch(e){}
+});
+
+/* ---------- impressão: abre tudo ---------- */
+window.addEventListener('beforeprint', () => { if (!$('p-jogos').innerHTML) renderJogos(); document.querySelectorAll('details').forEach(d=>{ d.dataset.was = d.open; d.open = true; }); });
+window.addEventListener('afterprint', () => document.querySelectorAll('details').forEach(d=>{ d.open = d.dataset.was==='true'; }));
+
+/* ---------- "?" no toque ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('.q-btn');
+  document.querySelectorAll('.q.open').forEach(x => { if (!b || x !== b.parentElement) x.classList.remove('open'); });
+  if (b) { e.preventDefault(); const w = b.parentElement; w.classList.toggle('open'); place(w); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.q.open').forEach(x=>x.classList.remove('open')); });
+function place(w){
+  const p = w.querySelector('.q-pop'); p.style.transform='translateX(-50%)';
+  const r = p.getBoundingClientRect(), vw = document.documentElement.clientWidth;
+  let dx = 0; if (r.left < 16) dx = 16 - r.left; else if (r.right > vw - 16) dx = vw - 16 - r.right;
+  p.style.transform = `translateX(calc(-50% + ${dx}px))`;
+}
+document.addEventListener('mouseover', e => { const w = e.target.closest('.q'); if (w) place(w); });
+document.addEventListener('focusin', e => { const w = e.target.closest('.q'); if (w) place(w); });
+
+renderResumo(); renderTestes(); renderPC(); renderComo(); renderJogos();
+route();
+</script>
+</body>
+</html>

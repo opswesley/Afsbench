@@ -1,0 +1,102 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.GrandeView"
+             x:DataType="vm:OverlayViewModel">
+  <!-- Modelo 1: painel grande em 3 colunas -->
+  <Grid ColumnDefinitions="300,Auto,320">
+    <!-- Coluna 1: nome da placa e FPS -->
+    <Grid RowDefinitions="Auto,*" Margin="0,0,8,0">
+      <Border Classes="ob" Margin="0,0,0,8">
+        <Panel>
+          <TextBlock Classes="neo name" Text="{Binding GpuName}" />
+          <Border Classes="obar" Background="{Binding Accent}" />
+        </Panel>
+      </Border>
+      <Border Grid.Row="1" Classes="ob">
+        <StackPanel>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+            <TextBlock Classes="neo fps" Text="{Binding Fps}" Foreground="{Binding Accent}" MinWidth="170" TextAlignment="Center">
+              <TextBlock.Effect><DropShadowEffect BlurRadius="22" OffsetX="0" OffsetY="0" Opacity="0.55" Color="{Binding AccentColor}" /></TextBlock.Effect>
+            </TextBlock>
+            <TextBlock Classes="neo" Text="FPS" FontSize="30" LetterSpacing="2" Foreground="{Binding Accent}" Margin="6,8,0,0" />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,Auto,*" Margin="0,12,0,0">
+            <StackPanel><TextBlock Classes="neo pairv" Text="{Binding Low}" /><TextBlock Classes="neo pairk" Text="1% LOW" Foreground="{Binding Accent}" /></StackPanel>
+            <Border Grid.Column="1" Width="3" Height="64" CornerRadius="2" Background="{Binding Accent}" />
+            <StackPanel Grid.Column="2"><TextBlock Classes="neo pairv" Text="{Binding Average}" /><TextBlock Classes="neo pairk" Text="MÉD" Foreground="{Binding Accent}" /></StackPanel>
+          </Grid>
+          <Grid ColumnDefinitions="*,*" Margin="0,12,0,0">
+            <TextBlock Classes="neo mm" Text="{Binding Min, StringFormat='MÍN {0}'}" />
+            <TextBlock Grid.Column="1" Classes="neo mm" Text="{Binding Max, StringFormat='MÁX {0}'}" HorizontalAlignment="Right" />
+          </Grid>
+          <TextBlock Classes="neo" FontSize="17" LetterSpacing="1" Foreground="#FF4F6A" Margin="0,8,0,0" HorizontalAlignment="Center"
+                     Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Coluna 2: placa desenhada e números da GPU -->
+    <Grid Grid.Column="1" RowDefinitions="Auto,*" Margin="0,0,8,0">
+      <Border Classes="ob" Padding="10,8" Margin="0,0,0,8">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+          <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+          <StackPanel Width="78" VerticalAlignment="Center">
+            <Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo" FontSize="26" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox>
+            <TextBlock Classes="neo k" FontSize="12" Text="{Binding FanUnit}" HorizontalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="1" Classes="ob">
+        <StackPanel>
+          <StackPanel Orientation="Horizontal">
+            <Path Classes="ic" Fill="{Binding Accent}" Data="M17 2 C22 12 30 16 30 25 A13 13 0 0 1 4 25 C4 18 9 15 11 9 C13 14 15 15 17 14 C18 10 17 6 17 2Z" />
+            <TextBlock Classes="neo st" Text="{Binding GpuLoad}" MinWidth="52" /><TextBlock Classes="neo u" Text="% USO" />
+          </StackPanel>
+          <ProgressBar Classes="om" Value="{Binding GpuLoadFraction}" Foreground="{Binding Accent}" />
+          <StackPanel Orientation="Horizontal">
+            <Path Classes="ic" Fill="{Binding Accent}" Data="M20 2 L6 22 H16 L13 36 L28 14 H18 Z" />
+            <TextBlock Classes="neo st" Text="{Binding GpuPower}" MinWidth="52" /><TextBlock Classes="neo u" Text="W" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+            <Path Classes="ic" Fill="{Binding Accent}" Data="M13 7 A4 4 0 0 1 21 7 V23 A7 7 0 1 1 13 23 Z" />
+            <TextBlock Classes="neo st" Text="{Binding GpuTemp}" MinWidth="52" /><TextBlock Classes="neo u" Text="°C" />
+          </StackPanel>
+          <ProgressBar Classes="om" Value="{Binding GpuTempFraction}" Foreground="{Binding Accent}" />
+          <StackPanel Orientation="Horizontal">
+            <Path Classes="ic" Stroke="{Binding Accent}" StrokeThickness="5" Data="M4 28 A13 13 0 0 1 30 28" />
+            <TextBlock Classes="neo st" Text="{Binding GpuClock}" MinWidth="80" /><TextBlock Classes="neo u" Text="MHZ" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Coluna 3: frametime, processador e uso por núcleo -->
+    <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*">
+      <Border Classes="ob" Margin="0,0,0,8">
+        <StackPanel>
+          <TextBlock Classes="neo k" Text="FRAMETIME" />
+          <o:FrameTimeGraph Height="54" Values="{Binding FrameTimes}" Stroke="{Binding Accent}" Margin="0,4,0,0" />
+        </StackPanel>
+      </Border>
+      <Border Grid.Row="1" Classes="ob" Margin="0,0,0,8">
+        <Panel>
+          <Viewbox StretchDirection="DownOnly" Height="50"><TextBlock Classes="neo name" FontSize="36" Text="{Binding CpuName}" /></Viewbox>
+          <Border Classes="obar" Background="{Binding Accent}" />
+        </Panel>
+      </Border>
+      <Border Grid.Row="2" Classes="ob">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto,*">
+            <TextBlock Classes="neo" FontSize="26"><Run Text="{Binding CpuLoad}" /><Run Text="% USO" FontSize="15" Foreground="#A9A7B8" /></TextBlock>
+            <TextBlock Grid.Column="1" Classes="neo" FontSize="26" Foreground="{Binding Accent}"><Run Text="{Binding CpuTemp}" /><Run Text=" °C" /></TextBlock>
+            <TextBlock Grid.Column="2" Classes="neo" FontSize="26" HorizontalAlignment="Right"><Run Text="{Binding Ram}" /><Run Text=" GB RAM" FontSize="15" Foreground="#A9A7B8" /></TextBlock>
+          </Grid>
+          <o:CoreBars Height="64" Margin="0,10,0,0" Values="{Binding CoreLoads}" Color="{Binding AccentColor}" />
+          <TextBlock Classes="neo k" FontSize="12" Margin="0,6,0,0" Text="USO POR NÚCLEO" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>

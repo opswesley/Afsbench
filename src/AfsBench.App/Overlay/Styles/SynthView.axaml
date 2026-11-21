@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.SynthView" x:DataType="vm:OverlayViewModel">
+  <!-- 29. Synthwave escuro: anos 80, chão quadriculado rosa e azul, sem cansar a vista -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.rk"><Setter Property="FontSize" Value="13" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="Foreground" Value="#29E0FF" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border CornerRadius="16" ClipToBounds="True" BorderBrush="#4DFF4FD8" BorderThickness="1" BoxShadow="0 0 24 0 #2EFF4FD8">
+    <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#120A24" Offset="0" /><GradientStop Color="#1D0D33" Offset="0.6" /><GradientStop Color="#0C0716" Offset="1" /></LinearGradientBrush></Border.Background>
+    <Panel>
+      <Border Height="46" VerticalAlignment="Bottom" Opacity="0.55">
+        <Border.Background>
+          <VisualBrush TileMode="Tile" DestinationRect="0,0,34,12" SourceRect="0,0,34,12">
+            <VisualBrush.Visual>
+              <Canvas Width="34" Height="12">
+                <Rectangle Width="1" Height="12" Fill="#29E0FF" /><Rectangle Width="34" Height="1" Fill="#FF4FD8" />
+              </Canvas>
+            </VisualBrush.Visual>
+          </VisualBrush>
+        </Border.Background>
+      </Border>
+      <Grid ColumnDefinitions="Auto,Auto" Margin="24,16,24,56">
+        <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+          <TextBlock Classes="neo" FontSize="100" FontWeight="Bold" FontStyle="Italic" LineHeight="92">
+            <TextBlock.Foreground><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="White" Offset="0.2" /><GradientStop Color="#29E0FF" Offset="0.55" /><GradientStop Color="#FF4FD8" Offset="1" /></LinearGradientBrush></TextBlock.Foreground>
+            <Run Text="{Binding Fps}" /><Run Text=" FPS" FontSize="20" Foreground="#FF4FD8" />
+          </TextBlock>
+          <TextBlock Classes="neo" FontSize="18" Foreground="#D9C6F2" LetterSpacing="1">
+            <Run Text="MÍN " /><Run Text="{Binding Min}" Foreground="White" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" Foreground="White" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" Foreground="White" /><Run Text=" · 1% " /><Run Text="{Binding Low}" Foreground="White" />
+          </TextBlock>
+          <TextBlock Classes="neo" FontSize="15" Foreground="#FF4FD8" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" MinWidth="200" Spacing="4">
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="GPU" /><TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock></Grid>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="CPU" /><TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock></Grid>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="neo rk" Text="RAM" /><TextBlock Grid.Column="1" Classes="neo" FontSize="28"><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock></Grid>
+        </StackPanel>
+      </Grid>
+    </Panel>
+  </Border>
+</UserControl>

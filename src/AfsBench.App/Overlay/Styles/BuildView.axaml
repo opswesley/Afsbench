@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.BuildView" x:DataType="vm:OverlayViewModel">
+  <!-- 30. Montagem do PC: cada peça com o desenho dela -->
+  <UserControl.Styles>
+    <Style Selector="Border.p"><Setter Property="Background" Value="#EB0A0C0C" /><Setter Property="BorderBrush" Value="#14FFFFFF" /><Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="14" /><Setter Property="Padding" Value="14,10" /><Setter Property="MinWidth" Value="150" /><Setter Property="Margin" Value="8,0,0,0" /></Style>
+    <Style Selector="TextBlock.nm"><Setter Property="FontSize" Value="15" /><Setter Property="LetterSpacing" Value="1" /><Setter Property="Foreground" Value="#B5C4BB" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="FontSize" Value="30" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.s"><Setter Property="FontSize" Value="14" /><Setter Property="Foreground" Value="#8FA198" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal">
+    <Border Background="#F20E1A14" BorderBrush="{Binding Accent}" BorderThickness="1" CornerRadius="14" Padding="18,12">
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock Classes="neo" FontSize="92" FontWeight="Bold" LineHeight="86" HorizontalAlignment="Center" Text="{Binding Fps}" Foreground="{Binding Accent}">
+          <TextBlock.Effect><DropShadowEffect BlurRadius="18" OffsetX="0" OffsetY="0" Opacity="0.4" Color="{Binding AccentColor}" /></TextBlock.Effect>
+        </TextBlock>
+        <TextBlock Classes="neo" FontSize="14" LetterSpacing="4" HorizontalAlignment="Center" Text="FPS" />
+        <TextBlock Classes="neo s" Margin="0,6,0,0"><Run Text="{Binding Min}" /><Run Text=" · " /><Run Text="{Binding Average}" /><Run Text=" · " /><Run Text="{Binding Max}" /></TextBlock>
+        <TextBlock Classes="neo s" Text="{Binding Low, StringFormat='1% LOW {0}'}" />
+        <TextBlock Classes="neo" FontSize="13" Foreground="#FF4F6A" HorizontalAlignment="Center" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </Border>
+    <Border Classes="p">
+      <StackPanel Spacing="4">
+        <o:GpuCard Width="150" Height="84" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+        <TextBlock Classes="neo nm" Text="{Binding GpuName}" />
+        <TextBlock Classes="neo v"><Run Text="{Binding GpuTemp}" /><Run Text="°C · " /><Run Text="{Binding GpuLoad}" /><Run Text="%" /></TextBlock>
+        <TextBlock Classes="neo s"><Run Text="{Binding GpuPower}" /><Run Text=" W · " /><Run Text="{Binding FanText}" /><Run Text=" " /><Run Text="{Binding FanUnit}" /></TextBlock>
+      </StackPanel>
+    </Border>
+    <Border Classes="p">
+      <StackPanel Spacing="4">
+        <Canvas Width="84" Height="84" HorizontalAlignment="Center">
+          <Rectangle Canvas.Left="10" Canvas.Top="10" Width="64" Height="64" RadiusX="6" RadiusY="6" Fill="#1B2A22" Stroke="#4A5A52" StrokeThickness="2" />
+          <Rectangle Canvas.Left="20" Canvas.Top="20" Width="44" Height="44" RadiusX="4" RadiusY="4">
+            <Rectangle.Fill><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#E9EBF0" Offset="0" /><GradientStop Color="#A7ABB5" Offset="0.4" /><GradientStop Color="#6D717B" Offset="1" /></LinearGradientBrush></Rectangle.Fill>
+          </Rectangle>
+          <Path Stroke="#C9A24A" StrokeThickness="2" Data="M18 4v6M30 4v6M42 4v6M54 4v6M66 4v6M18 74v6M30 74v6M42 74v6M54 74v6M66 74v6M4 18h6M4 30h6M4 42h6M4 54h6M4 66h6M74 18h6M74 30h6M74 42h6M74 54h6M74 66h6" />
+        </Canvas>
+        <TextBlock Classes="neo nm" Text="{Binding CpuName}" />
+        <TextBlock Classes="neo v"><Run Text="{Binding CpuTemp}" /><Run Text="°C · " /><Run Text="{Binding CpuLoad}" /><Run Text="%" /></TextBlock>
+        <TextBlock Classes="neo s"><Run Text="{Binding CpuClock}" /><Run Text=" GHz" /></TextBlock>
+      </StackPanel>
+    </Border>
+    <Border Classes="p">
+      <StackPanel Spacing="4">
+        <Canvas Width="120" Height="84" HorizontalAlignment="Center">
+          <Rectangle Canvas.Left="2" Canvas.Top="24" Width="116" Height="34" RadiusX="3" RadiusY="3" Fill="#1B2A22" Stroke="{Binding Accent}" StrokeThickness="1.5" />
+          <Rectangle Canvas.Left="10" Canvas.Top="30" Width="14" Height="20" Fill="#2A2F35" /><Rectangle Canvas.Left="30" Canvas.Top="30" Width="14" Height="20" Fill="#2A2F35" />
+          <Rectangle Canvas.Left="50" Canvas.Top="30" Width="14" Height="20" Fill="#2A2F35" /><Rectangle Canvas.Left="76" Canvas.Top="30" Width="14" Height="20" Fill="#2A2F35" />
+          <Rectangle Canvas.Left="96" Canvas.Top="30" Width="14" Height="20" Fill="#2A2F35" />
+          <Path Stroke="#C9A24A" StrokeThickness="2" Data="M8 58v6M14 58v6M20 58v6M26 58v6M32 58v6M38 58v6M44 58v6M50 58v6M56 58v6M74 58v6M80 58v6M86 58v6M92 58v6M98 58v6M104 58v6M110 58v6" />
+        </Canvas>
+        <TextBlock Classes="neo nm" Text="MEMÓRIA RAM" />
+        <TextBlock Classes="neo v"><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>
+        <TextBlock Classes="neo s"><Run Text="{Binding RamPercent}" /><Run Text="% EM USO" /></TextBlock>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

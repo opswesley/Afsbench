@@ -1,0 +1,266 @@
+using AfsBench.App.Logging;
+using AfsBench.App.Overlay;
+using AfsBench.App.ViewModels;
+using AfsBench.App.Views;
+using AfsBench.Core.Formatting;
+using AfsBench.Core.Games;
+using AfsBench.Core.Reports;
+using AfsBench.Core.Sensors;
+using AfsBench.Core.Settings;
+using AfsBench.Core.Storage;
+using AfsBench.Core.Testing;
+using AfsBench.Windows;
+using AfsBench.Windows.Drivers;
+using AfsBench.Windows.Games;
+using AfsBench.Windows.Inventory;
+using AfsBench.Windows.Sensors;
+using AfsBench.Windows.Testing;
+using AfsBench.Core.Benchmarks;
+using AfsBench.Core.Benchmarks.Engines;
+using AfsBench.Windows.Benchmarks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
+
+namespace AfsBench.App;
+
+public partial class App : Application
+{
+    private ILoggerFactory? loggerFactory;
+    private MonitoringEngine? engine;
+    private LhmSensorProvider? sensorProvider;
+    private TestsViewModel? tests;
+    private MemoryViewModel? memory;
+    private CpuRamStress? cpuRamLoad;
+    private GpuBurn? gpuLoad;
+    private GameTracker? gameTracker;
+    private RawKeyListener? captureKeys;
+    private OverlayController? overlay;
+    private NvmlReader? nvml;
+    private BenchmarksViewModel? benchmarks;
+    private bool shutDown;
+
+    private long initializeMs;
+
+    public override void Initialize()
+    {
+        initializeMs = Program.MsSinceProcessStart;
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            var paths = AppPaths.Default;
+            var settings = new SettingsStore(paths).Load();
+            loggerFactory = LoggerFactory.Create(b => b.AddProvider(new FileLoggerProvider(paths.LogsDir)));
+            var log = loggerFactory.CreateLogger<App>();
+            log.LogInformation("AfsBench iniciado (administrador: {Elevated})", AdminStatus.IsElevated());
+
+            var collector = new WmiInventoryCollector(new DisplayCollector(), loggerFactory.CreateLogger<WmiInventoryCollector>());
+            var hardware = new HardwareViewModel(collector, new InventoryStore(paths), loggerFactory.CreateLogger<HardwareViewModel>(),
+                () => engine?.Latest);
+            var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
+            var pawnIo = new PawnIoInstaller(AppContext.BaseDirectory, loggerFactory.CreateLogger<PawnIoInstaller>());
+            var uiLog = loggerFactory.CreateLogger("Interface");
+            var lastUiWarning = 0L;
+            void Post(Action a)
+            {
+                // Mede quanto a tela demora para atender: se passar de 1 s, os números da live travam.
+                var queued = Environment.TickCount64;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    var waited = Environment.TickCount64 - queued;
+                    if (waited > 1000 && Environment.TickCount64 - lastUiWarning > 10_000)
+                    {
+                        lastUiWarning = Environment.TickCount64;
+                        uiLog.LogWarning("Tela atrasada: atualização esperou {Waited} ms", waited);
+                    }
+                    a();
+                });
+            }
+            cpuRamLoad = new CpuRamStress(MemoryStatus.AvailablePhysicalBytes);
+            gpuLoad = new GpuBurn();
+            var runner = new TestRunner(cpuRamLoad, gpuLoad, new HardwareErrorLog(), TimeProvider.System);
+            var results = new ResultStore(paths);
+            var testLog = loggerFactory.CreateLogger<TestRunner>();
+            tests = new TestsViewModel(runner, new SettingsStore(paths),
+                () => hardware.Inventory?.Gpus.FirstOrDefault()?.PnpDeviceId, Post,
+                result =>
+                {
+                    var file = results.Save(result);
+                    testLog.LogInformation("Resultado: {Summary} (salvo em {File})", ResultStore.Summary(result), file);
+                });
+            var progressTick = 0;
+            runner.Progress += p =>
+            {
+                if (p.Lag > MonitoringEngine.SlowPoll)
+                    testLog.LogWarning("Teste processou a leitura {Lag:0.0} s atrasado (fila {Pending}, threads {Threads}, tarefas esperando {Queued})",
+                        p.Lag.TotalSeconds, runner.Pending, ThreadPool.ThreadCount, ThreadPool.PendingWorkItemCount);
+                if (progressTick++ % 30 == 0 || p.Guard.Level != GuardLevel.Ok)
+                    testLog.LogInformation("Teste: {Stage}, faltam {Left}, CPU {Cpu}, GPU {Gpu}, FPS {Fps}{Guard}",
+                        p.Stage, $"{(int)p.TotalRemaining.TotalMinutes:00}:{p.TotalRemaining.Seconds:00}", Units.Format(SensorPicker.CpuTemp(p.Snapshot), "°C", 1),
+                        Units.Format(SensorPicker.GpuTemp(p.Snapshot), "°C", 1), p.Fps?.ToString("0") ?? "-",
+                        p.Guard.Message is { } m ? " | " + m : "");
+            };
+            memory = new MemoryViewModel(() => hardware.Inventory, MemorySpeed.MeasureAsync,
+                (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post);
+            var settingsStore = new SettingsStore(paths);
+            var gameStore = new GameStore(paths);
+            // Nome da placa: a que está trabalhando agora (integrada + dedicada), senão a primeira do inventário.
+            (string? Gpu, string? Cpu) GamePartNames() =>
+                ((engine?.Latest is { } snap ? SensorPicker.MainGpuName(snap) : null) ?? hardware.Inventory?.Gpus.FirstOrDefault()?.Name,
+                 hardware.Inventory?.Cpus.FirstOrDefault()?.Name);
+            var gameWindows = new GameWindowInfo();
+            _ = Task.Run(gameWindows.WarmUp); // lê Steam, Epic, GOG e Ubisoft em segundo plano
+            gameTracker = new GameTracker(new EtwFrameSource(), gameWindows, gameStore, settingsStore.Load,
+                GamePartNames, TimeProvider.System);
+            // Motivo real do corte de clock (NVIDIA): o gargalo térmico deixa de ser só pela temperatura.
+            var tracker = gameTracker;
+            _ = Task.Run(() =>
+            {
+                nvml = NvmlReader.TryOpen();
+                if (nvml is { } reader)
+                    tracker.GpuThermalThrottle = reader.ThermalThrottle;
+            });
+            var gameLog = loggerFactory.CreateLogger<GameTracker>();
+            gameTracker.SessionSaved += r => gameLog.LogInformation("Partida salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS, {Secs:0} s medidos",
+                r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max, r.Fps.Measured.TotalSeconds);
+            gameTracker.CaptureSaved += r => gameLog.LogInformation("Gravação salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS",
+                r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max);
+            gameTracker.Trace += line => gameLog.LogInformation("{Line}", line);
+            var gameNames = GamePartNames;
+            overlay = new OverlayController(gameTracker, settingsStore, () => engine?.Latest, gameNames, Post);
+            var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview);
+            // Tecla de gravar e tecla do overlay (escolhidas na aba Jogos); o jogo continua recebendo a tecla.
+            captureKeys = new RawKeyListener();
+            captureKeys.KeyDown += vk => Post(() => games.OnKey(vk));
+            // Benchmarks: mesma guarda e mesmos limites do estresse; o teste de GPU usa a placa com mais memória.
+            var benchRunner = new BenchmarkRunner(TimeProvider.System);
+            IBenchmarkEngine EngineFor(BenchmarkDefinition d) =>
+                d == BenchmarkCatalog.CpuMulti ? new CpuRenderEngine(Environment.ProcessorCount)
+                : d == BenchmarkCatalog.CpuSingle ? new CpuRenderEngine(1)
+                : d == BenchmarkCatalog.CpuGame ? new CpuGameEngine()
+                : d == BenchmarkCatalog.GpuScene ? new GpuChildEngine(GpuChild.Scene, Environment.ProcessPath!)
+                : d == BenchmarkCatalog.GpuRt ? new GpuChildEngine(GpuChild.Raytrace, Environment.ProcessPath!)
+                : new DiskEngine(Path.Combine(paths.Root, "bench-disco"));
+            GuardLimits BenchLimits() => new(
+                ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
+            benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
+                () => tests.GpuProtected, () => runner.IsRunning, Post);
+            var benchmarksVm = benchmarks;
+            var benchLog = loggerFactory.CreateLogger<BenchmarkRunner>();
+            benchmarksVm.Finished += r => benchLog.LogInformation("Benchmark {Name}: {Outcome}, nota {Score}, variação {Var}%, CPU máx {Cpu}, GPU máx {Gpu}{Reason}",
+                r.Name, r.Outcome, r.Score?.ToString("0") ?? "-", r.VariationPct?.ToString("0.0") ?? "-", r.CpuMaxC?.ToString("0") ?? "-",
+                r.GpuMaxC?.ToString("0") ?? "-", r.Reason is { } why ? " | " + why : "");
+            // Partidas de programas que não são jogo (salvas antes de entrarem na lista, ou marcadas com NÃO É JOGO) ficam fora do relatório.
+            bool IsGame(GameInfo g) => !GameDetector.DefaultExcluded.Contains(g.ExeName)
+                                       && !settingsStore.Load().IgnoredGames.Contains(g.ExeName, StringComparer.OrdinalIgnoreCase);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm)
+            {
+                MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
+                    hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
+                    [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
+                    new BenchmarkStore(paths).LoadAll())),
+                // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
+                RevealFile = file =>
+                {
+                    try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
+                    catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
+                },
+            };
+
+            log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
+                Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
+            desktop.MainWindow = new ShellView { DataContext = shell };
+            desktop.MainWindow.Opened += (_, _) =>
+            {
+                log.LogInformation("Janela aberta em {Ms} ms desde o início do processo", Program.MsSinceProcessStart);
+                // Depois da janela: a sessão de ETW e a tecla não atrasam a abertura.
+                Dispatcher.UIThread.Post(() =>
+                {
+                    games.Start();
+                    if (games.Status.StartsWith("Medição de FPS indisponível", StringComparison.Ordinal))
+                        gameLog.LogWarning("{Status}", games.Status);
+                    captureKeys.Start();
+                }, DispatcherPriority.Background);
+            };
+            // Fechar a janela principal encerra tudo (o overlay é outra janela e não pode segurar o programa aberto).
+            desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
+            desktop.ShutdownRequested += (_, _) => Shutdown();
+            desktop.Exit += (_, _) => Shutdown();
+            if (Program.Instance is { } instance)
+            {
+                // Abriram o AfsBench de novo: em vez de outra cópia, este aparece na frente.
+                instance.ActivationRequested += () => Dispatcher.UIThread.Post(() =>
+                {
+                    if (desktop.MainWindow is not { } w)
+                        return;
+                    if (w.WindowState == Avalonia.Controls.WindowState.Minimized)
+                        w.WindowState = Avalonia.Controls.WindowState.Normal;
+                    w.Activate();
+                });
+                instance.Listen();
+            }
+
+            // Janela primeiro; inventário e sensores carregam em segundo plano (meta: abrir em < 1 s).
+            _ = hardware.InitializeAsync();
+            _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
+            {
+                runner.Feed(snapshot);
+                benchRunner.Feed(snapshot);
+                gameTracker.OnSnapshot(snapshot);
+                Post(() =>
+                {
+                    shell.UpdateStatus(snapshot);
+                    tests.Preview(snapshot);
+                    memory.Preview(snapshot);
+                });
+            }));
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private void StartMonitoring(SensorsViewModel sensors, AppSettings settings, ILogger log, Action<SensorSnapshot> onSnapshot)
+    {
+        try
+        {
+            var provider = sensorProvider = new LhmSensorProvider();
+            if (!LhmSensorProvider.IsPawnIoInstalled())
+                log.LogInformation("Driver PawnIO não instalado: sensores de CPU e placa-mãe indisponíveis");
+            engine = new MonitoringEngine(provider, loggerFactory!.CreateLogger<MonitoringEngine>(), TimeProvider.System);
+            sensors.Attach(engine);
+            engine.SnapshotReady += onSnapshot;
+            engine.Start(TimeSpan.FromMilliseconds(settings.MonitoringIntervalMs));
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "Não foi possível iniciar o monitoramento de sensores");
+        }
+    }
+
+    private void Shutdown()
+    {
+        // Chamado pelo pedido de encerrar e pela saída: só a primeira vez faz o trabalho.
+        if (shutDown)
+            return;
+        shutDown = true;
+        // Teste rodando: desliga as cargas antes de qualquer outra coisa.
+        tests?.StopNow();
+        benchmarks?.StopNow();
+        memory?.StopNow();
+        cpuRamLoad?.Stop();
+        gpuLoad?.Stop();
+        overlay?.Dispose();
+        captureKeys?.Dispose();
+        gameTracker?.Dispose();
+        nvml?.Dispose();
+        engine?.StopAsync().GetAwaiter().GetResult();
+        sensorProvider?.Dispose();
+        loggerFactory?.Dispose();
+    }
+}

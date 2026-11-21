@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.PecasView" x:DataType="vm:OverlayViewModel">
+  <!-- 17. Colorido por peça: cada peça com a sua cor (não usa a cor do tema) -->
+  <UserControl.Styles>
+    <Style Selector="Border.t"><Setter Property="CornerRadius" Value="18" /><Setter Property="Padding" Value="16,12" /><Setter Property="Width" Value="240" /><Setter Property="Margin" Value="0,0,8,8" /><Setter Property="BoxShadow" Value="0 8 20 0 #66000000" /></Style>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="14" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="Opacity" Value="1" /><Setter Property="FontWeight" Value="Bold" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="FontSize" Value="54" /><Setter Property="LineHeight" Value="56" /></Style>
+    <Style Selector="TextBlock.s"><Setter Property="FontSize" Value="17" /><Setter Property="Opacity" Value="0.9" /></Style>
+  </UserControl.Styles>
+  <UniformGrid Columns="2">
+    <Border Classes="t"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#8B3DFF" Offset="0" /><GradientStop Color="#5A1FD1" Offset="1" /></LinearGradientBrush></Border.Background>
+      <StackPanel><TextBlock Classes="neo k" Text="FPS" /><TextBlock Classes="neo v" Text="{Binding Fps}" />
+        <TextBlock Classes="neo s"><Run Text="MÍN " /><Run Text="{Binding Min}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" /></TextBlock></StackPanel></Border>
+    <Border Classes="t"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#1FC46E" Offset="0" /><GradientStop Color="#0D8A4A" Offset="1" /></LinearGradientBrush></Border.Background>
+      <StackPanel><TextBlock Classes="neo k" Text="{Binding GpuName}" /><TextBlock Classes="neo v"><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock>
+        <TextBlock Classes="neo s"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuPower}" /><Run Text=" W · " /><Run Text="{Binding FanText}" /><Run Text=" " /><Run Text="{Binding FanUnit}" /></TextBlock></StackPanel></Border>
+    <Border Classes="t"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#2A8CFF" Offset="0" /><GradientStop Color="#1557C9" Offset="1" /></LinearGradientBrush></Border.Background>
+      <StackPanel><TextBlock Classes="neo k" Text="{Binding CpuName}" /><TextBlock Classes="neo v"><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
+        <TextBlock Classes="neo s"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuClock}" /><Run Text=" GHz" /></TextBlock></StackPanel></Border>
+    <Border Classes="t"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#FF8A1F" Offset="0" /><GradientStop Color="#D65A00" Offset="1" /></LinearGradientBrush></Border.Background>
+      <StackPanel><TextBlock Classes="neo k" Text="MEMÓRIA" /><TextBlock Classes="neo v"><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>
+        <TextBlock Classes="neo s"><Run Text="VRAM " /><Run Text="{Binding Vram}" /><Run Text=" GB · 1% LOW " /><Run Text="{Binding Low}" /></TextBlock></StackPanel></Border>
+  </UniformGrid>
+</UserControl>

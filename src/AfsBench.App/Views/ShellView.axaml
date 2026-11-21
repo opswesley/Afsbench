@@ -1,0 +1,107 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:AfsBench.App.ViewModels"
+        xmlns:chrome="using:Avalonia.Controls.Chrome"
+        x:Class="AfsBench.App.Views.ShellView"
+        x:DataType="vm:ShellViewModel"
+        Title="AfsBench"
+        Icon="/Assets/afsbench.ico"
+        Width="1400" Height="900" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Afs.Background}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="44">
+  <Window.Styles>
+    <!-- O AfsBench desenha o próprio título com o logo; esconde o texto padrão da barra. -->
+    <Style Selector="chrome|WindowDrawnDecorations /template/ TextBlock">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </Window.Styles>
+  <DockPanel>
+    <!-- Barra de título própria (os botões de minimizar/fechar são os do Windows) -->
+    <Grid DockPanel.Dock="Top" Height="44" IsHitTestVisible="False">
+      <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center" Spacing="6">
+        <!-- O mesmo desenho do ícone do programa (ícone A). -->
+        <Border CornerRadius="6" Width="22" Height="22">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#9B5CFF" Offset="0" /><GradientStop Color="#6A35E0" Offset="1" /></LinearGradientBrush>
+          </Border.Background>
+          <Path Data="M3,17 L8,11 L12,15 L16,8 L21,17" Stroke="White" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"
+                Width="24" Height="24" RenderTransform="scale(0.72)" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <TextBlock Text="AFS" FontWeight="Black" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <TextBlock Text="BENCH" FontSize="13" Foreground="{StaticResource Afs.Accent}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding SelectedNav.Title}" Classes="muted" FontSize="13" VerticalAlignment="Center" Margin="14,0,0,0" />
+      </StackPanel>
+    </Grid>
+
+    <Grid ColumnDefinitions="248,*">
+      <!-- Menu lateral -->
+      <Border Grid.Column="0" Background="{StaticResource Afs.Panel}" BorderBrush="{StaticResource Afs.Line}"
+              BorderThickness="1" CornerRadius="16" Margin="14,4,8,14" Padding="10,12">
+        <DockPanel>
+          <!-- Relatório para mandar depois da live -->
+          <StackPanel DockPanel.Dock="Bottom" Margin="4,8,4,0" Spacing="6">
+            <Button Content="GERAR RELATÓRIO" Command="{Binding ReportCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />
+            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ReportText}"
+                       IsVisible="{Binding ReportText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+          <!-- Resumo ao vivo -->
+          <Border DockPanel.Dock="Bottom" Background="{StaticResource Afs.Surface}" BorderBrush="{StaticResource Afs.Line}"
+                  BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="4,8,4,4">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" >
+              <TextBlock Text="CPU" Classes="muted" FontSize="11" Margin="0,2,14,2" />
+              <TextBlock Grid.Column="1" Text="{Binding SideCpuTemp}" Classes="mono" FontSize="12" />
+              <TextBlock Grid.Column="2" Text="{Binding SideCpuLoad}" Classes="mono muted" FontSize="12" />
+              <TextBlock Grid.Row="1" Text="GPU" Classes="muted" FontSize="11" Margin="0,2,14,2" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SideGpuTemp}" Classes="mono" FontSize="12" />
+              <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding SideGpuLoad}" Classes="mono muted" FontSize="12" />
+              <TextBlock Grid.Row="2" Text="TESTE" Classes="muted" FontSize="11" Margin="0,2,14,2" />
+              <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Tests.StageText, FallbackValue=parado}"
+                         Classes="mono" FontSize="12" />
+            </Grid>
+          </Border>
+
+          <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavItem">
+                <StackPanel>
+                  <TextBlock Text="{Binding Header}" IsVisible="{Binding HasHeader}" FontSize="11" FontWeight="Bold"
+                             Foreground="{StaticResource Afs.Muted}" Margin="14,18,0,8" />
+                  <Border Classes="pill" CornerRadius="12" Height="40" Margin="2,1">
+                    <Grid ColumnDefinitions="4,Auto,*">
+                      <Border Classes="bar" Width="3" Height="18" CornerRadius="2" Background="Transparent" Margin="1,0,0,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
+                                 FontSize="15" Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" Margin="12,0,14,0" />
+                      <TextBlock Grid.Column="2" Classes="navtext" Text="{Binding Title}" FontSize="14"
+                                 Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Conteúdo -->
+      <DockPanel Grid.Column="1" Margin="0,4,0,0">
+        <Border DockPanel.Dock="Top" IsVisible="{Binding ShowAdminWarning}" Classes="card"
+                BorderBrush="{StaticResource Afs.Warning}" Padding="16,10" Margin="8,0,22,10">
+          <TextBlock Text="{Binding AdminWarningText}" Foreground="{StaticResource Afs.Warning}" FontWeight="SemiBold" />
+        </Border>
+        <Border DockPanel.Dock="Top" IsVisible="{Binding ShowPawnIoWarning}" Classes="card"
+                BorderBrush="{StaticResource Afs.Warning}" Padding="16,8" Margin="8,0,22,10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding PawnIoText}" Foreground="{StaticResource Afs.Warning}" FontWeight="SemiBold"
+                       VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Button Grid.Column="1" Classes="primary" Content="INSTALAR PAWNIO" Command="{Binding InstallPawnIoCommand}"
+                    IsEnabled="{Binding !IsInstallingPawnIo}" Margin="16,0,0,0" Padding="18,8" />
+          </Grid>
+        </Border>
+        <ContentControl Content="{Binding CurrentPage}" Margin="20,10,22,0" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

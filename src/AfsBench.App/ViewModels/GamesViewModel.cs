@@ -1,0 +1,372 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AfsBench.Core.Games;
+using AfsBench.Core.Settings;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AfsBench.App.ViewModels;
+
+/// <summary>Uma linha da tabela de gravações. Mudar a anotação grava na hora.</summary>
+public sealed partial class CaptureRow(CaptureRecord r, Action<CaptureRow> noteChanged) : ObservableObject
+{
+    public string Id { get; } = r.Id;
+    public string ExeName { get; } = r.Game.ExeName;
+    public string Date { get; } = r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
+    public string Game { get; } = r.Game.Name;
+    public string Resolution { get; } = GamesViewModel.ResolutionText(r.Game);
+    public string Min { get; } = GamesViewModel.Whole(r.Fps.Min);
+    public string Average { get; } = GamesViewModel.Whole(r.Fps.Average);
+    public string Max { get; } = GamesViewModel.Whole(r.Fps.Max);
+    public string Low { get; } = GamesViewModel.Whole(r.Fps.OnePercentLow);
+    public string Hardware { get; } = GamesViewModel.HardwareText(r.Gpu, r.Cpu);
+
+    [ObservableProperty] public partial string? Note { get; set; } = r.Note;
+
+    partial void OnNoteChanged(string? value) => noteChanged(this);
+}
+
+public sealed record Choice(object Value, string Name);
+
+public sealed record AccentOption(string Hex, string Name)
+{
+    public Avalonia.Media.IBrush Brush { get; } = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.Parse(Hex));
+}
+
+/// <summary>Um modelo no seletor do overlay.</summary>
+public sealed partial class OverlayStyleOption(string id, string name) : ObservableObject
+{
+    public string Id { get; } = id;
+    public string Name { get; } = name;
+    [ObservableProperty] public partial bool IsFavorite { get; set; }
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+}
+
+public sealed record SessionRow(string Date, string Game, string Duration, string Resolution, string Min, string Average,
+    string Max, string Low, string Hardware, string Bottlenecks = "")
+{
+    public bool HasBottlenecks => Bottlenecks.Length > 0;
+}
+
+/// <summary>
+/// Aba "Jogos": jogo detectado, FPS ao vivo, tabela de gravações (tecla Insert) e histórico das partidas.
+/// Os eventos do <see cref="GameTracker"/> chegam fora da thread da interface e passam por <c>post</c>.
+/// </summary>
+public sealed partial class GamesViewModel(GameTracker tracker, GameStore store, SettingsStore settings, Action<Action> post,
+    Action? overlayChanged = null, Action? showPreview = null) : ObservableObject
+{
+    private const string NoGameHint = "Abra um jogo para gravar";
+
+    public const string ExclusiveFullscreenText =
+        "O jogo está em tela cheia exclusiva: o overlay não consegue aparecer por cima. Use janela sem bordas nas " +
+        "configurações de vídeo do jogo. Em jogos OpenGL/Vulkan (como o Minecraft no F11), no Painel de Controle da NVIDIA: " +
+        "Gerenciar as configurações 3D > Método de apresentação do Vulkan/OpenGL > Preferir em camadas na cadeia de troca DXGI.";
+
+    [ObservableProperty] public partial string? FullscreenWarning { get; private set; }
+    [ObservableProperty] public partial string? BottleneckLine { get; private set; }
+    [ObservableProperty] public partial string? BottleneckAdvice { get; private set; }
+    private bool unavailable;
+
+    // ---- Overlay ----
+
+    private static readonly Dictionary<string, string> StyleNames = AfsBench.App.Overlay.OverlayCatalog.All.ToDictionary(e => e.Id, e => e.Name);
+
+    public IReadOnlyList<AccentOption> Accents { get; } =
+        [new("#B06BFF", "Roxo"), new("#2CF58E", "Verde"), new("#29C8FF", "Azul"), new("#FF8A1F", "Laranja"), new("#FF3D6E", "Rosa")];
+    public IReadOnlyList<Choice> Corners { get; } =
+    [
+        new(OverlayCorner.SuperiorEsquerdo, "Canto superior esquerdo"), new(OverlayCorner.SuperiorDireito, "Canto superior direito"),
+        new(OverlayCorner.InferiorEsquerdo, "Canto inferior esquerdo"), new(OverlayCorner.InferiorDireito, "Canto inferior direito"),
+        new(OverlayCorner.TopoCentro, "Topo, no centro"), new(OverlayCorner.BaseCentro, "Embaixo, no centro"),
+    ];
+    public IReadOnlyList<Choice> FanModes { get; } =
+        [new(FanMode.Automatico, "Automático (pelo sensor da placa)"), new(FanMode.Manual, "Manual (placa sem sensor)"), new(FanMode.Desligado, "Desligado (placa parada)")];
+
+    public IReadOnlyList<OverlayStyleOption> Styles { get; } = BuildStyles(settings.Load().Overlay);
+
+    public IEnumerable<OverlayStyleOption> VisibleStyles => OnlyFavorites ? Styles.Where(s => s.IsFavorite) : Styles;
+
+    [ObservableProperty] public partial bool OverlayEnabled { get; set; } = settings.Load().Overlay.Enabled;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(VisibleStyles))] public partial bool OnlyFavorites { get; set; }
+    [ObservableProperty] public partial double OverlayScale { get; set; } = settings.Load().Overlay.Scale;
+    [ObservableProperty] public partial FanMode Fans { get; set; } = settings.Load().Overlay.Fans;
+    [ObservableProperty] public partial int ManualFanPercent { get; set; } = settings.Load().Overlay.ManualFanPercent;
+    [ObservableProperty] public partial string Accent { get; private set; } = settings.Load().Overlay.Accent;
+    [ObservableProperty] public partial OverlayCorner Corner { get; set; } = settings.Load().Overlay.Corner;
+
+    partial void OnCornerChanged(OverlayCorner value) => SaveOverlay(o => o with { Corner = value });
+
+    private static List<OverlayStyleOption> BuildStyles(OverlaySettings o) => OverlaySettings.Styles
+        .Select(id => new OverlayStyleOption(id, StyleNames[id]) { IsFavorite = o.Favorites.Contains(id), IsSelected = o.Style == id })
+        .ToList();
+
+    partial void OnOverlayEnabledChanged(bool value) => SaveOverlay(o => o with { Enabled = value });
+    partial void OnFansChanged(FanMode value) => SaveOverlay(o => o with { Fans = value });
+    partial void OnManualFanPercentChanged(int value) => SaveOverlay(o => o with { ManualFanPercent = value });
+
+    partial void OnOverlayScaleChanged(double value)
+    {
+        var clamped = Math.Clamp(value, OverlaySettings.MinScale, OverlaySettings.MaxScale);
+        if (clamped != value)
+        {
+            OverlayScale = clamped;
+            return;
+        }
+        SaveOverlay(o => o with { Scale = clamped });
+    }
+
+    [RelayCommand]
+    private void SelectStyle(OverlayStyleOption? option)
+    {
+        if (option is null)
+            return;
+        foreach (var s in Styles)
+            s.IsSelected = s == option;
+        SaveOverlay(o => o with { Style = option.Id });
+    }
+
+    [RelayCommand]
+    private void ToggleFavorite(OverlayStyleOption? option)
+    {
+        if (option is null)
+            return;
+        option.IsFavorite = !option.IsFavorite;
+        SaveOverlay(o => o with { Favorites = Styles.Where(s => s.IsFavorite).Select(s => s.Id).ToList() });
+        OnPropertyChanged(nameof(VisibleStyles));
+    }
+
+    [RelayCommand]
+    private void SetAccent(string? hex)
+    {
+        if (hex is null)
+            return;
+        Accent = hex;
+        SaveOverlay(o => o with { Accent = hex });
+    }
+
+    [RelayCommand]
+    private void SetCorner(OverlayCorner corner) => Corner = corner;
+
+    [RelayCommand]
+    private void Preview() => showPreview?.Invoke();
+
+    private void SaveOverlay(Func<OverlaySettings, OverlaySettings> change)
+    {
+        var s = settings.Load();
+        TrySave(s with { Overlay = change(s.Overlay).Normalize() });
+        overlayChanged?.Invoke();
+    }
+
+    public ObservableCollection<CaptureRow> Captures { get; } = [];
+    public ObservableCollection<SessionRow> Sessions { get; } = [];
+
+    [ObservableProperty] public partial string Status { get; private set; } = "Nenhum jogo detectado";
+    [ObservableProperty] public partial string CurrentFps { get; private set; } = "-";
+    [ObservableProperty] public partial string SessionLine { get; private set; } = "-";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(RecordButtonText))]
+    public partial bool IsRecording { get; private set; }
+
+    public string RecordButtonText => IsRecording ? "PARAR GRAVAÇÃO" : "GRAVAR BENCHMARK";
+    [ObservableProperty] public partial string? Hint { get; private set; }
+    [ObservableProperty] public partial string? CurrentGameExe { get; private set; }
+    [ObservableProperty] public partial string? RenameText { get; set; }
+
+    // ---- Teclas (gravar e overlay) ----
+    private enum KeyTarget { Capture, Overlay }
+    private KeyTarget? waitingKey;
+
+    [ObservableProperty] public partial string KeyName { get; private set; } = KeyNames.Of(settings.Load().CaptureKey);
+    [ObservableProperty] public partial string OverlayKeyName { get; private set; } = KeyNames.Of(settings.Load().OverlayKey);
+    /// <summary>"Aperte a nova tecla..." enquanto espera a escolha; null no resto do tempo.</summary>
+    [ObservableProperty] public partial string? KeyPrompt { get; private set; }
+
+    [RelayCommand]
+    private void ChangeCaptureKey() => WaitForKey(KeyTarget.Capture);
+
+    [RelayCommand]
+    private void ChangeOverlayKey() => WaitForKey(KeyTarget.Overlay);
+
+    private void WaitForKey(KeyTarget target)
+    {
+        waitingKey = target;
+        KeyPrompt = target == KeyTarget.Capture
+            ? "Aperte a nova tecla de gravar (Esc cancela)"
+            : "Aperte a nova tecla do overlay (Esc cancela)";
+    }
+
+    /// <summary>
+    /// Tecla apertada em qualquer lugar (jogo ou programa), na thread da interface. Esperando a escolha: vira a nova
+    /// tecla. Senão: a de gravar liga e para a gravação, a do overlay mostra e esconde o overlay.
+    /// </summary>
+    public void OnKey(int vk)
+    {
+        if (waitingKey is { } target)
+        {
+            if (vk == KeyNames.Escape)
+            {
+                waitingKey = null;
+                KeyPrompt = null;
+                return;
+            }
+            if (!KeyNames.CanBeShortcut(vk))
+                return;
+            var s = settings.Load();
+            if (vk == (target == KeyTarget.Capture ? s.OverlayKey : s.CaptureKey))
+            {
+                KeyPrompt = $"{KeyNames.Of(vk)} já está em uso. Aperte outra tecla (Esc cancela)";
+                return;
+            }
+            TrySave(target == KeyTarget.Capture ? s with { CaptureKey = vk } : s with { OverlayKey = vk });
+            KeyName = KeyNames.Of(settings.Load().CaptureKey);
+            OverlayKeyName = KeyNames.Of(settings.Load().OverlayKey);
+            waitingKey = null;
+            KeyPrompt = null;
+            return;
+        }
+        var keys = settings.Load();
+        if (vk == keys.CaptureKey)
+            ToggleCaptureCommand.Execute(null);
+        else if (vk == keys.OverlayKey)
+            OverlayEnabled = !OverlayEnabled;
+    }
+
+    public void Start()
+    {
+        tracker.SetIgnored(settings.Load().IgnoredGames);
+        foreach (var c in store.LoadCaptures())
+            Captures.Add(new CaptureRow(c, NoteChanged));
+        foreach (var s in store.LoadSessions())
+            Sessions.Add(ToRow(s));
+        tracker.Updated += live => post(() => Apply(live));
+        tracker.CaptureSaved += r => post(() => OnCaptureSaved(r));
+        tracker.SessionSaved += r => post(() => Sessions.Insert(0, ToRow(r)));
+        if (tracker.Start() is { } error)
+        {
+            unavailable = true;
+            Status = $"Medição de FPS indisponível: {error}";
+        }
+    }
+
+    public void Apply(LiveGameState live)
+    {
+        if (unavailable)
+            return;
+        IsRecording = live.CaptureElapsed is not null;
+        FullscreenWarning = live.ExclusiveFullscreen ? ExclusiveFullscreenText : null;
+        BottleneckLine = live.Warning is { } w ? $"Gargalo agora: {w.Title} · {w.Detail}" : null;
+        BottleneckAdvice = live.Warning is { } adv ? BottleneckAnalyzer.Advice(adv.Kind) : null;
+        if (live.Game is not null && Hint == NoGameHint)
+            Hint = null;
+        CurrentGameExe = live.Game?.ExeName;
+        CurrentFps = live.CurrentFps is { } f ? Whole(f) : "-";
+        var summary = live.Capture ?? live.Session;
+        SessionLine = summary is null ? "-"
+            : $"MÍN {Whole(summary.Min)} · MÉD {Whole(summary.Average)} · MÁX {Whole(summary.Max)} · 1% LOW {Whole(summary.OnePercentLow)}";
+        Status = live switch
+        {
+            { CaptureElapsed: { } t } => $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}",
+            { Game: { } g } => string.Join(" · ", new[] { $"Jogando: {g.Name}", ResolutionText(g), g.RefreshHz is { } hz ? $"{hz} Hz" : "" }
+                .Where(p => p.Length > 0)),
+            _ => "Nenhum jogo detectado",
+        };
+    }
+
+    public void OnCaptureSaved(CaptureRecord r)
+    {
+        Captures.Insert(0, new CaptureRow(r, NoteChanged));
+        Hint = "Gravação salva";
+    }
+
+    [RelayCommand]
+    private void ToggleCapture()
+    {
+        Hint = tracker.ToggleCapture() switch
+        {
+            CaptureResult.NoGame => NoGameHint,
+            CaptureResult.TooShort => "Gravação com menos de 10 segundos: descartada",
+            CaptureResult.Started => null,
+            _ => Hint,
+        };
+    }
+
+    [RelayCommand]
+    private void DeleteCapture(CaptureRow? row)
+    {
+        if (row is null)
+            return;
+        store.DeleteCapture(row.Id);
+        Captures.Remove(row);
+    }
+
+    /// <summary>"Não é jogo": o app em primeiro plano (player de vídeo, editor...) deixa de ser reconhecido como jogo.</summary>
+    [RelayCommand]
+    private void NotAGame()
+    {
+        if (tracker.IgnoreCurrentGame() is not { } exe)
+        {
+            Hint = "Nenhum jogo reconhecido agora";
+            return;
+        }
+        var s = settings.Load();
+        if (TrySave(s with { IgnoredGames = [.. s.IgnoredGames, exe] }))
+            Hint = $"{exe} não será mais tratado como jogo";
+        CurrentGameExe = null;
+        Status = "Nenhum jogo detectado";
+    }
+
+    /// <summary>Grava as configurações sem derrubar o programa se o arquivo estiver preso (antivírus, outro programa).</summary>
+    private bool TrySave(AppSettings s)
+    {
+        try
+        {
+            settings.Save(s);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Hint = "Não foi possível salvar as configurações agora. Tente de novo.";
+            return false;
+        }
+    }
+
+    [RelayCommand]
+    private void RenameGame()
+    {
+        if (CurrentGameExe is not { } exe || string.IsNullOrWhiteSpace(RenameText))
+            return;
+        var s = settings.Load();
+        var names = AppSettings.Editable(s.GameNames);
+        names[exe] = RenameText.Trim();
+        TrySave(s with { GameNames = names });
+        Hint = "Nome salvo: vale a partir da próxima vez que o jogo abrir";
+        RenameText = null;
+    }
+
+    private void NoteChanged(CaptureRow row)
+    {
+        store.UpdateNote(row.Id, row.Note);
+        var s = settings.Load();
+        var notes = AppSettings.Editable(s.GameNotes);
+        if (string.IsNullOrWhiteSpace(row.Note))
+            notes.Remove(row.ExeName);
+        else
+            notes[row.ExeName] = row.Note.Trim();
+        TrySave(s with { GameNotes = notes });
+    }
+
+    private static SessionRow ToRow(GameSessionRecord r)
+    {
+        var d = r.EndedAt - r.StartedAt;
+        return new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), r.Game.Name,
+            d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
+            Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
+            string.Join(" · ", r.Bottlenecks ?? []));
+    }
+
+    internal static string Whole(double v) => Math.Round(v).ToString("0", CultureInfo.InvariantCulture);
+
+    internal static string ResolutionText(GameInfo g) => g.Width is { } w && g.Height is { } h ? $"{w}×{h}" : "";
+
+    internal static string HardwareText(string? gpu, string? cpu) =>
+        string.Join(" + ", new[] { gpu, cpu }.Where(x => !string.IsNullOrWhiteSpace(x)));
+}

@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.BenchmarksView"
+             x:DataType="vm:BenchmarksViewModel">
+  <UserControl.Styles>
+    <!-- Cores da comparação: verde melhorou, vermelho piorou, cinza igual. -->
+    <Style Selector="TextBlock.change"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
+    <Style Selector="TextBlock.change.melhor"><Setter Property="Foreground" Value="#3DDC8A" /></Style>
+    <Style Selector="TextBlock.change.pior"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
+    <Style Selector="Border.bench"><Setter Property="Cursor" Value="Hand" /></Style>
+    <Style Selector="Border.bench.selected"><Setter Property="BorderBrush" Value="{StaticResource Afs.Accent}" /></Style>
+    <Style Selector="Border.seal">
+      <Setter Property="CornerRadius" Value="999" /><Setter Property="Padding" Value="8,2" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#3DDC8A" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Spacing="14" Margin="0,0,0,20">
+      <StackPanel>
+        <TextBlock Classes="h1" Text="Benchmarks" />
+        <TextBlock Classes="sub" TextWrapping="Wrap"
+                   Text="Notas para comparar o seu PC com ele mesmo: rode antes e depois de uma mudança (pasta térmica, driver, XMP, peça nova) e veja se melhorou ou piorou." />
+      </StackPanel>
+
+      <!-- Rodando agora -->
+      <Border Classes="card" IsVisible="{Binding IsRunning}" BorderBrush="{StaticResource Afs.Accent}">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="label" Text="RODANDO" />
+            <TextBlock Text="{Binding RunningName}" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" Text="{Binding StageText}" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8" Width="200">
+            <TextBlock Classes="mono" Text="{Binding TempText}" HorizontalAlignment="Right" />
+            <Button Classes="danger" Content="PARAR" Command="{Binding StopCommand}" HorizontalAlignment="Stretch" Padding="0,10" />
+          </StackPanel>
+          <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Classes="meter" Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Margin="0,14,0,0" />
+          <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding WarningText}" Foreground="{StaticResource Afs.Warning}" FontWeight="SemiBold"
+                     TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="{Binding WarningText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Grid>
+      </Border>
+
+      <!-- Resultado ou aviso -->
+      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </Border>
+
+      <!-- Os seis testes -->
+      <ItemsControl ItemsSource="{Binding Rows}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BenchmarkRow">
+            <Border Classes="card bench" Classes.selected="{Binding IsSelected}" Margin="0,0,12,12">
+              <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+                <Button Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                        Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"
+                        ToolTip.Tip="Ver o histórico deste teste">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" />
+                    <TextBlock Classes="muted" Text="{Binding Config}" FontSize="12" />
+                  </StackPanel>
+                </Button>
+                <TextBlock Grid.Row="1" Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,10" />
+                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
+                  <TextBlock Classes="big" Text="{Binding ScoreText}" FontSize="32" />
+                  <TextBlock Classes="muted" Text="{Binding UnitText}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                  <Border Classes="seal" IsVisible="{Binding Reliable}" ToolTip.Tip="As 3 passadas deram quase a mesma nota (menos de 3% de diferença)">
+                    <TextBlock Text="confiável" FontSize="11" Foreground="#3DDC8A" />
+                  </Border>
+                </StackPanel>
+                <StackPanel Grid.Row="4" Spacing="10" Margin="0,4,0,0">
+                  <TextBlock Classes="change" Text="{Binding ChangeText}" TextWrapping="Wrap"
+                             Classes.melhor="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Melhor}}"
+                             Classes.pior="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Pior}}"
+                             IsVisible="{Binding ChangeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <Button Classes="primary" Content="RODAR" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).RunCommand}" CommandParameter="{Binding}"
+                          IsEnabled="{Binding !$parent[UserControl].((vm:BenchmarksViewModel)DataContext).IsRunning}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <!-- Histórico do teste escolhido -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <StackPanel>
+            <TextBlock Classes="label" Text="HISTÓRICO" />
+            <TextBlock Text="{Binding Selected.Name}" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="Cada linha é uma vez que o teste rodou. Escreva o que mudou no PC (ex.: troquei a pasta térmica) para lembrar depois." />
+          </StackPanel>
+          <StackPanel IsVisible="{Binding ChartPoints.Count}" Spacing="4">
+            <Border Background="{StaticResource Afs.Surface}" CornerRadius="10" Padding="16,12">
+              <Canvas Width="{x:Static vm:BenchmarksViewModel.ChartWidth}" Height="{x:Static vm:BenchmarksViewModel.ChartHeight}" HorizontalAlignment="Left">
+                <Polyline Points="{Binding ChartPoints}" Stroke="{StaticResource Afs.Accent}" StrokeThickness="3" StrokeJoin="Round" />
+              </Canvas>
+            </Border>
+            <TextBlock Classes="muted" FontSize="12" Text="{Binding ChartRange, StringFormat='Nota ao longo do tempo, {0}'}" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="Este teste ainda não rodou." IsVisible="{Binding !History.Count}" />
+          <ItemsControl ItemsSource="{Binding History}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:BenchmarkHistoryRow">
+                <Grid ColumnDefinitions="140,140,*,280,40" Margin="0,6">
+                  <TextBlock Classes="mono" Text="{Binding Date}" VerticalAlignment="Center" FontSize="13" />
+                  <TextBlock Grid.Column="1" Text="{Binding ScoreText}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Classes="change" Text="{Binding ChangeText}" TextWrapping="Wrap"
+                               Classes.melhor="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Melhor}}"
+                               Classes.pior="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Pior}}"
+                               IsVisible="{Binding ChangeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock Classes="muted" Text="{Binding Details}" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <TextBox Grid.Column="3" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="o que mudou? ex.: driver novo"
+                           MaxLength="200" VerticalAlignment="Center" />
+                  <Button Grid.Column="4" Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Apagar este resultado"
+                          Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
