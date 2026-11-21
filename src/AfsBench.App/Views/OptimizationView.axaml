@@ -104,11 +104,13 @@
             <StackPanel>
               <TextBlock Classes="label" Text="FECHAR PROGRAMAS ABERTOS" />
               <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                         Text="Marque o que pode fechar durante o jogo. Programa com janela fecha como se você clicasse no X (se tiver algo sem salvar, ele pergunta e fica aberto). Quando você desligar o modo jogo, eles abrem de novo. A live (TikTok LIVE Studio, OBS, Discord), o Steam, anti-cheats e o Windows nunca aparecem aqui." />
+                         Text="Marcar não fecha na hora: os marcados fecham quando você LIGA o modo jogo (botão lá em cima) e abrem de novo quando desliga. Programa com janela fecha como se você clicasse no X (se tiver algo sem salvar, ele pergunta e fica aberto). A live (TikTok LIVE Studio, OBS, Discord), lojas e launchers de jogo, anti-cheats e o Windows nunca fecham." />
             </StackPanel>
             <Button Grid.Column="1" Content="ATUALIZAR LISTA" Command="{Binding RefreshAppsCommand}" VerticalAlignment="Top" Margin="16,0,0,0" />
           </Grid>
           <TextBlock Classes="muted" Text="Nenhum programa para fechar agora." IsVisible="{Binding !Apps.Count}" />
+          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding ProtectedText}"
+                     IsVisible="{Binding ProtectedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <ItemsControl ItemsSource="{Binding Apps}" IsEnabled="{Binding !IsOn}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:AppRow">

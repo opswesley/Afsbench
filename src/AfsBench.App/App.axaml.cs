@@ -213,7 +213,8 @@ public partial class App : Application
             IReadOnlyList<LibraryGame> LibraryScan() =>
             [
                 .. StoreLibrary.Scan(),
-                .. settingsStore.Load().ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name, LibraryRow.ManualStore, m.Path)),
+                .. settingsStore.Load().ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name,
+                    m.Store ?? LibraryRow.ManualStore, m.Path, Manual: true)),
             ];
             var library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
                 () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null))
@@ -230,14 +231,14 @@ public partial class App : Application
                     });
                     return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
                 },
-                AddManual = (name, file) =>
+                AddManual = (name, file, from) =>
                 {
                     var cur = settingsStore.Load();
                     // O nome escolhido também vale para as partidas desse .exe (em vez do nome do processo).
                     var names = AppSettings.Editable(cur.GameNames);
                     if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
                         names[Path.GetFileNameWithoutExtension(file)] = name;
-                    settingsStore.Save(cur with { ManualGames = [.. cur.ManualGames, new ManualGame(name, file)], GameNames = names });
+                    settingsStore.Save(cur with { ManualGames = [.. cur.ManualGames, new ManualGame(name, file, from)], GameNames = names });
                 },
                 RemoveManual = file =>
                 {
@@ -299,6 +300,32 @@ public partial class App : Application
             desktop.MainWindow = new ShellView { DataContext = shell };
             desktop.MainWindow.Opened += (_, _) =>
             {
+                // Arrastar arquivo para a janela: .afsbench vai para Resultados, jogo (.exe, .jar, atalho) para a Biblioteca.
+                void OnDropped(IReadOnlyList<string> files)
+                {
+                    if (files.FirstOrDefault(f => f.EndsWith(ResultBundle.Extension, StringComparison.OrdinalIgnoreCase)) is { } bundle)
+                    {
+                        shell.SelectedNav = shell.NavItems.First(n => n.Page == compare);
+                        compare.ImportFile(bundle);
+                        return;
+                    }
+                    shell.SelectedNav = shell.NavItems.First(n => n.Page == library);
+                    library.Drop(files);
+                }
+                if (desktop.MainWindow.TryGetPlatformHandle()?.Handle is { } hwnd && hwnd != 0)
+                {
+                    AfsBench.Windows.Devices.FileDropNative.Enable(hwnd);
+                    Avalonia.Controls.Win32Properties.AddWndProcHookCallback(desktop.MainWindow, (nint h, uint msg, nint wParam, nint lParam, ref bool handled) =>
+                    {
+                        if (msg != AfsBench.Windows.Devices.FileDropNative.WmDropFiles)
+                            return 0;
+                        handled = true;
+                        var files = AfsBench.Windows.Devices.FileDropNative.Read(wParam);
+                        if (files.Count > 0)
+                            Dispatcher.UIThread.Post(() => OnDropped(files));
+                        return 0;
+                    });
+                }
                 log.LogInformation("Janela aberta em {Ms} ms desde o início do processo", Program.MsSinceProcessStart);
                 // Depois da janela: a sessão de ETW e a tecla não atrasam a abertura.
                 Dispatcher.UIThread.Post(() =>

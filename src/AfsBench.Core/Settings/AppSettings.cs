@@ -1,7 +1,7 @@
 namespace AfsBench.Core.Settings;
 
-/// <summary>Jogo adicionado à mão: o nome e o arquivo que abre ele (.exe, .jar ou atalho).</summary>
-public sealed record ManualGame(string Name, string Path);
+/// <summary>Jogo adicionado à mão: o nome, o arquivo que abre ele (.exe, .jar ou atalho) e de onde veio (texto livre).</summary>
+public sealed record ManualGame(string Name, string Path, string? Store = null);
 
 public sealed record AppSettings
 {
@@ -51,7 +51,8 @@ public sealed record AppSettings
         GameNotes = Clean(GameNotes, MaxNoteLength),
         Overlay = (Overlay ?? new()).Normalize(),
         ManualGames = (ManualGames ?? []).Where(g => g is not null && !string.IsNullOrWhiteSpace(g.Name) && !string.IsNullOrWhiteSpace(g.Path))
-            .Select(g => new ManualGame(g.Name.Trim() is var n && n.Length > MaxNoteLength ? n[..MaxNoteLength] : n, g.Path.Trim()))
+            .Select(g => new ManualGame(g.Name.Trim() is var n && n.Length > MaxNoteLength ? n[..MaxNoteLength] : n, g.Path.Trim(),
+                string.IsNullOrWhiteSpace(g.Store) ? null : g.Store.Trim() is var st && st.Length > 60 ? st[..60] : g.Store.Trim()))
             .DistinctBy(g => g.Path, StringComparer.OrdinalIgnoreCase).ToList(),
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),

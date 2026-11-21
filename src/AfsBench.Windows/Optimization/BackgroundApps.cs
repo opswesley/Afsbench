@@ -51,6 +51,29 @@ public sealed class BackgroundApps : IBackgroundApps
         return [.. list.OrderByDescending(a => a.Suggested).ThenByDescending(a => a.MemoryBytes)];
     }
 
+    public IReadOnlyList<string> ProtectedOpen()
+    {
+        var session = Process.GetCurrentProcess().SessionId;
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var names = new SortedSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var p in Process.GetProcesses())
+        {
+            using (p)
+            {
+                try
+                {
+                    if (!BackgroundAppRules.Protected.Contains(p.ProcessName) || SafeSession(p) != session || p.MainWindowHandle == 0)
+                        continue;
+                    if (SafePath(p) is not { } path || path.StartsWith(windows, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    names.Add(FileDescription(path) ?? p.ProcessName);
+                }
+                catch (InvalidOperationException) { }
+            }
+        }
+        return [.. names];
+    }
+
     public IReadOnlyList<ClosedApp> Close(IEnumerable<RunningApp> apps)
     {
         var closed = new List<ClosedApp>();

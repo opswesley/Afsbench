@@ -12,7 +12,7 @@ public sealed record LibraryRow(LibraryGame Game, string Measured)
     public string Store => Game.Store;
 
     public const string ManualStore = "Adicionado por você";
-    public bool IsManual => Game.Store == ManualStore;
+    public bool IsManual => Game.Manual;
 }
 
 /// <summary>
@@ -41,14 +41,42 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     /// <summary>Abre a janela para escolher o arquivo do jogo; null se cancelou.</summary>
     public Func<Task<string?>>? PickGameFile { get; init; }
-    /// <summary>Salva (nome, arquivo) entre os jogos adicionados à mão.</summary>
-    public Action<string, string>? AddManual { get; init; }
+    /// <summary>Salva (nome, arquivo, loja) entre os jogos adicionados à mão.</summary>
+    public Action<string, string, string?>? AddManual { get; init; }
     /// <summary>Tira um jogo adicionado à mão (pelo arquivo).</summary>
     public Action<string>? RemoveManual { get; init; }
 
     public bool CanAdd => PickGameFile is not null && AddManual is not null;
 
     [ObservableProperty] public partial string NewGameName { get; set; } = "";
+    [ObservableProperty] public partial string NewGameStore { get; set; } = "";
+    /// <summary>Arquivo escolhido ou arrastado, esperando confirmar o nome e a loja.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPending))] public partial string? PendingFile { get; private set; }
+    public bool HasPending => PendingFile is not null;
+
+    /// <summary>Sugestões para "de onde veio" (dá para escrever outra coisa).</summary>
+    public IReadOnlyList<string> StoreSuggestions { get; } =
+        ["Steam (não oficial)", "Original de outra região", "Launcher de mod", "Portátil", "Emulador", "Outro launcher"];
+
+    /// <summary>Arquivos soltos na janela: o primeiro jogo vira o formulário para conferir nome e loja.</summary>
+    public void Drop(IEnumerable<string> files)
+    {
+        var file = files.FirstOrDefault(f => Path.GetExtension(f).ToLowerInvariant() is ".exe" or ".jar" or ".lnk" or ".url");
+        if (file is null)
+        {
+            Message = "Solte o .exe do jogo (ou do launcher, .jar ou atalho).";
+            return;
+        }
+        Prepare(file);
+    }
+
+    private void Prepare(string file)
+    {
+        PendingFile = file;
+        NewGameName = NameFromFile(file);
+        NewGameStore = "";
+        Message = null;
+    }
 
     public ObservableCollection<LibraryRow> Games { get; } = [];
     public bool CanGameMode => turnOnGameMode is not null;
@@ -96,14 +124,24 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task PickAsync()
+    {
+        if (PickGameFile is not null && await PickGameFile() is { } file)
+            Prepare(file);
+    }
+
+    [RelayCommand]
+    private void CancelAdd() => PendingFile = null;
+
+    [RelayCommand]
     private async Task AddAsync()
     {
-        if (PickGameFile is null || AddManual is null || await PickGameFile() is not { } file)
+        if (AddManual is null || PendingFile is not { } file)
             return;
         var name = NewGameName.Trim().Length > 0 ? NewGameName.Trim() : NameFromFile(file);
         try
         {
-            AddManual(name, file);
+            AddManual(name, file, string.IsNullOrWhiteSpace(NewGameStore) ? null : NewGameStore.Trim());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -111,6 +149,8 @@ public sealed partial class LibraryViewModel : ObservableObject
             return;
         }
         NewGameName = "";
+        NewGameStore = "";
+        PendingFile = null;
         await RefreshAsync();
         Message = $"{name} adicionado. Quando jogar com o AfsBench aberto, o FPS aparece aqui.";
     }

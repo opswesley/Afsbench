@@ -38,6 +38,9 @@ public interface IBackgroundApps
 
     /// <summary>Reabre como usuário comum (nunca como administrador).</summary>
     void Reopen(ClosedApp app);
+
+    /// <summary>Programas com janela abertos agora que o modo jogo nunca fecha (a live, lojas, anti-cheat), pelo nome.</summary>
+    IReadOnlyList<string> ProtectedOpen() => [];
 }
 
 public sealed record JournalEntry(string TweakId, string? Original);
@@ -181,7 +184,7 @@ public static class BackgroundAppRules
         "HopToDesk", "AnyDesk", "TeamViewer", "RustDesk", "parsecd", "claude",
         // Jogos e o que eles precisam: fechar o launcher ou o anti-cheat derruba o jogo aberto.
         "steam", "steamwebhelper", "steamservice", "EpicGamesLauncher", "EpicWebHelper", "RiotClientServices", "RiotClientUx",
-        "RiotClientCrashHandler", "Battle.net", "Agent", "EADesktop", "EABackgroundService", "Ubisoft Connect", "UbisoftConnect",
+        "RiotClientCrashHandler", "LeagueClient", "LeagueClientUx", "LeagueClientUxRender", "Riot Client", "Battle.net", "Agent", "EADesktop", "EABackgroundService", "Ubisoft Connect", "UbisoftConnect",
         "upc", "GalaxyClient", "XboxPcApp", "GameInputRedistService", "gamingservices", "gamingservicesnet",
         "vgtray", "vgc", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "FACEIT", "faceitclient",
         "NVIDIA Overlay", "NVIDIA app", "NVIDIA Web Helper", "msedgewebview2",

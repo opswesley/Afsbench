@@ -34,15 +34,25 @@ public sealed class LibraryViewModelTests
         var vm = new LibraryViewModel(() => [.. manual], () => [], _ => null, () => { }, null)
         {
             PickGameFile = () => Task.FromResult<string?>(@"D:\Portateis\Hollow Knight\hollow_knight.exe"),
-            AddManual = (n, f) => manual.Add(new LibraryGame(Path.GetDirectoryName(f)!, n, LibraryRow.ManualStore, f)),
+            AddManual = (n, f, from) => manual.Add(new LibraryGame(Path.GetDirectoryName(f)!, n, from ?? LibraryRow.ManualStore, f, Manual: true)),
             RemoveManual = f => manual.RemoveAll(g => g.LaunchUri == f),
         };
+        await vm.PickCommand.ExecuteAsync(null);
+        Assert.True(vm.HasPending);
+        Assert.Equal("Hollow Knight", vm.NewGameName); // nome sugerido pela pasta, dá para mudar antes de adicionar
+        vm.NewGameStore = "Portátil";
         await vm.AddCommand.ExecuteAsync(null);
         var row = Assert.Single(vm.Games);
         Assert.Equal("Hollow Knight", row.Name);
+        Assert.Equal("Portátil", row.Store);
         Assert.True(row.IsManual);
+        Assert.False(vm.HasPending);
         await vm.RemoveCommand.ExecuteAsync(row);
         Assert.Empty(vm.Games);
+        vm.Drop([@"C:\x\leia-me.txt"]);
+        Assert.False(vm.HasPending); // arrastar algo que não é jogo só avisa
+        vm.Drop([@"C:\x\leia-me.txt", @"E:\Jogos\Dead Cells\deadcells.exe"]);
+        Assert.Equal("Dead Cells", vm.NewGameName);
         Assert.Equal("Game", LibraryViewModel.NameFromFile(Path.Combine("C:\\", "Jogos", "X", "bin", "Game.exe"))); // pasta genérica: usa o nome do arquivo
     }
 }

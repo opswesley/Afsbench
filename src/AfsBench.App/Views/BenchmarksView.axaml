@@ -46,16 +46,6 @@
         <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
       </Border>
 
-      <!-- Unidade dos testes de disco -->
-      <Border Classes="card" Padding="16,10">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <TextBlock Text="Unidade para os testes de disco e de carregamento:" VerticalAlignment="Center" />
-          <ComboBox ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}" MinWidth="200" IsEnabled="{Binding !IsRunning}" />
-          <TextBlock Classes="muted" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="460"
-                     Text="Rode no HD e depois no SSD para comparar. Cada unidade tem o seu próprio histórico." />
-        </StackPanel>
-      </Border>
-
       <!-- Os testes -->
       <ItemsControl ItemsSource="{Binding Rows}">
         <ItemsControl.ItemsPanel>
@@ -74,6 +64,14 @@
                   </StackPanel>
                 </Button>
                 <TextBlock Grid.Row="1" Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,10" />
+                <!-- Disco e carregamento: a unidade escolhida aqui vale para os dois e muda a nota e o histórico mostrados -->
+                <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding UsesDrive}" Margin="0,0,0,10" VerticalAlignment="Top">
+                  <TextBlock Classes="label" Text="UNIDADE" />
+                  <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).Drives}"
+                            SelectedItem="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).SelectedDrive}"
+                            IsEnabled="{Binding !$parent[UserControl].((vm:BenchmarksViewModel)DataContext).IsRunning}" HorizontalAlignment="Stretch"
+                            ToolTip.Tip="Rode no HD e depois no SSD para comparar. Cada unidade tem o seu próprio histórico (vale para disco e carregamento)." />
+                </StackPanel>
                 <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
                   <TextBlock Classes="big" Text="{Binding ScoreText}" FontSize="32" />
                   <TextBlock Classes="muted" Text="{Binding UnitText}" VerticalAlignment="Bottom" Margin="0,0,0,6" />

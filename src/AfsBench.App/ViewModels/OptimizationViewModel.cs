@@ -89,6 +89,9 @@ public sealed partial class OptimizationViewModel : ObservableObject
     public IReadOnlyList<TweakRow> Tweaks { get; }
     public ObservableCollection<AppRow> Apps { get; } = [];
 
+    /// <summary>"Também abertos, mas protegidos: Discord, Steam..." (para a lista não parecer incompleta).</summary>
+    [ObservableProperty] public partial string? ProtectedText { get; private set; }
+
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(StateText))] public partial bool IsOn { get; private set; }
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
@@ -103,10 +106,12 @@ public sealed partial class OptimizationViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var list = await Task.Run(session.Apps.List);
+            var (list, kept) = await Task.Run(() => (session.Apps.List(), session.Apps.ProtectedOpen()));
             Apps.Clear();
             foreach (var a in list)
                 Apps.Add(new AppRow(a));
+            ProtectedText = kept.Count == 0 ? null
+                : "Também abertos, mas o modo jogo não fecha (live, lojas, anti-cheat, acesso remoto): " + string.Join(", ", kept) + ".";
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {

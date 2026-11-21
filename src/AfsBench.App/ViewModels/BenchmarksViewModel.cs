@@ -40,6 +40,7 @@ public sealed partial class BenchmarkRow(BenchmarkDefinition test) : ObservableO
     public BenchmarkDefinition Test { get; } = test;
     public string Name => Test.Name;
     public string Description => Test.Description;
+    public bool UsesDrive => Test.UsesDrive;
     public string Config => $"{Test.Config} · cerca de {Math.Ceiling(Test.Estimated.TotalMinutes):0} min";
 
     [ObservableProperty] public partial string ScoreText { get; set; } = "-";

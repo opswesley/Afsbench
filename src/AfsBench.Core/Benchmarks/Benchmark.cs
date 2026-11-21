@@ -47,7 +47,7 @@ public static class BenchmarkCatalog
         "1920x1080, preset Alto, DirectX 12", "Iluminação por raios (sombras, reflexos), usando os núcleos de ray tracing da placa.",
         BenchmarkPart.Gpu, "pontos", Warm, Pass);
 
-    public static readonly BenchmarkDefinition Disk = new("disco-v1", "Disco do sistema",
+    public static readonly BenchmarkDefinition Disk = new("disco-v1", "Disco",
         "Arquivo de 1 GB, sem cache do Windows", "Leitura e escrita em sequência (arquivos grandes) e aleatória (muitos arquivos pequenos).",
         BenchmarkPart.Disco, "pontos", TimeSpan.Zero, TimeSpan.FromSeconds(27));
 

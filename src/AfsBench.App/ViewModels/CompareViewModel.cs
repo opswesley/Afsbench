@@ -93,8 +93,13 @@ public sealed partial class CompareViewModel : ObservableObject
     [RelayCommand]
     private async Task ImportAsync()
     {
-        if (await pickFile() is not { } file)
-            return;
+        if (await pickFile() is { } file)
+            ImportFile(file);
+    }
+
+    /// <summary>Importa um .afsbench escolhido ou arrastado para a janela.</summary>
+    public void ImportFile(string file)
+    {
         try
         {
             if (store.Import(file) is not { } b)
