@@ -19,6 +19,7 @@
     <DataTemplate DataType="vm:MemoryViewModel"><views:MemoryView /></DataTemplate>
     <DataTemplate DataType="vm:GamesViewModel"><views:GamesView /></DataTemplate>
     <DataTemplate DataType="vm:BenchmarksViewModel"><views:BenchmarksView /></DataTemplate>
+    <DataTemplate DataType="vm:OptimizationViewModel"><views:OptimizationView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Styles>

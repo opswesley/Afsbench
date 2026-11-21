@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.OptimizationView"
+             x:DataType="vm:OptimizationViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.state"><Setter Property="BorderBrush" Value="{StaticResource Afs.Line}" /></Style>
+    <Style Selector="Border.state.on"><Setter Property="BorderBrush" Value="{StaticResource Afs.Accent}" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Spacing="14" Margin="0,0,0,20">
+      <StackPanel>
+        <TextBlock Classes="h1" Text="Otimização" />
+        <TextBlock Classes="sub" TextWrapping="Wrap"
+                   Text="Modo jogo: deixa o Windows mais leve para jogar e fazer live, e volta tudo ao que era quando você desliga ou fecha o AfsBench. Não mexe em antivírus, Windows Update nem nada que peça reiniciar." />
+      </StackPanel>
+
+      <!-- Estado e botão -->
+      <Border Classes="card state" Classes.on="{Binding IsOn}">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="6" VerticalAlignment="Center">
+            <TextBlock Classes="label" Text="MODO JOGO" />
+            <TextBlock Text="{Binding StateText}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Width="260" Margin="24,0,0,0" VerticalAlignment="Center">
+            <Button Classes="primary" Content="LIGAR MODO JOGO" Command="{Binding TurnOnCommand}" IsVisible="{Binding !IsOn}"
+                    IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,14" FontSize="15" />
+            <Button Classes="danger" Content="DESLIGAR E VOLTAR AO NORMAL" Command="{Binding TurnOffCommand}" IsVisible="{Binding IsOn}"
+                    IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,14" FontSize="14" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </Border>
+
+      <!-- Ajustes -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="label" Text="AJUSTES DO WINDOWS" />
+          <ItemsControl ItemsSource="{Binding Tweaks}" IsEnabled="{Binding !IsOn}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TweakRow">
+                <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,10">
+                  <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel>
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Programas -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Classes="label" Text="FECHAR PROGRAMAS ABERTOS" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Marque o que pode fechar durante o jogo. Programa com janela fecha como se você clicasse no X (se tiver algo sem salvar, ele pergunta e fica aberto). Quando você desligar o modo jogo, eles abrem de novo. A live (TikTok LIVE Studio, OBS, Discord), o Steam, anti-cheats e o Windows nunca aparecem aqui." />
+            </StackPanel>
+            <Button Grid.Column="1" Content="ATUALIZAR LISTA" Command="{Binding RefreshAppsCommand}" VerticalAlignment="Top" Margin="16,0,0,0" />
+          </Grid>
+          <TextBlock Classes="muted" Text="Nenhum programa para fechar agora." IsVisible="{Binding !Apps.Count}" />
+          <ItemsControl ItemsSource="{Binding Apps}" IsEnabled="{Binding !IsOn}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AppRow">
+                <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,8">
+                  <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      <TextBlock Text="sugerido" FontSize="11" Foreground="{StaticResource Afs.Accent}" VerticalAlignment="Center" IsVisible="{Binding Suggested}" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12" />
+                  </StackPanel>
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

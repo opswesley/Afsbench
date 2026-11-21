@@ -1,0 +1,212 @@
+using System.Text.Json.Serialization;
+using AfsBench.Core.Storage;
+
+namespace AfsBench.Core.Optimization;
+
+/// <summary>
+/// Um ajuste do modo jogo. Regra: <see cref="Capture"/> lê o valor de agora (o que volta no desfazer) antes de
+/// <see cref="Apply"/> mudar qualquer coisa, e <see cref="Restore"/> devolve exatamente esse valor.
+/// </summary>
+public interface ITweak
+{
+    string Id { get; }
+    string Name { get; }
+    string Description { get; }
+    bool DefaultOn { get; }
+
+    /// <summary>Valor de agora, em texto; é o que fica no diário.</summary>
+    string? Capture();
+
+    /// <summary>Aplica o ajuste; devolve null, ou o motivo de ter pulado (sem mudar nada).</summary>
+    string? Apply();
+
+    void Restore(string? captured);
+}
+
+/// <summary>Programa aberto que dá para fechar durante o modo jogo.</summary>
+/// <param name="Path">Executável, para reabrir depois; null quando o Windows não informa.</param>
+public sealed record RunningApp(string ProcessName, string Title, string? Path, long MemoryBytes, bool HasWindow, bool Suggested, string Detail);
+
+public sealed record ClosedApp(string ProcessName, string? Path);
+
+public interface IBackgroundApps
+{
+    IReadOnlyList<RunningApp> List();
+
+    /// <summary>Fecha os escolhidos; devolve os que fecharam de fato (programa com janela que pediu para salvar fica aberto).</summary>
+    IReadOnlyList<ClosedApp> Close(IEnumerable<RunningApp> apps);
+
+    /// <summary>Reabre como usuário comum (nunca como administrador).</summary>
+    void Reopen(ClosedApp app);
+}
+
+public sealed record JournalEntry(string TweakId, string? Original);
+
+/// <summary>O que o modo jogo mudou e como voltar. Existe em disco enquanto o modo está ligado.</summary>
+public sealed record OptimizationJournal(DateTimeOffset AppliedAt, List<JournalEntry> Tweaks, List<ClosedApp> ClosedApps);
+
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(OptimizationJournal))]
+internal sealed partial class OptimizationJsonContext : JsonSerializerContext;
+
+public sealed class OptimizationJournalStore(AppPaths paths)
+{
+    public string File => Path.Combine(paths.Root, "otimizacao.json");
+    public bool Exists => System.IO.File.Exists(File);
+    public OptimizationJournal? Load() => JsonFileStore.TryLoad(File, OptimizationJsonContext.Default.OptimizationJournal);
+    public void Save(OptimizationJournal journal) => JsonFileStore.Save(File, journal, OptimizationJsonContext.Default.OptimizationJournal);
+    public void Delete() => System.IO.File.Delete(File);
+}
+
+/// <summary>Resultado de ligar ou desligar: o que deu certo e os avisos, em frases para a tela.</summary>
+public sealed record OptimizationReport(IReadOnlyList<string> Done, IReadOnlyList<string> Warnings);
+
+/// <summary>
+/// Liga e desliga o modo jogo. O diário é gravado em disco <b>antes</b> de cada mudança: se o PC travar no meio, a
+/// próxima abertura do AfsBench chama <see cref="Restore"/> e volta tudo. Desfazer anda de trás para frente.
+/// </summary>
+public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnlyList<ITweak> tweaks, IBackgroundApps apps, TimeProvider time)
+{
+    public IReadOnlyList<ITweak> Tweaks => tweaks;
+    public IBackgroundApps Apps => apps;
+    public bool IsOn => store.Exists;
+    public OptimizationJournal? Current => store.Load();
+
+    public OptimizationReport Apply(IEnumerable<string> tweakIds, IEnumerable<RunningApp> toClose)
+    {
+        if (IsOn)
+            throw new InvalidOperationException("O modo jogo já está ligado.");
+        var done = new List<string>();
+        var warnings = new List<string>();
+        var journal = new OptimizationJournal(time.GetUtcNow(), [], []);
+        store.Save(journal);
+
+        var wanted = tweakIds.ToHashSet();
+        foreach (var tweak in tweaks.Where(t => wanted.Contains(t.Id)))
+        {
+            try
+            {
+                journal.Tweaks.Add(new JournalEntry(tweak.Id, tweak.Capture()));
+                store.Save(journal);
+                if (tweak.Apply() is { } skipped)
+                    warnings.Add($"{tweak.Name}: {skipped}");
+                else
+                    done.Add(tweak.Name);
+            }
+            catch (Exception ex)
+            {
+                warnings.Add($"{tweak.Name}: não deu para aplicar ({ex.Message}).");
+            }
+        }
+
+        var list = toClose.ToList();
+        if (list.Count > 0)
+        {
+            var closed = apps.Close(list);
+            journal.ClosedApps.AddRange(closed);
+            store.Save(journal);
+            if (closed.Count > 0)
+                done.Add($"Fechados: {string.Join(", ", closed.Select(c => c.ProcessName))}");
+            foreach (var left in list.Where(a => closed.All(c => !c.ProcessName.Equals(a.ProcessName, StringComparison.OrdinalIgnoreCase))))
+                warnings.Add($"{left.Title} não fechou (pode estar pedindo para salvar algo).");
+        }
+        return new OptimizationReport(done, warnings);
+    }
+
+    /// <summary>Desfaz tudo o que está no diário e apaga o diário. Sem diário, não faz nada.</summary>
+    public OptimizationReport Restore()
+    {
+        if (!IsOn)
+            return new OptimizationReport([], []);
+        var done = new List<string>();
+        var warnings = new List<string>();
+        var journal = store.Load();
+        if (journal is null)
+        {
+            // Diário ilegível: não há como saber o original. Apaga para não ficar preso no "ligado".
+            store.Delete();
+            return new OptimizationReport([], ["O registro do modo jogo estava danificado; nada foi desfeito."]);
+        }
+        foreach (var entry in Enumerable.Reverse(journal.Tweaks))
+        {
+            var tweak = tweaks.FirstOrDefault(t => t.Id == entry.TweakId);
+            if (tweak is null)
+                continue;
+            try
+            {
+                tweak.Restore(entry.Original);
+                done.Add(tweak.Name);
+            }
+            catch (Exception ex)
+            {
+                warnings.Add($"{tweak.Name}: não deu para voltar ({ex.Message}).");
+            }
+        }
+        foreach (var app in journal.ClosedApps)
+        {
+            if (app.Path is null)
+                continue;
+            try
+            {
+                apps.Reopen(app);
+                done.Add($"Reaberto: {app.ProcessName}");
+            }
+            catch (Exception ex)
+            {
+                warnings.Add($"{app.ProcessName}: não deu para reabrir ({ex.Message}).");
+            }
+        }
+        store.Delete();
+        return new OptimizationReport(done, warnings);
+    }
+}
+
+/// <summary>Quem nunca é fechado, e quem é sugerido para fechar (com o motivo, para a tela).</summary>
+public static class BackgroundAppRules
+{
+    /// <summary>Windows, o próprio AfsBench, o que segura a live, e acesso remoto. Nunca aparecem na lista.</summary>
+    public static IReadOnlySet<string> Protected { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "System", "Idle", "Registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "lsaiso", "svchost", "dwm",
+        "explorer", "fontdrvhost", "sihost", "ctfmon", "taskhostw", "RuntimeBroker", "StartMenuExperienceHost",
+        "ShellExperienceHost", "SearchHost", "SearchIndexer", "TextInputHost", "SecurityHealthService", "SecurityHealthSystray",
+        "MsMpEng", "NisSrv", "SgrmBroker", "audiodg", "conhost", "dllhost", "spoolsv", "WmiPrvSE", "LockApp",
+        "ApplicationFrameHost", "SystemSettings", "smartscreen", "MemCompression", "Secure System", "WUDFHost", "dasHost",
+        "nvcontainer", "NVDisplay.Container", "atiesrxx", "atieclxx", "amdfendrsr", "RadeonSoftware", "igfxEM", "PawnIO",
+        "AfsBench", "cmd", "powershell", "pwsh", "WindowsTerminal", "OpenConsole",
+        // A live e quem fala com ela.
+        "TikTok LIVE Studio", "TikTokLIVEStudio", "obs64", "obs32", "obs", "Streamlabs OBS", "Streamlabs Desktop", "Discord",
+        "Spotify", "VoiceMeeter", "voicemeeter8x64", "voicemeeterpro", "NVIDIA Broadcast",
+        // Acesso remoto (o Lucas usa de longe) e o próprio assistente.
+        "HopToDesk", "AnyDesk", "TeamViewer", "RustDesk", "parsecd", "claude",
+        // Jogos e o que eles precisam: fechar o launcher ou o anti-cheat derruba o jogo aberto.
+        "steam", "steamwebhelper", "steamservice", "EpicGamesLauncher", "EpicWebHelper", "RiotClientServices", "RiotClientUx",
+        "RiotClientCrashHandler", "Battle.net", "Agent", "EADesktop", "EABackgroundService", "Ubisoft Connect", "UbisoftConnect",
+        "upc", "GalaxyClient", "XboxPcApp", "GameInputRedistService", "gamingservices", "gamingservicesnet",
+        "vgtray", "vgc", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "FACEIT", "faceitclient",
+        "NVIDIA Overlay", "NVIDIA app", "NVIDIA Web Helper", "msedgewebview2",
+        // Programação e o que o Claude usa para trabalhar no PC.
+        "dotnet", "node", "python", "pythonw", "bash", "git", "VBCSCompiler", "MSBuild", "Code", "devenv", "serena", "ollama",
+        "ollama app",
+        // Rede: VPN caindo no meio da live.
+        "Cloudflare WARP", "warp-svc",
+    };
+
+    /// <summary>Programas que trabalham em segundo plano e quase nunca fazem falta durante o jogo.</summary>
+    public static IReadOnlyDictionary<string, string> Suggested { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["OneDrive"] = "Sincroniza arquivos (usa disco e internet)",
+        ["ms-teams"] = "Microsoft Teams",
+        ["Teams"] = "Microsoft Teams (clássico)",
+        ["Skype"] = "Skype",
+        ["PhoneExperienceHost"] = "Vincular ao Celular",
+        ["Widgets"] = "Widgets do Windows",
+        ["WidgetService"] = "Serviço de Widgets",
+        ["AdobeARM"] = "Atualizador da Adobe",
+        ["CCXProcess"] = "Adobe Creative Cloud",
+        ["Creative Cloud"] = "Adobe Creative Cloud",
+        ["GoogleDriveFS"] = "Google Drive",
+        ["Dropbox"] = "Dropbox",
+        ["OfficeClickToRun"] = "Atualizador do Office",
+    };
+}

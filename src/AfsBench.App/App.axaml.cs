@@ -18,6 +18,8 @@ using AfsBench.Windows.Testing;
 using AfsBench.Core.Benchmarks;
 using AfsBench.Core.Benchmarks.Engines;
 using AfsBench.Windows.Benchmarks;
+using AfsBench.Core.Optimization;
+using AfsBench.Windows.Optimization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -40,6 +42,8 @@ public partial class App : Application
     private OverlayController? overlay;
     private NvmlReader? nvml;
     private BenchmarksViewModel? benchmarks;
+    private OptimizationSession? optimization;
+    private ILogger? optimizationLog;
     private bool shutDown;
 
     private long initializeMs;
@@ -159,7 +163,18 @@ public partial class App : Application
             // Partidas de programas que não são jogo (salvas antes de entrarem na lista, ou marcadas com NÃO É JOGO) ficam fora do relatório.
             bool IsGame(GameInfo g) => !GameDetector.DefaultExcluded.Contains(g.ExeName)
                                        && !settingsStore.Load().IgnoredGames.Contains(g.ExeName, StringComparer.OrdinalIgnoreCase);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm)
+            // Modo jogo: se o AfsBench caiu (ou o PC travou) com ele ligado, volta tudo ao normal antes de qualquer coisa.
+            optimizationLog = loggerFactory.CreateLogger<OptimizationSession>();
+            optimization = new OptimizationSession(new OptimizationJournalStore(paths), WindowsTweaks.All(), new BackgroundApps(), TimeProvider.System);
+            string? optimizationStart = null;
+            if (optimization.IsOn)
+            {
+                var undone = optimization.Restore();
+                LogOptimization("Modo jogo desfeito na abertura (ficou ligado da última vez)", undone);
+                optimizationStart = "Da última vez o AfsBench fechou com o modo jogo ligado. Tudo foi voltado ao normal agora.";
+            }
+            var optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
@@ -243,6 +258,10 @@ public partial class App : Application
         }
     }
 
+    private void LogOptimization(string what, OptimizationReport r) =>
+        optimizationLog?.LogInformation("{What}: {Done}{Warnings}", what, string.Join("; ", r.Done),
+            r.Warnings.Count > 0 ? " | avisos: " + string.Join(" ", r.Warnings) : "");
+
     private void Shutdown()
     {
         // Chamado pelo pedido de encerrar e pela saída: só a primeira vez faz o trabalho.
@@ -252,6 +271,15 @@ public partial class App : Application
         // Teste rodando: desliga as cargas antes de qualquer outra coisa.
         tests?.StopNow();
         benchmarks?.StopNow();
+        // Modo jogo é temporário: fechar o AfsBench volta o Windows ao normal.
+        if (optimization is { IsOn: true } session)
+        {
+            try { LogOptimization("Modo jogo desfeito ao fechar o AfsBench", session.Restore()); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                optimizationLog?.LogWarning(ex, "Não deu para desfazer o modo jogo ao fechar; será desfeito na próxima abertura");
+            }
+        }
         memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();
