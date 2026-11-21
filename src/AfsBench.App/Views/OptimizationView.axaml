@@ -67,6 +67,34 @@
         </Grid>
       </Border>
 
+      <!-- Inicialização -->
+      <Border Classes="card" IsVisible="{Binding HasStartup}">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Classes="label" Text="PROGRAMAS QUE ABREM COM O WINDOWS" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="Igual ao Gerenciador de Tarefas: desligar não apaga nada, o programa só para de abrir sozinho a partir da próxima vez que o PC ligar. Para voltar, é só religar aqui. Isto não faz parte do modo jogo (não volta sozinho ao fechar o AfsBench)." />
+            </StackPanel>
+            <Button Grid.Column="1" Content="ATUALIZAR" Command="{Binding RefreshStartupCommand}" VerticalAlignment="Top" Margin="16,0,0,0" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Startup}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:StartupRow">
+                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" IsEnabled="{Binding CanChange}" OnContent="Abre" OffContent="Não abre"
+                                VerticalAlignment="Center" Margin="16,0,0,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
       <!-- Programas -->
       <Border Classes="card">
         <StackPanel Spacing="12">

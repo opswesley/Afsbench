@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AfsBench.Core.Formatting;
 using AfsBench.Core.Optimization;
+using AfsBench.Windows.Optimization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -23,6 +24,43 @@ public sealed partial class AppRow(RunningApp app) : ObservableObject
     [ObservableProperty] public partial bool IsChecked { get; set; } = app.Suggested;
 }
 
+/// <summary>Programa da inicialização: o interruptor liga e desliga na hora (vale na próxima vez que o PC ligar).</summary>
+public sealed partial class StartupRow : ObservableObject
+{
+    private readonly Func<StartupProgram, bool, string?> change;
+    private bool loading = true;
+
+    public StartupRow(StartupProgram program, Func<StartupProgram, bool, string?> change)
+    {
+        Program = program;
+        this.change = change;
+        Enabled = program.Enabled;
+        loading = false;
+    }
+
+    public StartupProgram Program { get; }
+    public string Name => Program.Name;
+    public string Detail => string.Join(" · ", new[] { Program.Detail, Program.Source,
+        Program.FileMissing ? "o programa não existe mais" : null, Program.Locked ? "do Windows, fica como está" : null }
+        .Where(s => !string.IsNullOrEmpty(s)));
+    public bool CanChange => !Program.Locked;
+
+    [ObservableProperty] public partial bool Enabled { get; set; }
+
+    partial void OnEnabledChanged(bool value)
+    {
+        if (loading)
+            return;
+        // Não deu (sem permissão, item travado): o interruptor volta para onde estava.
+        if (change(Program, value) is not null)
+        {
+            loading = true;
+            Enabled = !value;
+            loading = false;
+        }
+    }
+}
+
 /// <summary>
 /// Aba Otimização: escolhe os ajustes e os programas, liga o modo jogo e desliga voltando tudo ao normal.
 /// A sessão faz o trabalho; aqui é só a tela. Fechar programas pode levar alguns segundos (espera cada um fechar).
@@ -32,13 +70,16 @@ public sealed partial class OptimizationViewModel : ObservableObject
     private readonly OptimizationSession session;
     private readonly Action<string, OptimizationReport>? log;
     private readonly Func<(long FreedBytes, string? Error)>? purgeMemory;
+    private readonly StartupPrograms? startup;
 
     public OptimizationViewModel(OptimizationSession session, string? startupMessage = null, Action<string, OptimizationReport>? log = null,
-        Func<(long FreedBytes, string? Error)>? purgeMemory = null)
+        Func<(long FreedBytes, string? Error)>? purgeMemory = null, StartupPrograms? startup = null)
     {
         this.session = session;
         this.log = log;
         this.purgeMemory = purgeMemory;
+        this.startup = startup;
+        RefreshStartup();
         Tweaks = [.. session.Tweaks.Select(t => new TweakRow(t))];
         IsOn = session.IsOn;
         Message = startupMessage;
@@ -129,6 +170,42 @@ public sealed partial class OptimizationViewModel : ObservableObject
     }
 
     public bool CanPurgeMemory => purgeMemory is not null;
+    public bool HasStartup => startup is not null;
+    public ObservableCollection<StartupRow> Startup { get; } = [];
+
+    [RelayCommand]
+    private void RefreshStartup()
+    {
+        if (startup is null)
+            return;
+        Startup.Clear();
+        try
+        {
+            foreach (var p in startup.List())
+                Startup.Add(new StartupRow(p, ChangeStartup));
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            Message = "Não foi possível ler os programas da inicialização: " + ex.Message;
+        }
+    }
+
+    private string? ChangeStartup(StartupProgram p, bool enabled)
+    {
+        try
+        {
+            startup!.SetEnabled(p, enabled);
+            Message = enabled
+                ? $"{p.Name} volta a abrir com o Windows (a partir da próxima vez que o PC ligar)."
+                : $"{p.Name} não abre mais com o Windows (a partir da próxima vez que o PC ligar). Para voltar, é só religar aqui.";
+            return null;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidOperationException or System.Security.SecurityException)
+        {
+            Message = $"Não deu para mudar {p.Name}: {ex.Message}";
+            return ex.Message;
+        }
+    }
 
     [RelayCommand]
     private async Task PurgeMemoryAsync()
