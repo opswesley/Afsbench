@@ -642,7 +642,7 @@ function recsHTML(g){
   const S = Math.max(120, ...rs.map(r=>r.fpsMedio)), p = v=>Math.min(100,v/S*100);
   let o = `<p class="sub">Trechos gravados de propósito para medir. A barra grossa é a média; a fininha escura, os piores momentos.</p><div class="cmp">`;
   o += rs.map(r=>{ const lv = smooth(r.fpsMedio)[0];
-    return `<div class="cmp-r"><div class="t">${r.anotacao?esc(r.anotacao):'Sem nome'}<small>${esc(curto(r.inicio))} · ${minutos(r.segundos/60)}</small></div>
+    return `<div class="cmp-r"><div class="t">${r.anotacao?esc(r.anotacao):'Gravação sem anotação'}<small>${esc(curto(r.inicio))} · ${minutos(r.segundos/60)}</small></div>
       <div class="cbar" role="img" aria-label="Média ${r.fpsMedio}, piores momentos ${r.low1}"><span class="a" style="width:${p(r.fpsMedio)}%;background:var(--${lv}-bar)"></span><span class="l" style="width:${p(r.low1)}%"></span><span class="m60" style="left:${p(60)}%"></span></div>
       <div class="n" style="color:var(--${lv})">${r.fpsMedio}</div></div>`; }).join('');
   o += `</div>`;
@@ -656,7 +656,7 @@ function recsHTML(g){
     else if (!A.anotacao || !Z.anotacao) t += ` Dica: dê um nome às gravações (por exemplo "Alto" ou "Médio") para saber qual configuração rendeu mais.`;
     o += `<div class="verdict-box">${t}</div>`;
   } else if (!rs[0].anotacao) {
-    o += `<div class="verdict-box">Grave de novo com outra configuração e dê um nome (por exemplo "Alto" e "Médio") para comparar aqui.</div>`;
+    o += `<div class="verdict-box">Para comparar, grave de novo com outra configuração e escreva o nome dela (por exemplo "Alto" ou "Médio") no campo de anotação da lista GRAVAÇÕES, na aba Jogos do AfsBench.</div>`;
   } else {
     o += `<div class="verdict-box">Só existe a gravação "${esc(rs[0].anotacao)}". Grave com outra configuração para comparar aqui.</div>`;
   }

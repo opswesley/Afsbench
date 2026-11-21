@@ -29,6 +29,9 @@ public sealed class GameDetector(IReadOnlySet<string> excluded)
         "Microsoft.Media.Player", "ApplicationFrameHost", "msedgewebview2", "Spotify", "Teams", "ms-teams", "Zoom", "Slack",
         "WhatsApp", "WhatsApp.Root", "Telegram", "claude", "Code", "devenv", "blender", "Photoshop", "Resolve", "CapCut",
         "vivaldi", "ShareX", "NVIDIA app", "NVIDIA Overlay", "GameBar", "XboxPcApp",
+        // Acesso remoto e streaming: desenham a tela de outro PC (ou esta) sem parar, mas não são jogo.
+        "HopToDesk", "AnyDesk", "TeamViewer", "RustDesk", "parsecd", "Parsec", "mstsc", "msrdc", "Moonlight",
+        "remoting_desktop", "remoting_host", "SteamLink",
     };
 
     private int? candidate;

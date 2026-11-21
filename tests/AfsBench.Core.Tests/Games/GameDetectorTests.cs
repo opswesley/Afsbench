@@ -90,4 +90,11 @@ public sealed class GameDetectorTests
         for (var i = 0; i < 3; i++) Assert.Null(Tick(new ForegroundApp(Other, "other")));
         Assert.Null(detector.ActivePid);
     }
+
+    [Theory]
+    [InlineData("HopToDesk")]
+    [InlineData("anydesk")]
+    [InlineData("parsecd")]
+    [InlineData("mstsc")]
+    public void RemoteDesktopApps_AreNotGames(string exe) => Assert.Contains(exe, GameDetector.DefaultExcluded);
 }

@@ -152,10 +152,14 @@ public partial class App : Application
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
                 () => tests.GpuProtected, () => runner.IsRunning, Post);
             var benchmarksVm = benchmarks;
+            // Partidas de programas que não são jogo (salvas antes de entrarem na lista, ou marcadas com NÃO É JOGO) ficam fora do relatório.
+            bool IsGame(GameInfo g) => !GameDetector.DefaultExcluded.Contains(g.ExeName)
+                                       && !settingsStore.Load().IgnoredGames.Contains(g.ExeName, StringComparer.OrdinalIgnoreCase);
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
-                    hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(), gameStore.LoadSessions(), gameStore.LoadCaptures(),
+                    hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
+                    [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
                     new BenchmarkStore(paths).LoadAll())),
                 // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
                 RevealFile = file =>
