@@ -16,6 +16,7 @@ using AfsBench.Windows.Inventory;
 using AfsBench.Windows.Sensors;
 using AfsBench.Windows.Testing;
 using AfsBench.Core.Benchmarks;
+using AfsBench.Core.Sharing;
 using AfsBench.Core.Benchmarks.Engines;
 using AfsBench.Windows.Benchmarks;
 using AfsBench.Core.Optimization;
@@ -208,8 +209,31 @@ public partial class App : Application
             var library = new LibraryViewModel(StoreLibrary.Scan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
                 () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null));
             _ = library.RefreshAsync();
+            // Resultados: o pacote de agora junta o que já está salvo (inventário sem números de série).
+            var compare = new CompareViewModel(
+                name => ResultBundle.Create(name, DateTimeOffset.Now, hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll(),
+                    results.LoadAll(), [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))]),
+                new BundleStore(paths),
+                () => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AfsBench"),
+                async () =>
+                {
+                    if (desktop.MainWindow?.StorageProvider is not { } sp)
+                        return null;
+                    var picked = await sp.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                    {
+                        Title = "Importar resultado do AfsBench",
+                        AllowMultiple = false,
+                        FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Resultado do AfsBench") { Patterns = ["*" + ResultBundle.Extension] }],
+                    });
+                    return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+                },
+                file =>
+                {
+                    try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
+                    catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o arquivo exportado"); }
+                });
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library)
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare)
             {
                 ToggleThemeAction = () =>
                 {

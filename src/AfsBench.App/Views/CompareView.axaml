@@ -1,0 +1,86 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.CompareView"
+             x:DataType="vm:CompareViewModel">
+  <UserControl.Styles>
+    <!-- Verde: a da direita é melhor; vermelho: pior; cinza: igual ou sem dado. -->
+    <Style Selector="TextBlock.change"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
+    <Style Selector="TextBlock.change.melhor"><Setter Property="Foreground" Value="#3DDC8A" /></Style>
+    <Style Selector="TextBlock.change.pior"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Spacing="14" Margin="0,0,0,20">
+      <StackPanel>
+        <TextBlock Classes="h1" Text="Resultados" />
+        <TextBlock Classes="sub" TextWrapping="Wrap"
+                   Text="Salve tudo o que o AfsBench mediu num arquivo e compare depois: o mesmo PC com HD e com SSD, antes e depois de trocar uma peça, ou outro PC. Nada vai para a internet." />
+      </StackPanel>
+
+      <Border Classes="card" Padding="16,12">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
+          <TextBlock Text="Nome desta situação:" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <TextBox Grid.Column="1" Text="{Binding ExportName}" PlaceholderText="Ex.: Xeon com SSD" />
+          <Button Grid.Column="2" Classes="primary" Content="EXPORTAR" Command="{Binding ExportCommand}" Margin="12,0,0,0"
+                  ToolTip.Tip="Salva um arquivo .afsbench na pasta Documentos\AfsBench (sem números de série)" />
+          <Button Grid.Column="3" Content="IMPORTAR" Command="{Binding ImportCommand}" Margin="8,0,0,0"
+                  ToolTip.Tip="Abre um arquivo .afsbench de outra situação ou de outro PC" />
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                     Text="Dica: rode os benchmarks e jogue um pouco, exporte com um nome (ex.: &quot;com HD&quot;), troque a peça, rode de novo e compare." />
+        </Grid>
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </Border>
+
+      <Border Classes="card" Padding="16,12">
+        <Grid ColumnDefinitions="Auto,*,Auto,*,Auto">
+          <TextBlock Text="Comparar" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Left}" HorizontalAlignment="Stretch" />
+          <TextBlock Grid.Column="2" Text="com" VerticalAlignment="Center" Margin="12,0" />
+          <ComboBox Grid.Column="3" ItemsSource="{Binding Choices}" SelectedItem="{Binding Right}" HorizontalAlignment="Stretch" />
+          <Button Grid.Column="4" Content="REMOVER" Command="{Binding DeleteCommand}" IsVisible="{Binding CanDelete}" Margin="12,0,0,0"
+                  ToolTip.Tip="Tira esse resultado importado da lista" />
+        </Grid>
+      </Border>
+
+      <Border Classes="card" IsVisible="{Binding !HasRows}" Padding="16,12">
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Ainda não há o que comparar. Rode um benchmark ou jogue um pouco com o AfsBench aberto, e importe um arquivo de outra situação." />
+      </Border>
+
+      <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding HasRows}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CompareGroup">
+            <Border Classes="card" Margin="0,0,0,12">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="{Binding Title}" />
+                <Grid ColumnDefinitions="2*,*,*,90" Margin="0,4,0,2">
+                  <TextBlock Classes="muted" FontSize="12" Text="" />
+                  <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).Left.Label}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).Right.Label}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="Diferença" HorizontalAlignment="Right" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Lines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CompareLine">
+                      <Grid ColumnDefinitions="2*,*,*,90" Margin="0,3">
+                        <TextBlock Text="{Binding Item}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Left}" />
+                        <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Right}" />
+                        <TextBlock Grid.Column="3" Classes="change" HorizontalAlignment="Right" Text="{Binding Diff}"
+                                   Classes.melhor="{Binding Change, Converter={x:Static vm:ChangeIs.Melhor}}"
+                                   Classes.pior="{Binding Change, Converter={x:Static vm:ChangeIs.Pior}}" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

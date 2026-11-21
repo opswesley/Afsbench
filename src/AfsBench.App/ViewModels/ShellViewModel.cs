@@ -22,7 +22,7 @@ public sealed partial class ShellViewModel : ObservableObject
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
         BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null,
         GpuViewModel? gpu = null, NetworkViewModel? network = null, BatteryViewModel? battery = null, AppsViewModel? apps = null,
-        LibraryViewModel? library = null)
+        LibraryViewModel? library = null, CompareViewModel? compare = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -50,6 +50,8 @@ public sealed partial class ShellViewModel : ObservableObject
             items.Add(new("Memória RAM", "", memory, tests is null ? "TESTES" : null));
         if (benchmarks is not null)
             items.Add(new("Benchmarks", "", benchmarks, tests is null && memory is null ? "TESTES" : null));
+        if (compare is not null)
+            items.Add(new("Resultados", "", compare, tests is null && memory is null && benchmarks is null ? "TESTES" : null));
         if (library is not null)
             items.Add(new("Biblioteca", "", library, games is null ? "JOGOS" : null));
         if (games is not null)
@@ -85,7 +87,12 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] public partial string SideGpuTemp { get; private set; } = "-";
     [ObservableProperty] public partial string SideGpuLoad { get; private set; } = "-";
 
-    partial void OnSelectedNavChanged(NavItem value) => CurrentPage = value.Page;
+    partial void OnSelectedNavChanged(NavItem value)
+    {
+        CurrentPage = value.Page;
+        // A comparação lê os resultados de agora ao abrir a aba.
+        (value.Page as CompareViewModel)?.Refresh();
+    }
 
     public void UpdateStatus(SensorSnapshot s)
     {
