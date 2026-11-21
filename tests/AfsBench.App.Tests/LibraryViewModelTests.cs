@@ -26,4 +26,23 @@ public sealed class LibraryViewModelTests
         await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
         Assert.Equal("steam://rungameid/2054970", opened);
     }
+
+    [Fact]
+    public async Task ManualGame_AddsWithFolderName_AndRemoves()
+    {
+        var manual = new List<LibraryGame>();
+        var vm = new LibraryViewModel(() => [.. manual], () => [], _ => null, () => { }, null)
+        {
+            PickGameFile = () => Task.FromResult<string?>(@"D:\Portateis\Hollow Knight\hollow_knight.exe"),
+            AddManual = (n, f) => manual.Add(new LibraryGame(Path.GetDirectoryName(f)!, n, LibraryRow.ManualStore, f)),
+            RemoveManual = f => manual.RemoveAll(g => g.LaunchUri == f),
+        };
+        await vm.AddCommand.ExecuteAsync(null);
+        var row = Assert.Single(vm.Games);
+        Assert.Equal("Hollow Knight", row.Name);
+        Assert.True(row.IsManual);
+        await vm.RemoveCommand.ExecuteAsync(row);
+        Assert.Empty(vm.Games);
+        Assert.Equal("Game", LibraryViewModel.NameFromFile(Path.Combine("C:\\", "Jogos", "X", "bin", "Game.exe"))); // pasta genérica: usa o nome do arquivo
+    }
 }

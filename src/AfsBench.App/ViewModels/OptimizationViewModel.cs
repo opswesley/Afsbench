@@ -215,15 +215,34 @@ public sealed partial class OptimizationViewModel : ObservableObject
         IsBusy = true;
         try
         {
-            var (freed, error) = await Task.Run(purgeMemory);
-            Message = error is null
-                ? $"Memória em espera liberada: {Units.FormatBytes(freed)} a mais livres agora. O Windows volta a usar aos poucos, isso é normal."
-                : "Não deu para liberar a memória: " + error + ".";
+            var (freed, error, before, after) = await Task.Run(() =>
+            {
+                var b = StandbyBytes?.Invoke();
+                var (f, e) = purgeMemory();
+                return (f, e, b, StandbyBytes?.Invoke());
+            });
+            PurgeText = PurgeSummary(freed, error, before, after);
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>Quanto está na memória em espera agora (para mostrar antes e depois de liberar).</summary>
+    public Func<long?>? StandbyBytes { get; init; }
+
+    [ObservableProperty] public partial string? PurgeText { get; private set; }
+
+    public static string PurgeSummary(long freed, string? error, long? before, long? after)
+    {
+        if (error is not null)
+            return "Não deu para liberar a memória: " + error + ".";
+        if (before is { } b && b < (512L << 20))
+            return $"Quase não havia memória em espera ({Units.FormatBytes(b)}), então não tinha o que liberar. Isso é normal com pouca coisa aberta. " +
+                   "Liberar ajuda quando o \"Em cache\" do Gerenciador de Tarefas está alto (vários GB) e o jogo começa a engasgar.";
+        var stand = before is { } x && after is { } y ? $"Em espera: {Units.FormatBytes(x)} antes, {Units.FormatBytes(y)} agora. " : "";
+        return $"{stand}Ficou {Units.FormatBytes(freed)} a mais livre. O Windows volta a usar aos poucos, isso é normal.";
     }
 
     private static string Text(string title, OptimizationReport r)

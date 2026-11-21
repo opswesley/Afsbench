@@ -131,6 +131,25 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     public IReadOnlyList<DriveChoice> Drives { get; } = DriveChoice.List();
     [ObservableProperty] public partial DriveChoice? SelectedDrive { get; set; }
 
+    // Trocar a unidade mostra a nota e o histórico de disco e carregamento daquela unidade.
+    partial void OnSelectedDriveChanged(DriveChoice? value)
+    {
+        if (Rows is not null)
+            Reload();
+    }
+
+    /// <summary>Testes de disco e carregamento: só os da unidade escolhida (os antigos, sem unidade, eram na do Windows).</summary>
+    private bool OnShownDrive(BenchmarkResult r)
+    {
+        if (BenchmarkCatalog.Find(r.TestId)?.UsesDrive != true || SelectedDrive is not { } d)
+            return true;
+        var letter = d.Root.TrimEnd('\\');
+        var i = r.Config.LastIndexOf("unidade ", StringComparison.Ordinal);
+        return i >= 0
+            ? r.Config[(i + 8)..].StartsWith(letter, StringComparison.OrdinalIgnoreCase)
+            : d.Root.Equals(Path.GetPathRoot(Environment.SystemDirectory), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Nota para a tela: segundos com uma casa (menos é melhor), o resto inteiro.</summary>
     public static string Score(string testId, double score) =>
         BenchmarkCatalog.Find(testId)?.LowerIsBetter == true ? score.ToString("0.0", PtBr) : score.ToString("N0", PtBr);
@@ -258,9 +277,9 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { history = []; }
         foreach (var row in Rows)
         {
-            var last = history.Where(h => h.TestId == row.Test.Id && h.Score is not null).MaxBy(h => h.StartedAt);
+            var last = history.Where(h => h.TestId == row.Test.Id && h.Score is not null && OnShownDrive(h)).MaxBy(h => h.StartedAt);
             row.ScoreText = last?.Score is { } s ? Score(row.Test.Id, s) : "-";
-            row.UnitText = last is null ? "ainda não rodou" : row.Test.Unit;
+            row.UnitText = last is null ? (row.Test.UsesDrive ? "ainda não rodou nesta unidade" : "ainda não rodou") : row.Test.Unit;
             row.WhenText = last?.StartedAt.ToLocalTime().ToString("dd/MM 'às' HH:mm", PtBr);
             var c = last is null ? null : BenchmarkComparison.Of(last, history);
             row.ChangeText = c?.Text;
@@ -273,7 +292,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     private void FillHistory()
     {
         History.Clear();
-        var mine = history.Where(h => h.TestId == Selected.Test.Id).OrderByDescending(h => h.StartedAt).ToList();
+        var mine = history.Where(h => h.TestId == Selected.Test.Id && OnShownDrive(h)).OrderByDescending(h => h.StartedAt).ToList();
         foreach (var r in mine)
             History.Add(new BenchmarkHistoryRow(r, BenchmarkComparison.Of(r, mine), SaveNote));
 

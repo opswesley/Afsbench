@@ -12,9 +12,22 @@ public sealed partial class CatalogRow(CatalogApp app, bool installed) : Observa
     public CatalogApp App { get; } = app;
     public string Name => App.Name;
     public string Description => App.Description;
+    public string Category => App.Category;
     [ObservableProperty] public partial bool Installed { get; set; } = installed;
     [ObservableProperty] public partial bool IsChecked { get; set; } = !installed && app.PreSelect;
     [ObservableProperty] public partial string Status { get; set; } = installed ? "já instalado" : "";
+}
+
+/// <summary>Os programas de uma categoria (Jogos, Navegador...).</summary>
+public sealed record CatalogGroup(string Title, IReadOnlyList<CatalogRow> Apps);
+
+/// <summary>Um resultado da busca no winget, com o botão de instalar.</summary>
+public sealed partial class SearchRow(WingetPackage package) : ObservableObject
+{
+    public WingetPackage Package { get; } = package;
+    public string Name => Package.Name;
+    public string Details => $"{Package.Id} · {Package.Version}";
+    [ObservableProperty] public partial string Status { get; set; } = "";
 }
 
 public sealed partial class UpdateRow(AppUpdate update) : ObservableObject
@@ -40,9 +53,66 @@ public sealed partial class AppsViewModel : ObservableObject
         WingetOk = Winget.Available;
         var installed = WingetOk ? Winget.InstalledNames() : [];
         Catalog = [.. Winget.Catalog.Select(a => new CatalogRow(a, Winget.IsInstalled(a, installed)))];
+        Filter();
     }
 
     public IReadOnlyList<CatalogRow> Catalog { get; }
+    /// <summary>O catálogo por categoria, filtrado pelo texto de busca.</summary>
+    public ObservableCollection<CatalogGroup> Groups { get; } = [];
+    public ObservableCollection<SearchRow> SearchResults { get; } = [];
+
+    /// <summary>Filtra a lista abaixo e é o que BUSCAR NO WINGET procura.</summary>
+    [ObservableProperty] public partial string Search { get; set; } = "";
+
+    partial void OnSearchChanged(string value) => Filter();
+
+    private void Filter()
+    {
+        Groups.Clear();
+        var q = Search.Trim();
+        foreach (var g in Catalog
+                     .Where(r => q.Length == 0 || r.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+                                 || r.Description.Contains(q, StringComparison.CurrentCultureIgnoreCase) || r.Category.Contains(q, StringComparison.CurrentCultureIgnoreCase))
+                     .GroupBy(r => r.Category))
+            Groups.Add(new CatalogGroup(g.Key, [.. g]));
+    }
+
+    [RelayCommand]
+    private async Task SearchWingetAsync()
+    {
+        if (Search.Trim().Length < 2)
+        {
+            Message = "Escreva pelo menos 2 letras do programa para buscar no winget.";
+            return;
+        }
+        if (!Begin())
+            return;
+        Message = $"Procurando \"{Search.Trim()}\" no winget...";
+        try
+        {
+            var list = await Winget.SearchAsync(Search, cts!.Token);
+            SearchResults.Clear();
+            foreach (var p in list.Take(30))
+                SearchResults.Add(new SearchRow(p));
+            Message = list.Count == 0 ? "O winget não achou nada com esse nome." : $"{list.Count} resultado(s) no winget" + (list.Count > 30 ? " (mostrando 30)." : ".");
+        }
+        catch (OperationCanceledException) { Message = "Parado."; }
+        finally { End(); }
+    }
+
+    [RelayCommand]
+    private async Task InstallFoundAsync(SearchRow row)
+    {
+        if (!Begin())
+            return;
+        try
+        {
+            row.Status = "instalando...";
+            row.Status = (await Winget.InstallAsync(row.Package.Id, cts!.Token)).Message;
+        }
+        catch (OperationCanceledException) { row.Status = "parado"; }
+        finally { End(); }
+    }
     public ObservableCollection<UpdateRow> Updates { get; } = [];
     public bool WingetOk { get; }
 

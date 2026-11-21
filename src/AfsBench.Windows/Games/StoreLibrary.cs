@@ -25,6 +25,7 @@ public static class StoreLibrary
         Try(Epic);
         Try(Gog);
         Try(Ubisoft);
+        Try(Minecraft);
         return all;
     }
 
@@ -121,6 +122,34 @@ public static class StoreLibrary
             using var k = root.OpenSubKey(sub);
             if (k?.GetValue("gameName") is string name && k.GetValue("path") is string path)
                 yield return new LibraryGame(path, name, "GOG");
+        }
+    }
+
+    /// <summary>
+    /// Minecraft pelo launcher oficial (instalador antigo ou o da Microsoft Store) e o Bedrock. Launchers de terceiros
+    /// (SKLauncher, TLauncher) não deixam rastro fixo: esses o usuário adiciona à mão.
+    /// </summary>
+    private static IEnumerable<LibraryGame> Minecraft()
+    {
+        foreach (var root in new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles })
+        {
+            var exe = Path.Combine(Environment.GetFolderPath(root), "Minecraft Launcher", "MinecraftLauncher.exe");
+            if (File.Exists(exe))
+            {
+                yield return new LibraryGame(Path.GetDirectoryName(exe)!, "Minecraft", "Minecraft Launcher", exe);
+                yield break;
+            }
+        }
+        var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages");
+        foreach (var (folder, name, app) in new[]
+        {
+            ("Microsoft.4297127D64EC6_8wekyb3d8bbwe", "Minecraft", "Minecraft"),
+            ("Microsoft.MinecraftUWP_8wekyb3d8bbwe", "Minecraft Bedrock", "App"),
+        })
+        {
+            var dir = Path.Combine(packages, folder);
+            if (Directory.Exists(dir))
+                yield return new LibraryGame(dir, name, "Microsoft Store", $@"shell:AppsFolder\{folder}!{app}");
         }
     }
 

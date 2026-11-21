@@ -79,3 +79,36 @@ public sealed class DnsSwitcherTests : IDisposable
     [Fact]
     public void WindowsRefuses_ReasonComesBack() => Assert.Contains("Acesso negado", Switcher(code: 1).Apply("1.1.1.1", null));
 }
+
+public sealed class DnsSwitcherIpv6Tests : IDisposable
+{
+    private readonly AppPaths paths = new(Path.Combine(Path.GetTempPath(), "afsbench-dns6", Guid.NewGuid().ToString("N")));
+    private readonly List<string> commands = [];
+
+    public void Dispose() { if (Directory.Exists(paths.Root)) Directory.Delete(paths.Root, true); }
+
+    private DnsSwitcher Switcher(IReadOnlyList<DnsAdapter> list) => new(paths, (exe, args) => { commands.Add($"{exe} {args}"); return (0, ""); }, () => list);
+
+    [Fact]
+    public void Apply_WithIpv6_SetsIpv6Too_AndRestoreGoesBackToAutomatic()
+    {
+        var s = Switcher([new("{A}", 12, "Ethernet", "Cabo", true, ["192.168.0.1"], 13, true, [])]);
+        Assert.Null(s.Apply("1.1.1.1", "1.0.0.1", "2606:4700:4700::1111", "2606:4700:4700::1001"));
+        Assert.Contains("netsh.exe interface ipv6 set dnsservers name=13 source=static address=2606:4700:4700::1111 register=primary validate=no", commands);
+        Assert.Contains("netsh.exe interface ipv6 add dnsservers name=13 address=2606:4700:4700::1001 index=2 validate=no", commands);
+        commands.Clear();
+        Assert.Null(s.RestoreOriginal());
+        Assert.Contains("netsh.exe interface ipv6 set dnsservers name=13 source=dhcp", commands);
+    }
+
+    [Fact]
+    public void NoIpv6OnAdapter_OrBadAddress_IsHandled()
+    {
+        var s = Switcher([new("{A}", 12, "Ethernet", "Cabo", true, [])]);
+        Assert.Null(s.Apply("1.1.1.1", null, "2606:4700:4700::1111", null));
+        Assert.DoesNotContain(commands, c => c.Contains("ipv6"));
+        Assert.NotNull(s.Apply("1.1.1.1", null, "1.1.1.1", null));
+        Assert.Null(DnsSwitcher.Ipv6("fe80::1%12"));
+        Assert.Null(DnsSwitcher.Ipv6(" 2606::1"));
+    }
+}

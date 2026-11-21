@@ -67,7 +67,7 @@
           <StackPanel>
             <TextBlock Classes="label" Text="DNS" />
             <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                       Text="O DNS transforma nomes (tiktok.com) em endereços. Um DNS mais rápido faz sites e lojas abrirem antes; não muda o ping dentro do jogo. A troca vale para todas as conexões ativas. Se algo parar de abrir, VOLTAR AO QUE ERA desfaz." />
+                       Text="O DNS transforma nomes (tiktok.com) em endereços. Um DNS mais rápido faz sites, lojas e a entrada nos servidores abrirem antes; não muda o ping dentro da partida (nenhum DNS &quot;para jogos&quot; faz isso). A troca vale para todas as conexões ativas, no IPv4 e no IPv6 quando o DNS tem. Se algo parar de abrir, VOLTAR AO QUE ERA desfaz." />
           </StackPanel>
           <ItemsControl ItemsSource="{Binding Adapters}">
             <ItemsControl.ItemTemplate>
@@ -91,6 +91,7 @@
                         <TextBlock Classes="mono" Text="{Binding Addresses}" FontSize="12" Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" />
                         <TextBlock Text="mais rápido" FontSize="11" Foreground="#3DDC8A" VerticalAlignment="Center" IsVisible="{Binding IsBest}" />
                       </StackPanel>
+                      <TextBlock Classes="label" Text="{Binding Kind}" FontSize="10" ToolTip.Tip="{Binding Addresses6}" />
                       <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Result}" VerticalAlignment="Center" TextWrapping="Wrap" />
@@ -101,11 +102,13 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Grid ColumnDefinitions="Auto,160,160,Auto" Margin="0,4,0,0">
+          <Grid ColumnDefinitions="Auto,160,160,200,200,Auto" Margin="0,4,0,0">
             <TextBlock Text="Outro DNS:" VerticalAlignment="Center" Margin="0,0,10,0" />
             <TextBox Grid.Column="1" Text="{Binding CustomPrimary}" PlaceholderText="principal" Margin="0,0,8,0" />
             <TextBox Grid.Column="2" Text="{Binding CustomSecondary}" PlaceholderText="reserva (opcional)" Margin="0,0,8,0" />
-            <Button Grid.Column="3" Content="APLICAR" Command="{Binding ApplyCustomCommand}" />
+            <TextBox Grid.Column="3" Text="{Binding CustomPrimary6}" PlaceholderText="IPv6 principal (opcional)" Margin="0,0,8,0" />
+            <TextBox Grid.Column="4" Text="{Binding CustomSecondary6}" PlaceholderText="IPv6 reserva (opcional)" Margin="0,0,8,0" />
+            <Button Grid.Column="5" Content="APLICAR" Command="{Binding ApplyCustomCommand}" />
           </Grid>
         </StackPanel>
       </Border>

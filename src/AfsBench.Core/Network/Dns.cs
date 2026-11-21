@@ -7,8 +7,12 @@ using System.Text;
 
 namespace AfsBench.Core.Network;
 
-/// <summary>Um servidor de DNS público (dois endereços: principal e reserva).</summary>
-public sealed record DnsProvider(string Name, string Primary, string Secondary, string Description);
+/// <summary>Um servidor de DNS público: principal e reserva em IPv4 e, quando ele tem, em IPv6.</summary>
+public sealed record DnsProvider(string Name, string Primary, string Secondary, string Description,
+    string? Primary6 = null, string? Secondary6 = null, string Kind = "Rápido")
+{
+    public bool HasIpv6 => Primary6 is not null;
+}
 
 /// <summary>Resultado do teste de um DNS: tempo médio das respostas e quantas falharam.</summary>
 public sealed record DnsTestResult(DnsProvider Provider, double? AverageMs, int Failed, int Total)
@@ -18,15 +22,44 @@ public sealed record DnsTestResult(DnsProvider Provider, double? AverageMs, int 
 
 public static class DnsProviders
 {
+    // Não existe "DNS para jogos" que baixe o ping: o DNS só traduz o nome do servidor uma vez, na conexão.
+    // O que vale é responder rápido e sempre; o teste mostra qual é melhor na sua internet.
     public static IReadOnlyList<DnsProvider> All { get; } =
     [
-        new("Cloudflare", "1.1.1.1", "1.0.0.1", "Costuma ser o mais rápido no Brasil. Não vende dados de navegação."),
-        new("Google", "8.8.8.8", "8.8.4.4", "Muito estável, servidores em São Paulo."),
-        new("Quad9", "9.9.9.9", "149.112.112.112", "Bloqueia sites de golpe e vírus conhecidos."),
-        new("OpenDNS (Cisco)", "208.67.222.222", "208.67.220.220", "Antigo e estável."),
-        new("AdGuard", "94.140.14.14", "94.140.15.15", "Bloqueia propagandas e rastreadores em todos os programas."),
-        new("Cloudflare Família", "1.1.1.3", "1.0.0.3", "Igual ao Cloudflare, mas bloqueia vírus e conteúdo adulto."),
-        new("Comodo", "8.26.56.26", "8.20.247.20", "Bloqueia sites perigosos."),
+        new("Cloudflare", "1.1.1.1", "1.0.0.1", "Costuma ser o mais rápido no Brasil. Não vende dados de navegação.",
+            "2606:4700:4700::1111", "2606:4700:4700::1001"),
+        new("Google", "8.8.8.8", "8.8.4.4", "Muito estável, servidores em São Paulo.",
+            "2001:4860:4860::8888", "2001:4860:4860::8844"),
+        new("Quad9", "9.9.9.9", "149.112.112.112", "Bloqueia sites de golpe e vírus conhecidos.",
+            "2620:fe::fe", "2620:fe::9", "Segurança"),
+        new("Quad9 sem filtro", "9.9.9.10", "149.112.112.10", "Quad9 sem bloquear nada (só velocidade e privacidade).",
+            "2620:fe::10", "2620:fe::fe:10"),
+        new("OpenDNS (Cisco)", "208.67.222.222", "208.67.220.220", "Antigo e estável.",
+            "2620:119:35::35", "2620:119:53::53"),
+        new("Control D", "76.76.2.0", "76.76.10.0", "Rápido e sem filtro, com servidores no Brasil.",
+            "2606:1a40::", "2606:1a40:1::"),
+        new("Level3 (Lumen)", "4.2.2.1", "4.2.2.2", "Antigo, muito usado por quem joga. Só IPv4."),
+        new("UltraDNS", "64.6.64.6", "64.6.65.6", "Rede grande da Vercara (antiga Neustar).",
+            "2620:74:1b::1:1", "2620:74:1c::2:2"),
+        new("DNS.SB", "185.222.222.222", "45.11.45.11", "Sem registro do que você acessa.",
+            "2a09::", "2a11::"),
+        new("Cloudflare Segurança", "1.1.1.2", "1.0.0.2", "Cloudflare bloqueando vírus e golpes.",
+            "2606:4700:4700::1112", "2606:4700:4700::1002", "Segurança"),
+        new("Comodo", "8.26.56.26", "8.20.247.20", "Bloqueia sites perigosos. Só IPv4.", Kind: "Segurança"),
+        new("CleanBrowsing Segurança", "185.228.168.9", "185.228.169.9", "Bloqueia vírus e golpes.",
+            "2a0d:2a00:1::2", "2a0d:2a00:2::2", "Segurança"),
+        new("AdGuard", "94.140.14.14", "94.140.15.15", "Bloqueia propagandas e rastreadores em todos os programas.",
+            "2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff", "Sem anúncios"),
+        new("Control D sem anúncios", "76.76.2.2", "76.76.10.2", "Bloqueia propagandas e rastreadores.",
+            "2606:1a40::2", "2606:1a40:1::2", "Sem anúncios"),
+        new("AdGuard sem filtro", "94.140.14.140", "94.140.14.141", "AdGuard sem bloquear nada.",
+            "2a10:50c0::1:ff", "2a10:50c0::2:ff"),
+        new("Cloudflare Família", "1.1.1.3", "1.0.0.3", "Igual ao Cloudflare, mas bloqueia vírus e conteúdo adulto.",
+            "2606:4700:4700::1113", "2606:4700:4700::1003", "Família"),
+        new("AdGuard Família", "94.140.14.15", "94.140.15.16", "Bloqueia anúncios e conteúdo adulto, e liga a busca segura.",
+            "2a10:50c0::bad1:ff", "2a10:50c0::bad2:ff", "Família"),
+        new("CleanBrowsing Família", "185.228.168.168", "185.228.169.168", "Bloqueia conteúdo adulto e vírus.",
+            "2a0d:2a00:1::", "2a0d:2a00:2::", "Família"),
     ];
 
     /// <summary>Endereços que um gamer e streamer usa de verdade: o teste pergunta por eles.</summary>

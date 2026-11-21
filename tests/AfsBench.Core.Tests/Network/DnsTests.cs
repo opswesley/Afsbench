@@ -48,3 +48,19 @@ public sealed class DnsTests
     public void Providers_HaveValidAddresses() =>
         Assert.All(DnsProviders.All, p => { Assert.True(IPAddress.TryParse(p.Primary, out _)); Assert.True(IPAddress.TryParse(p.Secondary, out _)); });
 }
+
+public sealed class DnsProviderListTests
+{
+    [Fact]
+    public void AllAddresses_AreValid_AndNamesUnique()
+    {
+        Assert.Equal(DnsProviders.All.Count, DnsProviders.All.Select(p => p.Name).Distinct().Count());
+        foreach (var p in DnsProviders.All)
+        {
+            Assert.Equal(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.IPAddress.Parse(p.Primary).AddressFamily);
+            Assert.Equal(System.Net.Sockets.AddressFamily.InterNetwork, System.Net.IPAddress.Parse(p.Secondary).AddressFamily);
+            if (p.HasIpv6)
+                Assert.Equal(System.Net.Sockets.AddressFamily.InterNetworkV6, System.Net.IPAddress.Parse(p.Secondary6!).AddressFamily);
+        }
+    }
+}

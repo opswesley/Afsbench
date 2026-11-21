@@ -7,8 +7,11 @@ using Microsoft.Win32;
 namespace AfsBench.Windows.Apps;
 
 /// <summary>Programa do catálogo "essenciais depois de formatar".</summary>
-/// <param name="DisplayPrefix">Começo do nome em "Aplicativos instalados", para saber se já está no PC.</param>
-public sealed record CatalogApp(string Name, string Description, string WingetId, string DisplayPrefix, bool PreSelect = true);
+/// <param name="DisplayPrefix">Começo do nome em "Aplicativos instalados", para saber se já está no PC (nomes alternativos separados por |).</param>
+public sealed record CatalogApp(string Name, string Description, string WingetId, string DisplayPrefix, bool PreSelect = false, string Category = "Outros");
+
+/// <summary>Um resultado da busca no winget.</summary>
+public sealed record WingetPackage(string Name, string Id, string Version);
 
 /// <summary>Programa instalado com versão nova disponível (uma linha do "winget upgrade").</summary>
 public sealed record AppUpdate(string Name, string Id, string Version, string Available);
@@ -21,14 +24,58 @@ public static class Winget
 {
     public static IReadOnlyList<CatalogApp> Catalog { get; } =
     [
-        new("Steam", "Loja e biblioteca de jogos da Valve.", "Valve.Steam", "Steam"),
-        new("Discord", "Chat de voz e texto para jogar com os amigos.", "Discord.Discord", "Discord"),
-        new("Google Chrome", "Navegador do Google.", "Google.Chrome", "Google Chrome"),
-        new("OBS Studio", "Gravar e transmitir a tela (live).", "OBSProject.OBSStudio", "OBS Studio", PreSelect: false),
-        new("7-Zip", "Compactador gratuito (zip, rar, 7z).", "7zip.7zip", "7-Zip"),
-        new("WinRAR", "Compactador clássico (pago depois do teste). Escolha ele ou o 7-Zip.", "RARLab.WinRAR", "WinRAR", PreSelect: false),
-        new("VLC", "Player de vídeo e música que abre qualquer formato.", "VideoLAN.VLC", "VLC media player"),
-        new("Lightshot", "Captura de tela rápida com a tecla Print Screen.", "Skillbrains.Lightshot", "Lightshot", PreSelect: false),
+        new("Steam", "Loja e biblioteca de jogos da Valve.", "Valve.Steam", "Steam", true, "Jogos"),
+        new("Epic Games Launcher", "Loja da Epic (Fortnite e jogos grátis toda semana).", "EpicGames.EpicGamesLauncher", "Epic Games Launcher", false, "Jogos"),
+        new("EA app", "Loja da EA (FC, Battlefield, The Sims).", "ElectronicArts.EADesktop", "EA app", false, "Jogos"),
+        new("Ubisoft Connect", "Loja da Ubisoft.", "Ubisoft.Connect", "Ubisoft Connect", false, "Jogos"),
+        new("GOG Galaxy", "Loja da GOG (jogos sem DRM).", "GOG.Galaxy", "GOG GALAXY", false, "Jogos"),
+        new("Battle.net", "Loja da Blizzard (CoD, Overwatch, WoW).", "Blizzard.BattleNet", "Battle.net", false, "Jogos"),
+        new("Playnite", "Junta todas as lojas numa biblioteca só.", "Playnite.Playnite", "Playnite", false, "Jogos"),
+
+        new("Visual C++ 2015-2022 (64 bits)", "Peça que quase todo jogo precisa para abrir.", "Microsoft.VCRedist.2015+.x64", "Microsoft Visual C++ 2015-2022 Redistributable (x64)|Microsoft Visual C++ v14 Redistributable (x64)|Microsoft Visual C++ 2022 X64 Minimum Runtime", true, "Para os jogos abrirem"),
+        new("Visual C++ 2015-2022 (32 bits)", "A mesma peça para jogos e programas de 32 bits.", "Microsoft.VCRedist.2015+.x86", "Microsoft Visual C++ 2015-2022 Redistributable (x86)|Microsoft Visual C++ v14 Redistributable (x86)|Microsoft Visual C++ 2022 X86 Minimum Runtime", true, "Para os jogos abrirem"),
+        new("DirectX (runtime antigo)", "Arquivos do DirectX 9 a 11 que jogos antigos pedem.", "Microsoft.DirectX", "DirectX", true, "Para os jogos abrirem"),
+        new(".NET Desktop Runtime 8", "Programas feitos em .NET (vários mods e launchers).", "Microsoft.DotNet.DesktopRuntime.8", "Microsoft Windows Desktop Runtime - 8", false, "Para os jogos abrirem"),
+        new("Java 21 (Temurin)", "Para Minecraft por launchers de fora e programas em Java.", "EclipseAdoptium.Temurin.21.JRE", "Eclipse Temurin JRE with Hotspot 21", false, "Para os jogos abrirem"),
+
+        new("Discord", "Chat de voz e texto para jogar com os amigos.", "Discord.Discord", "Discord", true, "Conversa"),
+        new("Telegram", "Mensagens (versão do PC).", "Telegram.TelegramDesktop", "Telegram Desktop", false, "Conversa"),
+        new("Zoom", "Chamadas de vídeo.", "Zoom.Zoom", "Zoom", false, "Conversa"),
+        new("TeamSpeak", "Voz para jogar em grupo.", "TeamSpeakSystems.TeamSpeakClient", "TeamSpeak", false, "Conversa"),
+
+        new("Google Chrome", "Navegador do Google.", "Google.Chrome", "Google Chrome", true, "Navegador"),
+        new("Firefox", "Navegador da Mozilla.", "Mozilla.Firefox", "Mozilla Firefox", false, "Navegador"),
+        new("Brave", "Navegador que bloqueia propaganda.", "Brave.Brave", "Brave", false, "Navegador"),
+        new("Opera GX", "Navegador com limite de RAM e de CPU.", "Opera.OperaGX", "Opera GX", false, "Navegador"),
+
+        new("OBS Studio", "Gravar e transmitir a tela (live).", "OBSProject.OBSStudio", "OBS Studio", false, "Live e vídeo"),
+        new("Streamlabs Desktop", "Live com alertas e temas prontos.", "Streamlabs.Streamlabs", "Streamlabs", false, "Live e vídeo"),
+        new("VLC", "Player de vídeo e música que abre qualquer formato.", "VideoLAN.VLC", "VLC media player", true, "Live e vídeo"),
+        new("HandBrake", "Converter e diminuir vídeos.", "HandBrake.HandBrake", "HandBrake", false, "Live e vídeo"),
+        new("Audacity", "Editar áudio.", "Audacity.Audacity", "Audacity", false, "Live e vídeo"),
+        new("ShareX", "Print e gravação de tela com atalhos.", "ShareX.ShareX", "ShareX", false, "Live e vídeo"),
+        new("Lightshot", "Captura de tela rápida com a tecla Print Screen.", "Skillbrains.Lightshot", "Lightshot", false, "Live e vídeo"),
+        new("Spotify", "Música. Pode recusar instalar com o AfsBench como administrador; aí instale pela loja.", "Spotify.Spotify", "Spotify", false, "Live e vídeo"),
+
+        new("7-Zip", "Compactador gratuito (zip, rar, 7z).", "7zip.7zip", "7-Zip", true, "Arquivos"),
+        new("WinRAR", "Compactador clássico (pago depois do teste). Escolha ele ou o 7-Zip.", "RARLab.WinRAR", "WinRAR", false, "Arquivos"),
+        new("qBittorrent", "Baixar torrents, sem propaganda.", "qBittorrent.qBittorrent", "qBittorrent", false, "Arquivos"),
+        new("Everything", "Acha qualquer arquivo do PC na hora.", "voidtools.Everything", "Everything", false, "Arquivos"),
+        new("Adobe Acrobat Reader", "Abrir PDF.", "Adobe.Acrobat.Reader.64-bit", "Adobe Acrobat", false, "Arquivos"),
+        new("SumatraPDF", "Leitor de PDF leve.", "SumatraPDF.SumatraPDF", "SumatraPDF", false, "Arquivos"),
+        new("LibreOffice", "Office grátis (texto, planilha, apresentação).", "TheDocumentFoundation.LibreOffice", "LibreOffice", false, "Arquivos"),
+
+        new("Notepad++", "Bloco de notas turbinado.", "Notepad++.Notepad++", "Notepad++", false, "Ferramentas"),
+        new("PowerToys", "Atalhos e ferramentas extras da Microsoft.", "Microsoft.PowerToys", "PowerToys", false, "Ferramentas"),
+        new("AnyDesk", "Acesso remoto (ajudar ou ser ajudado).", "AnyDesk.AnyDesk", "AnyDesk", false, "Ferramentas"),
+        new("Bitwarden", "Gerenciador de senhas.", "Bitwarden.Bitwarden", "Bitwarden", false, "Ferramentas"),
+        new("Revo Uninstaller", "Desinstala tirando os restos.", "RevoUninstaller.RevoUninstaller", "Revo Uninstaller", false, "Ferramentas"),
+        new("CPU-Z", "Detalhes do processador, placa-mãe e memória.", "CPUID.CPU-Z", "CPUID CPU-Z", false, "Ferramentas"),
+        new("GPU-Z", "Detalhes da placa de vídeo.", "TechPowerUp.GPU-Z", "TechPowerUp GPU-Z", false, "Ferramentas"),
+        new("HWiNFO", "Todos os sensores do PC.", "REALiX.HWiNFO", "HWiNFO", false, "Ferramentas"),
+        new("CrystalDiskInfo", "Saúde do HD e do SSD.", "CrystalDewWorld.CrystalDiskInfo", "CrystalDiskInfo", false, "Ferramentas"),
+        new("CrystalDiskMark", "Velocidade do HD e do SSD.", "CrystalDewWorld.CrystalDiskMark", "CrystalDiskMark", false, "Ferramentas"),
+        new("MSI Afterburner", "Overlay e curva da ventoinha da placa de vídeo.", "Guru3D.Afterburner", "MSI Afterburner", false, "Ferramentas"),
     ];
 
     public static string ExePath =>
@@ -62,11 +109,14 @@ public static class Winget
     }
 
     public static bool IsInstalled(CatalogApp app, IReadOnlySet<string> installed) =>
-        installed.Any(n => n.StartsWith(app.DisplayPrefix, StringComparison.OrdinalIgnoreCase));
+        app.DisplayPrefix.Split('|').Any(prefix => installed.Any(n => n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Instala ou atualiza um programa em silêncio. (ok, frase curta para a tela).</summary>
     public static async Task<(bool Ok, string Message)> InstallAsync(string id, CancellationToken ct, bool upgrade = false)
     {
+        // O ID pode vir da busca (saída do winget): só letras, números e . _ + - entram na linha de comando.
+        if (!SafeId(id))
+            return (false, "ID de pacote estranho, não instalei.");
         var (code, output) = await RunAsync(
             $"{(upgrade ? "upgrade" : "install")} --id {id} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", ct);
         return code switch
@@ -86,11 +136,31 @@ public static class Winget
         return ParseUpgradeTable(output);
     }
 
+    public static bool SafeId(string id) => id.Length is > 0 and <= 128 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '+' or '-');
+
+    /// <summary>Procura programas no catálogo do winget (só consulta, não instala).</summary>
+    public static async Task<IReadOnlyList<WingetPackage>> SearchAsync(string query, CancellationToken ct)
+    {
+        var q = new string(query.Where(c => !char.IsControl(c) && c != '"').ToArray()).Trim();
+        if (q.Length < 2)
+            return [];
+        var (_, output) = await RunAsync($"search \"{q}\" --accept-source-agreements --disable-interactivity", ct);
+        return ParseSearchTable(output);
+    }
+
+    /// <summary>Tabela do "winget search": Nome, ID, Versão (e Correspondência e Origem, que podem vir vazias).</summary>
+    public static IReadOnlyList<WingetPackage> ParseSearchTable(string output) =>
+        [.. ParseTable(output, 3).Where(r => SafeId(r[1])).Select(r => new WingetPackage(r[0], r[1], r[2]))];
+
     /// <summary>
     /// Lê a tabela do "winget upgrade" (em português ou inglês): acha a linha de traços, usa o cabeçalho acima dela para
     /// saber onde começa cada coluna (Nome, ID, Versão, Disponível) e lê as linhas de baixo até a linha de resumo.
     /// </summary>
-    public static IReadOnlyList<AppUpdate> ParseUpgradeTable(string output)
+    public static IReadOnlyList<AppUpdate> ParseUpgradeTable(string output) =>
+        [.. ParseTable(output, 4).Where(r => r[3].Length > 0 && r[1].Contains('.')).Select(r => new AppUpdate(r[0], r[1], r[2], r[3]))];
+
+    /// <summary>Linhas da tabela do winget, com as colunas já cortadas pelo cabeçalho (pelo menos <paramref name="minCols"/> colunas).</summary>
+    private static List<string[]> ParseTable(string output, int minCols)
     {
         var lines = output.Replace("\r", "").Split('\n').Select(l => l.TrimEnd()).ToList();
         var sep = lines.FindIndex(l => l.Length > 10 && l.All(c => c == '-'));
@@ -103,18 +173,17 @@ public static class Winget
         for (var i = start; i < header.Length; i++)
             if (header[i] != ' ' && (i == start || header[i - 1] == ' '))
                 cols.Add(i - start);
-        if (cols.Count < 4)
+        if (cols.Count < minCols)
             return [];
-        var list = new List<AppUpdate>();
+        var list = new List<string[]>();
         foreach (var raw in lines.Skip(sep + 1))
         {
-            if (raw.Length < cols[3] || raw.StartsWith(' '))
+            if (raw.Length <= cols[minCols - 1] || raw.StartsWith(' '))
                 break; // linha de resumo ("3 atualizações disponíveis") ou fim da tabela
             string Col(int c) => raw.Length <= cols[c] ? "" : (c + 1 < cols.Count ? raw[cols[c]..Math.Min(raw.Length, cols[c + 1])] : raw[cols[c]..]).Trim();
-            var (name, id, version, available) = (Col(0), Col(1), Col(2), Col(3));
-            if (id.Length == 0 || available.Length == 0 || !id.Contains('.'))
-                continue;
-            list.Add(new AppUpdate(name, id, version, available));
+            var row = Enumerable.Range(0, cols.Count).Select(Col).ToArray();
+            if (row[1].Length > 0)
+                list.Add(row);
         }
         return list;
     }

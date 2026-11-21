@@ -11,22 +11,29 @@ namespace AfsBench.Windows.Network;
 
 /// <summary>Conexão ativa (com roteador) e o DNS que ela usa agora.</summary>
 /// <param name="Automatic">true = DNS do provedor (DHCP); false = DNS escolhido à mão.</param>
-public sealed record DnsAdapter(string Id, int Index, string Name, string Kind, bool Automatic, IReadOnlyList<string> Servers);
+/// <param name="Index6">Número da conexão no IPv6; 0 = sem IPv6 ligado nela.</param>
+public sealed record DnsAdapter(string Id, int Index, string Name, string Kind, bool Automatic, IReadOnlyList<string> Servers,
+    int Index6 = 0, bool Automatic6 = true, IReadOnlyList<string>? Servers6 = null)
+{
+    public bool HasIpv6 => Index6 > 0;
+}
 
 /// <summary>Como cada conexão estava antes da primeira troca (para "voltar ao que era").</summary>
-public sealed record DnsBackup(string Id, int Index, string Name, bool Automatic, IReadOnlyList<string> Servers);
+public sealed record DnsBackup(string Id, int Index, string Name, bool Automatic, IReadOnlyList<string> Servers,
+    int Index6 = 0, bool Automatic6 = true, IReadOnlyList<string>? Servers6 = null);
 
 [JsonSerializable(typeof(List<DnsBackup>))]
 internal sealed partial class DnsJsonContext : JsonSerializerContext;
 
 /// <summary>
-/// Troca o DNS das conexões ativas (IPv4), no estilo DNS Jumper, pelo netsh do Windows (pelo número da conexão, sem
+/// Troca o DNS das conexões ativas (IPv4 e, quando o DNS tem, IPv6), no estilo DNS Jumper, pelo netsh do Windows (pelo número da conexão, sem
 /// depender do nome). Antes da primeira troca, anota como estava em dns-original.json; "voltar ao que era" usa essa
 /// anotação, e "automático" devolve o DNS do provedor (DHCP). Limpa o cache de DNS depois de cada mudança.
 /// </summary>
 public sealed class DnsSwitcher
 {
     private const string InterfacesKey = @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\";
+    private const string Interfaces6Key = @"SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\";
     private readonly string backupFile;
     private readonly Func<string, string, (int Code, string Output)> run;
     private readonly Func<IReadOnlyList<DnsAdapter>> adapters;
@@ -45,23 +52,34 @@ public sealed class DnsSwitcher
 
     public IReadOnlyList<DnsAdapter> Adapters() => adapters();
 
-    /// <summary>Coloca o DNS escolhido em todas as conexões ativas; devolve null ou o motivo de não ter dado.</summary>
-    public string? Apply(string primary, string? secondary)
+    /// <summary>
+    /// Coloca o DNS escolhido em todas as conexões ativas; devolve null ou o motivo de não ter dado. Com endereços IPv6,
+    /// troca também o IPv6 das conexões que usam IPv6 (senão o Windows pode continuar perguntando ao DNS do provedor por ele).
+    /// </summary>
+    public string? Apply(string primary, string? secondary, string? primary6 = null, string? secondary6 = null)
     {
         if (Ipv4(primary) is not { } p || (secondary is not null && Ipv4(secondary) is null))
             return "endereço de DNS inválido (use os quatro números, como 1.1.1.1)";
+        if ((primary6 is not null && Ipv6(primary6) is null) || (secondary6 is not null && Ipv6(secondary6) is null))
+            return "endereço IPv6 de DNS inválido";
         var list = adapters();
         if (list.Count == 0)
             return "nenhuma conexão ativa encontrada";
         // Anota o original só na primeira troca: trocar de novo não apaga como era antes de tudo.
         if (!HasBackup)
-            SaveBackup([.. list.Select(a => new DnsBackup(a.Id, a.Index, a.Name, a.Automatic, a.Servers))]);
+            SaveBackup([.. list.Select(a => new DnsBackup(a.Id, a.Index, a.Name, a.Automatic, a.Servers, a.Index6, a.Automatic6, a.Servers6))]);
         foreach (var a in list)
         {
             if (Netsh($"interface ipv4 set dnsservers name={a.Index} source=static address={p} register=primary validate=no") is { } e1)
                 return $"{a.Name}: {e1}";
             if (secondary is not null && Netsh($"interface ipv4 add dnsservers name={a.Index} address={secondary} index=2 validate=no") is { } e2)
                 return $"{a.Name}: {e2}";
+            if (!a.HasIpv6 || primary6 is null)
+                continue;
+            if (Netsh($"interface ipv6 set dnsservers name={a.Index6} source=static address={primary6} register=primary validate=no") is { } e3)
+                return $"{a.Name} (IPv6): {e3}";
+            if (secondary6 is not null && Netsh($"interface ipv6 add dnsservers name={a.Index6} address={secondary6} index=2 validate=no") is { } e4)
+                return $"{a.Name} (IPv6): {e4}";
         }
         Flush();
         return null;
@@ -71,8 +89,12 @@ public sealed class DnsSwitcher
     public string? Automatic()
     {
         foreach (var a in adapters())
+        {
             if (Netsh($"interface ipv4 set dnsservers name={a.Index} source=dhcp") is { } e)
                 return $"{a.Name}: {e}";
+            if (a.HasIpv6 && Netsh($"interface ipv6 set dnsservers name={a.Index6} source=dhcp") is { } e6)
+                return $"{a.Name} (IPv6): {e6}";
+        }
         TryDeleteBackup();
         Flush();
         return null;
@@ -94,6 +116,18 @@ public sealed class DnsSwitcher
                 for (var i = 1; error is null && i < b.Servers.Count; i++)
                     error = Netsh($"interface ipv4 add dnsservers name={b.Index} address={b.Servers[i]} index={i + 1} validate=no");
             }
+            if (error is null && b.Index6 > 0)
+            {
+                var s6 = b.Servers6 ?? [];
+                if (b.Automatic6 || s6.Count == 0)
+                    error = Netsh($"interface ipv6 set dnsservers name={b.Index6} source=dhcp");
+                else
+                {
+                    error = Netsh($"interface ipv6 set dnsservers name={b.Index6} source=static address={s6[0]} register=primary validate=no");
+                    for (var i = 1; error is null && i < s6.Count; i++)
+                        error = Netsh($"interface ipv6 add dnsservers name={b.Index6} address={s6[i]} index={i + 1} validate=no");
+                }
+            }
             if (error is not null)
                 return $"{b.Name}: {error}";
         }
@@ -105,6 +139,10 @@ public sealed class DnsSwitcher
     /// <summary>Só aceita IPv4 completo e já no formato final ("1.1.1" ou texto extra são recusados antes do netsh).</summary>
     public static IPAddress? Ipv4(string text) =>
         IPAddress.TryParse(text, out var ip) && ip.AddressFamily == AddressFamily.InterNetwork && ip.ToString() == text.Trim() ? ip : null;
+
+    /// <summary>Só aceita IPv6 sem zona ("%12") e sem texto extra.</summary>
+    public static IPAddress? Ipv6(string text) =>
+        !text.Contains('%') && text == text.Trim() && IPAddress.TryParse(text, out var ip) && ip.AddressFamily == AddressFamily.InterNetworkV6 ? ip : null;
 
     private string? Netsh(string args)
     {
@@ -167,7 +205,14 @@ public sealed class DnsSwitcher
                 var manual = key?.GetValue("NameServer") as string;
                 var servers = props.DnsAddresses.Where(d => d.AddressFamily == AddressFamily.InterNetwork).Select(d => d.ToString()).ToList();
                 var kind = nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" : "Cabo";
-                list.Add(new DnsAdapter(nic.Id, index, nic.Name, kind, string.IsNullOrWhiteSpace(manual), servers));
+                // IPv6: só conta os DNS globais (os fec0:: e fe80:: são do próprio roteador ou antigos do Windows).
+                var index6 = nic.Supports(NetworkInterfaceComponent.IPv6) ? props.GetIPv6Properties().Index : 0;
+                using var key6 = Registry.LocalMachine.OpenSubKey(Interfaces6Key + nic.Id);
+                var manual6 = key6?.GetValue("NameServer") as string;
+                var servers6 = props.DnsAddresses.Where(d => d.AddressFamily == AddressFamily.InterNetworkV6 && !d.IsIPv6LinkLocal && !d.IsIPv6SiteLocal)
+                    .Select(d => d.ToString()).ToList();
+                list.Add(new DnsAdapter(nic.Id, index, nic.Name, kind, string.IsNullOrWhiteSpace(manual), servers,
+                    index6, string.IsNullOrWhiteSpace(manual6), servers6));
             }
             catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException) { }
         }

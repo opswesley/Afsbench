@@ -35,6 +35,36 @@ public static partial class StandbyMemory
         return (Math.Max(0, MemoryStatus.AvailablePhysicalBytes() - before), null);
     }
 
+    /// <summary>Quanto está na memória em espera agora (o "Em cache" do Gerenciador de Tarefas), ou null se o Windows não disser.</summary>
+    public static long? StandbyBytes()
+    {
+        var info = new MemoryListInfo();
+        if (NtQuerySystemInformation(SystemMemoryListInformation, ref info, Marshal.SizeOf<MemoryListInfo>(), out _) != 0)
+            return null;
+        ulong pages = 0;
+        for (var i = 0; i < 8; i++)
+            pages += (ulong)info.StandbyByPriority(i);
+        return (long)pages * Environment.SystemPageSize;
+    }
+
+    // SYSTEM_MEMORY_LIST_INFORMATION (contagens em páginas).
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MemoryListInfo
+    {
+        public nuint Zero, Free, Modified, ModifiedNoWrite, Bad;
+        public nuint S0, S1, S2, S3, S4, S5, S6, S7;
+        public nuint R0, R1, R2, R3, R4, R5, R6, R7;
+        public nuint ModifiedPageFile;
+
+        public readonly nuint StandbyByPriority(int i) => i switch
+        {
+            0 => S0, 1 => S1, 2 => S2, 3 => S3, 4 => S4, 5 => S5, 6 => S6, _ => S7,
+        };
+    }
+
+    [LibraryImport("ntdll.dll")]
+    private static partial int NtQuerySystemInformation(int infoClass, ref MemoryListInfo info, int length, out int returned);
+
     private static void EnablePrivilege(string name)
     {
         if (!OpenProcessToken(GetCurrentProcess(), 0x0020 | 0x0008, out var token)) // TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY

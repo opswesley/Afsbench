@@ -18,6 +18,8 @@ public sealed partial class DnsRow(DnsProvider provider) : ObservableObject
     public DnsProvider Provider { get; } = provider;
     public string Name => Provider.Name;
     public string Addresses => $"{Provider.Primary} e {Provider.Secondary}";
+    public string Kind => Provider.Kind + (Provider.HasIpv6 ? " · IPv6" : "");
+    public string Addresses6 => Provider.HasIpv6 ? $"IPv6: {Provider.Primary6} e {Provider.Secondary6}" : "Sem IPv6";
     public string Description => Provider.Description;
     [ObservableProperty] public partial string Result { get; set; } = "não testado";
     [ObservableProperty] public partial bool IsBest { get; set; }
@@ -132,11 +134,17 @@ public sealed partial class NetworkViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void Apply(DnsRow row) => Change(() => dns.Apply(row.Provider.Primary, row.Provider.Secondary), $"DNS trocado para {row.Name}.");
+    private void Apply(DnsRow row) => Change(() => dns.Apply(row.Provider.Primary, row.Provider.Secondary, row.Provider.Primary6, row.Provider.Secondary6),
+        $"DNS trocado para {row.Name}" + (row.Provider.HasIpv6 ? " (IPv4 e IPv6)." : " (só IPv4; o IPv6 continua o do provedor)."));
 
     [RelayCommand]
     private void ApplyCustom() =>
-        Change(() => dns.Apply(CustomPrimary.Trim(), string.IsNullOrWhiteSpace(CustomSecondary) ? null : CustomSecondary.Trim()), "DNS personalizado aplicado.");
+        Change(() => dns.Apply(CustomPrimary.Trim(), string.IsNullOrWhiteSpace(CustomSecondary) ? null : CustomSecondary.Trim(),
+            string.IsNullOrWhiteSpace(CustomPrimary6) ? null : CustomPrimary6.Trim(), string.IsNullOrWhiteSpace(CustomSecondary6) ? null : CustomSecondary6.Trim()),
+            "DNS personalizado aplicado.");
+
+    [ObservableProperty] public partial string CustomPrimary6 { get; set; } = "";
+    [ObservableProperty] public partial string CustomSecondary6 { get; set; } = "";
 
     [RelayCommand]
     private void RestoreOriginal() => Change(dns.RestoreOriginal, "DNS voltou a ser o de antes da troca.");
@@ -169,7 +177,8 @@ public sealed partial class NetworkViewModel : ObservableObject
         {
             foreach (var a in dns.Adapters())
                 Adapters.Add($"{a.Name} ({a.Kind}): " + (a.Automatic ? "automático, do provedor" : "escolhido à mão") +
-                             (a.Servers.Count > 0 ? $" · {string.Join(", ", a.Servers)}" : ""));
+                             (a.Servers.Count > 0 ? $" · {string.Join(", ", a.Servers)}" : "") +
+                             (!a.HasIpv6 ? " · sem IPv6" : a.Servers6 is { Count: > 0 } s6 ? $" · IPv6: {string.Join(", ", s6)}" : ""));
         }
         catch (Exception ex) when (ex is System.Net.NetworkInformation.NetworkInformationException or IOException) { }
         if (Adapters.Count == 0)

@@ -52,10 +52,10 @@ public sealed partial class ShellViewModel : ObservableObject
             items.Add(new("Benchmarks", "", benchmarks, tests is null && memory is null ? "TESTES" : null));
         if (compare is not null)
             items.Add(new("Resultados", "", compare, tests is null && memory is null && benchmarks is null ? "TESTES" : null));
-        if (library is not null)
-            items.Add(new("Biblioteca", "", library, games is null ? "JOGOS" : null));
         if (games is not null)
             items.Add(new("Jogos", "", games, "JOGOS"));
+        if (library is not null)
+            items.Add(new("Biblioteca", "", library, games is null ? "JOGOS" : null));
         if (optimization is not null)
             items.Add(new("Otimização", "", optimization, "FERRAMENTAS"));
         if (network is not null)

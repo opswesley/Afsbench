@@ -185,7 +185,10 @@ public partial class App : Application
                 LogOptimization("Modo jogo desfeito na abertura (ficou ligado da última vez)", undone);
                 optimizationStart = "Da última vez o AfsBench fechou com o modo jogo ligado. Tudo foi voltado ao normal agora.";
             }
-            var optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization, StandbyMemory.Purge, new StartupPrograms());
+            var optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization, StandbyMemory.Purge, new StartupPrograms())
+            {
+                StandbyBytes = StandbyMemory.StandbyBytes,
+            };
             var benchStore = new BenchmarkStore(paths);
             var overview = new OverviewViewModel(() => hardware.Inventory, () => (BenchLimits().CpuC, BenchLimits().GpuC), results.LoadAll,
                 benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], TimeProvider.System)
@@ -206,8 +209,42 @@ public partial class App : Application
                 batteryVm = new BatteryViewModel(BatteryInfo.Read);
                 _ = batteryVm.RefreshAsync();
             }
-            var library = new LibraryViewModel(StoreLibrary.Scan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
-                () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null));
+            // Jogos das lojas mais os adicionados à mão (abrem pelo Explorer, como os outros).
+            IReadOnlyList<LibraryGame> LibraryScan() =>
+            [
+                .. StoreLibrary.Scan(),
+                .. settingsStore.Load().ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name, LibraryRow.ManualStore, m.Path)),
+            ];
+            var library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
+                () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null))
+            {
+                PickGameFile = async () =>
+                {
+                    if (desktop.MainWindow?.StorageProvider is not { } sp)
+                        return null;
+                    var picked = await sp.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                    {
+                        Title = "Escolha o jogo (ou o launcher)",
+                        AllowMultiple = false,
+                        FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Jogo ou launcher") { Patterns = ["*.exe", "*.jar", "*.lnk", "*.url"] }],
+                    });
+                    return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+                },
+                AddManual = (name, file) =>
+                {
+                    var cur = settingsStore.Load();
+                    // O nome escolhido também vale para as partidas desse .exe (em vez do nome do processo).
+                    var names = AppSettings.Editable(cur.GameNames);
+                    if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                        names[Path.GetFileNameWithoutExtension(file)] = name;
+                    settingsStore.Save(cur with { ManualGames = [.. cur.ManualGames, new ManualGame(name, file)], GameNames = names });
+                },
+                RemoveManual = file =>
+                {
+                    var cur = settingsStore.Load();
+                    settingsStore.Save(cur with { ManualGames = [.. cur.ManualGames.Where(m => !m.Path.Equals(file, StringComparison.OrdinalIgnoreCase))] });
+                },
+            };
             _ = library.RefreshAsync();
             // Resultados: o pacote de agora junta o que já está salvo (inventário sem números de série).
             var compare = new CompareViewModel(

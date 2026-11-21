@@ -1,5 +1,8 @@
 namespace AfsBench.Core.Settings;
 
+/// <summary>Jogo adicionado à mão: o nome e o arquivo que abre ele (.exe, .jar ou atalho).</summary>
+public sealed record ManualGame(string Name, string Path);
+
 public sealed record AppSettings
 {
     public const int MinIntervalMs = 250;
@@ -31,6 +34,9 @@ public sealed record AppSettings
     /// <summary>Aviso no canto da tela ao conectar ou desconectar pendrive, HD externo ou dispositivo USB.</summary>
     public bool DeviceToasts { get; init; } = true;
 
+    /// <summary>Jogos que o usuário adicionou à Biblioteca à mão (portáteis, outros launchers).</summary>
+    public IReadOnlyList<ManualGame> ManualGames { get; init; } = [];
+
     /// <summary>Processos que o usuário marcou como "não é jogo".</summary>
     public IReadOnlyList<string> IgnoredGames { get; init; } = [];
 
@@ -44,6 +50,9 @@ public sealed record AppSettings
         GameNames = Clean(GameNames, MaxNoteLength),
         GameNotes = Clean(GameNotes, MaxNoteLength),
         Overlay = (Overlay ?? new()).Normalize(),
+        ManualGames = (ManualGames ?? []).Where(g => g is not null && !string.IsNullOrWhiteSpace(g.Name) && !string.IsNullOrWhiteSpace(g.Path))
+            .Select(g => new ManualGame(g.Name.Trim() is var n && n.Length > MaxNoteLength ? n[..MaxNoteLength] : n, g.Path.Trim()))
+            .DistinctBy(g => g.Path, StringComparer.OrdinalIgnoreCase).ToList(),
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),

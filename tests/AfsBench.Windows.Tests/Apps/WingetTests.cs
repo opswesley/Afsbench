@@ -36,5 +36,26 @@ public class WingetTests
     }
 
     [Fact]
+    public void ParsesTheSearchTable_AndDropsOddIds()
+    {
+        const string output = """
+            Nome            ID                     Versão   Correspondência Origem
+            ----------------------------------------------------------------------
+            Hollow Launcher Team.HollowLauncher    1.2.0                    winget
+            Coisa estranha  bad&id                 1.0                      winget
+            Minecraft Laun  9PGW18NPBZV5           Unknown                  msstore
+            """;
+        var list = Winget.ParseSearchTable(output);
+        Assert.Equal(["Team.HollowLauncher", "9PGW18NPBZV5"], list.Select(p => p.Id));
+    }
+
+    [Fact]
+    public void Catalog_HasUniqueSafeIds()
+    {
+        Assert.Equal(Winget.Catalog.Count, Winget.Catalog.Select(a => a.WingetId).Distinct().Count());
+        Assert.All(Winget.Catalog, a => Assert.True(Winget.SafeId(a.WingetId), a.WingetId));
+    }
+
+    [Fact]
     public void NoTable_IsEmpty() => Assert.Empty(Winget.ParseUpgradeTable("Nenhum pacote instalado encontrado que corresponda aos critérios."));
 }

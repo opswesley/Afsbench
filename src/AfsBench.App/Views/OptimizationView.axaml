@@ -56,7 +56,7 @@
 
       <!-- Memória em espera (botão à parte: não é ajuste, não precisa desfazer) -->
       <Border Classes="card" IsVisible="{Binding CanPurgeMemory}">
-        <Grid ColumnDefinitions="*,Auto">
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
           <StackPanel Spacing="4">
             <TextBlock Classes="label" Text="LIBERAR MEMÓRIA EM ESPERA" />
             <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
@@ -64,6 +64,8 @@
           </StackPanel>
           <Button Grid.Column="1" Content="LIBERAR AGORA" Command="{Binding PurgeMemoryCommand}" IsEnabled="{Binding !IsBusy}"
                   VerticalAlignment="Center" Margin="16,0,0,0" Padding="18,10" />
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding PurgeText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,10,0,0"
+                     IsVisible="{Binding PurgeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </Grid>
       </Border>
 

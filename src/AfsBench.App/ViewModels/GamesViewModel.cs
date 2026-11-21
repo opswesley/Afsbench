@@ -71,6 +71,18 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         "configurações de vídeo do jogo. Em jogos OpenGL/Vulkan (como o Minecraft no F11), no Painel de Controle da NVIDIA: " +
         "Gerenciar as configurações 3D > Método de apresentação do Vulkan/OpenGL > Preferir em camadas na cadeia de troca DXGI.";
 
+    // ---- Abas internas: Agora (resumo do jogo aberto), Overlay (modelos) e Histórico (gravações e partidas) ----
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNowTab), nameof(IsOverlayTab), nameof(IsHistoryTab))]
+    public partial string Tab { get; set; } = "agora";
+
+    public bool IsNowTab => Tab == "agora";
+    public bool IsOverlayTab => Tab == "overlay";
+    public bool IsHistoryTab => Tab == "historico";
+
+    [RelayCommand]
+    private void ShowTab(string tab) => Tab = tab;
+
     [ObservableProperty] public partial string? FullscreenWarning { get; private set; }
     [ObservableProperty] public partial string? BottleneckLine { get; private set; }
     [ObservableProperty] public partial string? BottleneckAdvice { get; private set; }
@@ -133,7 +145,11 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             s.IsSelected = s == option;
         SaveOverlay(o => o with { Style = option.Id });
         IsCustomStyle = option.Id == "personalizado";
+        OnPropertyChanged(nameof(SelectedStyleName));
     }
+
+    /// <summary>Nome do modelo de overlay escolhido (para o resumo da aba Agora).</summary>
+    public string SelectedStyleName => Styles.FirstOrDefault(s => s.IsSelected)?.Name ?? "-";
 
     // ---- Overlay personalizado: o que aparece ----
     [ObservableProperty] public partial bool IsCustomStyle { get; private set; } = settings.Load().Overlay.Style == "personalizado";
@@ -189,6 +205,32 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     [ObservableProperty] public partial string Status { get; private set; } = "Nenhum jogo detectado";
     [ObservableProperty] public partial string CurrentFps { get; private set; } = "-";
     [ObservableProperty] public partial string SessionLine { get; private set; } = "-";
+    // Mínimo, médio, máximo e 1% low do jogo aberto (da gravação, se estiver gravando).
+    [ObservableProperty] public partial string SessionMin { get; private set; } = "-";
+    [ObservableProperty] public partial string SessionAvg { get; private set; } = "-";
+    [ObservableProperty] public partial string SessionMax { get; private set; } = "-";
+    [ObservableProperty] public partial string SessionLow { get; private set; } = "-";
+
+    /// <summary>Configuração gráfica do jogo aberto, escrita à mão (vai junto nas gravações dele).</summary>
+    [ObservableProperty] public partial string GraphicsNote { get; set; } = "";
+
+    partial void OnCurrentGameExeChanged(string? value) =>
+        GraphicsNote = value is not null && settings.Load().GameNotes.TryGetValue(value, out var note) ? note : "";
+
+    [RelayCommand]
+    private void SaveGraphicsNote()
+    {
+        if (CurrentGameExe is not { } exe)
+            return;
+        var s = settings.Load();
+        var notes = AppSettings.Editable(s.GameNotes);
+        if (string.IsNullOrWhiteSpace(GraphicsNote))
+            notes.Remove(exe);
+        else
+            notes[exe] = GraphicsNote.Trim();
+        TrySave(s with { GameNotes = notes });
+        Hint = "Configuração salva: vai junto nas próximas gravações deste jogo";
+    }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(RecordButtonText))]
     public partial bool IsRecording { get; private set; }
 
@@ -288,6 +330,10 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         var summary = live.Capture ?? live.Session;
         SessionLine = summary is null ? "-"
             : $"MÍN {Whole(summary.Min)} · MÉD {Whole(summary.Average)} · MÁX {Whole(summary.Max)} · 1% LOW {Whole(summary.OnePercentLow)}";
+        SessionMin = summary is null ? "-" : Whole(summary.Min);
+        SessionAvg = summary is null ? "-" : Whole(summary.Average);
+        SessionMax = summary is null ? "-" : Whole(summary.Max);
+        SessionLow = summary is null ? "-" : Whole(summary.OnePercentLow);
         Status = live switch
         {
             { CaptureElapsed: { } t } => $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}",

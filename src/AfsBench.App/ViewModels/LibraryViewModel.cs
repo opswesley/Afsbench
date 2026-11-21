@@ -10,6 +10,9 @@ public sealed record LibraryRow(LibraryGame Game, string Measured)
 {
     public string Name => Game.Name;
     public string Store => Game.Store;
+
+    public const string ManualStore = "Adicionado por você";
+    public bool IsManual => Game.Store == ManualStore;
 }
 
 /// <summary>
@@ -35,6 +38,17 @@ public sealed partial class LibraryViewModel : ObservableObject
         this.enableOverlay = enableOverlay;
         this.turnOnGameMode = turnOnGameMode;
     }
+
+    /// <summary>Abre a janela para escolher o arquivo do jogo; null se cancelou.</summary>
+    public Func<Task<string?>>? PickGameFile { get; init; }
+    /// <summary>Salva (nome, arquivo) entre os jogos adicionados à mão.</summary>
+    public Action<string, string>? AddManual { get; init; }
+    /// <summary>Tira um jogo adicionado à mão (pelo arquivo).</summary>
+    public Action<string>? RemoveManual { get; init; }
+
+    public bool CanAdd => PickGameFile is not null && AddManual is not null;
+
+    [ObservableProperty] public partial string NewGameName { get; set; } = "";
 
     public ObservableCollection<LibraryRow> Games { get; } = [];
     public bool CanGameMode => turnOnGameMode is not null;
@@ -79,6 +93,47 @@ public sealed partial class LibraryViewModel : ObservableObject
         Message = launch(row.Game) is { } error
             ? $"Não deu para abrir {row.Name}: {error}."
             : $"Abrindo {row.Name}" + (row.Game.LaunchUri is not null ? $" pela {row.Store}" : "") + "...";
+    }
+
+    [RelayCommand]
+    private async Task AddAsync()
+    {
+        if (PickGameFile is null || AddManual is null || await PickGameFile() is not { } file)
+            return;
+        var name = NewGameName.Trim().Length > 0 ? NewGameName.Trim() : NameFromFile(file);
+        try
+        {
+            AddManual(name, file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Message = "Não deu para salvar o jogo agora. Tente de novo.";
+            return;
+        }
+        NewGameName = "";
+        await RefreshAsync();
+        Message = $"{name} adicionado. Quando jogar com o AfsBench aberto, o FPS aparece aqui.";
+    }
+
+    [RelayCommand]
+    private async Task RemoveAsync(LibraryRow row)
+    {
+        if (!row.IsManual || RemoveManual is null || row.Game.LaunchUri is not { } file)
+            return;
+        try { RemoveManual(file); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para remover agora."; return; }
+        await RefreshAsync();
+        Message = $"{row.Name} saiu da Biblioteca (o jogo continua no PC).";
+    }
+
+    /// <summary>"D:\Jogos\Hollow Knight\hollow_knight.exe" vira "Hollow Knight" (o nome da pasta costuma ser o do jogo).</summary>
+    public static string NameFromFile(string file)
+    {
+        var dir = Path.GetFileName(Path.GetDirectoryName(file) ?? "");
+        string[] generic = ["bin", "bin64", "win64", "x64", "binaries", "game", "release"];
+        return dir.Length > 0 && !generic.Contains(dir, StringComparer.OrdinalIgnoreCase)
+            ? dir
+            : Path.GetFileNameWithoutExtension(file);
     }
 
     private void Filter()

@@ -281,3 +281,14 @@ public class SensorsViewModelTests
         Assert.Equal("98%", vm.Groups[0].Rows[0].ValueText);
     }
 }
+
+public sealed class PurgeSummaryTests
+{
+    [Fact]
+    public void LittleStandby_ExplainsThereWasNothingToFree()
+    {
+        Assert.StartsWith("Quase não havia memória em espera", OptimizationViewModel.PurgeSummary(0, null, 169L << 20, 160L << 20));
+        Assert.StartsWith("Em espera: 6", OptimizationViewModel.PurgeSummary(5L << 30, null, 6L << 30, 1L << 30));
+        Assert.StartsWith("Não deu", OptimizationViewModel.PurgeSummary(0, "é preciso administrador", null, null));
+    }
+}

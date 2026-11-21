@@ -51,29 +51,63 @@
         </StackPanel>
       </Border>
 
-      <!-- Essenciais -->
+      <!-- Essenciais e busca -->
       <Border Classes="card">
         <StackPanel Spacing="12">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel>
               <TextBlock Classes="label" Text="ESSENCIAIS DEPOIS DE FORMATAR" />
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="Marque e instale de uma vez, um por vez, sem janelas. Os que já estão no PC aparecem marcados como instalados." />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="Marque e instale de uma vez, um por vez, sem janelas. Os que já estão no PC aparecem como instalados. Não achou? Escreva o nome e use BUSCAR NO WINGET." />
             </StackPanel>
             <Button Grid.Column="1" Classes="primary" Content="INSTALAR MARCADOS" Command="{Binding InstallSelectedCommand}" IsEnabled="{Binding !IsBusy}"
                     VerticalAlignment="Top" Margin="16,0,0,0" />
           </Grid>
-          <ItemsControl ItemsSource="{Binding Catalog}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:CatalogRow">
-                <Grid ColumnDefinitions="*,180" Margin="0,4">
-                  <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding !Installed}">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBox Text="{Binding Search}" PlaceholderText="Procurar programa (ex.: spotify, java, drivers)" />
+            <Button Grid.Column="1" Content="BUSCAR NO WINGET" Command="{Binding SearchWingetCommand}" IsEnabled="{Binding !IsBusy}" Margin="8,0,0,0" />
+          </Grid>
+          <StackPanel Spacing="4" IsVisible="{Binding SearchResults.Count}">
+            <TextBlock Classes="label" Text="ACHADOS NO WINGET" />
+            <ItemsControl ItemsSource="{Binding SearchResults}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SearchRow">
+                  <Grid ColumnDefinitions="*,180,Auto" Margin="0,4">
                     <StackPanel Spacing="2">
-                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                      <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" />
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="mono" Text="{Binding Details}" FontSize="12" Foreground="{StaticResource Afs.Muted}" />
                     </StackPanel>
-                  </CheckBox>
-                  <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
-                </Grid>
+                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <Button Grid.Column="2" Content="INSTALAR" VerticalAlignment="Center"
+                            Command="{Binding $parent[UserControl].((vm:AppsViewModel)DataContext).InstallFoundCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CatalogGroup">
+                <StackPanel Spacing="2" Margin="0,6,0,4">
+                  <TextBlock Classes="label" Text="{Binding Title}" Foreground="{StaticResource Afs.Accent}" />
+                  <ItemsControl ItemsSource="{Binding Apps}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:CatalogRow">
+                        <Grid ColumnDefinitions="*,130" Margin="0,4,16,4">
+                          <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding !Installed}">
+                            <StackPanel Spacing="2">
+                              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                              <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" />
+                            </StackPanel>
+                          </CheckBox>
+                          <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
