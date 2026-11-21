@@ -127,11 +127,14 @@ public partial class App : Application
                 GamePartNames, TimeProvider.System);
             // Motivo real do corte de clock (NVIDIA): o gargalo térmico deixa de ser só pela temperatura.
             var tracker = gameTracker;
+            gpuProfileFile = Path.Combine(paths.Root, "gpu-perfil.txt");
             _ = Task.Run(() =>
             {
                 nvml = NvmlReader.TryOpen();
                 if (nvml is { } reader)
                 {
+                    // Perfil da placa que ficou aplicado (o AfsBench caiu ou o PC não reiniciou): volta ao padrão.
+                    ResetGpuProfileIfMarked();
                     tracker.GpuThermalThrottle = reader.ThermalThrottle;
                     tracker.GpuPowerLimited = reader.PowerLimited;
                 }
@@ -271,7 +274,18 @@ public partial class App : Application
                     try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
                     catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o arquivo exportado"); }
                 });
-            var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
+            // Perfis da placa: um arquivo marca que há perfil aplicado; fechar o AfsBench (ou abrir depois de cair) volta ao padrão.
+            var gpuProfileMark = gpuProfileFile;
+            var tuning = new GpuTuningViewModel(() => nvml is { } r ? new NvmlTuner(r) : null, () => tests.GpuProtected, on =>
+            {
+                try
+                {
+                    if (on) File.WriteAllText(gpuProfileMark, DateTimeOffset.Now.ToString("o"));
+                    else File.Delete(gpuProfileMark);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para anotar o perfil da placa"); }
+            });
+            var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post) { Tuning = tuning };
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
                 new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))]), new DriversViewModel())
             {
@@ -421,6 +435,20 @@ public partial class App : Application
         optimizationLog?.LogInformation("{What}: {Done}{Warnings}", what, string.Join("; ", r.Done),
             r.Warnings.Count > 0 ? " | avisos: " + string.Join(" ", r.Warnings) : "");
 
+    private string? gpuProfileFile;
+
+    /// <summary>Se há perfil da placa aplicado, volta ao padrão de fábrica e apaga a marca.</summary>
+    private void ResetGpuProfileIfMarked()
+    {
+        if (gpuProfileFile is null || !File.Exists(gpuProfileFile) || nvml is not { } reader)
+            return;
+        var tuner = new NvmlTuner(reader);
+        if (tuner.Limits() is { } l)
+            tuner.Apply(GpuProfiles.Plan(GpuProfileKind.Padrao, l));
+        try { File.Delete(gpuProfileFile); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     private void Shutdown()
     {
         // Chamado pelo pedido de encerrar e pela saída: só a primeira vez faz o trabalho.
@@ -439,6 +467,7 @@ public partial class App : Application
                 optimizationLog?.LogWarning(ex, "Não deu para desfazer o modo jogo ao fechar; será desfeito na próxima abertura");
             }
         }
+        ResetGpuProfileIfMarked();
         memory?.StopNow();
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();

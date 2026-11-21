@@ -41,6 +41,7 @@ public sealed partial class EstimateViewModel : ObservableObject
     public IReadOnlyList<string> Resolutions => FpsEstimator.Resolutions;
     public IReadOnlyList<string> Presets => FpsEstimator.Presets;
     public IReadOnlyList<string> Upscalings => FpsEstimator.Upscalings;
+    public IReadOnlyList<string> Caps { get; } = [.. FpsEstimator.Caps.Select(c => c == 0 ? "Sem limite" : $"{c} FPS")];
     public ObservableCollection<EstimateRow> Rows { get; } = [];
 
     [ObservableProperty] public partial string SelectedCpu { get; set; } = ThisPc;
@@ -48,6 +49,7 @@ public sealed partial class EstimateViewModel : ObservableObject
     [ObservableProperty] public partial string Resolution { get; set; } = "1920x1080";
     [ObservableProperty] public partial string Preset { get; set; } = "Alto";
     [ObservableProperty] public partial string Upscaling { get; set; } = "Desligado";
+    [ObservableProperty] public partial string Cap { get; set; } = "Sem limite";
 
     [ObservableProperty] public partial string CpuText { get; private set; } = "";
     [ObservableProperty] public partial string GpuText { get; private set; } = "";
@@ -59,6 +61,7 @@ public sealed partial class EstimateViewModel : ObservableObject
     partial void OnResolutionChanged(string value) => Refresh();
     partial void OnPresetChanged(string value) => Refresh();
     partial void OnUpscalingChanged(string value) => Refresh();
+    partial void OnCapChanged(string value) => Refresh();
 
     public void Refresh()
     {
@@ -84,9 +87,10 @@ public sealed partial class EstimateViewModel : ObservableObject
         Rows.Clear();
         foreach (var g in FpsEstimator.Games)
         {
-            var e = FpsEstimator.Estimate(g, gpu.Value, cpu.Value, Resolution, Preset, Upscaling);
+            var cap = int.TryParse(Cap.Split(' ')[0], out var c) ? c : 0;
+            var e = FpsEstimator.Estimate(g, gpu.Value, cpu.Value, Resolution, Preset, Upscaling, cap);
             Rows.Add(new EstimateRow(g.Name, g.Genre, e.Avg.ToString("0", PtBr), e.Low1.ToString("0", PtBr),
-                e.Limiter switch { FpsLimiter.Gpu => "placa de vídeo", FpsLimiter.Cpu => "processador", _ => "trava do jogo" },
+                e.Limiter switch { FpsLimiter.Gpu => "placa de vídeo", FpsLimiter.Cpu => "processador", FpsLimiter.UserCap => "seu limite", _ => "trava do jogo" },
                 Measured(g.Name, played)));
         }
     }

@@ -81,6 +81,10 @@ public sealed unsafe class NvmlReader : IDisposable
         return new NvmlReader(lib, (delegate* unmanaged<int>)shut, (delegate* unmanaged<nint, ulong*, int>)why, [.. handles]);
     }
 
+    /// <summary>A nvml.dll aberta (por caminho absoluto) e a primeira placa NVIDIA, para o <see cref="NvmlTuner"/>.</summary>
+    internal nint Library => lib;
+    internal nint FirstDevice => devices.Length > 0 ? devices[0] : 0;
+
     /// <summary>Alguma placa NVIDIA está cortando clock por calor agora? null quando o driver não responde.</summary>
     public bool? ThermalThrottle() => AnyReason(ThermalReasons);
 

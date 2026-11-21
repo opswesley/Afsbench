@@ -9,7 +9,7 @@ namespace AfsBench.Core.Games;
 /// </summary>
 public sealed record CatalogGame(string Name, string Genre, double GpuRef, double CpuCap, double EngineCap = 0);
 
-public enum FpsLimiter { Gpu, Cpu, Engine }
+public enum FpsLimiter { Gpu, Cpu, Engine, UserCap }
 
 public sealed record FpsEstimate(double Avg, double Low1, FpsLimiter Limiter);
 
@@ -21,6 +21,8 @@ public static class FpsEstimator
     public static IReadOnlyList<string> Resolutions { get; } = ["1920x1080", "2560x1440", "3840x2160"];
     public static IReadOnlyList<string> Presets { get; } = ["Baixo", "Médio", "Alto", "Ultra"];
     public static IReadOnlyList<string> Upscalings { get; } = ["Desligado", "Quality", "Performance"];
+    /// <summary>Limite de FPS do jogador (no jogo, V-Sync ou no driver); 0 = sem limite.</summary>
+    public static IReadOnlyList<int> Caps { get; } = [0, 60, 75, 120, 144, 165, 240];
 
     public static IReadOnlyList<CatalogGame> Games { get; } =
     [
@@ -144,7 +146,7 @@ public static class FpsEstimator
     };
 
     /// <summary>FPS = o menor entre o teto da placa, o teto do processador e a trava do jogo.</summary>
-    public static FpsEstimate Estimate(CatalogGame g, double gpuIdx, double cpuIdx, string res, string preset, string upscaling)
+    public static FpsEstimate Estimate(CatalogGame g, double gpuIdx, double cpuIdx, string res, string preset, string upscaling, int userCap = 0)
     {
         var gpuFps = g.GpuRef * gpuIdx / 100 * ResolutionFactor(res) * PresetFactor(preset) * UpscalingFactor(upscaling, res);
         var cpuFps = g.CpuCap * cpuIdx / 100 * (preset == "Baixo" ? 1.1 : preset == "Ultra" ? 0.95 : 1.0);
@@ -154,6 +156,11 @@ public static class FpsEstimator
         {
             fps = g.EngineCap;
             limiter = FpsLimiter.Engine;
+        }
+        if (userCap > 0 && userCap < fps)
+        {
+            fps = userCap;
+            limiter = FpsLimiter.UserCap;
         }
         return new FpsEstimate(Math.Round(fps), Math.Round(fps * 0.75), limiter);
     }

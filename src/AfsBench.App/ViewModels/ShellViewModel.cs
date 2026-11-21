@@ -97,6 +97,7 @@ public sealed partial class ShellViewModel : ObservableObject
         // A comparação lê os resultados de agora ao abrir a aba.
         (value.Page as CompareViewModel)?.Refresh();
         (value.Page as EstimateViewModel)?.Refresh();
+        (value.Page as GpuViewModel)?.Tuning?.Refresh();
         if (value.Page is DriversViewModel d)
             _ = d.LoadAsync();
     }

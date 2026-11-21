@@ -43,4 +43,13 @@ public sealed class FpsEstimatorTests
 
     [Fact]
     public void BalanceBar_MiddleIsBalanced() => Assert.Equal(0.5, FpsEstimator.BalancePosition(1), 3);
+
+    [Fact]
+    public void UserCap_LimitsTheEstimate()
+    {
+        var lol = FpsEstimator.Games.First(g => g.Name == "League of Legends");
+        var e = FpsEstimator.Estimate(lol, 85, 45, "1920x1080", "Alto", "Desligado", 120);
+        Assert.Equal(120, e.Avg);
+        Assert.Equal(FpsLimiter.UserCap, e.Limiter);
+    }
 }

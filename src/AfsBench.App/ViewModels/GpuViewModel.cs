@@ -21,6 +21,9 @@ public sealed partial class GpuViewModel(
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
     private int loading;
 
+    /// <summary>Perfis da placa (NVIDIA); montado no App.</summary>
+    public GpuTuningViewModel? Tuning { get; init; }
+
     [ObservableProperty] public partial string Title { get; private set; } = "Placa de vídeo";
     [ObservableProperty] public partial string Subtitle { get; private set; } = "Lendo a placa...";
     [ObservableProperty] public partial string Load { get; private set; } = "-";

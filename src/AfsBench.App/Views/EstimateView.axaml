@@ -57,6 +57,9 @@
           <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" MinWidth="110" />
           <TextBlock Text="DLSS / FSR" VerticalAlignment="Center" Margin="12,0,0,0" />
           <ComboBox ItemsSource="{Binding Upscalings}" SelectedItem="{Binding Upscaling}" MinWidth="130" />
+          <TextBlock Text="Limite de FPS" VerticalAlignment="Center" Margin="12,0,0,0"
+                     ToolTip.Tip="O limite que você usa no jogo, no V-Sync ou no driver (ex.: LoL em 120). A estimativa não passa dele." />
+          <ComboBox ItemsSource="{Binding Caps}" SelectedItem="{Binding Cap}" MinWidth="120" />
         </StackPanel>
       </Border>
 

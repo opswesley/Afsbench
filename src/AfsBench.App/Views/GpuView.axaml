@@ -20,6 +20,32 @@
         <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="VENTOINHA" /><TextBlock Classes="big" Text="{Binding Fan}" /></StackPanel></Border>
         <Border Classes="tile"><StackPanel><TextBlock Classes="label" Text="VRAM EM USO" /><TextBlock Classes="big" Text="{Binding Vram}" FontSize="20" TextWrapping="Wrap" /></StackPanel></Border>
       </UniformGrid>
+      <!-- Perfis da placa (NVIDIA, lógica do ResetExplode) -->
+      <Border Classes="card" DataContext="{Binding Tuning}" IsVisible="{Binding $parent[UserControl].((vm:GpuViewModel)DataContext).Tuning, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <StackPanel Spacing="10" x:DataType="vm:GpuTuningViewModel">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="label" Text="PERFIS DA PLACA" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="Limite de energia e teto de clock pelo driver da NVIDIA, sempre dentro do que ele aceita. Não mexe em voltagem. Volta ao padrão quando você fecha o AfsBench ou reinicia o PC. Depois de trocar, rode um benchmark de placa para conferir." />
+            <TextBlock Text="{Binding State}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+          </StackPanel>
+          <UniformGrid Columns="4" IsVisible="{Binding Available}">
+            <Button Margin="0,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Economico">
+              <StackPanel><TextBlock Text="ECONÔMICO" FontWeight="SemiBold" /><TextBlock Text="{Binding EconomicoText}" FontSize="11" /><TextBlock Text="menos calor e barulho" FontSize="11" Opacity="0.7" /></StackPanel>
+            </Button>
+            <Button Margin="0,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Equilibrado">
+              <StackPanel><TextBlock Text="EQUILIBRADO" FontWeight="SemiBold" /><TextBlock Text="{Binding EquilibradoText}" FontSize="11" /><TextBlock Text="quase o mesmo FPS, mais fria" FontSize="11" Opacity="0.7" /></StackPanel>
+            </Button>
+            <Button Margin="0,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Padrao">
+              <StackPanel><TextBlock Text="PADRÃO" FontWeight="SemiBold" /><TextBlock Text="{Binding PadraoText}" FontSize="11" /><TextBlock Text="como veio de fábrica" FontSize="11" Opacity="0.7" /></StackPanel>
+            </Button>
+            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Parrudo">
+              <StackPanel><TextBlock Text="PARRUDO" FontWeight="SemiBold" /><TextBlock Text="{Binding ParrudoText}" FontSize="11" /><TextBlock Text="mais FPS, mais calor" FontSize="11" Opacity="0.7" /></StackPanel>
+            </Button>
+          </UniformGrid>
+          <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </StackPanel>
+      </Border>
       <ItemsControl ItemsSource="{Binding Sections}" Margin="0,0,0,20">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
