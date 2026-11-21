@@ -23,30 +23,46 @@
   </UserControl.Styles>
   <ScrollViewer>
     <StackPanel Spacing="14" Margin="0,0,0,20">
+      <StackPanel>
+        <TextBlock Classes="h1" Text="Jogos" />
+        <TextBlock Classes="sub" Text="O FPS é medido sozinho quando um jogo abre. Use a tecla para gravar um benchmark." />
+      </StackPanel>
+
+      <!-- Abas; à direita, o relatório de jogos (menu com "todos" ou um jogo) -->
       <Grid ColumnDefinitions="*,Auto">
-        <StackPanel>
-          <TextBlock Classes="h1" Text="Jogos" />
-          <TextBlock Classes="sub" Text="O FPS é medido sozinho quando um jogo abre. Use a tecla para gravar um benchmark." />
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Content="AGORA" Classes.primary="{Binding IsNowTab}" Command="{Binding ShowTabCommand}" CommandParameter="agora" Padding="20,8" />
+          <Button Content="OVERLAY" Classes.primary="{Binding IsOverlayTab}" Command="{Binding ShowTabCommand}" CommandParameter="overlay" Padding="20,8" />
+          <Button Content="HISTÓRICO" Classes.primary="{Binding IsHistoryTab}" Command="{Binding ShowTabCommand}" CommandParameter="historico" Padding="20,8" />
         </StackPanel>
-        <!-- Relatório só de jogos: para comparar configurações, versões e PCs -->
-        <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding CanReport}" VerticalAlignment="Top">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <ComboBox ItemsSource="{Binding ReportGames}" SelectedItem="{Binding ReportGame}" MinWidth="200" MaxWidth="280"
-                      ToolTip.Tip="Um jogo só, ou todos os jogos medidos neste PC." />
-            <Button Classes="primary" Content="EXPORTAR RELATÓRIO" Command="{Binding ExportReportCommand}"
-                    ToolTip.Tip="Página HTML que abre em qualquer navegador: FPS de cada partida, gravações de benchmark com a anotação, configuração gráfica anotada, o que segurou o FPS e o FPS esperado. Sem números de série." />
-          </StackPanel>
-          <TextBlock Text="{Binding ReportText}" FontSize="12" TextWrapping="Wrap" MaxWidth="480" HorizontalAlignment="Right"
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding CanReport}" VerticalAlignment="Center">
+          <TextBlock Text="{Binding ReportText}" FontSize="12" Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" MaxWidth="360"
+                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ReportText}"
                      IsVisible="{Binding ReportText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <Button x:Name="ReportButton" Content="RELATÓRIO ▾" FontSize="12" Padding="12,6"
+                  ToolTip.Tip="Relatório de jogos para comparar: tabelas com FPS, 1% low, gravações e configuração anotada. Escolha todos os jogos ou um só.">
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight">
+                <StackPanel Spacing="2" MinWidth="220" MaxHeight="420">
+                  <TextBlock Classes="label" Text="EXPORTAR RELATÓRIO DE" Margin="8,4,8,6" />
+                  <ScrollViewer MaxHeight="380">
+                    <ItemsControl ItemsSource="{Binding ReportGames}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReportGameChoice">
+                          <Button Background="Transparent" BorderThickness="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="8,6" Click="ReportItem_Click"
+                                  Command="{Binding #ReportButton.((vm:GamesViewModel)DataContext).ExportReportCommand}" CommandParameter="{Binding}">
+                            <TextBlock Text="{Binding Label}" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
         </StackPanel>
       </Grid>
-
-      <!-- Abas -->
-      <StackPanel Orientation="Horizontal" Spacing="8">
-        <Button Content="AGORA" Classes.primary="{Binding IsNowTab}" Command="{Binding ShowTabCommand}" CommandParameter="agora" Padding="20,8" />
-        <Button Content="OVERLAY" Classes.primary="{Binding IsOverlayTab}" Command="{Binding ShowTabCommand}" CommandParameter="overlay" Padding="20,8" />
-        <Button Content="HISTÓRICO" Classes.primary="{Binding IsHistoryTab}" Command="{Binding ShowTabCommand}" CommandParameter="historico" Padding="20,8" />
-      </StackPanel>
 
       <!-- Aba Agora -->
       <StackPanel Spacing="14" IsVisible="{Binding IsNowTab}">

@@ -34,7 +34,9 @@ public static class ReportBuilder
 {
     private const string Placeholder = "/*AFSBENCH_DADOS*/{}";
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
-    private static readonly Lazy<string> Template = new(LoadTemplate);
+    private static readonly Lazy<string> Template = new(() => LoadTemplate("relatorio.html"));
+    // Relatório de jogos: página própria, direta, em tabelas (para comparar configurações e PCs).
+    private static readonly Lazy<string> GamesTemplate = new(() => LoadTemplate("relatorio-jogos.html"));
 
     /// <summary>Salva em %LocalAppData%\AfsBench\relatorios e devolve o caminho do arquivo.</summary>
     public static string Save(AppPaths paths, ReportData data)
@@ -49,7 +51,8 @@ public static class ReportBuilder
         return file;
     }
 
-    public static string Html(ReportData d) => Template.Value.Replace(Placeholder, Json(d), StringComparison.Ordinal);
+    public static string Html(ReportData d) =>
+        (d.Kind == ReportKind.Jogos ? GamesTemplate : Template).Value.Replace(Placeholder, Json(d), StringComparison.Ordinal);
 
     /// <summary>
     /// O objeto DATA do modelo. O codificador padrão do System.Text.Json troca &lt;, &gt; e &amp; por < etc.:
@@ -147,9 +150,9 @@ public static class ReportBuilder
             inv is null ? NotRead : $"{inv.Os.Name} build {inv.Os.Build}");
     }
 
-    private static string LoadTemplate()
+    private static string LoadTemplate(string name)
     {
-        using var stream = typeof(ReportBuilder).Assembly.GetManifestResourceStream("AfsBench.Core.Reports.relatorio.html")
+        using var stream = typeof(ReportBuilder).Assembly.GetManifestResourceStream("AfsBench.Core.Reports." + name)
             ?? throw new InvalidOperationException("Modelo do relatório não encontrado no programa.");
         using var reader = new StreamReader(stream, Encoding.UTF8);
         return reader.ReadToEnd();

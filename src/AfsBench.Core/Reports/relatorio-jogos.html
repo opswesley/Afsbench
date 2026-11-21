@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de jogos</title>
+<style>
+:root{
+  --bg:#f6f6f8;--card:#fff;--ink:#16161a;--ink2:#4a4a55;--ink3:#7b7b88;--line:#e4e4ea;--head:#f0f0f4;
+  --accent:#7c4dff;--accent-soft:#efe9ff;
+  --good:#138a4b;--good-bg:#e3f6ea;--ok:#4d8a13;--ok-bg:#eef7e0;--warn:#b25e00;--warn-bg:#fff1dd;--bad:#c2262e;--bad-bg:#fde6e7;--neutral:#6b6b78;--neutral-bg:#efeff3;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0c0c0f;--card:#16161b;--ink:#f1f1f4;--ink2:#c4c4cc;--ink3:#8d8d99;--line:#2a2a33;--head:#1d1d24;
+  --accent:#a585ff;--accent-soft:#251c3d;
+  --good:#3ddc8a;--good-bg:#10291c;--ok:#a3d65c;--ok-bg:#1d2712;--warn:#ffae42;--warn-bg:#2e2210;--bad:#ff6b70;--bad-bg:#311416;--neutral:#a0a0ab;--neutral-bg:#22222a;
+}}
+:root[data-theme=dark]{
+  --bg:#0c0c0f;--card:#16161b;--ink:#f1f1f4;--ink2:#c4c4cc;--ink3:#8d8d99;--line:#2a2a33;--head:#1d1d24;
+  --accent:#a585ff;--accent-soft:#251c3d;
+  --good:#3ddc8a;--good-bg:#10291c;--ok:#a3d65c;--ok-bg:#1d2712;--warn:#ffae42;--warn-bg:#2e2210;--bad:#ff6b70;--bad-bg:#311416;--neutral:#a0a0ab;--neutral-bg:#22222a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.brand{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{margin:4px 0 6px;font-size:30px;line-height:1.15}
+.date{color:var(--ink3);font-size:13px}
+.btns{display:flex;gap:8px}
+.btns button{font:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.pc span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--ink2)}
+.pc b{color:var(--ink);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font-size:26px;line-height:1.1}
+.kpi span{color:var(--ink3);font-size:13px}
+h2{font-size:18px;margin:26px 0 4px}
+.sub{color:var(--ink3);font-size:13px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--head);color:var(--ink2);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;text-align:left;padding:9px 12px;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.game{font-weight:600}
+td.muted{color:var(--ink3)}
+.fps{font-weight:700}
+.chip{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.c-good{color:var(--good);background:var(--good-bg)}.c-ok{color:var(--ok);background:var(--ok-bg)}.c-warn{color:var(--warn);background:var(--warn-bg)}.c-bad{color:var(--bad);background:var(--bad-bg)}.c-neutral{color:var(--neutral);background:var(--neutral-bg)}
+.t-good{color:var(--good)}.t-ok{color:var(--ok)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}
+tr.best td{background:var(--accent-soft)}
+.grp{margin-bottom:12px}
+.grp-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 14px 8px;flex-wrap:wrap}
+.grp-h b{font-size:15px}
+.grp-h span{color:var(--ink3);font-size:13px}
+.verdict{padding:10px 14px 12px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink2)}
+details{margin-bottom:8px}
+summary{cursor:pointer;list-style:none;padding:11px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary b::before{content:"▸ ";color:var(--ink3)}
+details[open] summary b::before{content:"▾ "}
+summary span{color:var(--ink3);font-size:13px}
+.empty{padding:16px;color:var(--ink3)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--ink3);font-size:12.5px;margin-top:8px}
+footer{margin-top:28px;color:var(--ink3);font-size:12.5px}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}h1{font-size:24px}}
+@media print{
+  :root{--bg:#fff;--card:#fff;--ink:#000;--ink2:#333;--ink3:#666;--line:#ccc;--head:#f2f2f2}
+  .btns{display:none} .wrap{max-width:none;padding:0} details{break-inside:avoid} .grp{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand">AfsBench · relatório de jogos</div>
+      <h1 id="titulo">Relatório de jogos</h1>
+      <div class="date" id="data"></div>
+    </div>
+    <div class="btns">
+      <button type="button" id="abrir">Abrir todas as partidas</button>
+      <button type="button" id="tema">Tema claro/escuro</button>
+    </div>
+  </header>
+  <div class="pc" id="pc"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>Resumo por jogo</h2>
+  <p class="sub">A média de cada jogo vem de todas as partidas, pesada pelo tempo jogado. "Esperado" é o que a tabela do AfsBench calcula para estas peças com gráficos Alto: serve de referência.</p>
+  <div class="card scroll" id="resumo"></div>
+  <div class="legend"><span><b class="t-good">●</b> 60 FPS ou mais</span><span><b class="t-ok">●</b> 45 a 59</span><span><b class="t-warn">●</b> 30 a 44</span><span><b class="t-bad">●</b> abaixo de 30</span><span>1% low: média dos momentos mais lentos (quanto mais perto da média, mais estável)</span></div>
+
+  <h2>Gravações de benchmark</h2>
+  <p class="sub">Trechos gravados de propósito com a tecla de gravar. Para comparar configurações, dê um nome a cada gravação na aba Jogos (ex.: "Alto", "Médio", "DLSS"). A linha destacada é a melhor média.</p>
+  <div id="gravacoes"></div>
+
+  <h2>Todas as partidas</h2>
+  <p class="sub">Cada vez que o jogo foi aberto com o AfsBench medindo. Clique no jogo para ver.</p>
+  <div id="partidas"></div>
+
+  <footer id="rodape"></footer>
+</div>
+<script>
+const DATA = /*AFSBENCH_DADOS*/{};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = (n, d=0) => Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clean = s => String(s).replace(/\*/g,'').replace(/\s+-\s+(Singleplayer|Um jogador)$/,'').trim();
+const parse = s => { const [d,h]=s.split(' '); const [dd,mm,yy]=d.split('/'); return new Date(`${yy}-${mm}-${dd}T${h}`); };
+const curto = s => { const [d,h]=s.split(' '); return d.slice(0,5)+' '+h; };
+const tempo = m => m >= 60 ? `${Math.floor(m/60)} h ${Math.round(m%60)} min` : `${Math.max(1,Math.round(m))} min`;
+const seg = s => s >= 60 ? tempo(s/60) : `${Math.round(s)} s`;
+const lvl = f => f>=60?'good':f>=45?'ok':f>=30?'warn':'bad';
+const fps = f => `<span class="fps t-${lvl(f)}">${fmt(f)}</span>`;
+const res = r => r ? esc(r.replace('x',' x ')) : '';
+
+/* Peças do PC numa linha */
+const pc = DATA.pc;
+const gpu = pc.gpu[0], cpu = pc.cpu[0], mon = pc.monitores[0];
+const cpuName = cpu.Name.replace(/\(R\)|\(TM\)/g,'').replace(/\s+CPU\b/,'').replace(/\s*@.*$/,'').replace(/\s+\d+-Core Processor$/,'').trim();
+const gpuName = gpu.Name.replace(/^NVIDIA\s+GeForce\s+|^AMD\s+Radeon\s+/i,'');
+$('pc').innerHTML = [
+  ['Placa de vídeo', `${gpuName}${gpu.VramGb?` ${Math.round(gpu.VramGb)} GB`:''}${gpu.DriverVersion?` · driver ${gpu.DriverVersion}`:''}`],
+  ['Processador', cpuName],
+  ['RAM', `${pc.ramGb} GB${pc.ram[0]?.ConfiguredSpeedMts?` ${pc.ram[0].Type||''} ${pc.ram[0].ConfiguredSpeedMts} MT/s`:''}`],
+  mon ? ['Monitor', `${mon.Width}x${mon.Height} ${mon.CurrentRefreshHz} Hz`] : null,
+  ['Sistema', pc.windows.replace(/^Microsoft\s+/,'')],
+].filter(Boolean).map(([k,v])=>`<span>${k}: <b>${esc(v)}</b></span>`).join('');
+
+/* Agrupa por jogo (pelo processo) */
+const groups = {};
+DATA.partidas.forEach(p => { (groups[p.exe] ||= {exe:p.exe, sessoes:[], recs:[]}).sessoes.push(p); });
+const nomeDe = {};
+Object.values(groups).forEach(g => { g.sessoes.sort((a,b)=>parse(b.inicio)-parse(a.inicio)); g.nome = clean(g.sessoes[0].jogo); nomeDe[g.nome.toLowerCase()] = g; });
+DATA.gravacoes.forEach(r => {
+  const n = clean(r.jogo), g = nomeDe[n.toLowerCase()] || (nomeDe[n.toLowerCase()] = groups['rec:'+n] = {exe:'rec:'+n, nome:n, sessoes:[], recs:[]});
+  g.recs.push(r);
+});
+const games = Object.values(groups).map(g => {
+  const w = g.sessoes.reduce((a,s)=>a+s.minutosMedidos,0);
+  const avg = k => w>0 ? g.sessoes.reduce((a,s)=>a+s[k]*s.minutosMedidos,0)/w : null;
+  g.min = w; g.fps = avg('fpsMedio'); g.low = avg('low1'); g.low01 = avg('low01');
+  g.cfg = g.sessoes.find(s=>s.configGrafica)?.configGrafica;
+  g.res = g.sessoes[0]?.resolucao || g.recs[0]?.resolucao;
+  g.esp = g.sessoes[0]?.esperado;
+  g.trav = g.sessoes.length && g.sessoes.filter(s=>s.travado).length*2 >= g.sessoes.length;
+  g.antiga = g.sessoes.length && !g.sessoes.some(s=>s.filtrado);
+  return g;
+}).sort((a,b)=>b.min-a.min || b.recs.length-a.recs.length);
+
+/* Título e números do topo */
+const unico = DATA.jogoUnico ? clean(DATA.jogoUnico) : null;
+$('titulo').textContent = unico ? `Relatório de ${unico}` : 'Relatório de jogos';
+document.title = $('titulo').textContent + ' · AfsBench';
+$('data').textContent = `Gerado em ${DATA.geradoEm}`;
+const totalMin = games.reduce((a,g)=>a+g.min,0);
+$('kpis').innerHTML = [
+  [games.length, games.length===1?'jogo':'jogos'],
+  [tempo(totalMin), 'de jogo medidos'],
+  [DATA.partidas.length, DATA.partidas.length===1?'partida':'partidas'],
+  [DATA.gravacoes.length, DATA.gravacoes.length===1?'gravação de benchmark':'gravações de benchmark'],
+].map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+
+/* Resumo por jogo */
+function espCell(g){
+  if (!g.esp || g.fps==null) return '<span class="muted">-</span>';
+  if (g.trav) return `${fmt(g.esp)} <span class="chip c-neutral" title="O FPS parece preso num limite (V-Sync ou limite de FPS): a comparação não vale.">travado</span>`;
+  const d = Math.round((g.fps-g.esp)/g.esp*100);
+  const c = Math.abs(d)<=10?'c-good':d>0?'c-good':'c-warn';
+  return `${fmt(g.esp)} <span class="chip ${c}">${Math.abs(d)<=10?'dentro':(d>0?'+':'')+d+'%'}</span>`;
+}
+const withSessions = games.filter(g=>g.sessoes.length);
+$('resumo').innerHTML = withSessions.length ? `<table><thead><tr>
+    <th>Jogo</th><th>Configuração anotada</th><th>Resolução</th><th class="n">Média</th><th class="n">1% low</th><th class="n">0,1% low</th><th class="n">Esperado</th><th class="n">Partidas</th><th class="n">Tempo</th>
+  </tr></thead><tbody>${withSessions.map(g=>`<tr>
+    <td class="game">${esc(g.nome)}${g.antiga?' <span class="chip c-neutral" title="Medido antes do AfsBench separar menus e telas de carregamento: a média pode ter menu no meio.">medição antiga</span>':''}</td>
+    <td>${g.cfg?esc(g.cfg):'<span class="muted">-</span>'}</td>
+    <td class="muted">${res(g.res)}</td>
+    <td class="n">${fps(g.fps)}</td><td class="n">${fmt(g.low)}</td><td class="n">${fmt(g.low01)}</td>
+    <td class="n">${espCell(g)}</td><td class="n">${g.sessoes.length}</td><td class="n">${tempo(g.min)}</td>
+  </tr>`).join('')}</tbody></table>` : `<div class="empty">Nenhuma partida medida ainda.</div>`;
+
+/* Gravações: uma tabela por jogo, com a diferença para a melhor */
+const comRec = games.filter(g=>g.recs.length);
+$('gravacoes').innerHTML = comRec.length ? comRec.map(g => {
+  const rs = [...g.recs].sort((a,b)=>parse(a.inicio)-parse(b.inicio));
+  const best = rs.reduce((a,r)=>r.fpsMedio>a.fpsMedio?r:a, rs[0]);
+  let verdict = '';
+  if (rs.length >= 2) {
+    const worst = rs.reduce((a,r)=>r.fpsMedio<a.fpsMedio?r:a, rs[0]);
+    // Mesmo nome em duas gravações: a data desempata.
+    const nm = r => !r.anotacao ? `a de ${esc(curto(r.inicio))}`
+      : rs.filter(x=>x.anotacao===r.anotacao).length > 1 ? `"${esc(r.anotacao)}" de ${esc(curto(r.inicio))}` : `"${esc(r.anotacao)}"`;
+    const d = best.fpsMedio - worst.fpsMedio;
+    verdict = d < 3 ? `Quase iguais: médias entre ${fmt(worst.fpsMedio)} e ${fmt(best.fpsMedio)} FPS.`
+      : `Melhor: ${nm(best)} com ${fmt(best.fpsMedio)} FPS, ${fmt(d)} a mais (${Math.round(d/worst.fpsMedio*100)}%) que ${nm(worst)}. 1% low: ${fmt(best.low1)} contra ${fmt(worst.low1)}.`;
+    if (rs.some(r=>!r.anotacao)) verdict += ' Algumas gravações estão sem nome: anote a configuração para saber qual rendeu mais.';
+  }
+  return `<div class="card grp"><div class="grp-h"><b>${esc(g.nome)}</b><span>${rs.length} ${rs.length===1?'gravação':'gravações'}</span></div><div class="scroll"><table><thead><tr>
+    <th>Quando</th><th>Anotação</th><th>Resolução</th><th class="n">Duração</th><th class="n">Média</th><th class="n">1% low</th><th class="n">0,1% low</th><th class="n">Mín</th><th class="n">Máx</th><th class="n">vs melhor</th>
+  </tr></thead><tbody>${rs.map(r=>{ const diff = r===best ? '' : Math.round((r.fpsMedio-best.fpsMedio)/best.fpsMedio*100);
+    return `<tr${r===best&&rs.length>1?' class="best"':''}><td class="muted">${esc(curto(r.inicio))}</td><td>${r.anotacao?esc(r.anotacao):'<span class="muted">sem nome</span>'}</td><td class="muted">${res(r.resolucao)}</td>
+    <td class="n">${seg(r.segundos)}</td><td class="n">${fps(r.fpsMedio)}</td><td class="n">${fmt(r.low1)}</td><td class="n">${fmt(r.low01)}</td><td class="n muted">${fmt(r.fpsMin)}</td><td class="n muted">${fmt(r.fpsMax)}</td>
+    <td class="n">${r===best?(rs.length>1?'<span class="chip c-good">melhor</span>':''):`<span class="t-warn">${diff}%</span>`}</td></tr>`; }).join('')}</tbody></table></div>
+    ${verdict?`<div class="verdict">${verdict}</div>`:''}</div>`;
+}).join('') : `<div class="card empty">Nenhuma gravação ainda. Durante o jogo, aperte a tecla de gravar (Insert, se não mudou) no começo e no fim do trecho que quer medir.</div>`;
+
+/* Todas as partidas, por jogo */
+$('partidas').innerHTML = withSessions.length ? withSessions.map(g => `<details class="card"><summary><b>${esc(g.nome)}</b><span>${g.sessoes.length} ${g.sessoes.length===1?'partida':'partidas'} · ${tempo(g.min)} · média ${fmt(g.fps)} FPS</span></summary>
+  <div class="scroll"><table><thead><tr><th>Quando</th><th>Resolução</th><th class="n">Tempo</th><th class="n">Média</th><th class="n">1% low</th><th class="n">0,1% low</th><th class="n">Mín</th><th class="n">Máx</th><th>O que segurou o FPS</th></tr></thead>
+  <tbody>${g.sessoes.map(s=>`<tr><td class="muted">${esc(curto(s.inicio))}</td><td class="muted">${res(s.resolucao)}</td><td class="n">${tempo(s.minutosMedidos)}</td>
+    <td class="n">${fps(s.fpsMedio)}${s.travado?' <span class="chip c-neutral">travado</span>':''}</td><td class="n">${fmt(s.low1)}</td><td class="n">${fmt(s.low01)}</td><td class="n muted">${fmt(s.fpsMin)}</td><td class="n muted">${fmt(s.fpsMax)}</td>
+    <td class="muted">${(s.gargalo||[]).map(esc).join('; ') || '-'}</td></tr>`).join('')}</tbody></table></div></details>`).join('')
+  : `<div class="card empty">Nenhuma partida medida ainda.</div>`;
+
+$('rodape').textContent = `Gerado pelo AfsBench em ${DATA.geradoEm}. Mín e máx são instantes isolados (podem pegar telas de carregamento). Sem números de série nem dados pessoais.`;
+
+/* Botões */
+$('abrir').addEventListener('click', () => {
+  const all = [...document.querySelectorAll('#partidas details')], open = all.some(d=>!d.open);
+  all.forEach(d => d.open = open);
+  $('abrir').textContent = open ? 'Fechar todas as partidas' : 'Abrir todas as partidas';
+});
+$('tema').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  document.documentElement.setAttribute('data-theme', cur==='dark'?'light':'dark');
+});
+window.addEventListener('beforeprint', () => document.querySelectorAll('details').forEach(d => d.open = true));
+</script>
+</body>
+</html>

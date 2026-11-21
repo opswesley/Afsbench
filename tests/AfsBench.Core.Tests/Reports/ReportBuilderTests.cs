@@ -158,6 +158,18 @@ public sealed class ReportBuilderTests
     }
 
     [Fact]
+    public void GamesReport_UsesItsOwnDirectPage()
+    {
+        var games = ReportBuilder.Html(Data() with { Kind = ReportKind.Jogos });
+        var full = ReportBuilder.Html(Data());
+        Assert.Contains("AfsBench · relatório de jogos", games);
+        Assert.Contains("Resumo por jogo", games);
+        Assert.DoesNotContain("/*AFSBENCH_DADOS*/", games);
+        Assert.DoesNotContain("Resumo por jogo", full);
+        Assert.DoesNotContain("SERIAL", games);
+    }
+
+    [Fact]
     public void Save_WritesUnderRelatorios()
     {
         var root = Path.Combine(Path.GetTempPath(), "afsbench-report", Guid.NewGuid().ToString("N"));

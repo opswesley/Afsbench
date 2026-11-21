@@ -162,6 +162,7 @@ public partial class App : Application
                     [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
                     new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, Kind: ReportKind.Jogos, OnlyExe: exe)),
                 RevealFile = RevealInExplorer,
+                LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório de jogos"),
             };
             // Tecla de gravar e tecla do overlay (escolhidas na aba Jogos); o jogo continua recebendo a tecla.
             captureKeys = new RawKeyListener();
@@ -404,6 +405,7 @@ public partial class App : Application
                     [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
                     new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, OcReport())),
                 RevealFile = RevealInExplorer,
+                LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório"),
             };
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",

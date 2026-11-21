@@ -132,22 +132,33 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Mostra o arquivo na pasta (Explorer), sem abrir o navegador como administrador.</summary>
     public Action<string>? RevealFile { get; init; }
 
+    /// <summary>Anota no log um erro ao gerar o relatório (montado no App).</summary>
+    public Action<Exception>? LogReportError { get; init; }
+
     [ObservableProperty] public partial string? ReportText { get; private set; }
 
+    /// <summary>
+    /// Gera fora da tela (lê WMI e os arquivos salvos). Qualquer erro vira mensagem e vai para o log: o botão nunca
+    /// "não faz nada".
+    /// </summary>
     [RelayCommand]
-    private void Report()
+    private async Task ReportAsync()
     {
         if (MakeReport is null)
             return;
+        ReportText = "Gerando o relatório...";
         try
         {
-            var file = MakeReport();
+            var file = await Task.Run(MakeReport);
             ReportText = "Relatório salvo. Abra o arquivo no navegador.";
             RevealFile?.Invoke(file);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            ReportText = "Não foi possível salvar o relatório agora. Tente de novo.";
+            LogReportError?.Invoke(ex);
+            ReportText = ex is IOException or UnauthorizedAccessException
+                ? "Não foi possível salvar o relatório agora. Tente de novo."
+                : "Não deu para gerar o relatório: " + ex.Message;
         }
     }
 

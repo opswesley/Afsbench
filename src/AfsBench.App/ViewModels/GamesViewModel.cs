@@ -312,15 +312,16 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     public Action<string>? RevealFile { get; init; }
     public bool CanReport => MakeGamesReport is not null;
 
+    /// <summary>Anota no log um erro ao gerar o relatório. Montado no App.</summary>
+    public Action<Exception>? LogReportError { get; init; }
+
     public ObservableCollection<ReportGameChoice> ReportGames { get; } = [new(null, "Todos os jogos")];
-    [ObservableProperty] public partial ReportGameChoice? ReportGame { get; set; }
     [ObservableProperty] public partial string? ReportText { get; private set; }
 
     /// <summary>Jogos com partida ou gravação, do mais recente para o mais antigo (os marcados como "não é jogo" ficam de fora).</summary>
     public void RefreshReportGames()
     {
         var ignored = settings.Load().IgnoredGames;
-        var keep = ReportGame?.Exe;
         var found = store.LoadSessions().Select(s => (s.Game, s.StartedAt))
             .Concat(store.LoadCaptures().Select(c => (c.Game, c.StartedAt)))
             .Where(x => !GameDetector.DefaultExcluded.Contains(x.Game.ExeName) && !ignored.Contains(x.Game.ExeName, StringComparer.OrdinalIgnoreCase))
@@ -333,23 +334,28 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         ReportGames.Add(new(null, "Todos os jogos"));
         foreach (var g in found)
             ReportGames.Add(g);
-        ReportGame = ReportGames.FirstOrDefault(g => g.Exe == keep) ?? ReportGames[0];
     }
 
+    /// <summary>Item do menu RELATÓRIO: gera fora da tela; qualquer erro vira mensagem e vai para o log.</summary>
     [RelayCommand]
-    private void ExportReport()
+    private async Task ExportReportAsync(ReportGameChoice? choice)
     {
         if (MakeGamesReport is null)
             return;
+        var label = choice?.Label ?? "Todos os jogos";
+        ReportText = $"Gerando o relatório ({label})...";
         try
         {
-            var file = MakeGamesReport(ReportGame?.Exe);
-            ReportText = $"Relatório salvo ({ReportGame?.Label ?? "Todos os jogos"}). Abra o arquivo no navegador.";
+            var file = await Task.Run(() => MakeGamesReport(choice?.Exe));
+            ReportText = $"Relatório salvo ({label}).";
             RevealFile?.Invoke(file);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
-            ReportText = "Não foi possível salvar o relatório agora. Tente de novo.";
+            LogReportError?.Invoke(ex);
+            ReportText = ex is IOException or UnauthorizedAccessException
+                ? "Não foi possível salvar o relatório agora. Tente de novo."
+                : "Não deu para gerar o relatório: " + ex.Message;
         }
     }
 
