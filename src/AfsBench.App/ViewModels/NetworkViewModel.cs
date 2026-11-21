@@ -23,7 +23,17 @@ public sealed partial class DnsRow(DnsProvider provider) : ObservableObject
     public string Description => Provider.Description;
     [ObservableProperty] public partial string Result { get; set; } = "não testado";
     [ObservableProperty] public partial bool IsBest { get; set; }
+    /// <summary>"Rapido" (verde), "Medio" (laranja), "Lento" (vermelho) ou null antes do teste.</summary>
+    [ObservableProperty] public partial string? Speed { get; set; }
     public double? Ms { get; set; }
+
+    /// <summary>Até 30 ms é rápido, até 80 ms é médio; mais que isso, ou sem resposta, é lento.</summary>
+    public static string SpeedOf(double? ms) => ms switch
+    {
+        <= 30 => "Rapido",
+        <= 80 => "Medio",
+        _ => "Lento",
+    };
 }
 
 /// <summary>
@@ -113,16 +123,27 @@ public sealed partial class NetworkViewModel : ObservableObject
             return;
         try
         {
-            for (var i = 0; i < DnsList.Count; i++)
+            var all = DnsList.ToList();
+            foreach (var d in all)
             {
-                var row = DnsList[i];
-                Progress = $"Testando {row.Name} ({i + 1} de {DnsList.Count})...";
-                ProgressFraction = (double)i / DnsList.Count;
+                d.Ms = null;
+                d.Speed = null;
+                d.IsBest = false;
+                d.Result = "na fila";
+            }
+            for (var i = 0; i < all.Count; i++)
+            {
+                var row = all[i];
+                Progress = $"Testando {row.Name} ({i + 1} de {all.Count})...";
+                ProgressFraction = (double)i / all.Count;
+                row.Result = "testando...";
                 var r = await testDns(row.Provider, cts!.Token);
                 row.Ms = r.Works ? r.AverageMs : null;
+                row.Speed = DnsRow.SpeedOf(row.Ms);
                 row.Result = r.Works
                     ? $"{r.AverageMs!.Value.ToString("0", PtBr)} ms" + (r.Failed > 0 ? $" ({r.Failed} sem resposta)" : "")
                     : "não respondeu (bloqueado na sua rede?)";
+                SortByTime();
             }
             var best = DnsList.Where(d => d.Ms is not null).MinBy(d => d.Ms);
             foreach (var d in DnsList)
@@ -131,6 +152,20 @@ public sealed partial class NetworkViewModel : ObservableObject
         }
         catch (OperationCanceledException) { Message = "Teste de DNS parado."; }
         finally { End(); }
+    }
+
+    /// <summary>Os testados primeiro, do mais rápido ao mais lento; os que falharam e os da fila no fim (na ordem de fama).</summary>
+    private void SortByTime()
+    {
+        var fame = DnsProviders.All.Select((p, i) => (p, i)).ToDictionary(x => x.p.Name, x => x.i);
+        var sorted = DnsList.OrderBy(d => d.Ms is null ? 1 : 0).ThenBy(d => d.Ms ?? 0)
+            .ThenBy(d => d.Speed is null ? 1 : 0).ThenBy(d => fame[d.Name]).ToList();
+        for (var i = 0; i < sorted.Count; i++)
+        {
+            var at = DnsList.IndexOf(sorted[i]);
+            if (at != i)
+                DnsList.Move(at, i);
+        }
     }
 
     [RelayCommand]

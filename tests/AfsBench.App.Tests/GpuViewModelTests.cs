@@ -24,6 +24,19 @@ public sealed class GpuViewModelTests
     }
 
     [Fact]
+    public void NoHotspot_ShowsMemoryTemperatureInstead()
+    {
+        static AfsBench.Core.Sensors.SensorReading Temp(string name, double v) =>
+            new("g/" + name, "g", "RTX 5060", "GPU", AfsBench.Core.Sensors.SensorKind.Temperature, name, v, "°C");
+        var vm = new GpuViewModel(() => null, _ => null, () => null, a => a());
+        vm.Add(new(DateTimeOffset.Now, [Temp("GPU Core", 49), Temp("GPU Memory Junction", 60)]));
+        Assert.Equal("MEMÓRIA (VRAM)", vm.HotspotLabel);
+        Assert.StartsWith("60", vm.Hotspot);
+        vm.Add(new(DateTimeOffset.Now, [Temp("GPU Core", 49), Temp("GPU Hot Spot", 62)]));
+        Assert.Equal("HOTSPOT", vm.HotspotLabel);
+    }
+
+    [Fact]
     public void UnknownCard_NoDriverData_StillShowsTheBasics()
     {
         var sections = GpuViewModel.Build(Rtx5060 with { PnpDeviceId = @"PCI\VEN_1234&DEV_0001" }, null, null);

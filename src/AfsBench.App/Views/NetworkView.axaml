@@ -4,6 +4,11 @@
              x:Class="AfsBench.App.Views.NetworkView"
              x:DataType="vm:NetworkViewModel">
   <UserControl.Styles>
+    <!-- Tempo do DNS: verde rápido, laranja médio, vermelho lento ou sem resposta. -->
+    <Style Selector="TextBlock.dnsms"><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
+    <Style Selector="TextBlock.dnsms.rapido"><Setter Property="Foreground" Value="#3DDC8A" /></Style>
+    <Style Selector="TextBlock.dnsms.medio"><Setter Property="Foreground" Value="#FF9F1C" /></Style>
+    <Style Selector="TextBlock.dnsms.lento"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
     <Style Selector="TextBlock.verdict"><Setter Property="FontSize" Value="26" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#3DDC8A" /></Style>
     <Style Selector="TextBlock.verdict.Atencao"><Setter Property="Foreground" Value="{StaticResource Afs.Warning}" /></Style>
     <Style Selector="TextBlock.verdict.Ruim"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
@@ -94,7 +99,10 @@
                       <TextBlock Classes="label" Text="{Binding Kind}" FontSize="10" ToolTip.Tip="{Binding Addresses6}" />
                       <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" />
                     </StackPanel>
-                    <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Result}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Classes="mono dnsms" Text="{Binding Result}" VerticalAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold"
+                               Classes.rapido="{Binding Speed, Converter={x:Static vm:ChangeIs.Rapido}}"
+                               Classes.medio="{Binding Speed, Converter={x:Static vm:ChangeIs.Medio}}"
+                               Classes.lento="{Binding Speed, Converter={x:Static vm:ChangeIs.Lento}}" />
                     <Button Grid.Column="2" Content="APLICAR" VerticalAlignment="Center"
                             Command="{Binding $parent[UserControl].((vm:NetworkViewModel)DataContext).ApplyCommand}" CommandParameter="{Binding}" />
                   </Grid>

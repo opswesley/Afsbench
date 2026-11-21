@@ -65,4 +65,16 @@ public sealed class GameLibraryTests
         var index = new GameLibraryIndex([new LibraryGame(@"D:\Games\Doom", "DOOM", "Steam")]);
         Assert.Null(index.NameFor(@"D:\Games\DoomEternal\doom.exe"));
     }
+
+    [Fact]
+    public void RiotManifest_ReadsInstallPath()
+    {
+        const string yaml = """
+            auto_patching_enabled_by_player: false
+            product_install_full_path: "Z:/Riot Games/VALORANT/live"
+            product_install_root: "Z:/Riot Games"
+            """;
+        Assert.Equal(@"Z:\Riot Games\VALORANT\live", RiotManifest.InstallPath(yaml));
+        Assert.Null(RiotManifest.InstallPath("outra: coisa"));
+    }
 }

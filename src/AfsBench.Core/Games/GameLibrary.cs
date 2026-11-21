@@ -50,6 +50,24 @@ public static class SteamManifest
     }
 }
 
+/// <summary>Lê o product_settings.yaml do Riot Client (ProgramData\Riot Games\Metadata\produto.live).</summary>
+public static class RiotManifest
+{
+    /// <summary>Pasta do jogo (linha "product_install_full_path"), com barras do Windows; null se não tiver.</summary>
+    public static string? InstallPath(string yaml)
+    {
+        foreach (var raw in yaml.Split('\n'))
+        {
+            var line = raw.Trim();
+            if (!line.StartsWith("product_install_full_path:", StringComparison.Ordinal))
+                continue;
+            var value = line["product_install_full_path:".Length..].Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
+            return value.Length > 2 ? value : null;
+        }
+        return null;
+    }
+}
+
 /// <summary>Nó de um arquivo VDF/ACF da Valve (texto da Steam), só para leitura.</summary>
 public sealed class VdfNode
 {

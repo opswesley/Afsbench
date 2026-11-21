@@ -26,6 +26,7 @@ public static class StoreLibrary
         Try(Gog);
         Try(Ubisoft);
         Try(Minecraft);
+        Try(Riot);
         return all;
     }
 
@@ -122,6 +123,28 @@ public static class StoreLibrary
             using var k = root.OpenSubKey(sub);
             if (k?.GetValue("gameName") is string name && k.GetValue("path") is string path)
                 yield return new LibraryGame(path, name, "GOG");
+        }
+    }
+
+    /// <summary>
+    /// Jogos do Riot Client (VALORANT, League of Legends): cada um anota a pasta em ProgramData\Riot Games\Metadata.
+    /// Só os da versão normal (.live, não o servidor de testes). JOGAR abre o .exe do jogo, que chama o Riot Client.
+    /// </summary>
+    private static IEnumerable<LibraryGame> Riot()
+    {
+        var meta = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games", "Metadata");
+        foreach (var (product, name, exe) in new[]
+        {
+            ("valorant", "VALORANT", "VALORANT.exe"),
+            ("league_of_legends", "League of Legends", "LeagueClient.exe"),
+        })
+        {
+            var yaml = ReadSmall(Path.Combine(meta, $"{product}.live", $"{product}.live.product_settings.yaml"));
+            if (yaml is null || RiotManifest.InstallPath(yaml) is not { } dir)
+                continue;
+            var launcher = Path.Combine(dir, exe);
+            if (File.Exists(launcher))
+                yield return new LibraryGame(dir, name, "Riot Games", launcher);
         }
     }
 

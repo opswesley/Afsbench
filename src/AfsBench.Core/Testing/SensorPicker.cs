@@ -15,7 +15,11 @@ public static class SensorPicker
         ?? Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature
                        && !r.Name.Contains("Memory", StringComparison.Ordinal) && !r.Name.Contains("Hot", StringComparison.Ordinal));
 
+    /// <summary>Hotspot (ponto mais quente do chip). As RTX 50 não informam mais: a NVIDIA tirou esse sensor.</summary>
     public static double? GpuHotSpot(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && r.Name.Contains("Hot", StringComparison.Ordinal));
+
+    /// <summary>Temperatura da memória de vídeo (GDDR6/GDDR7, "GPU Memory Junction").</summary>
+    public static double? GpuMemoryTemp(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && r.Name.Contains("Memory", StringComparison.Ordinal));
     public static double? CpuLoad(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Load && r.Name == "CPU Total");
     public static double? GpuLoad(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Load && r.Name == "GPU Core");
     public static double? CpuClock(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Clock && r.Name.StartsWith("CPU Core", StringComparison.Ordinal));

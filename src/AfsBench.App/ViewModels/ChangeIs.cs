@@ -16,6 +16,11 @@ public sealed class ChangeIs(string kind) : IValueConverter
     public static readonly ChangeIs SemDado = new("SemDado");
     public static readonly ChangeIs Ruim = new("Ruim");
 
+    // Tempo de resposta do DNS.
+    public static readonly ChangeIs Rapido = new("Rapido");
+    public static readonly ChangeIs Medio = new("Medio");
+    public static readonly ChangeIs Lento = new("Lento");
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value as string == kind;
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

@@ -26,6 +26,9 @@ public sealed partial class GpuViewModel(
     [ObservableProperty] public partial string Load { get; private set; } = "-";
     [ObservableProperty] public partial string Temp { get; private set; } = "-";
     [ObservableProperty] public partial string Hotspot { get; private set; } = "-";
+    /// <summary>"HOTSPOT" quando a placa informa; senão a temperatura da memória (as RTX 50 não têm hotspot).</summary>
+    [ObservableProperty] public partial string HotspotLabel { get; private set; } = "HOTSPOT";
+    [ObservableProperty] public partial string HotspotTip { get; private set; } = "Ponto mais quente do chip da placa.";
     [ObservableProperty] public partial string Clock { get; private set; } = "-";
     [ObservableProperty] public partial string Power { get; private set; } = "-";
     [ObservableProperty] public partial string Fan { get; private set; } = "-";
@@ -36,7 +39,18 @@ public sealed partial class GpuViewModel(
     {
         Load = Units.Format(SensorPicker.GpuLoad(s), "%");
         Temp = Units.Format(SensorPicker.GpuTemp(s), "°C");
-        Hotspot = Units.Format(SensorPicker.GpuHotSpot(s), "°C");
+        if (SensorPicker.GpuHotSpot(s) is { } hot)
+        {
+            Hotspot = Units.Format(hot, "°C");
+            HotspotLabel = "HOTSPOT";
+            HotspotTip = "Ponto mais quente do chip da placa.";
+        }
+        else
+        {
+            Hotspot = Units.Format(SensorPicker.GpuMemoryTemp(s), "°C");
+            HotspotLabel = "MEMÓRIA (VRAM)";
+            HotspotTip = "Temperatura da memória de vídeo. Esta placa não informa hotspot (a NVIDIA tirou esse sensor das RTX 50; GPU-Z e HWiNFO também não mostram). Memória até uns 95 °C é normal.";
+        }
         Clock = Units.Format(SensorPicker.GpuClock(s), "MHz");
         Power = Units.Format(SensorPicker.GpuPower(s), "W");
         Fan = SensorPicker.GpuFanRpm(s) is { } rpm ? Units.Format(rpm, "RPM") : Units.Format(SensorPicker.GpuFanPercent(s), "%");

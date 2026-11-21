@@ -14,7 +14,7 @@
       <UniformGrid Columns="7" Rows="1">
         <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="USO" /><TextBlock Classes="big" Text="{Binding Load}" /></StackPanel></Border>
         <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="TEMPERATURA" /><TextBlock Classes="big" Text="{Binding Temp}" /></StackPanel></Border>
-        <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="HOTSPOT" /><TextBlock Classes="big" Text="{Binding Hotspot}" /></StackPanel></Border>
+        <Border Classes="tile" Margin="0,0,10,0" ToolTip.Tip="{Binding HotspotTip}"><StackPanel><TextBlock Classes="label" Text="{Binding HotspotLabel}" /><TextBlock Classes="big" Text="{Binding Hotspot}" /></StackPanel></Border>
         <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="CLOCK" /><TextBlock Classes="big" Text="{Binding Clock}" /></StackPanel></Border>
         <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="CONSUMO" /><TextBlock Classes="big" Text="{Binding Power}" /></StackPanel></Border>
         <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="VENTOINHA" /><TextBlock Classes="big" Text="{Binding Fan}" /></StackPanel></Border>

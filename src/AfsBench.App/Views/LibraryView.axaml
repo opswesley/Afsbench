@@ -9,7 +9,7 @@
         <StackPanel>
           <TextBlock Classes="h1" Text="Biblioteca" />
           <TextBlock Classes="sub" TextWrapping="Wrap"
-                     Text="Seus jogos num lugar só: os da Steam, Epic, GOG, Ubisoft Connect e Minecraft aparecem sozinhos, e os outros (portáteis, outros launchers) você adiciona. Cada um mostra o FPS que o AfsBench já mediu. JOGAR abre do jeito normal e pode ligar o overlay e o modo jogo antes." />
+                     Text="Seus jogos num lugar só: os da Steam, Epic, GOG, Ubisoft Connect, Riot (VALORANT, LoL) e Minecraft aparecem sozinhos, e os outros (portáteis, outros launchers) você adiciona. Cada um mostra o FPS que o AfsBench já mediu. JOGAR abre do jeito normal e pode ligar o overlay e o modo jogo antes." />
         </StackPanel>
         <Button Grid.Column="1" Content="ATUALIZAR" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Top" />
       </Grid>

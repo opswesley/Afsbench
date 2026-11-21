@@ -75,7 +75,7 @@ public sealed partial class LibraryViewModel : ObservableObject
                 .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(g => new LibraryRow(g, Measured(g, played)))];
             Filter();
-            Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG ou Ubisoft Connect." : null;
+            Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
         }
         finally
         {
