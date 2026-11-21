@@ -75,6 +75,9 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     private CancellationTokenSource? cts;
     private List<BenchmarkResult> history = [];
 
+    /// <summary>Cada resultado terminado (para o log).</summary>
+    public event Action<BenchmarkResult>? Finished;
+
     public BenchmarksViewModel(BenchmarkRunner runner, BenchmarkStore store, Func<BenchmarkDefinition, IBenchmarkEngine> engineFor,
         Func<GuardLimits> limits, Func<(string? Cpu, string? Gpu)> parts, Func<bool> gpuProtected, Func<bool> busyElsewhere, Action<Action> post)
     {
@@ -146,6 +149,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         try
         {
             var result = await runner.RunAsync(row.Test, engineFor(row.Test), limits(), parts(), cts.Token);
+            Finished?.Invoke(result);
             try { store.Save(result); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não foi possível salvar o resultado: " + ex.Message; }
             Reload();

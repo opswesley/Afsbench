@@ -18,9 +18,12 @@ internal static class Program
     public static SingleInstance? Instance { get; private set; }
 
     [STAThread]
-    public static void Main(string[] args)
+    public static int Main(string[] args)
     {
         NativeLoadHardening.Apply();
+        // Processo do teste de GPU (aberto pelo próprio AfsBench): sem interface e sem a trava de instância única.
+        if (args.Length > 0 && args[0] == AfsBench.Windows.Benchmarks.GpuChild.Flag)
+            return AfsBench.Windows.Benchmarks.GpuChild.RunChild(args);
         MainStartedMs = MsSinceProcessStart;
 
         // Um AfsBench só: dois abertos disputam a leitura de FPS e mostram dois overlays.
@@ -28,15 +31,16 @@ internal static class Program
         if (Instance is null)
         {
             SingleInstance.SignalExisting();
-            return;
+            return 0;
         }
 
         var ptBr = CultureInfo.GetCultureInfo("pt-BR");
         CultureInfo.DefaultThreadCurrentCulture = ptBr;
         CultureInfo.DefaultThreadCurrentUICulture = ptBr;
 
-        BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+        var code = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         Instance.Dispose();
+        return code;
     }
 
     public static AppBuilder BuildAvaloniaApp() =>

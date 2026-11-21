@@ -46,7 +46,7 @@ public static class BenchmarkCatalog
 
     public static readonly BenchmarkDefinition Disk = new("disco-v1", "Disco do sistema",
         "Arquivo de 1 GB, sem cache do Windows", "Leitura e escrita em sequência (arquivos grandes) e aleatória (muitos arquivos pequenos).",
-        BenchmarkPart.Disco, "pontos", TimeSpan.Zero, TimeSpan.FromSeconds(20));
+        BenchmarkPart.Disco, "pontos", TimeSpan.Zero, TimeSpan.FromSeconds(27));
 
     public static IReadOnlyList<BenchmarkDefinition> All { get; } = [CpuMulti, CpuSingle, CpuGame, GpuScene, GpuRt, Disk];
 

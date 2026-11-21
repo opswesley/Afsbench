@@ -447,7 +447,8 @@ void Main(uint3 id : SV_DispatchThreadID)
             var wc = new WNDCLASSEX
             {
                 cbSize = (uint)Marshal.SizeOf<WNDCLASSEX>(), lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_wndProc),
-                hInstance = hInst, hCursor = LoadCursorW(IntPtr.Zero, (IntPtr)32512), lpszClassName = cls
+                hInstance = hInst, hCursor = LoadCursorW(IntPtr.Zero, (IntPtr)32512), lpszClassName = cls,
+                hIcon = WindowIcon.Large, hIconSm = WindowIcon.Small
             };
             RegisterClassExW(ref wc);
             int sw = GetSystemMetrics(0), sh = GetSystemMetrics(1);

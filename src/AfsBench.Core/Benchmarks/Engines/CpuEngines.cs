@@ -54,8 +54,15 @@ public sealed class DiskEngine(string dir, long fileMb = 1024) : IBenchmarkEngin
         return null;
     }
 
+    /// <summary>Descanso antes de cada passada depois da primeira: o SSD esvazia o cache e a passada não sai pela metade.</summary>
+    public TimeSpan Rest { get; init; } = TimeSpan.FromSeconds(10);
+
+    private int passes;
+
     public BenchmarkPass RunPass(TimeSpan duration, CancellationToken ct)
     {
+        if (passes++ > 0 && ct.WaitHandle.WaitOne(Rest))
+            ct.ThrowIfCancellationRequested();
         var r = DiskBench.Run(dir, fileMb, (_, _) => { }, ct);
         return new BenchmarkPass(r.Score, new Dictionary<string, double>
         {

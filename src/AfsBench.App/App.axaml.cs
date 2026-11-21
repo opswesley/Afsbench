@@ -144,14 +144,18 @@ public partial class App : Application
                 d == BenchmarkCatalog.CpuMulti ? new CpuRenderEngine(Environment.ProcessorCount)
                 : d == BenchmarkCatalog.CpuSingle ? new CpuRenderEngine(1)
                 : d == BenchmarkCatalog.CpuGame ? new CpuGameEngine()
-                : d == BenchmarkCatalog.GpuScene ? new GpuSceneEngine(null)
-                : d == BenchmarkCatalog.GpuRt ? new GpuRaytraceEngine(null)
+                : d == BenchmarkCatalog.GpuScene ? new GpuChildEngine(GpuChild.Scene, Environment.ProcessPath!)
+                : d == BenchmarkCatalog.GpuRt ? new GpuChildEngine(GpuChild.Raytrace, Environment.ProcessPath!)
                 : new DiskEngine(Path.Combine(paths.Root, "bench-disco"));
             GuardLimits BenchLimits() => new(
                 ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
                 () => tests.GpuProtected, () => runner.IsRunning, Post);
             var benchmarksVm = benchmarks;
+            var benchLog = loggerFactory.CreateLogger<BenchmarkRunner>();
+            benchmarksVm.Finished += r => benchLog.LogInformation("Benchmark {Name}: {Outcome}, nota {Score}, variação {Var}%, CPU máx {Cpu}, GPU máx {Gpu}{Reason}",
+                r.Name, r.Outcome, r.Score?.ToString("0") ?? "-", r.VariationPct?.ToString("0.0") ?? "-", r.CpuMaxC?.ToString("0") ?? "-",
+                r.GpuMaxC?.ToString("0") ?? "-", r.Reason is { } why ? " | " + why : "");
             // Partidas de programas que não são jogo (salvas antes de entrarem na lista, ou marcadas com NÃO É JOGO) ficam fora do relatório.
             bool IsGame(GameInfo g) => !GameDetector.DefaultExcluded.Contains(g.ExeName)
                                        && !settingsStore.Load().IgnoredGames.Contains(g.ExeName, StringComparer.OrdinalIgnoreCase);

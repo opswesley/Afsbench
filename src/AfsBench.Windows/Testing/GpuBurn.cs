@@ -159,6 +159,8 @@ float4 PS(PSIn i) : SV_TARGET
                 hInstance = hInst,
                 hCursor = LoadCursorW(IntPtr.Zero, 32512),
                 lpszClassName = cls,
+                hIcon = WindowIcon.Large,
+                hIconSm = WindowIcon.Small,
             };
             RegisterClassExW(ref wc);
 
