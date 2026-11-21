@@ -180,7 +180,8 @@ public partial class App : Application
             var benchStore = new BenchmarkStore(paths);
             var overview = new OverviewViewModel(() => hardware.Inventory, () => (BenchLimits().CpuC, BenchLimits().GpuC), results.LoadAll,
                 benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], TimeProvider.System);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview)
+            var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
@@ -238,6 +239,7 @@ public partial class App : Application
                 {
                     shell.UpdateStatus(snapshot);
                     overview.Add(snapshot);
+                    gpuVm.Add(snapshot);
                     tests.Preview(snapshot);
                     memory.Preview(snapshot);
                 });

@@ -20,7 +20,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public ShellViewModel(Func<bool> isElevated, HardwareViewModel hardware, SensorsViewModel sensors,
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
-        BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null)
+        BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null,
+        GpuViewModel? gpu = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -35,8 +36,11 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             new("Visão geral", "", (ObservableObject?)overview ?? hardware),
             new("Hardware", "", hardware, "HARDWARE"),
+            // A aba da placa de vídeo entra logo depois de Hardware (abaixo).
             new("Sensores", "", sensors),
         };
+        if (gpu is not null)
+            items.Insert(2, new("Placa de vídeo", "", gpu));
         if (tests is not null)
             items.Add(new("Testes ao vivo", "", tests, "TESTES"));
         if (memory is not null)
