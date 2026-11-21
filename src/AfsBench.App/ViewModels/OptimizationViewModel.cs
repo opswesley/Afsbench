@@ -21,6 +21,8 @@ public sealed partial class AppRow(RunningApp app) : ObservableObject
     public string Title => App.Title;
     public string Detail => $"{App.Detail} · {Units.FormatBytes(App.MemoryBytes)} de RAM";
     public bool Suggested => App.Suggested;
+    /// <summary>Recomendado: trabalha em segundo plano e quase nunca faz falta. Pode fechar: programa seu, aberto com janela.</summary>
+    public string Tag => App.Suggested ? "recomendado fechar" : "pode fechar";
     [ObservableProperty] public partial bool IsChecked { get; set; } = app.Suggested;
 }
 
@@ -89,8 +91,8 @@ public sealed partial class OptimizationViewModel : ObservableObject
     public IReadOnlyList<TweakRow> Tweaks { get; }
     public ObservableCollection<AppRow> Apps { get; } = [];
 
-    /// <summary>"Também abertos, mas protegidos: Discord, Steam..." (para a lista não parecer incompleta).</summary>
-    [ObservableProperty] public partial string? ProtectedText { get; private set; }
+    /// <summary>Abertos que não é recomendado fechar, com o motivo (para a lista não parecer incompleta).</summary>
+    public ObservableCollection<KeptApp> Kept { get; } = [];
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(StateText))] public partial bool IsOn { get; private set; }
     [ObservableProperty] public partial bool IsBusy { get; private set; }
@@ -110,8 +112,9 @@ public sealed partial class OptimizationViewModel : ObservableObject
             Apps.Clear();
             foreach (var a in list)
                 Apps.Add(new AppRow(a));
-            ProtectedText = kept.Count == 0 ? null
-                : "Também abertos, mas o modo jogo não fecha (live, lojas, anti-cheat, acesso remoto): " + string.Join(", ", kept) + ".";
+            Kept.Clear();
+            foreach (var k in kept)
+                Kept.Add(k);
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {

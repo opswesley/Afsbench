@@ -57,7 +57,7 @@ public sealed partial class PowerPlanTweak : ITweak
 /// exatamente a ele, apagando o que o AfsBench criou.
 /// </summary>
 public sealed class RegistryDwordTweak(string id, string name, string description, IReadOnlyList<(string Key, string Value, int Target)> values,
-    RegistryKey? root = null) : ITweak
+    RegistryKey? root = null, bool defaultOn = true) : ITweak
 {
     private const string Absent = "-";
     private readonly RegistryKey root = root ?? Registry.CurrentUser;
@@ -65,7 +65,7 @@ public sealed class RegistryDwordTweak(string id, string name, string descriptio
     public string Id => id;
     public string Name => name;
     public string Description => description;
-    public bool DefaultOn => true;
+    public bool DefaultOn => defaultOn;
 
     public string? Capture() => string.Join("|", values.Select(v =>
     {
@@ -100,17 +100,20 @@ public sealed class RegistryDwordTweak(string id, string name, string descriptio
 
 public static class WindowsTweaks
 {
+    public static bool IsWindows11 => Environment.OSVersion.Version.Build >= 22000;
+
     /// <summary>Os ajustes do modo jogo, na ordem em que são aplicados.</summary>
     public static IReadOnlyList<ITweak> All(RegistryKey? root = null) =>
     [
         new PowerPlanTweak(),
         new RegistryDwordTweak("modo-jogo", "Modo de Jogo do Windows",
-            "O Windows dá prioridade ao jogo e não instala atualização nem reinicia durante a partida. Já vem ligado na maioria dos PCs; aqui garante.",
-            [(@"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1)], root),
+            "O Modo de Jogo do próprio Windows: dá prioridade ao jogo e segura atualização e reinício durante a partida. Vem desmarcado: em alguns PCs ele piora em vez de ajudar. Marque só se quiser testar.",
+            [(@"Software\Microsoft\GameBar", "AutoGameModeEnabled", 1)], root, defaultOn: false),
         new RegistryDwordTweak("game-dvr", "Desligar a gravação em segundo plano do Xbox",
             "O Game Bar grava os últimos minutos do jogo o tempo todo, gastando placa de vídeo e disco. Desligado, você perde só o \"gravar o que aconteceu\" do Game Bar; o OBS e o TikTok LIVE Studio continuam normais.",
             [(@"System\GameConfigStore", "GameDVR_Enabled", 0), (@"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0)], root),
-        new WindowedGamesTweak(root),
+        // Só existe no Windows 11 (no 10 a opção nem aparece).
+        .. IsWindows11 ? [new WindowedGamesTweak(root)] : Array.Empty<ITweak>(),
         // Com raiz de teste, nunca aplica no mouse de verdade.
         new MouseAccelerationTweak(root, applyLive: root is null),
     ];

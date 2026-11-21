@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:opt="using:AfsBench.Core.Optimization"
              x:Class="AfsBench.App.Views.OptimizationView"
              x:DataType="vm:OptimizationViewModel">
   <UserControl.Styles>
@@ -109,8 +110,7 @@
             <Button Grid.Column="1" Content="ATUALIZAR LISTA" Command="{Binding RefreshAppsCommand}" VerticalAlignment="Top" Margin="16,0,0,0" />
           </Grid>
           <TextBlock Classes="muted" Text="Nenhum programa para fechar agora." IsVisible="{Binding !Apps.Count}" />
-          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="{Binding ProtectedText}"
-                     IsVisible="{Binding ProtectedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
           <ItemsControl ItemsSource="{Binding Apps}" IsEnabled="{Binding !IsOn}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:AppRow">
@@ -118,7 +118,8 @@
                   <StackPanel Spacing="2">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                       <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                      <TextBlock Text="sugerido" FontSize="11" Foreground="{StaticResource Afs.Accent}" VerticalAlignment="Center" IsVisible="{Binding Suggested}" />
+                      <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="#3DDC8A" VerticalAlignment="Center" IsVisible="{Binding Suggested}" />
+                      <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" IsVisible="{Binding !Suggested}" />
                     </StackPanel>
                     <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12" />
                   </StackPanel>
@@ -126,6 +127,20 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <StackPanel Spacing="6" IsVisible="{Binding Kept.Count}" Margin="0,6,0,0">
+            <TextBlock Classes="label" Text="ABERTOS, MAS NÃO RECOMENDADO FECHAR" Foreground="{StaticResource Afs.Danger}" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="O modo jogo nunca fecha estes. Serviços do Windows também ficam de fora: desligar serviço é o que mais estraga PC." />
+            <ItemsControl ItemsSource="{Binding Kept}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="opt:KeptApp">
+                  <StackPanel Spacing="1" Margin="0,0,0,6">
+                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                    <TextBlock Classes="muted" Text="{Binding Reason}" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
         </StackPanel>
       </Border>
     </StackPanel>

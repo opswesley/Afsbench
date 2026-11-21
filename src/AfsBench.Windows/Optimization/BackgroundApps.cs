@@ -51,27 +51,29 @@ public sealed class BackgroundApps : IBackgroundApps
         return [.. list.OrderByDescending(a => a.Suggested).ThenByDescending(a => a.MemoryBytes)];
     }
 
-    public IReadOnlyList<string> ProtectedOpen()
+    public IReadOnlyList<KeptApp> ProtectedOpen()
     {
         var session = Process.GetCurrentProcess().SessionId;
         var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        var names = new SortedSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        var kept = new Dictionary<string, KeptApp>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var p in Process.GetProcesses())
         {
             using (p)
             {
                 try
                 {
-                    if (!BackgroundAppRules.Protected.Contains(p.ProcessName) || SafeSession(p) != session || p.MainWindowHandle == 0)
+                    // Os da pasta do Windows ficam de fora: são dezenas de processos do sistema, só poluiriam a lista.
+                    if (!BackgroundAppRules.ProtectedReasons.TryGetValue(p.ProcessName, out var why) || SafeSession(p) != session)
                         continue;
                     if (SafePath(p) is not { } path || path.StartsWith(windows, StringComparison.OrdinalIgnoreCase))
                         continue;
-                    names.Add(FileDescription(path) ?? p.ProcessName);
+                    var title = FileDescription(path) ?? p.ProcessName;
+                    kept.TryAdd(title, new KeptApp(title, why));
                 }
                 catch (InvalidOperationException) { }
             }
         }
-        return [.. names];
+        return [.. kept.Values.OrderBy(k => k.Title, StringComparer.CurrentCultureIgnoreCase)];
     }
 
     public IReadOnlyList<ClosedApp> Close(IEnumerable<RunningApp> apps)

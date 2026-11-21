@@ -29,6 +29,9 @@ public sealed record RunningApp(string ProcessName, string Title, string? Path, 
 
 public sealed record ClosedApp(string ProcessName, string? Path);
 
+/// <summary>Programa aberto que não é recomendado fechar, e por quê.</summary>
+public sealed record KeptApp(string Title, string Reason);
+
 public interface IBackgroundApps
 {
     IReadOnlyList<RunningApp> List();
@@ -39,8 +42,8 @@ public interface IBackgroundApps
     /// <summary>Reabre como usuário comum (nunca como administrador).</summary>
     void Reopen(ClosedApp app);
 
-    /// <summary>Programas com janela abertos agora que o modo jogo nunca fecha (a live, lojas, anti-cheat), pelo nome.</summary>
-    IReadOnlyList<string> ProtectedOpen() => [];
+    /// <summary>Programas abertos agora que o modo jogo nunca fecha (a live, lojas, anti-cheat), com o motivo.</summary>
+    IReadOnlyList<KeptApp> ProtectedOpen() => [];
 }
 
 public sealed record JournalEntry(string TweakId, string? Original);
@@ -167,33 +170,45 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
 /// <summary>Quem nunca é fechado, e quem é sugerido para fechar (com o motivo, para a tela).</summary>
 public static class BackgroundAppRules
 {
-    /// <summary>Windows, o próprio AfsBench, o que segura a live, e acesso remoto. Nunca aparecem na lista.</summary>
-    public static IReadOnlySet<string> Protected { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "System", "Idle", "Registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "lsaiso", "svchost", "dwm",
-        "explorer", "fontdrvhost", "sihost", "ctfmon", "taskhostw", "RuntimeBroker", "StartMenuExperienceHost",
-        "ShellExperienceHost", "SearchHost", "SearchIndexer", "TextInputHost", "SecurityHealthService", "SecurityHealthSystray",
-        "MsMpEng", "NisSrv", "SgrmBroker", "audiodg", "conhost", "dllhost", "spoolsv", "WmiPrvSE", "LockApp",
-        "ApplicationFrameHost", "SystemSettings", "smartscreen", "MemCompression", "Secure System", "WUDFHost", "dasHost",
-        "nvcontainer", "NVDisplay.Container", "atiesrxx", "atieclxx", "amdfendrsr", "RadeonSoftware", "igfxEM", "PawnIO",
-        "AfsBench", "cmd", "powershell", "pwsh", "WindowsTerminal", "OpenConsole",
-        // A live e quem fala com ela.
-        "TikTok LIVE Studio", "TikTokLIVEStudio", "obs64", "obs32", "obs", "Streamlabs OBS", "Streamlabs Desktop", "Discord",
-        "Spotify", "VoiceMeeter", "voicemeeter8x64", "voicemeeterpro", "NVIDIA Broadcast",
-        // Acesso remoto (o Lucas usa de longe) e o próprio assistente.
-        "HopToDesk", "AnyDesk", "TeamViewer", "RustDesk", "parsecd", "claude",
-        // Jogos e o que eles precisam: fechar o launcher ou o anti-cheat derruba o jogo aberto.
-        "steam", "steamwebhelper", "steamservice", "EpicGamesLauncher", "EpicWebHelper", "RiotClientServices", "RiotClientUx",
-        "RiotClientCrashHandler", "LeagueClient", "LeagueClientUx", "LeagueClientUxRender", "Riot Client", "Battle.net", "Agent", "EADesktop", "EABackgroundService", "Ubisoft Connect", "UbisoftConnect",
-        "upc", "GalaxyClient", "XboxPcApp", "GameInputRedistService", "gamingservices", "gamingservicesnet",
-        "vgtray", "vgc", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "FACEIT", "faceitclient",
-        "NVIDIA Overlay", "NVIDIA app", "NVIDIA Web Helper", "msedgewebview2",
-        // Programação e o que o Claude usa para trabalhar no PC.
-        "dotnet", "node", "python", "pythonw", "bash", "git", "VBCSCompiler", "MSBuild", "Code", "devenv", "serena", "ollama",
-        "ollama app",
-        // Rede: VPN caindo no meio da live.
-        "Cloudflare WARP", "warp-svc",
-    };
+    private static readonly (string Reason, string[] Names)[] Groups =
+    [
+        ("Parte do Windows: fechar pode travar a tela, o som ou o PC.",
+        [
+            "System", "Idle", "Registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "lsaiso", "svchost", "dwm",
+            "explorer", "fontdrvhost", "sihost", "ctfmon", "taskhostw", "RuntimeBroker", "StartMenuExperienceHost",
+            "ShellExperienceHost", "SearchHost", "SearchIndexer", "TextInputHost", "SecurityHealthService", "SecurityHealthSystray",
+            "MsMpEng", "NisSrv", "SgrmBroker", "audiodg", "conhost", "dllhost", "spoolsv", "WmiPrvSE", "LockApp",
+            "ApplicationFrameHost", "SystemSettings", "smartscreen", "MemCompression", "Secure System", "WUDFHost", "dasHost",
+            "cmd", "powershell", "pwsh", "WindowsTerminal", "OpenConsole",
+        ]),
+        ("Driver de vídeo e sensores: fechar pode tirar o controle da placa ou a leitura de temperatura.",
+            ["nvcontainer", "NVDisplay.Container", "atiesrxx", "atieclxx", "amdfendrsr", "RadeonSoftware", "igfxEM", "PawnIO",
+             "NVIDIA Overlay", "NVIDIA app", "NVIDIA Web Helper"]),
+        ("O próprio AfsBench.", ["AfsBench"]),
+        ("Sua live e o áudio dela: fechar derruba a transmissão, a voz ou a música.",
+            ["TikTok LIVE Studio", "TikTokLIVEStudio", "obs64", "obs32", "obs", "Streamlabs OBS", "Streamlabs Desktop", "Discord",
+             "Spotify", "VoiceMeeter", "voicemeeter8x64", "voicemeeterpro", "NVIDIA Broadcast"]),
+        ("Acesso remoto: fechar corta o controle do PC de longe.", ["HopToDesk", "AnyDesk", "TeamViewer", "RustDesk", "parsecd"]),
+        ("Loja, launcher ou anti-cheat: fechar pode derrubar o jogo aberto ou impedir de entrar na partida.",
+            ["steam", "steamwebhelper", "steamservice", "EpicGamesLauncher", "EpicWebHelper", "RiotClientServices", "RiotClientUx",
+             "RiotClientCrashHandler", "LeagueClient", "LeagueClientUx", "LeagueClientUxRender", "Riot Client", "Battle.net", "Agent",
+             "EADesktop", "EABackgroundService", "Ubisoft Connect", "UbisoftConnect", "upc", "GalaxyClient", "XboxPcApp",
+             "GameInputRedistService", "gamingservices", "gamingservicesnet", "vgtray", "vgc", "EasyAntiCheat", "EasyAntiCheat_EOS",
+             "BEService", "FACEIT", "faceitclient"]),
+        ("Peça que vários programas usam para mostrar as telas deles (launchers, Widgets, Teams): fechar quebra esses programas.",
+            ["msedgewebview2"]),
+        ("Ferramentas de programação (o Claude usa para trabalhar no PC): fechar interrompe o que estiver rodando.",
+            ["claude", "dotnet", "node", "python", "pythonw", "bash", "git", "VBCSCompiler", "MSBuild", "Code", "devenv", "serena",
+             "ollama", "ollama app"]),
+        ("VPN: fechar derruba a conexão protegida no meio da live.", ["Cloudflare WARP", "warp-svc"]),
+    ];
+
+    /// <summary>Quem nunca fecha e o motivo (aparece na tela como "não recomendado fechar").</summary>
+    public static IReadOnlyDictionary<string, string> ProtectedReasons { get; } =
+        Groups.SelectMany(g => g.Names.Select(n => (n, g.Reason))).ToDictionary(x => x.n, x => x.Reason, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Windows, o próprio AfsBench, o que segura a live, jogos e acesso remoto. Nunca fecham.</summary>
+    public static IReadOnlySet<string> Protected { get; } = new HashSet<string>(ProtectedReasons.Keys, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Programas que trabalham em segundo plano e quase nunca fazem falta durante o jogo.</summary>
     public static IReadOnlyDictionary<string, string> Suggested { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
