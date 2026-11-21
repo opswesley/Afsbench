@@ -31,11 +31,14 @@ public sealed partial class OptimizationViewModel : ObservableObject
 {
     private readonly OptimizationSession session;
     private readonly Action<string, OptimizationReport>? log;
+    private readonly Func<(long FreedBytes, string? Error)>? purgeMemory;
 
-    public OptimizationViewModel(OptimizationSession session, string? startupMessage = null, Action<string, OptimizationReport>? log = null)
+    public OptimizationViewModel(OptimizationSession session, string? startupMessage = null, Action<string, OptimizationReport>? log = null,
+        Func<(long FreedBytes, string? Error)>? purgeMemory = null)
     {
         this.session = session;
         this.log = log;
+        this.purgeMemory = purgeMemory;
         Tweaks = [.. session.Tweaks.Select(t => new TweakRow(t))];
         IsOn = session.IsOn;
         Message = startupMessage;
@@ -123,6 +126,27 @@ public sealed partial class OptimizationViewModel : ObservableObject
             IsBusy = false;
         }
         await RefreshAppsAsync();
+    }
+
+    public bool CanPurgeMemory => purgeMemory is not null;
+
+    [RelayCommand]
+    private async Task PurgeMemoryAsync()
+    {
+        if (purgeMemory is null || IsBusy)
+            return;
+        IsBusy = true;
+        try
+        {
+            var (freed, error) = await Task.Run(purgeMemory);
+            Message = error is null
+                ? $"Memória em espera liberada: {Units.FormatBytes(freed)} a mais livres agora. O Windows volta a usar aos poucos, isso é normal."
+                : "Não deu para liberar a memória: " + error + ".";
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private static string Text(string title, OptimizationReport r)

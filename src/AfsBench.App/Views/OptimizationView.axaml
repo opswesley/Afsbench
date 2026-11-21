@@ -54,6 +54,19 @@
         </StackPanel>
       </Border>
 
+      <!-- Memória em espera (botão à parte: não é ajuste, não precisa desfazer) -->
+      <Border Classes="card" IsVisible="{Binding CanPurgeMemory}">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="label" Text="LIBERAR MEMÓRIA EM ESPERA" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="O Windows guarda na RAM arquivos usados há pouco, por via das dúvidas. Em PC com pouca memória isso pode faltar para o jogo e dar travadinha. O botão libera essa reserva (como o ISLC). Não fecha nada e não muda configuração; o Windows volta a encher sozinho aos poucos." />
+          </StackPanel>
+          <Button Grid.Column="1" Content="LIBERAR AGORA" Command="{Binding PurgeMemoryCommand}" IsEnabled="{Binding !IsBusy}"
+                  VerticalAlignment="Center" Margin="16,0,0,0" Padding="18,10" />
+        </Grid>
+      </Border>
+
       <!-- Programas -->
       <Border Classes="card">
         <StackPanel Spacing="12">
