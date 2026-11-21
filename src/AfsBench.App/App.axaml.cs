@@ -205,8 +205,11 @@ public partial class App : Application
                 batteryVm = new BatteryViewModel(BatteryInfo.Read);
                 _ = batteryVm.RefreshAsync();
             }
+            var library = new LibraryViewModel(StoreLibrary.Scan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
+                () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null));
+            _ = library.RefreshAsync();
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory))
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),

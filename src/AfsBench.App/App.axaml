@@ -25,6 +25,7 @@
     <DataTemplate DataType="vm:NetworkViewModel"><views:NetworkView /></DataTemplate>
     <DataTemplate DataType="vm:BatteryViewModel"><views:BatteryView /></DataTemplate>
     <DataTemplate DataType="vm:AppsViewModel"><views:AppsView /></DataTemplate>
+    <DataTemplate DataType="vm:LibraryViewModel"><views:LibraryView /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Styles>

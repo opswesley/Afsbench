@@ -4,7 +4,8 @@ using System.Text;
 namespace AfsBench.Core.Games;
 
 /// <summary>Jogo instalado por uma loja: pasta de instalação e o nome que a loja mostra.</summary>
-public sealed record LibraryGame(string InstallDir, string Name, string Store);
+/// <param name="LaunchUri">Como a loja abre o jogo (steam://..., com.epicgames.launcher://..., uplay://...); null = abrir o .exe.</param>
+public sealed record LibraryGame(string InstallDir, string Name, string Store, string? LaunchUri = null);
 
 /// <summary>Acha o nome do jogo pela pasta do executável (a pasta de instalação mais funda que contém o .exe).</summary>
 public sealed class GameLibraryIndex(IReadOnlyList<LibraryGame> games)

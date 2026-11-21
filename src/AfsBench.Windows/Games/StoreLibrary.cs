@@ -51,7 +51,10 @@ public static class StoreLibrary
             {
                 if (ReadSmall(acf) is not { } text || SteamManifest.Read(text) is not { } g)
                     continue;
-                yield return new LibraryGame(Path.Combine(apps, "common", g.InstallDir), g.Name, "Steam");
+                // appmanifest_<id>.acf: o id abre o jogo pela Steam (steam://rungameid/<id>).
+                var appId = Path.GetFileNameWithoutExtension(acf)["appmanifest_".Length..];
+                yield return new LibraryGame(Path.Combine(apps, "common", g.InstallDir), g.Name, "Steam",
+                    appId.All(char.IsAsciiDigit) ? $"steam://rungameid/{appId}" : null);
             }
         }
     }
@@ -99,7 +102,8 @@ public static class StoreLibrary
                 using var doc = JsonDocument.Parse(text);
                 string? S(string k) => doc.RootElement.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
                 if (S("DisplayName") is { } name && S("InstallLocation") is { } loc)
-                    g = new LibraryGame(loc, name, "Epic Games");
+                    g = new LibraryGame(loc, name, "Epic Games", S("AppName") is { } app && app.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')
+                        ? $"com.epicgames.launcher://apps/{app}?action=launch&silent=true" : null);
             }
             catch (JsonException) { }
             if (g is not null)
@@ -129,7 +133,8 @@ public static class StoreLibrary
         {
             using var k = root.OpenSubKey(sub);
             if ((k?.GetValue("InstallDir") as string)?.Replace('/', '\\').TrimEnd('\\') is { Length: > 0 } dir)
-                yield return new LibraryGame(dir, Path.GetFileName(dir), "Ubisoft Connect");
+                yield return new LibraryGame(dir, Path.GetFileName(dir), "Ubisoft Connect",
+                    sub.All(char.IsAsciiDigit) ? $"uplay://launch/{sub}/0" : null);
         }
     }
 }
