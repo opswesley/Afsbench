@@ -15,8 +15,11 @@ public sealed partial record OverlaySettings
     public static IReadOnlyList<string> Styles { get; } =
     [
         "grande", "medio", "vidro", "faixa", "gauges", "cyber", "coluna", "placar", "holo", "vitrine", "aneis", "sunset", "fita", "luta", "claro",
-        "carbono", "pecas", "capsula", "arco", "rodape", "c3d", "vasas", "aovivo", "torre", "nave", "vidro-placa", "tatico", "bench", "synth", "build",
+        "carbono", "pecas", "capsula", "arco", "rodape", "c3d", "vasas", "aovivo", "torre", "nave", "vidro-placa", "tatico", "bench", "synth", "build", "personalizado",
     ];
+
+    /// <summary>Itens do modelo "personalizado" (chaves de <c>OverlayLines.All</c>).</summary>
+    public IReadOnlyList<string> CustomItems { get; init; } = AfsBench.Core.Games.OverlayLines.Defaults;
 
     public bool Enabled { get; init; }
     public string Style { get; init; } = "vidro";
@@ -36,6 +39,8 @@ public sealed partial record OverlaySettings
         Scale = double.IsFinite(Scale) ? Math.Clamp(Scale, MinScale, MaxScale) : 1.0,
         Fans = Enum.IsDefined(Fans) ? Fans : FanMode.Automatico,
         ManualFanPercent = Math.Clamp(ManualFanPercent, 0, 100),
+        CustomItems = CustomItems is null ? AfsBench.Core.Games.OverlayLines.Defaults
+            : [.. CustomItems.Where(k => AfsBench.Core.Games.OverlayLines.All.Any(i => i.Key == k)).Distinct()],
     };
 
     [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]

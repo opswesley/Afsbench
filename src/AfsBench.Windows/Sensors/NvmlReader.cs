@@ -10,8 +10,10 @@ namespace AfsBench.Windows.Sensors;
 /// </summary>
 public sealed unsafe class NvmlReader : IDisposable
 {
-    // Bits de nvmlClocksEventReasons: 0x20 = térmico por software, 0x40 = térmico por hardware.
+    // Bits de nvmlClocksEventReasons: 0x20 = térmico por software, 0x40 = térmico por hardware;
+    // 0x04 = limite de energia (power cap), 0x80 = freio de energia por hardware.
     private const ulong ThermalReasons = 0x20 | 0x40;
+    private const ulong PowerReasons = 0x04 | 0x80;
 
     private readonly nint lib;
     private readonly delegate* unmanaged<int> shutdown;
@@ -80,7 +82,12 @@ public sealed unsafe class NvmlReader : IDisposable
     }
 
     /// <summary>Alguma placa NVIDIA está cortando clock por calor agora? null quando o driver não responde.</summary>
-    public bool? ThermalThrottle()
+    public bool? ThermalThrottle() => AnyReason(ThermalReasons);
+
+    /// <summary>Alguma placa NVIDIA está segurando o clock no limite de energia? null quando o driver não responde.</summary>
+    public bool? PowerLimited() => AnyReason(PowerReasons);
+
+    private bool? AnyReason(ulong mask)
     {
         bool? any = null;
         foreach (var d in devices)
@@ -88,9 +95,46 @@ public sealed unsafe class NvmlReader : IDisposable
             ulong r;
             if (reasons(d, &r) != 0)
                 continue;
-            any = (any ?? false) || (r & ThermalReasons) != 0;
+            any = (any ?? false) || (r & mask) != 0;
         }
         return any;
+    }
+
+    /// <summary>
+    /// Ficha da primeira placa NVIDIA (só leitura, para a aba da placa de vídeo). Cada campo é null quando o driver
+    /// não tem a função ou não respondeu.
+    /// </summary>
+    public NvmlDetails? Details()
+    {
+        if (devices.Length == 0)
+            return null;
+        var d = devices[0];
+        uint? U(string export)
+        {
+            if (!NativeLibrary.TryGetExport(lib, export, out var f))
+                return null;
+            uint v;
+            return ((delegate* unmanaged<nint, uint*, int>)f)(d, &v) == 0 ? v : null;
+        }
+        uint? Clock(uint type)
+        {
+            if (!NativeLibrary.TryGetExport(lib, "nvmlDeviceGetMaxClockInfo", out var f))
+                return null;
+            uint v;
+            return ((delegate* unmanaged<nint, uint, uint*, int>)f)(d, type, &v) == 0 ? v : null;
+        }
+        string? vbios = null;
+        if (NativeLibrary.TryGetExport(lib, "nvmlDeviceGetVbiosVersion", out var vb))
+        {
+            var buffer = stackalloc byte[64];
+            if (((delegate* unmanaged<nint, byte*, uint, int>)vb)(d, buffer, 64) == 0)
+                vbios = Marshal.PtrToStringAnsi((nint)buffer);
+        }
+        // Clocks: 0 = núcleo, 2 = memória. Limites de energia em miliwatts.
+        return new NvmlDetails(U("nvmlDeviceGetCurrPcieLinkGeneration"), U("nvmlDeviceGetCurrPcieLinkWidth"),
+            U("nvmlDeviceGetMaxPcieLinkGeneration"), U("nvmlDeviceGetMaxPcieLinkWidth"),
+            U("nvmlDeviceGetPowerManagementLimit") / 1000.0, U("nvmlDeviceGetPowerManagementDefaultLimit") / 1000.0,
+            vbios, Clock(0), Clock(2));
     }
 
     public void Dispose()
@@ -100,3 +144,7 @@ public sealed unsafe class NvmlReader : IDisposable
         NativeLibrary.Free(lib);
     }
 }
+
+/// <summary>Ficha da placa NVIDIA lida do driver. PCIe: geração e largura (x8, x16) agora e no máximo.</summary>
+public sealed record NvmlDetails(uint? PcieGen, uint? PcieWidth, uint? PcieGenMax, uint? PcieWidthMax,
+    double? PowerLimitW, double? PowerDefaultW, string? Vbios, uint? MaxCoreMHz, uint? MaxMemMHz);

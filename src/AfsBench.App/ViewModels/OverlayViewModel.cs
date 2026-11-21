@@ -48,6 +48,9 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<double> FrameTimes { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<double> CoreLoads { get; private set; } = [];
     [ObservableProperty] public partial string Resolution { get; private set; } = "";
+    /// <summary>Linhas do modelo personalizado (só os itens que o usuário marcou).</summary>
+    [ObservableProperty] public partial IReadOnlyList<OverlayLine> CustomLines { get; private set; } = [];
+    [ObservableProperty] public partial bool CustomGraph { get; private set; }
 
     [ObservableProperty] public partial double FpsFraction { get; private set; }
     [ObservableProperty] public partial double AverageOfMax { get; private set; }
@@ -101,6 +104,11 @@ public sealed partial class OverlayViewModel : ObservableObject
         CoreLoads = d.CoreLoads ?? [];
         Resolution = d.Game is { Width: { } w, Height: { } h } g ? $"{w}×{h}" + (g.RefreshHz is { } hz ? $" · {hz} HZ" : "") : "";
         RecordingText = d.Recording is { } t ? $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
+        if (s.Style == "personalizado")
+        {
+            CustomLines = OverlayLines.Build(d, s.CustomItems, DateTime.Now);
+            CustomGraph = s.CustomItems.Contains("graph");
+        }
 
         FpsFraction = Fraction(d.Fps, 240);
         var top = d.Stats is { Max: > 0 } st ? st.Max : 1;

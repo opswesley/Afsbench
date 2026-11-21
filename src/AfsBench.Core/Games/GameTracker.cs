@@ -118,6 +118,9 @@ public sealed class GameTracker(
     /// <summary>A placa está cortando clock por calor agora? (NVIDIA pela NVML; null quando não dá para saber.)</summary>
     public Func<bool?>? GpuThermalThrottle { get; set; }
 
+    /// <summary>A placa está segurando o clock no limite de energia (NVIDIA); null sem essa informação.</summary>
+    public Func<bool?>? GpuPowerLimited { get; set; }
+
     private const int TraceEveryTicks = 10;
     private const int TracePlayingEveryTicks = 120;
     private int idleTicks, playingTicks;
@@ -377,7 +380,7 @@ public sealed class GameTracker(
             vramUsed is { } u && vramTotal is > 0 and { } t ? u / t * 100 : null, SensorPicker.RamLoad(s),
             SensorPicker.GpuTemp(s), SensorPicker.CpuTemp(s),
             ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null), SensorPicker.CpuLoad(s),
-            SensorPicker.CpuBusiestCore(s), GpuThermalThrottle?.Invoke(), time.GetUtcNow());
+            SensorPicker.CpuBusiestCore(s), GpuThermalThrottle?.Invoke(), time.GetUtcNow(), GpuPowerLimited?.Invoke());
     }
 
     /// <summary>Tempos entre os últimos quadros (ms), do mais antigo para o mais novo.</summary>

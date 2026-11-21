@@ -8,7 +8,7 @@ public enum Bottleneck { TermicoGpu, TermicoCpu, Vram, Gpu, Cpu, Ram, FpsTravado
 public sealed record BottleneckSample(
     double? Fps, double? GpuLoad, double? CpuMaxCore, double? VramPercent, double? RamPercent,
     double? GpuTemp, double? CpuTemp, double GpuLimitC, double CpuLimitC, double? CpuLoad = null,
-    string? BusiestCore = null, bool? GpuThermalThrottle = null, DateTimeOffset? At = null);
+    string? BusiestCore = null, bool? GpuThermalThrottle = null, DateTimeOffset? At = null, bool? GpuPowerLimited = null);
 
 /// <summary>O que aparece no overlay: título grande e linha de baixo.</summary>
 public sealed record BottleneckVerdict(Bottleneck Kind, string Title, string Detail)
@@ -114,7 +114,13 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz, int? d
         if (vram >= 97)
             return new(Bottleneck.Vram, "VRAM CHEIA", "BAIXE AS TEXTURAS");
         if (gpu >= 90)
-            return new(Bottleneck.Gpu, "LIMITADO PELA GPU", "A PLACA ESTÁ NO MÁXIMO");
+        {
+            // NVIDIA: a placa também diz se está segurando o clock no limite de energia (comum em placa de 8 pinos e notebook).
+            var power = window.Select(w => w.Sample.GpuPowerLimited).OfType<bool>().ToList();
+            return power.Count > 0 && power.Count(p => p) * 2 >= power.Count
+                ? new(Bottleneck.Gpu, "LIMITADO PELA GPU", "NO LIMITE DE ENERGIA")
+                : new(Bottleneck.Gpu, "LIMITADO PELA GPU", "A PLACA ESTÁ NO MÁXIMO");
+        }
         // CPU: um núcleo quase no talo, ou o processador inteiro muito ocupado (jogos que espalham o trabalho em
         // várias threads e ports de console), com a placa de vídeo sobrando.
         if (gpu < 75 && core >= 85)

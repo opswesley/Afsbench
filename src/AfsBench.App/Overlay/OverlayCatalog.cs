@@ -40,6 +40,7 @@ public static class OverlayCatalog
         new("bench", "28. Tabela de benchmark", () => new BenchView()),
         new("synth", "29. Synthwave escuro", () => new SynthView()),
         new("build", "30. Montagem do PC", () => new BuildView()),
+        new("personalizado", "31. Personalizado (você escolhe o que aparece)", () => new PersonalizadoView()),
     ];
 
     public static Entry Get(string? id) => All.FirstOrDefault(e => e.Id == id) ?? All[2];

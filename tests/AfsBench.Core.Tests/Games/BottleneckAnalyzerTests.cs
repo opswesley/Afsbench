@@ -58,6 +58,17 @@ public sealed class BottleneckAnalyzerTests
     }
 
     [Fact]
+    public void Gpu_AtThePowerLimit_SaysSo()
+    {
+        var a = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 10; i++) a.Add(S(gpu: 98) with { GpuPowerLimited = true });
+        Assert.Equal("NO LIMITE DE ENERGIA", a.Current!.Detail);
+        var b = new BottleneckAnalyzer(144, null);
+        for (var i = 0; i < 10; i++) b.Add(S(gpu: 98) with { GpuPowerLimited = false });
+        Assert.Equal("A PLACA ESTÁ NO MÁXIMO", b.Current!.Detail);
+    }
+
+    [Fact]
     public void Cpu_NamesTheBusiestCore()
     {
         var a = new BottleneckAnalyzer(144, null);
