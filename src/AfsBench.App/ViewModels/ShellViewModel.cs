@@ -95,6 +95,18 @@ public sealed partial class ShellViewModel : ObservableObject
         SideGpuLoad = Short(SensorPicker.GpuLoad(s), "%");
     }
 
+    /// <summary>Troca entre tema claro e escuro (salva e aplica na hora; montado no App). Devolve o tema novo.</summary>
+    public Func<string>? ToggleThemeAction { get; init; }
+
+    [ObservableProperty] public partial string ThemeButtonText { get; set; } = "TEMA CLARO";
+
+    [RelayCommand]
+    private void ToggleTheme()
+    {
+        if (ToggleThemeAction?.Invoke() is { } theme)
+            ThemeButtonText = theme == "claro" ? "TEMA ESCURO" : "TEMA CLARO";
+    }
+
     /// <summary>Gera o relatório HTML e devolve o caminho do arquivo (montado no App).</summary>
     public Func<string>? MakeReport { get; init; }
 

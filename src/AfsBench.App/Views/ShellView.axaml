@@ -42,6 +42,7 @@
         <DockPanel>
           <!-- Relatório para mandar depois da live -->
           <StackPanel DockPanel.Dock="Bottom" Margin="4,8,4,0" Spacing="6">
+            <Button Content="{Binding ThemeButtonText}" Command="{Binding ToggleThemeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
             <Button Content="GERAR RELATÓRIO" Command="{Binding ReportCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                     ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />
             <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ReportText}"

@@ -31,6 +31,9 @@
   <SolidColorBrush x:Key="Afs.Ok" Color="{StaticResource Afs.OkColor}" />
   <SolidColorBrush x:Key="Afs.Warning" Color="{StaticResource Afs.WarningColor}" />
   <SolidColorBrush x:Key="Afs.Danger" Color="{StaticResource Afs.DangerColor}" />
+  <!-- Texto em cima do botão principal (que é da cor do texto) e o botão com o mouse em cima. -->
+  <SolidColorBrush x:Key="Afs.OnPrimary" Color="#000000" />
+  <SolidColorBrush x:Key="Afs.PrimaryHover" Color="#D9D9D9" />
 
   <FontFamily x:Key="Afs.Mono">Cascadia Mono, Consolas</FontFamily>
 </ResourceDictionary>

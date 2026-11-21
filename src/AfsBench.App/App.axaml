@@ -85,15 +85,15 @@
     <!-- Botões -->
     <Style Selector="Button.primary">
       <Setter Property="Background" Value="{StaticResource Afs.Text}" />
-      <Setter Property="Foreground" Value="Black" />
+      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="28,11" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#D9D9D9" />
-      <Setter Property="Foreground" Value="Black" />
+      <Setter Property="Background" Value="{StaticResource Afs.PrimaryHover}" />
+      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
     </Style>
     <Style Selector="Button.danger">
       <Setter Property="Background" Value="Transparent" />
@@ -115,11 +115,11 @@
     </Style>
     <Style Selector="Button.chip.selected">
       <Setter Property="Background" Value="{StaticResource Afs.Text}" />
-      <Setter Property="Foreground" Value="Black" />
+      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
       <Setter Property="BorderBrush" Value="{StaticResource Afs.Text}" />
     </Style>
     <Style Selector="Button.chip.selected /template/ ContentPresenter">
-      <Setter Property="Foreground" Value="Black" />
+      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
     </Style>
 
     <!-- Navegação lateral -->

@@ -211,6 +211,15 @@ public partial class App : Application
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library)
             {
+                ToggleThemeAction = () =>
+                {
+                    var next = settingsStore.Load().Theme == "claro" ? "escuro" : "claro";
+                    AfsBench.App.Theme.ThemeManager.Apply(next);
+                    try { settingsStore.Save(settingsStore.Load() with { Theme = next }); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para salvar o tema"); }
+                    return next;
+                },
+                ThemeButtonText = settings.Theme == "claro" ? "TEMA ESCURO" : "TEMA CLARO",
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                     [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
@@ -225,6 +234,7 @@ public partial class App : Application
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
+            AfsBench.App.Theme.ThemeManager.Apply(settings.Theme);
             desktop.MainWindow = new ShellView { DataContext = shell };
             desktop.MainWindow.Opened += (_, _) =>
             {
