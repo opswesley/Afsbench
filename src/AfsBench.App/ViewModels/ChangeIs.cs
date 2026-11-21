@@ -10,6 +10,11 @@ public sealed class ChangeIs(string kind) : IValueConverter
     public static readonly ChangeIs Pior = new("Pior");
     public static readonly ChangeIs Igual = new("Igual");
 
+    // Mesma ideia para a saúde do PC (nível em texto).
+    public static readonly ChangeIs Atencao = new("Atencao");
+    public static readonly ChangeIs Problema = new("Problema");
+    public static readonly ChangeIs SemDado = new("SemDado");
+
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => value as string == kind;
 
     public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

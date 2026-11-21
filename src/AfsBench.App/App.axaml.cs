@@ -177,7 +177,10 @@ public partial class App : Application
                 optimizationStart = "Da última vez o AfsBench fechou com o modo jogo ligado. Tudo foi voltado ao normal agora.";
             }
             var optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization, StandbyMemory.Purge, new StartupPrograms());
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm)
+            var benchStore = new BenchmarkStore(paths);
+            var overview = new OverviewViewModel(() => hardware.Inventory, () => (BenchLimits().CpuC, BenchLimits().GpuC), results.LoadAll,
+                benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], TimeProvider.System);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
@@ -234,6 +237,7 @@ public partial class App : Application
                 Post(() =>
                 {
                     shell.UpdateStatus(snapshot);
+                    overview.Add(snapshot);
                     tests.Preview(snapshot);
                     memory.Preview(snapshot);
                 });

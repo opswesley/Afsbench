@@ -20,7 +20,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public ShellViewModel(Func<bool> isElevated, HardwareViewModel hardware, SensorsViewModel sensors,
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
-        BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null)
+        BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -30,10 +30,10 @@ public sealed partial class ShellViewModel : ObservableObject
         ShowAdminWarning = !elevated;
         // Sem administrador o aviso de admin já explica a falta dos sensores; não empilha dois avisos.
         ShowPawnIoWarning = elevated && pawnIo is not null && !pawnIo.IsInstalled();
-        // "Visão geral" aponta para Hardware até a tela própria existir.
+        // Sem a tela inicial (testes), "Visão geral" aponta para Hardware.
         var items = new List<NavItem>
         {
-            new("Visão geral", "", hardware),
+            new("Visão geral", "", (ObservableObject?)overview ?? hardware),
             new("Hardware", "", hardware, "HARDWARE"),
             new("Sensores", "", sensors),
         };
