@@ -21,7 +21,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public ShellViewModel(Func<bool> isElevated, HardwareViewModel hardware, SensorsViewModel sensors,
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
         BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null,
-        GpuViewModel? gpu = null, NetworkViewModel? network = null, BatteryViewModel? battery = null)
+        GpuViewModel? gpu = null, NetworkViewModel? network = null, BatteryViewModel? battery = null, AppsViewModel? apps = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -55,6 +55,8 @@ public sealed partial class ShellViewModel : ObservableObject
             items.Add(new("Otimização", "", optimization, "FERRAMENTAS"));
         if (network is not null)
             items.Add(new("Rede", "", network, optimization is null ? "FERRAMENTAS" : null));
+        if (apps is not null)
+            items.Add(new("Programas", "", apps, optimization is null && network is null ? "FERRAMENTAS" : null));
         NavItems = items;
         SelectedNav = NavItems[0];
     }

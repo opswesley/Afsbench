@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.AppsView"
+             x:DataType="vm:AppsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="14" Margin="0,0,0,20">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel>
+          <TextBlock Classes="h1" Text="Programas" />
+          <TextBlock Classes="sub" TextWrapping="Wrap"
+                     Text="Instale os essenciais depois de formatar e atualize o que já tem, pelo winget (o instalador oficial da Microsoft, que baixa do site do fabricante)." />
+        </StackPanel>
+        <Button Grid.Column="1" Classes="danger" Content="PARAR" Command="{Binding StopCommand}" IsVisible="{Binding IsBusy}" VerticalAlignment="Top" />
+      </Grid>
+      <Border Classes="card" IsVisible="{Binding !WingetOk}" BorderBrush="{StaticResource Afs.Warning}">
+        <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Afs.Warning}"
+                   Text="O winget não foi encontrado neste Windows. Abra a Microsoft Store, procure &quot;Instalador de Aplicativo&quot; e atualize; depois abra o AfsBench de novo." />
+      </Border>
+      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      </Border>
+
+      <!-- Atualizações -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <StackPanel>
+              <TextBlock Classes="label" Text="ATUALIZAÇÕES" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                         Text="O winget compara os programas instalados com o catálogo dele e mostra os que têm versão nova. Buscar não muda nada; só ATUALIZAR instala." />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="primary" Content="BUSCAR ATUALIZAÇÕES" Command="{Binding FindUpdatesCommand}" IsEnabled="{Binding !IsBusy}"
+                    VerticalAlignment="Top" Margin="16,0,8,0" />
+            <Button Grid.Column="2" Content="ATUALIZAR TODOS" Command="{Binding UpdateAllCommand}" IsEnabled="{Binding !IsBusy}" IsVisible="{Binding Updates.Count}"
+                    VerticalAlignment="Top" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Updates}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:UpdateRow">
+                <Grid ColumnDefinitions="*,200,200,Auto" Margin="0,4">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Versions}" FontSize="12" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                  <Button Grid.Column="3" Content="ATUALIZAR" VerticalAlignment="Center"
+                          Command="{Binding $parent[UserControl].((vm:AppsViewModel)DataContext).UpdateOneCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Essenciais -->
+      <Border Classes="card">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel>
+              <TextBlock Classes="label" Text="ESSENCIAIS DEPOIS DE FORMATAR" />
+              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="Marque e instale de uma vez, um por vez, sem janelas. Os que já estão no PC aparecem marcados como instalados." />
+            </StackPanel>
+            <Button Grid.Column="1" Classes="primary" Content="INSTALAR MARCADOS" Command="{Binding InstallSelectedCommand}" IsEnabled="{Binding !IsBusy}"
+                    VerticalAlignment="Top" Margin="16,0,0,0" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding Catalog}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:CatalogRow">
+                <Grid ColumnDefinitions="*,180" Margin="0,4">
+                  <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding !Installed}">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                      <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" />
+                    </StackPanel>
+                  </CheckBox>
+                  <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Status}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <!-- Driver de vídeo -->
+      <Border Classes="card">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="label" Text="DRIVER DE VÍDEO" />
+            <TextBlock Text="{Binding DriverText}" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
+                       Text="O driver de vídeo não vem pelo winget. Use o app da NVIDIA (ou da AMD/Intel) ou baixe no site oficial." />
+          </StackPanel>
+          <Button Grid.Column="1" Content="ABRIR SITE DE DRIVERS" Command="{Binding OpenDriverPageCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
+        </Grid>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
