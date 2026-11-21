@@ -198,8 +198,15 @@ public partial class App : Application
             };
             var networkVm = new NetworkViewModel(AfsBench.Core.Network.NetworkTest.Run, (p, ct) => AfsBench.Core.Network.DnsBenchmark.TestAsync(p, ct),
                 ct => AfsBench.Core.Network.Traceroute.RunAsync(NetworkViewModel.RouteTarget, ct), new AfsBench.Windows.Network.DnsSwitcher(paths), Post);
+            // Aba Bateria só em notebook (resposta instantânea do Windows; os detalhes vêm do WMI em segundo plano).
+            BatteryViewModel? batteryVm = null;
+            if (BatteryPresence.HasBattery())
+            {
+                batteryVm = new BatteryViewModel(BatteryInfo.Read);
+                _ = batteryVm.RefreshAsync();
+            }
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post);
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm)
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm)
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),

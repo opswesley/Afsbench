@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.BatteryView"
+             x:DataType="vm:BatteryViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.verdict"><Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#3DDC8A" /></Style>
+    <Style Selector="TextBlock.verdict.Atencao"><Setter Property="Foreground" Value="{StaticResource Afs.Warning}" /></Style>
+    <Style Selector="TextBlock.verdict.Ruim"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
+    <Style Selector="TextBlock.verdict.SemDado"><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <StackPanel Spacing="14" Margin="0,0,0,20">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel>
+          <TextBlock Classes="h1" Text="Bateria" />
+          <TextBlock Classes="sub" TextWrapping="Wrap" Text="Quanto a bateria do notebook já se desgastou, quantos ciclos tem e quanto está gastando agora. Só leitura: nada é mudado." />
+        </StackPanel>
+        <Button Grid.Column="1" Content="ATUALIZAR" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Top" />
+      </Grid>
+      <TextBlock Classes="muted" Text="Nenhuma bateria encontrada (PC de mesa)." IsVisible="{Binding !Cards.Count}" />
+      <ItemsControl ItemsSource="{Binding Cards}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BatteryCard">
+            <Border Classes="card" Margin="0,0,0,12">
+              <StackPanel Spacing="8">
+                <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
+                <TextBlock Classes="muted" Text="{Binding Meta}" FontSize="12" />
+                <TextBlock Classes="verdict" Text="{Binding Label}"
+                           Classes.Atencao="{Binding Kind, Converter={x:Static vm:ChangeIs.Atencao}}"
+                           Classes.Ruim="{Binding Kind, Converter={x:Static vm:ChangeIs.Ruim}}"
+                           Classes.SemDado="{Binding Kind, Converter={x:Static vm:ChangeIs.SemDado}}" />
+                <TextBlock Text="{Binding Reasons}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Metrics}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MetricRow">
+                      <Grid ColumnDefinitions="220,*" Margin="0,3">
+                        <TextBlock Classes="muted" Text="{Binding Label}" FontSize="13" />
+                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

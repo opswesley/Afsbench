@@ -21,7 +21,7 @@ public sealed partial class ShellViewModel : ObservableObject
     public ShellViewModel(Func<bool> isElevated, HardwareViewModel hardware, SensorsViewModel sensors,
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
         BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null,
-        GpuViewModel? gpu = null, NetworkViewModel? network = null)
+        GpuViewModel? gpu = null, NetworkViewModel? network = null, BatteryViewModel? battery = null)
     {
         this.pawnIo = pawnIo;
         Hardware = hardware;
@@ -41,6 +41,8 @@ public sealed partial class ShellViewModel : ObservableObject
         };
         if (gpu is not null)
             items.Insert(2, new("Placa de vídeo", "", gpu));
+        if (battery is not null)
+            items.Insert(gpu is null ? 2 : 3, new("Bateria", "", battery));
         if (tests is not null)
             items.Add(new("Testes ao vivo", "", tests, "TESTES"));
         if (memory is not null)
