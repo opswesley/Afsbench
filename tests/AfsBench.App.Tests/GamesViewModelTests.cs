@@ -234,6 +234,34 @@ public sealed class GamesViewModelTests : IDisposable
         Assert.Empty(store.LoadCaptures());
     }
 
+    [Fact]
+    public void MeasureCost_TogglesOverlayEachRound_AndRestoresIt()
+    {
+        var now = T0;
+        var vm = new GamesViewModel(NewTracker(), store, settings, a => a())
+        {
+            Now = () => now, CostRound = TimeSpan.FromSeconds(10), CostSettle = TimeSpan.FromSeconds(1),
+        };
+        vm.Start();
+        vm.OverlayEnabled = false;
+        LiveGameState Live(double fps) => new(Cyberpunk, fps, 1000 / fps, Fps, null, null);
+        vm.Apply(Live(100));
+        vm.MeasureCostCommand.Execute(null);
+        Assert.True(vm.IsMeasuringCost);
+        Assert.True(vm.OverlayEnabled); // rodada 1: ligado
+        var seen = new List<bool>();
+        for (var s = 0; s < 45 && vm.IsMeasuringCost; s++)
+        {
+            now = T0.AddSeconds(s);
+            vm.Apply(Live(vm.OverlayEnabled ? 97 : 100));
+            seen.Add(vm.OverlayEnabled);
+        }
+        Assert.False(vm.IsMeasuringCost);
+        Assert.Contains(false, seen);
+        Assert.False(vm.OverlayEnabled); // voltou como estava antes
+        Assert.Contains("custa cerca de 3 FPS", vm.CostText);
+    }
+
     private sealed class Frames(string? error) : IFrameSource
     {
         public event Action<int, double>? Present { add { } remove { } }

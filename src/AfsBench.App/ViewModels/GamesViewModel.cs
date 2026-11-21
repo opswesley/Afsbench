@@ -315,8 +315,94 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         }
     }
 
+    // ---- Medir o custo do overlay: 4 rodadas de 1 minuto (ligado, desligado, ligado, desligado) ----
+    private OverlayCostMeter? costMeter;
+    private bool overlayBeforeCost;
+
+    /// <summary>Relógio (trocável nos testes) e tamanho das rodadas.</summary>
+    public Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.UtcNow;
+    public TimeSpan CostRound { get; init; } = TimeSpan.FromSeconds(60);
+    public TimeSpan CostSettle { get; init; } = TimeSpan.FromSeconds(5);
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CostButtonText))] public partial bool IsMeasuringCost { get; private set; }
+    [ObservableProperty] public partial string? CostText { get; private set; }
+    public string CostButtonText => IsMeasuringCost ? "PARAR MEDIÇÃO" : "MEDIR CUSTO DO OVERLAY";
+
+    [RelayCommand]
+    private void MeasureCost()
+    {
+        if (IsMeasuringCost)
+        {
+            StopCost("Medição parada.");
+            return;
+        }
+        if (CurrentGameExe is null)
+        {
+            CostText = "Abra um jogo primeiro e fique num lugar parado (ou numa cena que se repete).";
+            return;
+        }
+        overlayBeforeCost = OverlayEnabled;
+        costMeter = new OverlayCostMeter(CostRound, CostSettle);
+        costMeter.Start(Now());
+        IsMeasuringCost = true;
+        OverlayEnabled = true;
+        CostText = CostProgress();
+    }
+
+    private void CostTick(LiveGameState live)
+    {
+        if (costMeter is null)
+            return;
+        if (live.Game is null)
+        {
+            StopCost("O jogo fechou no meio da medição. Tente de novo com ele aberto.");
+            return;
+        }
+        if (costMeter.Add(Now(), live.CurrentFps))
+        {
+            if (costMeter.Done)
+            {
+                var result = costMeter.Result();
+                StopCost(result is null ? "Faltou leitura de FPS em alguma rodada (menu ou tela de carregamento?). Tente de novo jogando." : CostSummary(result));
+                return;
+            }
+            OverlayEnabled = costMeter.OverlayOn;
+        }
+        CostText = CostProgress();
+    }
+
+    private string CostProgress()
+    {
+        var left = costMeter!.Remaining(Now());
+        return $"Medindo: rodada {costMeter.Round + 1} de {OverlayCostMeter.Rounds}, overlay {(costMeter.OverlayOn ? "LIGADO" : "DESLIGADO")}, " +
+               $"faltam {Math.Max(0, (int)left.TotalSeconds)} s nesta rodada. Fique parado no mesmo lugar.";
+    }
+
+    private void StopCost(string text)
+    {
+        costMeter = null;
+        IsMeasuringCost = false;
+        OverlayEnabled = overlayBeforeCost;
+        CostText = text;
+    }
+
+    public static string CostSummary(OverlayCostResult r)
+    {
+        var pt = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+        var head = $"Com overlay: {r.OnAvg.ToString("0", pt)} FPS. Sem: {r.OffAvg.ToString("0", pt)} FPS. ";
+        if (r.Unreliable)
+            return head + $"O jogo variou {r.NoisePct.ToString("0.#", pt)}% sozinho entre rodadas iguais, mais que a diferença: não dá para concluir. " +
+                   "Tente de novo parado num lugar só (sem câmera mexendo).";
+        if (Math.Abs(r.CostPct) < 1)
+            return head + "O overlay não faz diferença que dê para medir (menos de 1%).";
+        return r.CostFps > 0
+            ? head + $"O overlay custa cerca de {r.CostFps.ToString("0.#", pt)} FPS ({r.CostPct.ToString("0.#", pt)}%)."
+            : head + "Com o overlay ficou até um pouco mais alto: na prática, não custa nada.";
+    }
+
     public void Apply(LiveGameState live)
     {
+        CostTick(live);
         if (unavailable)
             return;
         IsRecording = live.CaptureElapsed is not null;
