@@ -110,5 +110,8 @@ public static class WindowsTweaks
         new RegistryDwordTweak("game-dvr", "Desligar a gravação em segundo plano do Xbox",
             "O Game Bar grava os últimos minutos do jogo o tempo todo, gastando placa de vídeo e disco. Desligado, você perde só o \"gravar o que aconteceu\" do Game Bar; o OBS e o TikTok LIVE Studio continuam normais.",
             [(@"System\GameConfigStore", "GameDVR_Enabled", 0), (@"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled", 0)], root),
+        new WindowedGamesTweak(root),
+        // Com raiz de teste, nunca aplica no mouse de verdade.
+        new MouseAccelerationTweak(root, applyLive: root is null),
     ];
 }
