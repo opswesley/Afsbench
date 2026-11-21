@@ -19,17 +19,24 @@ public sealed class ShellViewModelTests : IDisposable
 
     [Fact] public void Shell_NotAdmin_ShowsWarning() => Assert.True(new ShellViewModel(() => false, Hw(), Sens()).ShowAdminWarning);
     [Fact]
-    public void Shell_Report_SavesAndReveals_OrSaysItFailed()
+    public async Task Shell_Report_SavesAndReveals_OrSaysItFailed()
     {
         string? shown = null;
         var ok = new ShellViewModel(() => true, Hw(), Sens()) { MakeReport = () => "r.html", RevealFile = f => shown = f };
-        ok.ReportCommand.Execute(null);
+        await ok.ReportCommand.ExecuteAsync(null);
         Assert.Equal("r.html", shown);
         Assert.StartsWith("Relatório salvo", ok.ReportText);
 
         var fail = new ShellViewModel(() => true, Hw(), Sens()) { MakeReport = () => throw new IOException("disco cheio") };
-        fail.ReportCommand.Execute(null);
+        await fail.ReportCommand.ExecuteAsync(null);
         Assert.StartsWith("Não foi possível", fail.ReportText);
+
+        // Erro que não é de disco: aparece o motivo e vai para o log (antes o botão podia "não fazer nada").
+        Exception? logged = null;
+        var bug = new ShellViewModel(() => true, Hw(), Sens()) { MakeReport = () => throw new InvalidOperationException("WMI fora do ar"), LogReportError = e => logged = e };
+        await bug.ReportCommand.ExecuteAsync(null);
+        Assert.Equal("Não deu para gerar o relatório: WMI fora do ar", bug.ReportText);
+        Assert.NotNull(logged);
     }
 
     [Fact] public void Shell_Admin_HidesWarning() => Assert.False(new ShellViewModel(() => true, Hw(), Sens()).ShowAdminWarning);
