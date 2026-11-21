@@ -1,6 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="AfsBench.App.Devices.ToastWindow"
-        SystemDecorations="None" Topmost="True" ShowInTaskbar="False" ShowActivated="False" CanResize="False"
+        WindowDecorations="None" Topmost="True" ShowInTaskbar="False" ShowActivated="False" CanResize="False"
         SizeToContent="WidthAndHeight" Background="Transparent" TransparencyLevelHint="Transparent">
   <!-- Aviso no canto da tela (ideia do ToastWindow do ResetExplode). -->
   <Border Background="#F2121214" BorderBrush="{StaticResource Afs.Accent}" BorderThickness="1" CornerRadius="12" Padding="16,12" Width="340" Margin="8">
