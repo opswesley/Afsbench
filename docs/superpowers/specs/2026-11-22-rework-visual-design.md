@@ -103,7 +103,7 @@ Referência: `docs/design-salvo/navegacao/dock-modelo-C.html` (modelo C).
 
 | Área | Abas |
 |---|---|
-| Início | Início, Resumo |
+| Início | sem abas: é o Resumo (Modelo A) |
 | Hardware | Peças, Sensores, Placa de vídeo, Bateria (só em notebook) |
 | Testes | Ao vivo, Memória RAM |
 | Benchmarks | Benchmarks, Resultados |
@@ -136,6 +136,8 @@ e Avisos.
 ## Telas (referência visual em `docs/design-salvo/`)
 
 ### Início
+O programa abre aqui. Não tem abas nem atalhos (o Lucas achou que a organização já basta). O Início é o Resumo:
+
 - **Resumo** (`inicio/modelo-A.html`): o "Modelo A".
   - **Processador:** soquete tracejado, temperatura, uso, clock, consumo e gráfico ao vivo.
   - **Memória:** um pente por slot, com o preenchimento igual à velocidade em uso dividida pela nominal (laranja
@@ -169,7 +171,15 @@ e Avisos.
     - SO-DIMM ou memória soldada;
     - a placa integrada mostra só uso, clock e "da RAM em uso";
     - saúde da bateria no Sistema.
-- **Início**: a tela de entrada com atalhos. **Ainda não foi desenhada** (ver "Em aberto").
+- **Topo do Início:** saem os botões de atalho do modelo ("Teste rápido", "Benchmarks", "Biblioteca"). No lugar
+  entram três ícones pequenos com as redes do Lucas, que abrem no navegador padrão de quem clicar:
+  - Twitch: https://www.twitch.tv/afslucas
+  - YouTube: https://www.youtube.com/c/@aflucas
+  - TikTok: https://www.tiktok.com/@afslucas
+
+  Os ícones são os oficiais de cada rede, em traço ou cheios, do tamanho dos outros ícones do topo, e mostram a dica
+  com o nome. Os endereços ficam fixos no código. Abrir só aceita `https://`, sempre pelo navegador padrão, e nunca
+  usa um endereço que veio de fora.
 
 ### Hardware
 - **Peças** (`hardware/pecas-todas-fichas.html`): um cartão por peça, em 4 colunas, todas de uma vez:
@@ -347,6 +357,6 @@ Larguras de referência: 1920, 1600 e 1366.
 - A ordem das fases e quantas telas por fase.
 - Mensagens de "sem dado" e estados vazios em cada tela, seguindo o tom dos modelos.
 
-## Em aberto
-- **Início > Início** (tela de entrada com atalhos): o Lucas pediu "só o inicial mesmo, com possíveis atalhos", mas
-  ainda não foi desenhada.
+## Publicação
+O Lucas pediu todas as mudanças. Por padrão, só publica quando o rework inteiro estiver pronto e testado. Os commits
+continuam indo para a master, um por função *(decisão do construtor)*.
