@@ -13,8 +13,11 @@ namespace AfsBench.App.Tests;
 
 public class TestApp : Application
 {
+    // Skia de verdade (e não o desenho falso do headless) para os testes dos desenhos poderem conferir pixels.
+    // O HeadlessWarmup abre a sessão antes de tudo, senão a montagem do app falha de vez em quando.
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<TestApp>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
+        AppBuilder.Configure<TestApp>().UseSkia().UseHarfBuzz()
+            .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 
     public override void Initialize()
     {
