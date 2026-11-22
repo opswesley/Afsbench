@@ -1,0 +1,230 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<h2>Tela inicial: o painel da máquina, ao vivo</h2>
+<p class="subtitle">Os números mudam a cada segundo, como no overlay (aqui são simulados, no programa vêm dos sensores). As três já usam o dock que você escolheu. Muda só a forma de organizar as peças.</p>
+
+<style>
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{width:100%;height:700px;border-radius:10px;overflow:hidden;position:relative;background:#101318;color:#eceff5;font:13px/1.4 "Onest",sans-serif}
+.app .in{position:absolute;inset:0;padding:20px 24px 92px;display:flex;flex-direction:column;gap:14px}
+.app .mut{color:#7f8899}
+.app .num{font-variant-numeric:tabular-nums}
+.app .bar{display:flex;align-items:center;gap:10px}
+.app .bar h1{font:700 20px "Onest";margin:0}
+.app .ok{display:flex;align-items:center;gap:7px;background:#13291d;color:#62d79a;padding:6px 12px;border-radius:999px;font-weight:500}
+.app .sc{margin-left:auto;display:flex;gap:8px}
+.app .sc span{display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:11px;background:#1b2029;color:#d5dae4;font-weight:500}
+.app .sc span.p{background:#7c5cff;color:#fff}
+.app .card{background:#181c23;border-radius:16px;padding:14px 16px;position:relative}
+.app .ch{display:flex;align-items:center;gap:8px;color:#a8b0bf;font-weight:500}
+.app .ch b{color:#eceff5;font-weight:600}
+.app .kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px}
+.app .kv span:nth-child(odd){color:#7f8899}
+.app .kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
+.app .big{font:600 34px/1 "Onest";font-variant-numeric:tabular-nums}
+.app .mid{font:600 22px/1 "Onest";font-variant-numeric:tabular-nums}
+.app .unit{font-size:13px;color:#7f8899;font-weight:500;margin-left:2px}
+.app .tag{font-size:11.5px;padding:2px 8px;border-radius:999px;background:#262b35;color:#a8b0bf}
+.app .spark polyline{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.app .dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#1b2029;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.app .dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#a8b0bf;font-weight:500}
+.app .dock span.on{background:#eceff5;color:#101318}
+.app .dock .sep{width:1px;height:24px;background:#2c323d;margin:0 6px;padding:0}
+.app .dock .ico{padding:9px}
+.fan{animation:spin 1.2s linear infinite;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.meter{height:6px;border-radius:3px;background:#262b35;overflow:hidden}.meter i{display:block;height:100%;border-radius:3px;transition:width .6s}
+
+/* 1 · placa */
+.o1 .board{flex:1;display:grid;grid-template-columns:1.15fr .85fr 1fr;grid-template-rows:1fr 1fr;gap:12px}
+.o1 .cpu{grid-row:1/3;display:flex;flex-direction:column;gap:10px}
+.o1 .socket{border:1px dashed #333a47;border-radius:14px;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.o1 .ram{grid-row:1/3;display:flex;flex-direction:column;gap:10px}
+.o1 .slots{display:flex;gap:8px;flex:1}
+.o1 .stick{flex:1;border-radius:8px;background:#1f242d;display:flex;flex-direction:column;justify-content:space-between;padding:10px 6px;text-align:center;position:relative;overflow:hidden}
+.o1 .stick.vazio{background:transparent;border:1px dashed #333a47;color:#4f5664}
+.o1 .stick .fill{position:absolute;left:0;right:0;bottom:0;background:#4fd1c522;transition:height .6s}
+.o1 .stick b{font-size:16px;position:relative}.o1 .stick small{color:#7f8899;position:relative;font-size:11px}
+.o1 .gpu{display:flex;flex-direction:column;gap:8px}
+.o1 .sys{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.o1 .chip{background:#1f242d;border-radius:12px;padding:10px 12px}
+
+/* 2 · colunas */
+.o2 .cols{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.o2 .col{display:flex;flex-direction:column;gap:10px}
+.o2 .pair{display:flex;gap:14px}
+.o2 .pair div{flex:1}
+.o2 hr{border:0;border-top:1px solid #262b35;margin:2px 0}
+
+/* 3 · faixas */
+.o3 .rows{flex:1;display:flex;flex-direction:column;gap:10px}
+.o3 .row{display:grid;grid-template-columns:230px 1fr 1fr 1fr 300px;align-items:center;gap:18px;padding:12px 16px}
+.o3 .id b{display:block;font-size:14px;font-weight:600}
+.o3 .m small{display:block;color:#7f8899;margin-bottom:4px}
+.o3 .foot{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+</style>
+
+<div class="cards" style="grid-template-columns:1fr">
+
+<!-- ============ 1 ============ -->
+<div class="card" data-choice="placa" onclick="toggleSelect(this)">
+ <div class="card-image" style="padding:0"><div class="app o1"><div class="in">
+  <div class="bar"><h1>Início</h1><span class="ok"><svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M20 6 9 17l-5-5"/></svg>Tudo tranquilo</span>
+   <div class="sc"><span class="p"><svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>Teste rápido</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/></svg>Biblioteca</span></div></div>
+  <div class="board">
+   <div class="card cpu">
+    <div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg><b>Xeon E5-2667 v4</b><span class="tag" style="margin-left:auto">8 núcleos, 16 threads</span></div>
+    <div class="socket">
+     <div><div class="mut">Temperatura</div><span class="big" data-live="cpuT" data-b="49" data-r="3">49</span><span class="unit">°C</span><div class="mut" style="font-size:11.5px">limite 87 °C</div></div>
+     <div><div class="mut">Uso</div><span class="big" data-live="cpuU" data-b="24" data-r="14">24</span><span class="unit">%</span><div class="mut" style="font-size:11.5px">núcleo mais ocupado <span data-live="cpuH" data-b="61" data-r="20">61</span>%</div></div>
+     <div><div class="mut">Clock</div><span class="mid" data-live="cpuC" data-b="3.5" data-r=".2" data-d="1">3.5</span><span class="unit">GHz</span><div class="mut" style="font-size:11.5px">base 3,2 GHz</div></div>
+     <div><div class="mut">Consumo</div><span class="mid" data-live="cpuP" data-b="38" data-r="10">38</span><span class="unit">W</span><div class="mut" style="font-size:11.5px">TDP 135 W</div></div>
+    </div>
+    <svg class="spark" viewBox="0 0 300 90" width="100%" height="90" preserveAspectRatio="none"><polyline data-spark="cpuU" stroke="#8b7bff33" style="stroke-width:6"/><polyline data-spark="cpuT" stroke="#8b7bff"/></svg>
+    <div class="mut" style="font-size:11.5px;display:flex;gap:14px"><span><b style="color:#8b7bff">━</b> temperatura</span><span><b style="color:#8b7bff55">━</b> uso, últimos 60 s</span></div>
+   </div>
+   <div class="card ram">
+    <div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 10.5v2M10 10.5v2M14 10.5v2M18 10.5v2M5 16v2M19 16v2"/></svg><b>Memória</b><span class="tag" style="margin-left:auto">24 GB DDR4</span></div>
+    <div><span class="mid" data-live="ramU" data-b="11.4" data-r=".4" data-d="1">11.4</span><span class="unit">GB em uso de 24</span><div class="meter" style="margin-top:6px"><i data-w="ramU" data-max="24" style="width:47%;background:#4fd1c5"></i></div></div>
+    <div class="slots">
+     <div class="stick vazio"><small>A1</small><small>vazio</small></div>
+     <div class="stick"><div class="fill" data-h="ramU" data-max="24" style="height:47%"></div><small>B1</small><div><b>8 GB</b><small style="display:block">Team Group<br>3200 rodando 2400</small></div></div>
+     <div class="stick"><div class="fill" data-h="ramU" data-max="24" style="height:47%"></div><small>C1</small><div><b>8 GB</b><small style="display:block">Rise Mode<br>2667 rodando 2400</small></div></div>
+     <div class="stick"><div class="fill" data-h="ramU" data-max="24" style="height:47%"></div><small>D1</small><div><b>8 GB</b><small style="display:block">Rise Mode<br>2667 rodando 2400</small></div></div>
+    </div>
+   </div>
+   <div class="card gpu">
+    <div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h4M15 14h4"/></svg><b>RTX 5060</b><span class="tag" style="margin-left:auto">GB206, 8 GB GDDR7</span></div>
+    <div style="display:flex;gap:16px;align-items:flex-end">
+     <div><span class="big" data-live="gpuT" data-b="51" data-r="2">51</span><span class="unit">°C</span></div>
+     <div><span class="mid" data-live="gpuU" data-b="6" data-r="5">6</span><span class="unit">%</span></div>
+     <div style="margin-left:auto;display:flex;align-items:center;gap:6px" class="mut"><svg class="ic fan" viewBox="0 0 24 24"><path d="M12 12c0-3 1-7 4-7s3 4 0 6M12 12c3 0 7 1 7 4s-4 3-6 0M12 12c0 3-1 7-4 7s-3-4 0-6M12 12c-3 0-7-1-7-4s4-3 6 0"/></svg><span data-live="fan" data-b="1150" data-r="60">1150</span> RPM</div>
+    </div>
+    <div class="kv"><span>Clock</span><span><span data-live="gpuC" data-b="2610" data-r="80">2610</span> MHz</span><span>VRAM</span><span><span data-live="vram" data-b="1.9" data-r=".1" data-d="1">1.9</span> de 8 GB</span><span>Consumo</span><span><span data-live="gpuP" data-b="21" data-r="6">21</span> W de 145</span></div>
+    <svg class="spark" viewBox="0 0 300 50" width="100%" height="44" preserveAspectRatio="none"><polyline data-spark="gpuT" stroke="#ff9a52"/></svg>
+   </div>
+   <div class="card sys">
+    <div class="chip"><div class="mut">Placa-mãe</div><b>X99-H9S</b><div class="mut" style="font-size:11.5px">chipset X99, BIOS 5.11</div></div>
+    <div class="chip"><div class="mut">Monitor</div><b>AOC 24G2</b><div class="mut" style="font-size:11.5px">1920x1080, 60 de 75 Hz</div></div>
+    <div class="chip"><div class="mut">Discos</div><b>3 unidades</b><div class="mut" style="font-size:11.5px">C: 57%, D: 60%, Z: 62%</div></div>
+    <div class="chip"><div class="mut">Sistema</div><b>Windows 11 Pro</b><div class="mut" style="font-size:11.5px">build 26200</div></div>
+   </div>
+  </div>
+ </div>
+ <div class="dock"><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div>
+ </div></div>
+ <div class="card-body"><h3>1. A placa</h3><p>As peças ficam arrumadas como estão de verdade no gabinete: o processador como um soquete grande à esquerda, a memória como pentes nos slots (com o slot vazio, o modelo e "3200 rodando 2400" em cada um, e o uso enchendo os pentes), a placa de vídeo com a ventoinha girando e o RPM, e embaixo placa-mãe, monitor, discos e sistema.</p></div>
+</div>
+
+<!-- ============ 2 ============ -->
+<div class="card" data-choice="colunas" onclick="toggleSelect(this)">
+ <div class="card-image" style="padding:0"><div class="app o2"><div class="in">
+  <div class="bar"><h1>Início</h1><span class="ok"><svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M20 6 9 17l-5-5"/></svg>Tudo tranquilo</span>
+   <div class="sc"><span class="p"><svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>Teste rápido</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/></svg>Biblioteca</span></div></div>
+  <div class="cols">
+   <div class="card col">
+    <div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Processador</div>
+    <b style="font-size:15px">Xeon E5-2667 v4</b>
+    <div class="pair"><div><span class="big" data-live="cpuT2" data-b="49" data-r="3">49</span><span class="unit">°C</span></div><div><span class="big" data-live="cpuU2" data-b="24" data-r="14">24</span><span class="unit">%</span></div></div>
+    <svg class="spark" viewBox="0 0 200 60" width="100%" height="60" preserveAspectRatio="none"><polyline data-spark="cpuU2" stroke="#8b7bff44" style="stroke-width:5"/><polyline data-spark="cpuT2" stroke="#8b7bff"/></svg>
+    <hr><div class="kv"><span>Clock</span><span><span data-live="c2" data-b="3.5" data-r=".2" data-d="1">3.5</span> GHz</span><span>Núcleos</span><span>8</span><span>Threads</span><span>16</span><span>Consumo</span><span><span data-live="p2" data-b="38" data-r="10">38</span> W</span><span>Limite</span><span>87 °C</span></div>
+   </div>
+   <div class="card col">
+    <div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h4M15 14h4"/></svg>Placa de vídeo</div>
+    <b style="font-size:15px">RTX 5060</b>
+    <div class="pair"><div><span class="big" data-live="gpuT2" data-b="51" data-r="2">51</span><span class="unit">°C</span></div><div><span class="big" data-live="gpuU2" data-b="6" data-r="5">6</span><span class="unit">%</span></div></div>
+    <svg class="spark" viewBox="0 0 200 60" width="100%" height="60" preserveAspectRatio="none"><polyline data-spark="gpuU2" stroke="#ff9a5244" style="stroke-width:5"/><polyline data-spark="gpuT2" stroke="#ff9a52"/></svg>
+    <hr><div class="kv"><span>Chip</span><span>GB206</span><span>Clock</span><span><span data-live="gc2" data-b="2610" data-r="80">2610</span> MHz</span><span>VRAM</span><span><span data-live="v2" data-b="1.9" data-r=".1" data-d="1">1.9</span> / 8 GB</span><span>Ventoinha</span><span><span data-live="f2" data-b="1150" data-r="60">1150</span> RPM</span><span>Consumo</span><span><span data-live="gp2" data-b="21" data-r="6">21</span> / 145 W</span></div>
+   </div>
+   <div class="card col">
+    <div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 10.5v2M10 10.5v2M14 10.5v2M18 10.5v2"/></svg>Memória</div>
+    <b style="font-size:15px">24 GB DDR4 a 2400</b>
+    <div><span class="big" data-live="r2" data-b="11.4" data-r=".4" data-d="1">11.4</span><span class="unit">GB em uso</span></div>
+    <svg class="spark" viewBox="0 0 200 60" width="100%" height="60" preserveAspectRatio="none"><polyline data-spark="r2" stroke="#4fd1c5"/></svg>
+    <hr><div class="kv"><span>B1</span><span>8 GB Team, 3200</span><span>C1</span><span>8 GB Rise Mode, 2667</span><span>D1</span><span>8 GB Rise Mode, 2667</span><span>Livre</span><span><span data-live="rf2" data-b="12.6" data-r=".4" data-d="1">12.6</span> GB</span></div>
+   </div>
+   <div class="card col">
+    <div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="6" height="6" rx="1"/><path d="M16 7h2M16 10h2M7 16h10"/></svg>Sistema</div>
+    <b style="font-size:15px">X99-H9S</b>
+    <div class="kv"><span>Chipset</span><span>Intel X99</span><span>BIOS</span><span>5.11 (26/11/2024)</span></div>
+    <hr><div class="kv"><span>Monitor</span><span>AOC 24G2</span><span>Imagem</span><span>1920x1080</span><span>Taxa</span><span>60 Hz (aceita 75)</span></div>
+    <hr><div class="kv"><span>C:</span><span>57% usado</span><span>D:</span><span>60% usado</span><span>Z:</span><span>62% usado</span></div>
+    <hr><div class="kv"><span>Windows</span><span>11 Pro, 26200</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="dock"><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div>
+ </div></div>
+ <div class="card-body"><h3>2. Colunas por peça</h3><p>Quatro colunas lado a lado: processador, placa de vídeo, memória e sistema. Cada uma com os dois números principais bem grandes (temperatura e uso), o gráfico de 60 segundos e a ficha da peça embaixo. É o mais fácil de ler de longe, bom para a live.</p></div>
+</div>
+
+<!-- ============ 3 ============ -->
+<div class="card" data-choice="faixas" onclick="toggleSelect(this)">
+ <div class="card-image" style="padding:0"><div class="app o3"><div class="in">
+  <div class="bar"><h1>Início</h1><span class="ok"><svg class="ic" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M20 6 9 17l-5-5"/></svg>Tudo tranquilo</span>
+   <div class="sc"><span class="p"><svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>Teste rápido</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/></svg>Biblioteca</span></div></div>
+  <div class="rows">
+   <div class="card row">
+    <div class="id"><div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Processador</div><b>Xeon E5-2667 v4</b><span class="mut">8 núcleos, 16 threads</span></div>
+    <div class="m"><small>Temperatura</small><span class="mid" data-live="t3" data-b="49" data-r="3">49</span><span class="unit">°C de 87</span><div class="meter" style="margin-top:6px"><i data-w="t3" data-max="87" style="width:56%;background:#8b7bff"></i></div></div>
+    <div class="m"><small>Uso</small><span class="mid" data-live="u3" data-b="24" data-r="14">24</span><span class="unit">%</span><div class="meter" style="margin-top:6px"><i data-w="u3" data-max="100" style="width:24%;background:#8b7bff"></i></div></div>
+    <div class="m"><small>Clock e consumo</small><span class="mid" data-live="c3" data-b="3.5" data-r=".2" data-d="1">3.5</span><span class="unit">GHz</span> <span class="mid" style="margin-left:8px" data-live="p3" data-b="38" data-r="10">38</span><span class="unit">W</span></div>
+    <svg class="spark" viewBox="0 0 300 60" width="100%" height="56" preserveAspectRatio="none"><polyline data-spark="u3" stroke="#8b7bff44" style="stroke-width:5"/><polyline data-spark="t3" stroke="#8b7bff"/></svg>
+   </div>
+   <div class="card row">
+    <div class="id"><div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h4M15 14h4"/></svg>Placa de vídeo</div><b>RTX 5060</b><span class="mut">GB206, 8 GB GDDR7</span></div>
+    <div class="m"><small>Temperatura</small><span class="mid" data-live="gt3" data-b="51" data-r="2">51</span><span class="unit">°C de 83</span><div class="meter" style="margin-top:6px"><i data-w="gt3" data-max="83" style="width:61%;background:#ff9a52"></i></div></div>
+    <div class="m"><small>Uso e VRAM</small><span class="mid" data-live="gu3" data-b="6" data-r="5">6</span><span class="unit">%</span> <span class="mid" style="margin-left:8px" data-live="v3" data-b="1.9" data-r=".1" data-d="1">1.9</span><span class="unit">GB</span></div>
+    <div class="m"><small>Clock e ventoinha</small><span class="mid" data-live="gc3" data-b="2610" data-r="80">2610</span><span class="unit">MHz</span> <span class="mid" style="margin-left:8px" data-live="f3" data-b="1150" data-r="60">1150</span><span class="unit">RPM</span></div>
+    <svg class="spark" viewBox="0 0 300 60" width="100%" height="56" preserveAspectRatio="none"><polyline data-spark="gu3" stroke="#ff9a5244" style="stroke-width:5"/><polyline data-spark="gt3" stroke="#ff9a52"/></svg>
+   </div>
+   <div class="card row">
+    <div class="id"><div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="9" rx="1.5"/><path d="M6 10.5v2M10 10.5v2M14 10.5v2M18 10.5v2"/></svg>Memória</div><b>24 GB DDR4</b><span class="mut">3 pentes de 8 GB, rodando a 2400</span></div>
+    <div class="m"><small>Em uso</small><span class="mid" data-live="r3" data-b="11.4" data-r=".4" data-d="1">11.4</span><span class="unit">GB de 24</span><div class="meter" style="margin-top:6px"><i data-w="r3" data-max="24" style="width:47%;background:#4fd1c5"></i></div></div>
+    <div class="m" style="grid-column:span 2"><small>Pentes</small><span class="tag">B1 Team 8 GB, 3200</span> <span class="tag">C1 Rise Mode 8 GB, 2667</span> <span class="tag">D1 Rise Mode 8 GB, 2667</span></div>
+    <svg class="spark" viewBox="0 0 300 60" width="100%" height="56" preserveAspectRatio="none"><polyline data-spark="r3" stroke="#4fd1c5"/></svg>
+   </div>
+   <div class="foot">
+    <div class="card"><div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="6" height="6" rx="1"/></svg>Placa-mãe</div><b>X99-H9S</b> <span class="mut">chipset X99, BIOS 5.11</span></div>
+    <div class="card"><div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Monitor</div><b>AOC 24G2</b> <span class="mut">1080p, 60 de 75 Hz</span></div>
+    <div class="card"><div class="ch"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="4"/></svg>Discos</div><b>3 unidades</b> <span class="mut">C: 57%, D: 60%, Z: 62%</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="dock"><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div>
+ </div></div>
+ <div class="card-body"><h3>3. Faixas</h3><p>Uma faixa larga por peça (processador, placa de vídeo, memória), lendo da esquerda para a direita: o que é, temperatura com quanto falta para o limite, uso, clock e o gráfico de 60 segundos no fim. Embaixo, placa-mãe, monitor e discos em cartões pequenos. Parece uma central de monitoramento.</p></div>
+</div>
+
+</div>
+
+<script>
+/* Simulação dos sensores: passeio aleatório perto de cada valor base, 1 vez por segundo. */
+(function(){
+  const vals = {}, hist = {};
+  document.querySelectorAll('[data-live]').forEach(el => {
+    const k = el.dataset.live; if (vals[k] != null) return;
+    vals[k] = { v: +el.dataset.b, b: +el.dataset.b, r: +el.dataset.r, d: +(el.dataset.d || 0) };
+    let w = +el.dataset.b;
+    hist[k] = Array.from({length: 60}, () => (w += (Math.random() - .5) * +el.dataset.r * .3 + (+el.dataset.b - w) * .08));
+  });
+  const fmt = (x, d) => x.toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+  function tick(){
+    for (const k in vals){
+      const s = vals[k];
+      s.v += (Math.random() - .5) * s.r * .3 + (s.b - s.v) * .08;
+      hist[k].push(s.v); hist[k].shift();
+      document.querySelectorAll(`[data-live="${k}"]`).forEach(el => el.textContent = fmt(s.v, s.d));
+      document.querySelectorAll(`[data-w="${k}"]`).forEach(el => el.style.width = Math.min(100, s.v / +el.dataset.max * 100) + '%');
+      document.querySelectorAll(`[data-h="${k}"]`).forEach(el => el.style.height = Math.min(100, s.v / +el.dataset.max * 100) + '%');
+      document.querySelectorAll(`[data-spark="${k}"]`).forEach(pl => {
+        const vb = pl.ownerSVGElement.viewBox.baseVal, h = hist[k];
+        const lo = Math.min(...h) - s.r, hi = Math.max(...h) + s.r;
+        pl.setAttribute('points', h.map((y, i) => `${(i / 59 * vb.width).toFixed(1)},${(vb.height - 4 - (y - lo) / (hi - lo) * (vb.height - 8)).toFixed(1)}`).join(' '));
+      });
+    }
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>

@@ -1,0 +1,190 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<h2>Misturas do 2 e do 3, feitas para ficar aberto o dia todo e aparecer em live</h2>
+<p class="subtitle">Nenhuma tem o menu lateral do Reset. Todas são escuras e calmas, com números grandes e legíveis de longe (para a live). As capas são as dos seus jogos da Steam.</p>
+
+<style>
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.frame{width:100%;height:560px;border-radius:10px;overflow:hidden;position:relative}
+.cover{background-size:cover;background-position:center;flex:none}
+
+/* ===== A · Arena calma ===== */
+.a{background:#13161d;color:#e9ebf3;font:13px/1.4 "Barlow",sans-serif}
+.a .cut{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.a .wrap{position:absolute;inset:0;padding:24px 28px 92px;display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:auto 1fr;gap:16px}
+.a h1{font:700 30px/1.05 "Chakra Petch";margin:0}
+.a .spec{color:#8f95a8;font-size:14px}
+.a .hero{grid-column:1/3;display:flex;align-items:flex-end;gap:12px}
+.a .stat{background:#1b1f29;padding:10px 16px 10px 14px;min-width:120px;border-left:2px solid var(--c)}
+.a .stat b{display:block;font:600 30px/1 "Chakra Petch";font-variant-numeric:tabular-nums}
+.a .stat small{color:#8f95a8}
+.a .panel{background:#191d26;padding:16px 18px}
+.a .panel h3{font:600 14px "Chakra Petch";margin:0 0 12px;display:flex;align-items:center;gap:8px;color:#b9bfd2}
+.a .games{display:flex;gap:12px}
+.a .g{flex:1}
+.a .g .cover{height:150px}
+.a .g b{display:block;margin-top:8px;font-size:14px}
+.a .g span{color:#8f95a8}
+.a .g .f{font:600 22px "Chakra Petch";color:#e9ebf3}
+.a .dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:4px;background:#1b1f29;padding:6px;border:1px solid #2a2f3c}
+.a .dock span{display:flex;flex-direction:column;align-items:center;gap:4px;width:86px;padding:8px 0;color:#8f95a8;font-size:12px}
+.a .dock span.on{color:#fff;background:#252a37;box-shadow:inset 0 -2px #e2557e}
+.a .dock .sep{width:1px;background:#2a2f3c;margin:6px 4px;padding:0}
+
+/* ===== B · Estúdio noturno, abas no topo ===== */
+.b{background:#0f131a;color:#eef1f6;font:13.5px/1.45 "Onest",sans-serif;display:flex;flex-direction:column}
+.b .top{display:flex;align-items:center;gap:14px;padding:14px 22px}
+.b .logo{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;margin-right:auto}
+.b .logo i{width:28px;height:28px;border-radius:9px;background:#7c5cff;display:flex;align-items:center;justify-content:center;color:#fff}
+.b .tabs{display:flex;gap:4px;background:#171c25;padding:4px;border-radius:12px}
+.b .tabs span{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:9px;color:#a9b2c3;font-weight:500}
+.b .tabs span.on{background:#262d3a;color:#fff}
+.b .tabs span.on .ic{color:#a38bff}
+.b .tools{margin-left:auto;display:flex;gap:6px}
+.b .tools span{width:36px;height:36px;border-radius:10px;background:#171c25;display:flex;align-items:center;justify-content:center;color:#a9b2c3}
+.b main{flex:1;margin:0 14px 14px;background:#171c25;border-radius:16px;padding:24px 28px;display:flex;flex-direction:column;gap:16px}
+.b h1{font:700 26px/1.15 "Onest";margin:0}
+.b .sub{color:#7d879a}
+.b .estado{display:flex;align-items:center;gap:10px;background:#11291c;color:#5fd394;padding:10px 14px;border-radius:10px;font-weight:500}
+.b .grade{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.b .bloco{border:1px solid #262d3a;border-radius:12px;padding:14px 16px}
+.b .bloco .t{display:flex;align-items:center;gap:8px;color:#a9b2c3;font-weight:500}
+.b .bloco b{display:block;font:600 32px/1.1 "Onest";margin-top:6px;font-variant-numeric:tabular-nums}
+.b .bloco small{color:#7d879a}
+.b .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:9px;font-weight:600}
+.b .btn.p{background:#7c5cff;color:#fff}.b .btn.s{background:#262d3a;color:#eef1f6}
+
+/* ===== C · Estúdio noturno com dock ===== */
+.c{background:#101318;color:#eceff5;font:13.5px/1.45 "Onest",sans-serif}
+.c .wrap{position:absolute;inset:0;padding:24px 28px 96px;display:flex;flex-direction:column;gap:16px}
+.c .head{display:flex;align-items:center;gap:16px}
+.c h1{font:700 28px/1.1 "Onest";margin:0}
+.c .sub{color:#7f8899}
+.c .pill{margin-left:auto;display:flex;align-items:center;gap:8px;background:#13291d;color:#62d79a;padding:8px 14px;border-radius:999px;font-weight:500}
+.c .row{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:14px;flex:1}
+.c .card2{background:#181c23;border-radius:18px;padding:18px 20px;display:flex;flex-direction:column}
+.c .card2 .t{display:flex;align-items:center;gap:8px;color:#a8b0bf;font-weight:500}
+.c .card2 b{font:600 44px/1 "Onest";margin-top:12px;font-variant-numeric:tabular-nums}
+.c .card2 small{color:#7f8899;margin-top:4px}
+.c .meter{height:8px;border-radius:4px;background:#262b35;margin-top:auto;position:relative;overflow:hidden}
+.c .meter i{position:absolute;inset:0 auto 0 0;border-radius:4px}
+.c .covers{display:flex;gap:10px;margin-top:12px;flex:1}
+.c .covers div{flex:1;border-radius:12px;position:relative;overflow:hidden}
+.c .covers div span{position:absolute;left:8px;bottom:8px;background:#0e1116cc;padding:3px 9px;border-radius:999px;font-weight:600;font-size:13px}
+.c .dock{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#1b2029;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.c .dock span{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:13px;color:#a8b0bf;font-weight:500}
+.c .dock span.on{background:#eceff5;color:#101318}
+.c .dock .sep{width:1px;height:24px;background:#2c323d;margin:0 6px;padding:0}
+.c .dock .ico{padding:10px}
+</style>
+
+<div class="cards" style="grid-template-columns:1fr">
+
+<!-- A -->
+<div class="card" data-choice="arena-calma" onclick="toggleSelect(this)">
+ <div class="card-image" style="padding:0"><div class="frame a">
+  <div class="wrap">
+   <div class="hero">
+    <div><h1>RTX 5060 + Xeon E5-2667 v4</h1><div class="spec">24 GB de RAM, Windows 11 Pro</div></div>
+    <div style="flex:1"></div>
+    <div class="stat cut" style="--c:#e2557e"><b>49 °C</b><small>processador</small></div>
+    <div class="stat cut" style="--c:#5cc8e0"><b>51 °C</b><small>placa de vídeo</small></div>
+    <div class="stat cut" style="--c:#8f95a8"><b>24%</b><small>uso do processador</small></div>
+   </div>
+   <div class="panel cut"><h3><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogados por último</h3>
+    <div class="games">
+     <div class="g"><div class="cover cut" style="background-image:url(https://cdn.cloudflare.steamstatic.com/steam/apps/2054970/library_600x900.jpg)"></div><b>Dragon's Dogma 2</b><span class="f">134</span> <span>FPS</span></div>
+     <div class="g"><div class="cover cut" style="background-image:url(https://cdn.cloudflare.steamstatic.com/steam/apps/489830/library_600x900.jpg)"></div><b>Skyrim SE</b><span class="f">-</span> <span>não medido</span></div>
+     <div class="g"><div class="cover cut" style="background-image:url(https://cdn.cloudflare.steamstatic.com/steam/apps/284160/library_600x900.jpg)"></div><b>BeamNG.drive</b><span class="f">-</span> <span>não medido</span></div>
+    </div>
+   </div>
+   <div class="panel cut"><h3><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Temperatura, 15 min</h3>
+    <svg viewBox="0 0 300 170" width="100%" height="190"><g stroke="#262b36"><line x1="0" x2="300" y1="40" y2="40"/><line x1="0" x2="300" y1="90" y2="90"/><line x1="0" x2="300" y1="140" y2="140"/></g><path d="M0 110 C40 105 70 80 110 84 S180 70 220 76 270 60 300 62" fill="none" stroke="#e2557e" stroke-width="2.5"/><path d="M0 125 C50 123 90 106 130 108 S210 100 250 102 290 94 300 95" fill="none" stroke="#5cc8e0" stroke-width="2.5"/></svg>
+   </div>
+  </div>
+  <div class="dock cut">
+   <span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span>
+   <span class="sep"></span>
+   <span style="width:44px"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+   <span style="width:44px"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span>
+  </div>
+ </div></div>
+ <div class="card-body"><h3>A. Arena calma</h3><p>A personalidade da Arena (fonte técnica, cantos cortados, capas grandes, dock embaixo), mas sem o brilho roxo e sem neon: grafite, um rosa só para o processador e ciano para a placa. Tema e relatório viram dois ícones no fim do dock.</p></div>
+</div>
+
+<!-- B -->
+<div class="card" data-choice="estudio-topo" onclick="toggleSelect(this)">
+ <div class="card-image" style="padding:0"><div class="frame b">
+  <div class="top">
+   <div class="logo"><i><svg class="ic" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></i>AfsBench</div>
+   <div class="tabs">
+    <span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span>
+    <span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span>
+    <span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span>
+    <span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span>
+    <span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span>
+    <span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span>
+   </div>
+   <div class="tools">
+    <span><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+    <span><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span>
+   </div>
+  </div>
+  <main>
+   <div><h1>RTX 5060 + Xeon E5-2667 v4</h1><div class="sub">24 GB de RAM, Windows 11 Pro</div></div>
+   <div class="estado"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Tudo tranquilo: processador a 49 °C e placa a 51 °C, longe do limite.</div>
+   <div class="grade">
+    <div class="bloco"><div class="t"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Processador</div><b>49 °C</b><small>uso 24%, 7 W</small>
+     <svg viewBox="0 0 200 44" width="100%" height="44"><path d="M0 32 C30 30 50 20 80 22 S130 16 160 18 190 12 200 13" fill="none" stroke="#a38bff" stroke-width="2"/></svg></div>
+    <div class="bloco"><div class="t"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h4M15 14h4"/></svg>Placa de vídeo</div><b>51 °C</b><small>uso 1%, 15 W</small>
+     <svg viewBox="0 0 200 44" width="100%" height="44"><path d="M0 34 C30 33 50 26 80 27 S130 23 160 24 190 20 200 20" fill="none" stroke="#ff9a52" stroke-width="2"/></svg></div>
+    <div class="bloco"><div class="t"><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Último benchmark</div><b>4.258</b><small>placa de vídeo, confiável</small></div>
+    <div class="bloco"><div class="t"><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Último jogo</div><b>134</b><small>FPS em Dragon's Dogma 2</small></div>
+   </div>
+   <div style="display:flex;gap:10px"><span class="btn p"><svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>Fazer um teste rápido</span><span class="btn s"><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Rodar benchmarks</span></div>
+  </main>
+ </div></div>
+ <div class="card-body"><h3>B. Estúdio noturno, abas no topo</h3><p>A calma e a clareza do Estúdio, só que escuro e sem menu lateral: as áreas ficam numa barra de abas no topo, com ícone e nome. Roxo como cor da marca (o do ícone A do AfsBench). A frase de estado fica no topo da página inicial.</p></div>
+</div>
+
+<!-- C -->
+<div class="card" data-choice="estudio-dock" onclick="toggleSelect(this)">
+ <div class="card-image" style="padding:0"><div class="frame c">
+  <div class="wrap">
+   <div class="head">
+    <div><h1>RTX 5060 + Xeon E5-2667 v4</h1><div class="sub">24 GB de RAM, Windows 11 Pro</div></div>
+    <div class="pill"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Tudo tranquilo</div>
+   </div>
+   <div class="row">
+    <div class="card2"><div class="t"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Processador</div><b>49 °C</b><small>de 87 °C permitidos, uso 24%</small><div class="meter"><i style="width:56%;background:linear-gradient(90deg,#4f8cff,#7c5cff)"></i></div></div>
+    <div class="card2"><div class="t"><svg class="ic" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="3"/><path d="M15 10h4M15 14h4"/></svg>Placa de vídeo</div><b>51 °C</b><small>de 83 °C permitidos, uso 1%</small><div class="meter"><i style="width:61%;background:linear-gradient(90deg,#ffb454,#ff7a45)"></i></div></div>
+    <div class="card2"><div class="t"><svg class="ic" viewBox="0 0 24 24"><path d="m16 6 4 14M12 6v14M8 8v12M4 4v16"/></svg>Biblioteca</div>
+     <div class="covers">
+      <div class="cover" style="background-image:url(https://cdn.cloudflare.steamstatic.com/steam/apps/2054970/library_600x900.jpg)"><span>134 FPS</span></div>
+      <div class="cover" style="background-image:url(https://cdn.cloudflare.steamstatic.com/steam/apps/489830/library_600x900.jpg)"></div>
+      <div class="cover" style="background-image:url(https://cdn.cloudflare.steamstatic.com/steam/apps/284160/library_600x900.jpg)"></div>
+     </div></div>
+   </div>
+  </div>
+  <div class="dock">
+   <span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span>
+   <span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span>
+   <span class="sep"></span>
+   <span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+   <span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span>
+  </div>
+ </div></div>
+ <div class="card-body"><h3>C. Estúdio noturno com dock</h3><p>O meio-termo: a fonte arredondada e a calma do Estúdio, cantos bem redondos, o dock flutuante da Arena (o item ativo fica claro, bem visível na live) e as capas dos jogos na tela inicial. As temperaturas mostram quanto falta para o limite numa barra.</p></div>
+</div>
+
+</div>
