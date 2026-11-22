@@ -1,0 +1,66 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:AfsBench.App.Controls">
+  <!-- Quadro de leitura: copia o .qt / .q dos modelos (canto 18, padding 16x18, número 52, unidade 18 apagada). -->
+  <ControlTheme x:Key="{x:Type c:Tile}" TargetType="c:Tile">
+    <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    <Setter Property="Accent" Value="{DynamicResource Afs.AccentA}" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="18,16" />
+    <Setter Property="FontFamily" Value="{DynamicResource Afs.Font}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <StackPanel Spacing="6">
+            <!-- Cabeçalho: ícone colorido, título e o rótulo "último minuto" quando há linha -->
+            <Grid ColumnDefinitions="Auto,*,Auto">
+              <Path Grid.Column="0" Data="{TemplateBinding Icon}" Stroke="{TemplateBinding Accent}"
+                    StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
+                    Width="20" Height="20" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" FontSize="14"
+                         Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Name="PART_Label" Text="último minuto" Classes="small"
+                         IsVisible="False" VerticalAlignment="Center" />
+            </Grid>
+            <!-- Número grande + unidade -->
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <TextBlock Name="PART_Value" Text="{TemplateBinding Value}" FontSize="52" FontWeight="Bold"
+                         FontFeatures="tnum" Foreground="{TemplateBinding Foreground}" />
+              <TextBlock Name="PART_Unit" Text="{TemplateBinding Unit}" FontSize="18"
+                         Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+              <TextBlock Name="PART_NoRead" Text="sem leitura" FontSize="18" FontStyle="Italic"
+                         Foreground="{DynamicResource Afs.Muted}" IsVisible="False" VerticalAlignment="Bottom"
+                         Margin="0,0,0,8" />
+            </StackPanel>
+            <TextBlock Text="{TemplateBinding Sub}" Classes="small"
+                       IsVisible="{TemplateBinding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <c:SparkLine Name="PART_Spark" Height="56" IsVisible="False"
+                         Values="{TemplateBinding Spark}" Min="{TemplateBinding SparkMin}"
+                         Max="{TemplateBinding SparkMax}" Stroke="{TemplateBinding Accent}" />
+            <ContentPresenter Content="{TemplateBinding Footer}" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:comspark /template/ c|SparkLine#PART_Spark">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:comspark /template/ TextBlock#PART_Label">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:semleitura /template/ TextBlock#PART_Value">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:semleitura /template/ TextBlock#PART_Unit">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="^:semleitura /template/ TextBlock#PART_NoRead">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>
