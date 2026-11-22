@@ -8,7 +8,10 @@
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://AfsBench/Theme/Provisional.axaml" />
+        <ResourceInclude Source="avares://AfsBench/Theme/Icons.axaml" />
       </ResourceDictionary.MergedDictionaries>
+      <!-- Fonte do visual novo (Onest, OFL). Ainda não é a fonte padrão do app. -->
+      <FontFamily x:Key="Afs.Font">avares://AfsBench/Assets/Fonts#Onest</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
 
@@ -34,6 +37,7 @@
 
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://AfsBench/Theme/Rework.axaml" />
 
     <!-- Texto -->
     <Style Selector="TextBlock">

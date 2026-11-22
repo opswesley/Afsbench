@@ -1,0 +1,157 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Estilos base do visual novo (copiados das classes .pc, .btn, .tag, .subtabs e .tog dos modelos em
+       docs/design-salvo). Só usam as chaves Afs.* novas, sempre com DynamicResource, para a troca de ambiente repintar
+       na hora. Os nomes das classes têm prefixo "r" onde já existe um estilo antigo igual em App.axaml; assim as telas
+       atuais não mudam até serem refeitas. -->
+
+  <!-- Texto -->
+  <Style Selector="TextBlock.rh1">
+    <Setter Property="FontSize" Value="22" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
+  <Style Selector="TextBlock.small">
+    <Setter Property="FontSize" Value="11.5" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+  </Style>
+  <!-- Números tabulados: algarismos de largura fixa (recurso "tnum" da fonte) -->
+  <Style Selector="TextBlock.num">
+    <Setter Property="FontFeatures" Value="tnum" />
+  </Style>
+
+  <!-- Cartões e campos -->
+  <Style Selector="Border.rcard">
+    <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+    <Setter Property="CornerRadius" Value="18" />
+    <Setter Property="Padding" Value="18,16" />
+  </Style>
+  <Style Selector="Border.field">
+    <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    <Setter Property="CornerRadius" Value="12" />
+  </Style>
+
+  <!-- Botões: .btn (padding 16,10, canto 12, peso 600) -->
+  <Style Selector="Button.rprimary, Button.soft, Button.rdanger">
+    <Setter Property="Padding" Value="16,10" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.rprimary">
+    <Setter Property="Background" Value="{DynamicResource Afs.AccentA}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+  </Style>
+  <Style Selector="Button.soft">
+    <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
+  <Style Selector="Button.rdanger">
+    <Setter Property="Background" Value="{DynamicResource Afs.Bad}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+  </Style>
+  <!-- O Fluent pinta o fundo no ContentPresenter do modelo; repete as cores lá para valerem também com o mouse em cima -->
+  <Style Selector="Button.rprimary /template/ ContentPresenter, Button.rprimary:pointerover /template/ ContentPresenter, Button.rprimary:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Afs.AccentA}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+  </Style>
+  <Style Selector="Button.soft /template/ ContentPresenter, Button.soft:pointerover /template/ ContentPresenter, Button.soft:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
+  <Style Selector="Button.rdanger /template/ ContentPresenter, Button.rdanger:pointerover /template/ ContentPresenter, Button.rdanger:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Afs.Bad}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+  </Style>
+  <Style Selector="Button.rprimary:pointerover, Button.soft:pointerover, Button.rdanger:pointerover">
+    <Setter Property="Opacity" Value="0.88" />
+  </Style>
+
+  <!-- Etiquetas: o texto fica num TextBlock dentro do Border.tag -->
+  <Style Selector="Border.tag">
+    <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    <Setter Property="CornerRadius" Value="999" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+  </Style>
+  <Style Selector="Border.tag > TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+  </Style>
+  <Style Selector="Border.tag.ok > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Ok}" />
+  </Style>
+  <Style Selector="Border.tag.warn > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" />
+  </Style>
+  <Style Selector="Border.tag.bad > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Bad}" />
+  </Style>
+
+  <!-- Chave liga/desliga (.tog): 40x22, bolinha 16. Só na classe rtoggle, para não mexer na tela atual. As cores vêm
+       das chaves do próprio Fluent (valem para todos os estados); o tamanho vem dos nomes do modelo dele. -->
+  <Style Selector="ToggleSwitch.rtoggle">
+    <Setter Property="Padding" Value="0" />
+    <Style.Resources>
+      <DynamicResource x:Key="ToggleSwitchFillOff" ResourceKey="Afs.Line" />
+      <DynamicResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="Afs.Line" />
+      <DynamicResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="Afs.Line" />
+      <DynamicResource x:Key="ToggleSwitchStrokeOff" ResourceKey="Afs.Line" />
+      <DynamicResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="Afs.Line" />
+      <DynamicResource x:Key="ToggleSwitchStrokeOffPressed" ResourceKey="Afs.Line" />
+      <DynamicResource x:Key="ToggleSwitchFillOn" ResourceKey="Afs.AccentA" />
+      <DynamicResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="Afs.AccentA" />
+      <DynamicResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="Afs.AccentA" />
+      <DynamicResource x:Key="ToggleSwitchStrokeOn" ResourceKey="Afs.AccentA" />
+      <DynamicResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="Afs.AccentA" />
+      <DynamicResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="Afs.AccentA" />
+      <DynamicResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="Afs.Muted" />
+      <DynamicResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="Afs.Muted" />
+      <DynamicResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="Afs.Muted" />
+      <DynamicResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="Afs.Bg" />
+      <DynamicResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="Afs.Bg" />
+      <DynamicResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="Afs.Bg" />
+    </Style.Resources>
+  </Style>
+  <Style Selector="ToggleSwitch.rtoggle /template/ Border#OuterBorder">
+    <Setter Property="Width" Value="40" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="CornerRadius" Value="11" />
+  </Style>
+  <Style Selector="ToggleSwitch.rtoggle /template/ Ellipse#SwitchKnobOn, ToggleSwitch.rtoggle /template/ Ellipse#SwitchKnobOff">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+  </Style>
+
+  <!-- Abas em pílula (.subtabs): trilho Afs.Card, canto 12, espaço 4; aba ativa com fundo Afs.Text e texto Afs.Bg -->
+  <Style Selector="ListBox.pills">
+    <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ItemsPanel">
+      <ItemsPanelTemplate>
+        <StackPanel Orientation="Horizontal" Spacing="4" />
+      </ItemsPanelTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="ListBox.pills ListBoxItem">
+    <Setter Property="Padding" Value="14,7" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    <Setter Property="FontWeight" Value="Medium" />
+  </Style>
+  <Style Selector="ListBox.pills ListBoxItem /template/ ContentPresenter">
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+  </Style>
+  <Style Selector="ListBox.pills ListBoxItem:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
+  <Style Selector="ListBox.pills ListBoxItem:selected /template/ ContentPresenter, ListBox.pills ListBoxItem:selected:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource Afs.Text}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+  </Style>
+</Styles>
