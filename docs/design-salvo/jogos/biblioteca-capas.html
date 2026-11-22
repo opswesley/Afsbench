@@ -1,0 +1,115 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<h2>Jogos, aba Biblioteca: capas grandes, perfil em gaveta pela direita (aprovado)</h2>
+<p class="subtitle">As capas aqui vêm da internet só para o exemplo; no programa elas vêm do cache da Steam no seu PC. Jogos de outras lojas sem capa (Valorant, Fortnite, Minecraft) usam o ícone do jogo. Passe o mouse numa capa e clique em Perfil.</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500;cursor:pointer}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;white-space:nowrap;cursor:pointer;justify-content:center}
+.btn.p{background:#3ed6ff;color:#06202b}.btn.s{background:#1d2c58;color:#e9eeff}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#17244a;color:#8c9ac4;white-space:nowrap}
+.pc{background:#101b38;border-radius:18px;padding:14px 18px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008;z-index:5}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.search{display:flex;align-items:center;gap:8px;background:#101b38;border-radius:12px;padding:10px 14px;color:#8c9ac4;width:320px}
+.chip{padding:8px 13px;border-radius:11px;background:#101b38;color:#8c9ac4;font-weight:500;cursor:pointer}.chip.on{background:#1d2c58;color:#e9eeff}
+.tg{display:flex;align-items:center;gap:8px;color:#c7d0f0}.tog{width:38px;height:21px;border-radius:11px;background:#3ed6ff;position:relative;flex:none}.tog i{position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#06202b}.tog.off{background:#24345f}.tog.off i{left:3px;right:auto;background:#8c9ac4}
+/* capas */
+.grid{display:grid;gap:14px;align-content:start;align-items:start;grid-auto-rows:min-content}
+.cv{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:2/3;background:#17244a center/cover;cursor:pointer;box-shadow:0 8px 20px #0006}
+.cv .ini{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(160deg,var(--c1),var(--c2))}
+.cv .ini b{font:800 46px "Onest";color:#fff}
+.cv .ini span{font-weight:700;font-size:15px}
+.cv .fps{position:absolute;top:8px;left:8px;background:#05080ed9;border-radius:8px;padding:3px 8px;font-weight:700;color:#3ed6ff}
+.cv .prof{position:absolute;top:8px;right:8px;background:#b06bffd9;border-radius:8px;padding:3px 8px;font-weight:700;font-size:11px;color:#fff}
+.cv .bar{position:absolute;left:0;right:0;bottom:0;padding:30px 10px 10px;background:linear-gradient(transparent,#05080ef2 45%);display:flex;flex-direction:column;gap:6px}
+.cv .bar b{font-size:14px}
+.cv .acts{display:none;gap:6px}.cv:hover .acts,.cv.hov .acts{display:flex}.cv .acts .btn{padding:8px 10px;flex:1}
+.cv.on{outline:3px solid #3ed6ff;outline-offset:2px}
+.add{border:2px dashed #2c3d6e;border-radius:14px;aspect-ratio:2/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#8c9ac4;text-align:center;padding:14px}
+.add .plus{width:54px;height:54px;border-radius:16px;background:#17244a;display:flex;align-items:center;justify-content:center;color:#3ed6ff}
+/* gaveta do perfil */
+.shade{position:absolute;inset:0;background:#05080e99;z-index:6}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:640px;background:#0f1835;box-shadow:-20px 0 50px #000a;z-index:7;padding:22px 24px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.sec{font-size:12.5px;color:#8c9ac4;font-weight:600;margin-top:4px}
+.opt{display:flex;align-items:center;gap:12px;background:#17244a;border-radius:12px;padding:10px 14px}
+.opt .tx{flex:1}.opt .tx b{display:block;font-size:14px}
+.seg{display:flex;background:#0a1228;border-radius:10px;padding:3px}.seg span{padding:6px 11px;border-radius:8px;color:#8c9ac4}.seg span.on{background:#3ed6ff;color:#06202b;font-weight:700}
+.preset{display:flex;flex-wrap:wrap;gap:6px}.preset span{background:#17244a;border:1px solid #24345f;border-radius:9px;padding:6px 10px;font-family:Consolas,monospace;font-size:12px}.preset span.on{border-color:#3ed6ff;color:#3ed6ff}
+.cmd{background:#05080e;border-radius:10px;padding:10px 12px;font-family:Consolas,monospace;color:#5fe0a2;font-size:12.5px}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="1"></div></div><div class="card-body"><h3>1. Só as capas, grandes</h3><p>O jeito do C: capas em pé, grandes, com o FPS médio do jogo no canto e a etiqueta "perfil" quando o jogo tem perfil próprio. Passando o mouse aparecem Jogar e Perfil. Filtros por loja em cima e o "adicionar jogo" como a última capa.</p></div></div>
+ <div class="card"><div class="card-image"><div class="app" data-v="3"></div></div><div class="card-body"><h3>3. O 1 com o perfil aberto</h3><p>Como o editor de perfil fica: uma gaveta que abre pela direita por cima das capas, igual ao painel de Configurações aprovado. Fecha com o X ou clicando fora.</p></div></div>
+</div>
+
+<script>
+(function(){
+const Pp = d => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const I = {search: Pp('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'), play: Pp('<polygon points="6 3 20 12 6 21 6 3"/>'), sl: Pp('<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>'), plus: Pp('<path d="M5 12h14M12 5v14"/>'), refresh: Pp('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'), x: Pp('<path d="M18 6 6 18M6 6l12 12"/>'), trash: Pp('<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'), file: Pp('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>')};
+const CDN = id => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
+// [nome, loja, steam id ou cores, fps médio, perfil]
+const G = [
+ ['Counter-Strike 2', 'Steam', 730, 284, 1], ['GTA V', 'Steam', 271590, 97, 0], ['Valorant', 'Riot', ['#ff4655', '#2a0f18', 'V'], 388, 1], ['Elden Ring', 'Steam', 1245620, 58, 0],
+ ['Cyberpunk 2077', 'Steam', 1091500, 71, 1], ['Fortnite', 'Epic', ['#4a6cf7', '#8b3fd9', 'F'], 137, 0], ['Baldur\'s Gate 3', 'Steam', 1086940, 82, 0], ['Rust', 'Steam', 252490, 94, 0],
+ ['PUBG', 'Steam', 578080, 142, 0], ['Minecraft', 'Minecraft', ['#5b8c32', '#3a2a1a', 'M'], 210, 0], ['Apex Legends', 'Steam', 1172470, 163, 1], ['BeamNG.drive', 'Steam', 284160, 76, 0],
+ ['Skyrim', 'Steam', 489830, 120, 0], ['Dead by Daylight', 'Steam', 381210, 144, 0]];
+const head = `<div class="head"><h1>Jogos</h1><div class="subtabs"><span>Agora</span><span>Overlay</span><span>Histórico</span><span class="on">Biblioteca</span><span>FPS esperado</span></div><span class="btn s" style="margin-left:auto">${I.refresh}Procurar jogos de novo</span></div>`;
+const stores = ['Todas', 'Steam', 'Epic', 'Riot', 'Minecraft', 'Adicionados por você'];
+const bar = s => `<div style="display:flex;align-items:center;gap:10px"><div class="search">${I.search}Procurar jogo</div>${stores.map(x => `<span class="chip${x === (s || 'Todas') ? ' on' : ''}" data-st="${x}">${x}</span>`).join('')}<div style="margin-left:auto;display:flex;gap:18px"><span class="tg"><span class="tog"><i></i></span>Overlay ao jogar</span><span class="tg"><span class="tog off"><i></i></span>Modo jogo ao jogar</span></div></div>`;
+const cover = (g, i, sel, hov) => { const [n, st, img, fps, pr] = g;
+ const bgimg = typeof img === 'number' ? `style="background-image:url(${CDN(img)})"` : '';
+ return `<div class="cv${sel ? ' on' : ''}${hov ? ' hov' : ''}" data-g="${i}" ${bgimg}>${typeof img === 'number' ? '' : `<div class="ini" style="--c1:${img[0]};--c2:${img[1]}"><b>${img[2]}</b><span>${n}</span></div>`}<span class="fps">${fps} FPS</span>${pr ? '<span class="prof">perfil</span>' : ''}
+  <div class="bar"><b>${n}</b><span class="small">${st}</span><div class="acts"><span class="btn p">${I.play}Jogar</span><span class="btn s" data-pf="${i}">${I.sl}Perfil</span></div></div></div>`; };
+const addTile = `<div class="add"><div class="plus">${I.plus}</div><b style="color:#e9eeff">Adicionar jogo</b><span>Arraste o .exe para cá ou clique para escolher</span></div>`;
+const filt = s => G.map((g, i) => [g, i]).filter(([g]) => !s || s === 'Todas' || g[1] === s || (s === 'Adicionados por você' && false));
+
+function v1(app){ const s = app.dataset.st;
+ return head + bar(s) + `<div class="grid" style="flex:1;min-height:0;grid-template-columns:repeat(8,1fr);overflow:hidden">${filt(s).map(([g, i]) => cover(g, i, false, i === 0)).join('')}${addTile}</div>`; }
+
+function v2(app){ const s = app.dataset.st, sel = +(app.dataset.g || 0), g = G[sel];
+ const big = typeof g[2] === 'number' ? `<div style="height:330px;border-radius:16px;background:url(${CDN(g[2])}) center/cover"></div>` : `<div style="height:330px;border-radius:16px;background:linear-gradient(160deg,${g[2][0]},${g[2][1]});display:flex;align-items:center;justify-content:center;font:800 90px Onest">${g[2][2]}</div>`;
+ const ses = [['21/11', '1h 12min', g[3]], ['19/11', '55min', g[3] + 5], ['16/11', '38min', g[3] - 5]];
+ return head + bar(s) + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 520px;gap:14px"><div class="grid" style="grid-template-columns:repeat(6,1fr);overflow:hidden">${filt(s).map(([gg, i]) => cover(gg, i, i === sel)).join('')}${addTile}</div>
+  <div class="pc" style="display:flex;flex-direction:column;gap:12px;padding:16px 18px"><div style="display:grid;grid-template-columns:220px 1fr;gap:16px">${big.replace('height:330px', 'height:330px;width:220px')}<div style="display:flex;flex-direction:column;gap:10px"><div><b style="font-size:22px">${g[0]}</b><div class="small" style="font-size:13px">${g[1]}</div></div>
+    <div style="background:#17244a;border-radius:12px;padding:10px 12px"><span class="small">FPS médio</span><b style="display:block;font:800 40px/1 Onest;color:#3ed6ff">${g[3]}</b></div><span class="btn p" style="padding:14px;font-size:16px">${I.play}Jogar</span><span class="btn s">${I.sl}Editar perfil</span><span class="btn s" style="color:#ff8aa0">${I.trash}Tirar da lista</span></div></div>
+   <div class="sec">Últimas partidas</div>${ses.map(([d, du, f]) => `<div style="display:flex;justify-content:space-between;background:#141f42;border-radius:10px;padding:9px 12px"><span>${d}, jogou ${du}</span><b style="color:#3ed6ff">${f} fps</b></div>`).join('')}
+   <div class="sec">Perfil deste jogo</div>${g[4] ? `<div class="opt"><div class="tx"><b>Prioridade alta, plano Alto desempenho</b><span class="small">placa dedicada, otimização de tela cheia desligada</span></div></div><div class="cmd">-novid -high -fullscreen -w 1920 -h 1080 -refresh 75</div>` : '<span class="small" style="font-size:13px">Sem perfil: o jogo abre normal. Em Editar perfil você escolhe prioridade, plano de energia, argumentos e programas que abrem junto.</span>'}</div></div>`; }
+
+function v3(app){ return v1(app) + `<div class="shade"></div><div class="drawer"><div style="display:flex;align-items:center;gap:14px"><div style="width:62px;height:93px;border-radius:10px;background:url(${CDN(730)}) center/cover"></div><div><span class="small">Perfil de</span><b style="display:block;font-size:22px">Counter-Strike 2</b><span class="small">vale toda vez que você aperta Jogar neste jogo</span></div><span style="margin-left:auto;color:#8c9ac4;cursor:pointer">${I.x}</span></div>
+  <div class="sec">Desempenho</div>
+  <div class="opt"><div class="tx"><b>Prioridade do jogo</b><span class="small">só enquanto o jogo está aberto</span></div><div class="seg"><span>Normal</span><span class="on">Alta</span></div></div>
+  <div class="opt"><span class="tog"><i></i></span><div class="tx"><b>Alto desempenho enquanto joga</b><span class="small">volta ao plano de antes quando o jogo fecha</span></div></div>
+  <div class="opt"><span class="tog"><i></i></span><div class="tx"><b>Usar a placa de vídeo dedicada</b><span class="small">configurações gráficas do Windows</span></div></div>
+  <div class="opt"><span class="tog"><i></i></span><div class="tx"><b>Desligar a otimização de tela cheia</b><span class="small">só para este jogo</span></div></div>
+  <div class="sec">Gráficos (argumentos de abertura)</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px"><div class="opt" style="flex-direction:column;align-items:flex-start;gap:2px"><span class="small">Tela</span><b>Tela cheia</b></div><div class="opt" style="flex-direction:column;align-items:flex-start;gap:2px"><span class="small">Resolução</span><b>1920x1080</b></div><div class="opt" style="flex-direction:column;align-items:flex-start;gap:2px"><span class="small">Hz</span><b>75</b></div></div>
+  <div class="preset">${['-novid', '-high', '-nojoy', '+fps_max 0', '-softparticlesdefaultoff', '-threads 16'].map((p, i) => `<span class="${i < 2 ? 'on' : ''}">${p}</span>`).join('')}</div>
+  <div class="cmd">Vai abrir com: -novid -high -fullscreen -w 1920 -h 1080 -refresh 75</div>
+  <div class="sec">Programas que abrem junto</div>
+  <div class="opt">${I.file}<div class="tx"><b>Discord</b><span class="small">fecha junto com o jogo</span></div><span class="small" style="color:#ff8aa0">tirar</span></div>
+  <div style="display:flex;gap:10px;margin-top:auto"><span class="btn p" style="flex:1">Salvar perfil</span><span class="btn s">Voltar ao normal</span><span class="btn s">Cancelar</span></div></div>`; }
+
+function render(app){ app.innerHTML = ({1:v1, 2:v2, 3:v3})[app.dataset.v](app) + document.getElementById('dock').innerHTML; }
+document.querySelectorAll('.app').forEach(a => { render(a); a.addEventListener('click', e => { const st = e.target.closest('[data-st]'); if (st) { a.dataset.st = st.dataset.st; render(a); return; }
+ const pf = e.target.closest('[data-pf]'); if (pf && a.dataset.v === '1') { a.dataset.v = '3'; render(a); return; }
+ if (a.dataset.v === '3' && (e.target.closest('.shade') || e.target.closest('.drawer .ic'))) { a.dataset.v = '1'; render(a); return; }
+ const g = e.target.closest('[data-g]'); if (g && a.dataset.v === '2') { a.dataset.g = g.dataset.g; render(a); } }); });
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>
