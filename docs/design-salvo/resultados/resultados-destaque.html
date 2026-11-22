@@ -1,0 +1,177 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<h2>Benchmarks, aba Resultados: lado a lado com destaque (aprovado)</h2>
+<p class="subtitle">Todas mantêm as duas situações em cima e a comparação teste por teste. Muda só o jeito de mostrar os números. Clique numa situação para trocar e na seta do meio para inverter.</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:11px;font-weight:600;white-space:nowrap;cursor:pointer}
+.btn.p{background:#3ed6ff;color:#06202b}.btn.s{background:#1d2c58;color:#e9eeff}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#17244a;color:#8c9ac4;white-space:nowrap}
+.pc{background:#101b38;border-radius:18px;padding:14px 18px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.up{color:#5fe0a2}.down{color:#ff6b86}.eq{color:#8c9ac4}
+.pill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-weight:700;padding:4px 10px;border-radius:999px}
+.pill.up{background:#0f2e22}.pill.down{background:#3a1420}.pill.eq{background:#17244a}
+.pi{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 18%,transparent);color:var(--k);flex:none}
+.sc{font:600 18px "Onest";font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sc .u{font-size:11.5px;color:#8c9ac4;font-weight:500}
+/* topo igual ao modelo aprovado */
+.vs{display:grid;grid-template-columns:1fr 70px 1fr}
+.sit{background:#101b38;border-radius:18px;padding:16px 20px;display:flex;flex-direction:column;gap:10px;cursor:pointer}
+.sit.a{border-left:5px solid #8c9ac4}.sit.b{border-left:5px solid #3ed6ff}
+.sit .nm{font-size:20px;font-weight:700;display:flex;align-items:center;gap:10px}
+.parts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.part{background:#17244a;border-radius:12px;padding:8px 12px}
+.part.chg{background:#3a2a10;outline:1.5px solid #ffb347}.part.chg .small{color:#ffcf8a}
+.vsx{display:flex;align-items:center;justify-content:center}
+.body{flex:1;min-height:0}
+.grp{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14.5px}
+/* V1 destaque */
+.v1{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:start}
+.v1 .col{display:flex;flex-direction:column;gap:6px}
+.v1 .grp{margin:8px 0 2px}
+.r1{display:grid;grid-template-columns:200px 1fr 120px 120px 160px;gap:14px;align-items:center;border-radius:12px;padding:8px 16px;min-height:52px;background:#141f42}
+.r1.same .sc{color:#8c9ac4}.r1.same .sc.b{color:#5d8fb0}.r1.same b.nm{color:#c7d0f0;font-weight:500}
+.r1.chg{background:linear-gradient(90deg,#0f3a2a,#13274a 60%);box-shadow:inset 4px 0 #5fe0a2}
+.r1.chg.bad{background:linear-gradient(90deg,#3a1420,#13274a 60%);box-shadow:inset 4px 0 #ff6b86}
+.r1 .bars{display:flex;flex-direction:column;gap:4px}.r1 .bars i{display:block;height:8px;border-radius:4px}
+.r1.same .bars i{opacity:.45}
+/* V2 borboleta */
+.v2{display:flex;flex-direction:column;gap:4px}
+.r2h,.r2{display:grid;grid-template-columns:140px 1fr 260px 1fr 140px 150px;gap:14px;align-items:center}
+.r2{background:#141f42;border-radius:10px;padding:3px 14px;min-height:36px}
+.r2 .sc{font-size:17px}
+.r2 .nm{text-align:center;font-weight:600;font-size:14px}
+.r2 .l{display:flex;justify-content:flex-end}.r2 .l i,.r2 .r i{display:block;height:14px;border-radius:7px}
+.r2 .l i{background:#8c9ac4}.r2 .r i{background:#3ed6ff}
+.r2 .sc.a{text-align:right}.r2 .sc.b{text-align:left;color:#3ed6ff}
+.v2 .grp{justify-content:center;margin:4px 0 0;font-size:13.5px}.v2 .grp .pi{width:24px;height:24px}
+/* V3 cartões por peça */
+.v3{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:14px;height:100%}
+.pk{background:#101b38;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;border-top:4px solid var(--k);min-height:0}
+.pk .t{display:flex;align-items:center;gap:10px}.pk .t b{font-size:17px}
+.r3{display:grid;grid-template-columns:1fr 100px 100px 90px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #1d2c58}
+.pk.dense .r3{padding:4px 0}.pk.dense .r3 .sc{font-size:15.5px}.pk.dense{gap:6px}
+.r3 .sc{font-size:17px}
+.r3 .mini{grid-column:1/-1;display:grid;grid-template-columns:1fr;gap:3px;margin-top:-2px}
+.r3 .mini i{display:block;height:5px;border-radius:3px}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sum div{background:#17244a;border-radius:14px;padding:12px;text-align:center}
+.sum b{display:block;font:700 38px/1.1 "Onest"}
+/* V4 régua do meio */
+.v4{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:start}
+.v4 .col{display:flex;flex-direction:column;gap:6px}
+.v4 .grp{margin:8px 0 2px}
+.r4{display:grid;grid-template-columns:190px 110px 110px 1fr;gap:14px;align-items:center;background:#141f42;border-radius:12px;padding:8px 16px;min-height:52px}
+.meter{position:relative;height:26px}
+.meter .mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:#3a4a7a}
+.meter .zone{position:absolute;left:calc(50% - 3%);width:6%;top:4px;bottom:4px;background:#ffffff0d;border-radius:4px}
+.meter i{position:absolute;top:6px;height:14px;border-radius:7px}
+.meter b{position:absolute;top:3px;font-size:13.5px;white-space:nowrap}
+.legend4{display:flex;justify-content:space-between;padding:0 6px}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="1"></div></div><div class="card-body"><h3>1. Lado a lado com destaque</h3><p>O mesmo layout, mas a linha que mudou ganha fundo verde (ou vermelho se piorou) e as iguais ficam apagadinhas. Bate o olho e já vê o que mudou. Os jogos ganham uma linha para o FPS médio e outra para o 1% mais baixo.</p></div></div>
+</div>
+
+<script>
+(function(){
+const Pp = d => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const I = {
+ cpu: Pp('<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/>'),
+ ram: Pp('<path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M2 15h20M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>'),
+ gpu: Pp('<path d="M2 21V3M2 5h18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2"/><circle cx="16" cy="11" r="2"/><circle cx="8" cy="11" r="2"/>'),
+ disk: Pp('<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>'),
+ game: Pp('<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01"/><rect x="2" y="5" width="20" height="14" rx="5"/>'),
+ save: Pp('<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/>'),
+ imp: Pp('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>'),
+ swap: Pp('<path d="m16 3 4 4-4 4M20 7H4M8 21l-4-4 4-4M4 17h16"/>'),
+ up: Pp('<path d="m5 12 7-7 7 7M12 19V5"/>'), down: Pp('<path d="M12 5v14M19 12l-7 7-7-7"/>'), eq: Pp('<path d="M5 9h14M5 15h14"/>'),
+};
+const PC = {cpu:'#9b7bff', ram:'#3fd6c6', gpu:'#ff9a52', disk:'#5c9dff', game:'#ffd166'};
+const PN = {cpu:'Processador', ram:'Memória RAM', gpu:'Placa de vídeo', disk:'Disco', game:'Jogos'};
+const S = [
+ {id:'hd', n:'Xeon com HD', d:'10/11/2026', hw:{cpu:'Xeon E5-2667 v4', ram:'24 GB DDR4 2400', gpu:'RTX 5060 8 GB', disk:'HD Seagate 2 TB'},
+  v:{multi:11850, single:1420, jogo:8640, banda:38.2, lat:92, cena:13480, rt:5210, disco:142, carga:31.4, cs2:288, cs2l:141, fort:171, fortl:88, gta:96, gtal:61}},
+ {id:'ssd', n:'Xeon com SSD', d:'21/11/2026', hw:{cpu:'Xeon E5-2667 v4', ram:'24 GB DDR4 2400', gpu:'RTX 5060 8 GB', disk:'SSD Gigabyte 480 GB'},
+  v:{multi:11920, single:1425, jogo:8710, banda:38.4, lat:91, cena:13510, rt:5230, disco:498, carga:12.8, cs2:291, cs2l:163, fort:176, fortl:112, gta:98, gtal:74}},
+ {id:'oc', n:'SSD e memória a 2667', d:'22/11/2026', hw:{cpu:'Xeon E5-2667 v4', ram:'24 GB DDR4 2667', gpu:'RTX 5060 8 GB', disk:'SSD Gigabyte 480 GB'},
+  v:{multi:12240, single:1440, jogo:9180, banda:42.9, lat:84, cena:13620, rt:5260, disco:497, carga:12.5, cs2:302, cs2l:171, fort:181, fortl:118, gta:101, gtal:77}},
+ {id:'ami', n:'PC do João', d:'05/11/2026', imp:1, hw:{cpu:'Core i5-10400F', ram:'16 GB DDR4 2933', gpu:'GTX 1050 Ti 4 GB', disk:'SSD NVMe 512 GB'},
+  v:{multi:9620, single:2310, jogo:9020, banda:36.1, lat:78, cena:4120, rt:null, disco:1820, carga:9.6, cs2:176, cs2l:98, fort:92, fortl:51, gta:54, gtal:38}},
+];
+const T = [
+ {g:'cpu', rows:[['multi','Vários núcleos','pts'],['single','Um núcleo','pts'],['jogo','Jogo (física e IA)','pts']]},
+ {g:'ram', rows:[['banda','Banda','GB/s'],['lat','Latência','ns',1]]},
+ {g:'gpu', rows:[['cena','Cena de jogo','pts'],['rt','Ray tracing','pts']]},
+ {g:'disk', rows:[['disco','Leitura e escrita','MB/s'],['carga','Carregamento de jogo','s',1]]},
+ {g:'game', rows:[['cs2','CS2, FPS médio','fps'],['cs2l','CS2, 1% mais baixo','fps'],['fort','Fortnite, FPS médio','fps'],['fortl','Fortnite, 1% mais baixo','fps'],['gta','GTA V, FPS médio','fps'],['gtal','GTA V, 1% mais baixo','fps']]},
+];
+const fmt = x => x == null ? '-' : (x >= 1000 ? Math.round(x).toLocaleString('pt-BR') : String(x).replace('.', ','));
+const diff = (a, b, lower) => a == null || b == null ? null : (lower ? (a - b) / a : (b - a) / a) * 100;
+const dTxt = d => d == null ? 'sem dado' : Math.abs(d) < 3 ? 'igual' : (d > 0 ? '+' : '') + Math.round(d) + '%';
+const dCls = d => d == null || Math.abs(d) < 3 ? 'eq' : d > 0 ? 'up' : 'down';
+const pill = d => { const c = dCls(d); return `<span class="pill ${c}">${c === 'up' ? I.up + 'melhorou ' + dTxt(d) : c === 'down' ? I.down + 'piorou ' + dTxt(d).slice(1) : dTxt(d)}</span>`; };
+const sc = (v, u, cls = '') => `<div class="sc ${cls}">${fmt(v)}<span class="u"> ${u}</span></div>`;
+const avg = (a, b, t) => { const ds = t.rows.map(r => diff(a.v[r[0]], b.v[r[0]], r[3])).filter(x => x != null); return ds.length ? ds.reduce((x, y) => x + y, 0) / ds.length : null; };
+const head = `<div class="head"><h1>Benchmarks</h1><div class="subtabs"><span>Benchmarks</span><span class="on">Resultados</span></div>
+ <span style="margin-left:auto" class="btn s">${I.imp}Importar arquivo</span><span class="btn p">${I.save}Guardar situação de agora</span></div>`;
+const PK = ['cpu','ram','gpu','disk'];
+function top(a, b){ const sit = (s, c) => `<div class="sit ${c}" data-pick="${c}"><div class="nm">${s.n}<span class="tag">${s.imp ? 'importado' : 'este PC'}, ${s.d}</span><span class="small" style="margin-left:auto">clique para trocar</span></div>
+  <div class="parts">${PK.map(p => `<div class="part${a.hw[p] !== b.hw[p] ? ' chg' : ''}"><div class="small">${PN[p].replace(' RAM', '')}${a.hw[p] !== b.hw[p] ? ', mudou' : ''}</div><b>${s.hw[p]}</b></div>`).join('')}</div></div>`;
+ return `<div class="vs">${sit(a, 'a')}<div class="vsx"><span class="btn s" style="padding:10px" data-swap="1">${I.swap}</span></div>${sit(b, 'b')}</div>`; }
+const grpH = t => `<div class="grp"><div class="pi" style="--k:${PC[t.g]}">${I[t.g]}</div>${PN[t.g]}</div>`;
+
+function v1(a, b){ const colH = `<div style="display:grid;grid-template-columns:200px 1fr 120px 120px 160px;gap:14px;padding:0 16px" class="small"><span>Teste</span><span></span><span style="text-align:right">${a.n}</span><span style="text-align:right;color:#3ed6ff">${b.n}</span><span style="text-align:right">Diferença</span></div>`;
+ const cols = [[], []];
+ T.forEach((t, ti) => cols[ti < 3 ? 0 : 1].push(grpH(t) + t.rows.map(([k, n, u, lower]) => { const va = a.v[k], vb = b.v[k], mx = Math.max(va || 0, vb || 0) || 1, d = diff(va, vb, lower), c = dCls(d);
+  return `<div class="r1 ${c === 'eq' ? 'same' : 'chg' + (c === 'down' ? ' bad' : '')}"><div><b class="nm" style="font-size:14.5px">${n}</b>${lower ? '<div class="small">menor é melhor</div>' : ''}</div><div class="bars"><i style="width:${(va || 0) / mx * 100}%;background:#8c9ac4"></i><i style="width:${(vb || 0) / mx * 100}%;background:#3ed6ff"></i></div>${sc(va, u)}${sc(vb, u, 'b" style="color:#3ed6ff')}<div style="text-align:right">${pill(d)}</div></div>`; }).join('')));
+ return `<div class="pc body"><div class="v1">${cols.map(c => `<div class="col">${colH}${c.join('')}</div>`).join('')}</div></div>`; }
+
+function v2(a, b){ let rows = `<div class="r2h small" style="padding:0 14px"><span style="text-align:right;color:#c7d0f0;font-size:14px;font-weight:700">${a.n}</span><span></span><span></span><span></span><span style="color:#3ed6ff;font-size:14px;font-weight:700">${b.n}</span><span style="text-align:right">Diferença</span></div>`;
+ T.forEach(t => { rows += grpH(t); t.rows.filter(r => !r[0].endsWith('l')).forEach(([k, n, u, lower]) => { const va = a.v[k], vb = b.v[k], mx = Math.max(va || 0, vb || 0) || 1, d = diff(va, vb, lower);
+  rows += `<div class="r2">${sc(va, u, 'a')}<div class="l"><i style="width:${(va || 0) / mx * 100}%"></i></div><div class="nm">${n}${lower ? '<span class="small" style="font-weight:400"> (menor é melhor)</span>' : ''}</div><div class="r"><i style="width:${(vb || 0) / mx * 100}%"></i></div>${sc(vb, u, 'b')}<div style="text-align:right">${pill(d)}</div></div>`; }); });
+ return `<div class="pc body"><div class="v2">${rows}</div></div>`; }
+
+function v3(a, b){ let up = 0, dn = 0, eq = 0;
+ const cards = T.map(t => { const d = avg(a, b, t);
+  const rows = t.rows.map(([k, n, u, lower]) => { const va = a.v[k], vb = b.v[k], mx = Math.max(va || 0, vb || 0) || 1, dd = diff(va, vb, lower), c = dCls(dd); if (dd != null) c === 'up' ? up++ : c === 'down' ? dn++ : eq++;
+   return `<div class="r3"><span style="font-weight:600">${n}</span><div class="sc" style="color:#c7d0f0">${fmt(va)}</div><div class="sc" style="color:#3ed6ff">${fmt(vb)}</div><b class="${c}" style="text-align:right">${dTxt(dd)}</b>${t.rows.length <= 3 ? `<div class="mini"><i style="width:${(va || 0) / mx * 100}%;background:#8c9ac4"></i><i style="width:${(vb || 0) / mx * 100}%;background:#3ed6ff"></i></div>` : ''}</div>`; }).join('');
+  return `<div class="pk${t.rows.length > 3 ? ' dense' : ''}" style="--k:${PC[t.g]}"><div class="t"><div class="pi">${I[t.g]}</div><b>${PN[t.g]}</b><span style="margin-left:auto">${pill(d)}</span></div><div class="small" style="display:grid;grid-template-columns:1fr 100px 100px 90px;gap:10px"><span>${t.g === 'game' ? 'fps' : 'teste'}</span><span style="text-align:right">A</span><span style="text-align:right;color:#3ed6ff">B</span><span style="text-align:right">diferença</span></div>${rows}</div>`; });
+ const ch = PK.filter(p => a.hw[p] !== b.hw[p]);
+ const sum = `<div class="pk" style="--k:#e9eeff"><div class="t"><div class="pi" style="--k:#e9eeff">${I.eq}</div><b>Resumo</b></div><div class="sum"><div><b class="up">${up}</b><span class="small">melhoraram</span></div><div><b class="down">${dn}</b><span class="small">pioraram</span></div><div><b style="color:#c7d0f0">${eq}</b><span class="small">ficaram iguais</span></div></div>
+  <div style="display:flex;flex-direction:column;gap:6px"><span class="small" style="font-size:12.5px">O que mais mudou</span>${T.flatMap(t => t.rows.map(r => ({g:t.g, n:r[1], d:diff(a.v[r[0]], b.v[r[0]], r[3])}))).filter(x => x.d != null && Math.abs(x.d) >= 3).sort((x, y) => Math.abs(y.d) - Math.abs(x.d)).slice(0, 4).map(x => `<div style="display:flex;align-items:center;gap:10px;background:#17244a;border-radius:10px;padding:7px 12px"><div class="pi" style="--k:${PC[x.g]};width:24px;height:24px">${I[x.g]}</div><span>${x.n}</span><b class="${dCls(x.d)}" style="margin-left:auto">${dTxt(x.d)}</b></div>`).join('')}</div></div>`;
+ return `<div class="body v3">${cards.join('')}${sum}</div>`; }
+
+function v4(a, b){ const colH = `<div style="display:grid;grid-template-columns:190px 110px 110px 1fr;gap:14px;padding:0 16px" class="small"><span>Teste</span><span style="text-align:right">${a.n}</span><span style="text-align:right;color:#3ed6ff">${b.n}</span><div class="legend4"><span class="down">piorou</span><span>igual</span><span class="up">melhorou</span></div></div>`;
+ const cols = [[], []];
+ T.forEach((t, ti) => cols[ti < 3 ? 0 : 1].push(grpH(t) + t.rows.map(([k, n, u, lower]) => { const va = a.v[k], vb = b.v[k], d = diff(va, vb, lower), c = dCls(d), w = d == null ? 0 : Math.max(.8, Math.min(36, Math.abs(d) / 300 * 36 + (Math.abs(d) >= 3 ? 4 : 0)));
+  const bar = d == null ? '<b class="eq" style="left:calc(50% + 10px)">sem dado</b>' : `<i style="${d >= 0 ? 'left:50%' : 'right:50%'};width:${w}%;background:${c === 'eq' ? '#5a6a9a' : c === 'up' ? '#5fe0a2' : '#ff6b86'}"></i><b class="${c}" style="${d >= 0 ? `left:calc(50% + ${w}% + 8px)` : `right:calc(50% + ${w}% + 8px)`}">${dTxt(d)}</b>`;
+  return `<div class="r4"><div><b style="font-size:14.5px">${n}</b>${lower ? '<div class="small">menor é melhor</div>' : ''}</div>${sc(va, u)}${sc(vb, u, 'b" style="color:#3ed6ff')}<div class="meter"><div class="zone"></div><div class="mid"></div>${bar}</div></div>`; }).join('')));
+ return `<div class="pc body"><div class="v4">${cols.map(c => `<div class="col">${colH}${c.join('')}</div>`).join('')}</div></div>`; }
+
+function render(app){ const st = JSON.parse(app.dataset.st || '["hd","ssd"]'), [a, b] = st.map(id => S.find(s => s.id === id));
+ app.innerHTML = head + top(a, b) + ({1:v1, 2:v2, 3:v3, 4:v4})[app.dataset.v](a, b) + document.getElementById('dock').innerHTML; }
+document.querySelectorAll('.app').forEach(a => { render(a); a.addEventListener('click', e => { const st = JSON.parse(a.dataset.st || '["hd","ssd"]');
+ if (e.target.closest('[data-swap]')) { a.dataset.st = JSON.stringify(st.reverse()); render(a); return; }
+ const pk = e.target.closest('[data-pick]'); if (pk) { const i = pk.dataset.pick === 'a' ? 0 : 1, ids = S.map(s => s.id), cur = ids.indexOf(st[i]); let nx = cur; do { nx = (nx + 1) % ids.length; } while (ids[nx] === st[1 - i]); st[i] = ids[nx]; a.dataset.st = JSON.stringify(st); render(a); } }); });
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>

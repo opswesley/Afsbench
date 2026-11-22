@@ -1,0 +1,166 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<h2>Hardware, aba Placa de vídeo: perfil no seletor deslizante (aprovado)</h2>
+<p class="subtitle">A página toda no estilo aprovado: o desenho da placa com a ficha à esquerda, os sensores ao vivo em cima e os perfis embaixo. Clique nos perfis para ver como muda. Valores da sua RTX 5060 (o driver aceita de 123 a 145 W).</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228;--c:#ff9a52}
+.app text{font-family:Onest,sans-serif}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:11px;font-weight:600;white-space:nowrap;cursor:pointer}
+.btn.p{background:#3ed6ff;color:#06202b}.btn.s{background:#1d2c58;color:#e9eeff}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#17244a;color:#8c9ac4;white-space:nowrap}
+.pc{background:#101b38;border-radius:18px;padding:16px 18px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.spin{animation:sp 1.6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:600px 1fr;gap:14px}
+.hero{border-radius:22px;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--c) 22%,#101b38),#101b38 65%);padding:18px 22px;display:flex;flex-direction:column;gap:12px}
+.hero > svg.art{height:300px;width:100%}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:13.5px}
+.kv span:nth-child(odd){color:#8c9ac4}.kv span:nth-child(even){text-align:right}
+.rightc{display:flex;flex-direction:column;gap:14px;min-height:0}
+.live{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.lv{background:#101b38;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
+.lv b{font:600 28px/1.1 "Onest";font-variant-numeric:tabular-nums}
+.lv .u{font-size:12px;color:#8c9ac4;margin-left:3px}
+.lv svg{height:34px;width:100%;margin-top:4px}
+.lv polyline{fill:none;stroke:var(--c);stroke-width:2}
+.prof{flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
+.ph{display:flex;align-items:center;gap:12px}
+.ph b{font-size:18px}
+.state{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:#0f2e22;color:#5fe0a2;font-weight:600}
+/* P1 deslizante */
+.track{position:relative;height:120px;margin:10px 40px 0}
+.track .line{position:absolute;left:0;right:0;top:44px;height:10px;border-radius:5px;background:linear-gradient(90deg,#5fe0a2,#3ed6ff 45%,#ff9a52 80%,#ff5c7a)}
+.stop{position:absolute;top:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;width:200px;text-align:center}
+.stop .dot{width:44px;height:44px;border-radius:50%;background:#101b38;border:4px solid #3a4a7a;display:flex;align-items:center;justify-content:center;color:#8c9ac4}
+.stop.on .dot{border-color:#fff;background:#e9eeff;color:#0a1228;box-shadow:0 0 0 6px #ffffff22}
+.stop.off{opacity:.45;cursor:not-allowed}
+.stop b{font-size:16px}
+.effects{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ef{background:#17244a;border-radius:14px;padding:12px 14px}
+.ef b{font:600 24px "Onest"}
+/* P2 cartões */
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;min-height:0}
+.pcard{border-radius:18px;background:#17244a;padding:18px;display:flex;flex-direction:column;gap:10px;cursor:pointer;border:2px solid transparent;position:relative}
+.pcard .ico{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 20%,transparent);color:var(--k)}
+.pcard .ico svg{width:28px;height:28px}
+.pcard b.nm{font-size:19px}
+.pcard .w{font:700 40px/1 "Onest"}
+.pcard .bar{height:8px;border-radius:4px;background:#0f1a3a;overflow:hidden}
+.pcard .bar i{display:block;height:100%;background:var(--k)}
+.pcard.on{border-color:var(--k);background:color-mix(in srgb,var(--k) 12%,#17244a)}
+.pcard.off{opacity:.5;cursor:not-allowed}
+.pcard .use{position:absolute;top:16px;right:16px}
+/* P3 mostrador */
+.dial{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:16px;align-items:center}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:#17244a;cursor:pointer;border:2px solid transparent}
+.opt .ico{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 20%,transparent);color:var(--k)}
+.opt.on{border-color:var(--k)}
+.opt.off{opacity:.45;cursor:not-allowed}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="1"></div></div><div class="card-body"><h3>1. Seletor deslizante</h3><p>Os perfis são pontos numa linha que vai do mais frio (verde) ao mais forte (vermelho). Clique num ponto: embaixo aparecem o limite de energia, o teto de clock e o que muda na prática. O botão Aplicar confirma.</p></div></div>
+</div>
+
+<script>
+(function(){
+let uid = 0;
+const DEF = u => `<filter id="${u}f" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".55"/></filter>`;
+/* ---------- placa de vídeo ---------- */
+function artGpu(c, spinning){ const u = 'g' + (++uid);
+ // Ventoinha: 9 pás curvas lisas, com espaço entre elas (cada pá é uma lâmina do cubo até a borda, inclinada).
+ const fan = (cx, cy, r) => {
+  const P = (rr, a) => [cx + rr * Math.cos(a * Math.PI / 180), cy + rr * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(2)).join(' ');
+  const r0 = r * .32, r1 = r * .93, rm = r * .62;
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#0b0e13" stroke="#454e5f" stroke-width="1.5"/>`;
+  s += `<g class="${spinning ? 'spin' : ''}">`;
+  for (let i = 0; i < 9; i++) { const a = i * 40;
+   s += `<path d="M${P(r0, a)} Q${P(rm, a + 14)} ${P(r1, a + 34)} A${r1} ${r1} 0 0 1 ${P(r1, a + 58)} Q${P(rm, a + 34)} ${P(r0, a + 24)} Z" fill="url(#${u}fan)"/>`; }
+  s += `<circle cx="${cx}" cy="${cy}" r="${r0 + 2}" fill="#171b22" stroke="#4a5363"/><circle cx="${cx}" cy="${cy}" r="${r * .17}" fill="${c}"/></g>`;
+  return s; };
+ return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4250"/><stop offset=".5" stop-color="#252b35"/><stop offset="1" stop-color="#1a1e25"/></linearGradient>
+  <linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8bfcb"/><stop offset="1" stop-color="#7d8594"/></linearGradient>
+  <linearGradient id="${u}fan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46505f"/><stop offset="1" stop-color="#262c36"/></linearGradient>${DEF(u)}</defs>
+  <!-- suporte com as saídas -->
+  <rect x="6" y="34" width="16" height="132" rx="2" fill="url(#${u}m)"/>
+  <rect x="9" y="52" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="74" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="96" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="118" width="10" height="13" rx="3" fill="#20252e"/>
+  <!-- corpo e cooler -->
+  <g filter="url(#${u}f)">
+   <rect x="20" y="30" width="272" height="132" rx="14" fill="url(#${u}b)" stroke="#4a5363"/>
+   <path d="M20 66 L46 30 H96 L76 66 Z" fill="#ffffff10"/><path d="M292 120 L266 162 H220 L246 120 Z" fill="#ffffff0d"/>
+
+  </g>
+  ${fan(96, 96, 50)}${fan(216, 96, 50)}
+  <!-- conector de energia em cima e contatos PCIe embaixo -->
+  <rect x="236" y="20" width="34" height="12" rx="2" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 4}, (_, i) => `<rect x="${240 + i * 7.5}" y="23" width="4.5" height="6" rx="1" fill="#2b3038"/>`).join('')}
+  <rect x="44" y="162" width="20" height="10" fill="#d4a542"/>${Array.from({length: 22}, (_, i) => `<rect x="${70 + i * 5.2}" y="162" width="3.4" height="10" fill="#d4a542"/>`).join('')}
+  <text x="156" y="25" text-anchor="middle" fill="#e9eeff" font-size="9" font-weight="800" letter-spacing="1.2">GEFORCE RTX 5060</text></svg>`; }
+
+
+const I = {play:'<svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>', ok:'<svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+ leaf:'<svg class="ic" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+ scale:'<svg class="ic" viewBox="0 0 24 24"><path d="M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z"/></svg>',
+ dot:'<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>',
+ flame:'<svg class="ic" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>'};
+const PR = [
+ {k:'eco', n:'Econômico', ic:'leaf', col:'#5fe0a2', w:123, mhz:'2.290 MHz', fx:'menos calor e barulho', fps:'cerca de 10% menos FPS', temp:'uns 8 °C mais fria'},
+ {k:'eq', n:'Equilibrado', ic:'scale', col:'#3ed6ff', w:131, mhz:'2.590 MHz', fx:'quase o mesmo FPS, mais fria', fps:'cerca de 3% menos FPS', temp:'uns 4 °C mais fria'},
+ {k:'pd', n:'Padrão', ic:'dot', col:'#e9eeff', w:145, mhz:'sem teto', fx:'como veio de fábrica', fps:'FPS de fábrica', temp:'temperatura de fábrica'},
+ {k:'pr', n:'Parrudo', ic:'flame', col:'#ff5c7a', w:145, mhz:'sem teto', fx:'esta placa não deixa passar de 145 W', fps:'igual ao padrão', temp:'igual ao padrão', off:1},
+];
+const spark = n => { let w = 50; const pts = Array.from({length: 30}, (_, i) => `${i / 29 * 200},${(w += (Math.random() - .5) * 6 + (50 - w) * .1, 34 - w / 100 * 30).toFixed(1)}`); return `<svg viewBox="0 0 200 34" preserveAspectRatio="none"><polyline points="${pts.join(' ')}"/></svg>`; };
+const LIVE = [['Uso','6','%'],['Temperatura','51','°C'],['Memória','56','°C'],['Clock','2.610','MHz'],['Consumo','21','W'],['Ventoinha','1.150','RPM']];
+const head = `<div class="head"><h1>Hardware</h1><div class="subtabs"><span>Peças</span><span>Sensores</span><span class="on">Placa de vídeo</span></div></div>`;
+const left = () => `<div class="hero"><div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:21px">RTX 5060</b><span class="small" style="font-size:13.5px">NVIDIA GeForce, 8 GB</span></div>${artGpu('#ff9a52', true)}
+ <div class="kv"><span>Chip</span><span>GB206 (Blackwell)</span><span>Memória</span><span>8 GB GDDR7, 128 bits</span><span>Ligação</span><span>PCIe 5.0 x8</span><span>Saídas</span><span>3 DisplayPort, 1 HDMI</span><span>Driver</span><span>581.57 (julho de 2026)</span><span>Energia aceita</span><span>123 a 145 W</span><span>Clock máximo</span><span>3.090 MHz</span><span>Ray tracing</span><span>sim, DirectX 12 completo</span></div></div>`;
+const live = () => `<div class="live">${LIVE.map(([k, v, u]) => `<div class="lv"><span class="small">${k}</span><div><b>${v}</b><span class="u">${u}</span></div>${spark()}</div>`).join('')}</div>`;
+const note = `<div class="small" style="font-size:12.5px">Mexe só no limite de energia e no teto de clock, sempre dentro do que o driver da NVIDIA aceita. Não mexe em voltagem. Volta ao padrão quando você fecha o AfsBench ou reinicia o PC.</div>`;
+const state = {1:'eq', 2:'eq', 3:'eq'};
+function powerChart(s){ const W = 1200, H = 260, y = w => H - 24 - (w - 0) / 160 * (H - 40); let v = 60;
+ const pts = Array.from({length: 120}, (_, i) => { v += (Math.random() - .5) * 18 + ((i > 40 && i < 95 ? s.w - 4 : 30) - v) * .15; return `${(i / 119 * W).toFixed(1)},${y(Math.min(s.w, Math.max(8, v))).toFixed(1)}`; });
+ return `<div style="flex:1;min-height:0;background:#17244a;border-radius:14px;padding:12px 16px;display:flex;flex-direction:column"><div style="display:flex;gap:16px;align-items:center"><b>Consumo da placa nos últimos 2 minutos</b><span class="small"><b style="color:#ff9a52">━</b> consumo</span><span class="small"><b style="color:#fff">┄</b> limite do perfil (${s.w} W)</span><span class="small" style="margin-left:auto">quando o jogo pesa, a linha encosta no limite e não passa dele</span></div>
+  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="flex:1;width:100%"><line x1="0" x2="${W}" y1="${y(s.w)}" y2="${y(s.w)}" stroke="#fff" stroke-dasharray="8 8" stroke-width="2"/><text x="${W - 6}" y="${y(s.w) - 8}" text-anchor="end" fill="#fff" font-size="14">${s.w} W</text>
+  <polyline points="0,${H} ${pts.join(' ')} ${W},${H}" fill="#ff9a5222"/><polyline points="${pts.join(' ')}" fill="none" stroke="#ff9a52" stroke-width="2.5"/></svg></div>`; }
+function prof(v){ const s = PR.find(p => p.k === state[v]);
+ const top = `<div class="ph"><b>Perfis da placa</b><span class="tag">só NVIDIA</span><span class="state" style="margin-left:auto">${I.ok}Em uso: ${s.n}, ${s.w} W</span></div>${note}`;
+ if (v == 1) { const pos = p => ({eco:8, eq:36, pd:68, pr:92})[p.k];
+  return `<div class="pc prof">${top}<div class="track"><div class="line"></div>${PR.map(p => `<div class="stop${p.k === s.k ? ' on' : ''}${p.off ? ' off' : ''}" data-k="${p.k}" style="left:${pos(p)}%"><div class="dot">${I[p.ic]}</div><b>${p.n}</b><span class="small">${p.off ? 'não disponível nesta placa' : p.w + ' W'}</span></div>`).join('')}</div>
+   <div class="effects"><div class="ef"><span class="small">Limite de energia</span><div><b>${s.w} W</b></div><span class="small">de 145 W possíveis</span></div><div class="ef"><span class="small">Teto de clock</span><div><b>${s.mhz}</b></div><span class="small">máximo da placa 3.090 MHz</span></div><div class="ef"><span class="small">Nos jogos</span><div><b style="font-size:18px">${s.fps}</b></div></div><div class="ef"><span class="small">Temperatura</span><div><b style="font-size:18px">${s.temp}</b></div></div></div>
+   ${powerChart(s)}<div style="display:flex;gap:10px"><span class="btn p">${I.ok}Aplicar ${s.n}</span><span class="btn s">Voltar ao padrão</span></div></div>`; }
+ if (v == 2) return `<div class="pc prof">${top}<div class="cards4">${PR.map(p => `<div class="pcard${p.k === s.k ? ' on' : ''}${p.off ? ' off' : ''}" data-k="${p.k}" style="--k:${p.col}">${p.k === s.k ? '<span class="tag use" style="background:#0f2e22;color:#5fe0a2">em uso</span>' : ''}<div class="ico">${I[p.ic]}</div><b class="nm">${p.n}</b>
+   <div><span class="w">${p.w}</span><span class="small" style="font-size:14px"> W</span></div><div class="bar"><i style="width:${(p.w - 100) / 45 * 100}%"></i></div>
+   <span class="small" style="font-size:12.5px">teto de clock: ${p.mhz}</span><span style="font-weight:600">${p.fx}</span><span class="small">${p.fps}, ${p.temp}</span></div>`).join('')}</div>${powerChart(s)}</div>`;
+ if (v == 3) { const a0 = Math.PI * .8, a1 = Math.PI * 2.2, cx = 220, cy = 190, R = 150, ang = w => a0 + (a1 - a0) * (w - 115) / (150 - 115), pt = (a, r) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const arc = (f, t, r) => { const [x0, y0] = pt(f, r), [x1, y1] = pt(t, r); return `M${x0} ${y0} A${r} ${r} 0 ${t - f > Math.PI ? 1 : 0} 1 ${x1} ${y1}`; };
+  let g = `<svg viewBox="0 0 440 340" style="width:100%;height:100%"><defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="#5fe0a2"/><stop offset=".5" stop-color="#3ed6ff"/><stop offset="1" stop-color="#ff9a52"/></linearGradient></defs>`;
+  g += `<path d="${arc(a0, a1, R)}" stroke="#17244a" stroke-width="26" fill="none" stroke-linecap="round"/><path d="${arc(ang(123), ang(145), R)}" stroke="url(#dg)" stroke-width="26" fill="none" opacity=".35"/>`;
+  g += `<path d="${arc(ang(123), ang(s.w), R)}" stroke="url(#dg)" stroke-width="26" fill="none" stroke-linecap="round"/>`;
+  PR.filter(p => !p.off).forEach(p => { const [x0, y0] = pt(ang(p.w), R - 22), [x1, y1] = pt(ang(p.w), R + 22), [tx, ty] = pt(ang(p.w), R + 42); g += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#fff" stroke-width="3"/><text x="${tx}" y="${ty}" text-anchor="middle" fill="#c7d0f0" font-size="13">${p.w} W</text>`; });
+  g += `<text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="#e9eeff" font-size="56" font-weight="700">${s.w} W</text><text x="${cx}" y="${cy + 26}" text-anchor="middle" fill="#8c9ac4" font-size="15">limite de energia</text><text x="${cx}" y="${cy + 60}" text-anchor="middle" fill="#e9eeff" font-size="20" font-weight="600">teto ${s.mhz}</text></svg>`;
+  return `<div class="pc prof">${top}<div class="dial"><div style="height:100%;min-height:0">${g}</div><div class="opts">${PR.map(p => `<div class="opt${p.k === s.k ? ' on' : ''}${p.off ? ' off' : ''}" data-k="${p.k}" style="--k:${p.col}"><div class="ico">${I[p.ic]}</div><div><b style="font-size:15px">${p.n}</b><div class="small">${p.fx}</div></div><b>${p.off ? '-' : p.w + ' W'}</b></div>`).join('')}
+   <div style="display:flex;gap:10px;margin-top:6px"><span class="btn p">${I.ok}Aplicar ${s.n}</span><span class="btn s">Voltar ao padrão</span></div></div></div></div>`; } }
+function render(app){ const v = app.dataset.v; app.innerHTML = head + `<div class="grid">${left()}<div class="rightc">${live()}${prof(v)}</div></div>` + document.getElementById('dock').innerHTML; }
+document.querySelectorAll('.app').forEach(a => { render(a); a.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (t && !t.classList.contains('off')) { state[a.dataset.v] = t.dataset.k; render(a); } }); });
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>
