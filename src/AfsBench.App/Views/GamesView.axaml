@@ -224,17 +224,17 @@
               <Slider Grid.Row="2" Grid.Column="3" Margin="0,12,0,0" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding ManualFanPercent}" />
             </Grid>
 
-            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,*">
-              <TextBlock Classes="label" Text="TECLAS" VerticalAlignment="Center" Margin="0,0,14,0" />
-              <TextBlock Grid.Column="1" Classes="muted" Text="Mostrar ou esconder o overlay:" VerticalAlignment="Center" Margin="0,0,8,0" />
-              <Button Grid.Column="2" Content="{Binding OverlayKeyName}" Command="{Binding ChangeOverlayKeyCommand}"
-                      ToolTip.Tip="Clique e aperte a tecla nova" Margin="0,0,20,0" />
-              <TextBlock Grid.Column="3" Classes="muted" Text="Gravar benchmark:" VerticalAlignment="Center" Margin="0,0,8,0" />
-              <Button Grid.Column="4" Content="{Binding KeyName}" Command="{Binding ChangeCaptureKeyCommand}"
-                      ToolTip.Tip="Clique e aperte a tecla nova" />
-              <TextBlock Grid.Column="6" Classes="muted" FontWeight="SemiBold" Text="{Binding KeyPrompt}" VerticalAlignment="Center" Margin="20,0,0,0"
-                         TextWrapping="Wrap" IsVisible="{Binding KeyPrompt, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            </Grid>
+            <!-- As teclas agora se trocam no painel de Configurações (pincel do dock, aba Teclas) -->
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Classes="muted" Text="Teclas:" VerticalAlignment="Center" />
+              <TextBlock Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap">
+                <Run Text="mostrar ou esconder o overlay" />
+                <Run Text="{Binding OverlayKeyName}" FontWeight="SemiBold" />
+                <Run Text="- gravar benchmark" />
+                <Run Text="{Binding KeyName}" FontWeight="SemiBold" />
+                <Run Text="- troque em Configurações, no pincel do dock." />
+              </TextBlock>
+            </StackPanel>
           </StackPanel>
         </Border>
 

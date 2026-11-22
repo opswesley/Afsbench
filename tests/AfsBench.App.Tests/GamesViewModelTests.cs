@@ -151,22 +151,17 @@ public sealed class GamesViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ChangeKey_TakesTheNextKey_RefusesTheOtherOne_EscCancels()
+    public void RefreshKeys_LeOsNomesSalvosPeloPainel()
     {
         var vm = Vm();
-        vm.ChangeOverlayKeyCommand.Execute(null);
-        Assert.NotNull(vm.KeyPrompt);
-        vm.OnKey(AppSettings.DefaultCaptureKey); // Insert já é a de gravar
-        Assert.Contains("já está em uso", vm.KeyPrompt);
-        vm.OnKey(0x24);
-        Assert.Null(vm.KeyPrompt);
-        Assert.Equal(0x24, settings.Load().OverlayKey);
+        settings.Save(settings.Load() with { OverlayKey = 0x24 });
+        vm.RefreshKeys();
         Assert.Equal("Home", vm.OverlayKeyName);
-
-        vm.ChangeCaptureKeyCommand.Execute(null);
-        vm.OnKey(KeyNames.Escape);
-        Assert.Null(vm.KeyPrompt);
-        Assert.Equal(AppSettings.DefaultCaptureKey, settings.Load().CaptureKey);
+        Assert.Equal("Insert", vm.KeyName);
+        // A tecla nova já vale para o overlay.
+        var before = vm.OverlayEnabled;
+        vm.OnKey(0x24);
+        Assert.Equal(!before, vm.OverlayEnabled);
     }
 
     [Fact]

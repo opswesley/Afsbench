@@ -99,28 +99,30 @@
   </Style>
 
   <!-- Chave liga/desliga (.tog): 40x22, bolinha 16. Só na classe rtoggle, para não mexer na tela atual. As cores vêm
-       das chaves do próprio Fluent (valem para todos os estados); o tamanho vem dos nomes do modelo dele. -->
+       das chaves do próprio Fluent (valem para todos os estados); o tamanho vem dos nomes do modelo dele. São
+       StaticResource de propósito: um DynamicResource guardado como recurso quebra quando o modo claro/escuro troca
+       com o programa aberto. As tintas Afs.* são os mesmos pincéis, só com a cor trocada, então seguem o ambiente. -->
   <Style Selector="ToggleSwitch.rtoggle">
     <Setter Property="Padding" Value="0" />
     <Style.Resources>
-      <DynamicResource x:Key="ToggleSwitchFillOff" ResourceKey="Afs.Line" />
-      <DynamicResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="Afs.Line" />
-      <DynamicResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="Afs.Line" />
-      <DynamicResource x:Key="ToggleSwitchStrokeOff" ResourceKey="Afs.Line" />
-      <DynamicResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="Afs.Line" />
-      <DynamicResource x:Key="ToggleSwitchStrokeOffPressed" ResourceKey="Afs.Line" />
-      <DynamicResource x:Key="ToggleSwitchFillOn" ResourceKey="Afs.AccentA" />
-      <DynamicResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="Afs.AccentA" />
-      <DynamicResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="Afs.AccentA" />
-      <DynamicResource x:Key="ToggleSwitchStrokeOn" ResourceKey="Afs.AccentA" />
-      <DynamicResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="Afs.AccentA" />
-      <DynamicResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="Afs.AccentA" />
-      <DynamicResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="Afs.Muted" />
-      <DynamicResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="Afs.Muted" />
-      <DynamicResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="Afs.Muted" />
-      <DynamicResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="Afs.Bg" />
-      <DynamicResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="Afs.Bg" />
-      <DynamicResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="Afs.Bg" />
+      <StaticResource x:Key="ToggleSwitchFillOff" ResourceKey="Afs.Line" />
+      <StaticResource x:Key="ToggleSwitchFillOffPointerOver" ResourceKey="Afs.Line" />
+      <StaticResource x:Key="ToggleSwitchFillOffPressed" ResourceKey="Afs.Line" />
+      <StaticResource x:Key="ToggleSwitchStrokeOff" ResourceKey="Afs.Line" />
+      <StaticResource x:Key="ToggleSwitchStrokeOffPointerOver" ResourceKey="Afs.Line" />
+      <StaticResource x:Key="ToggleSwitchStrokeOffPressed" ResourceKey="Afs.Line" />
+      <StaticResource x:Key="ToggleSwitchFillOn" ResourceKey="Afs.AccentA" />
+      <StaticResource x:Key="ToggleSwitchFillOnPointerOver" ResourceKey="Afs.AccentA" />
+      <StaticResource x:Key="ToggleSwitchFillOnPressed" ResourceKey="Afs.AccentA" />
+      <StaticResource x:Key="ToggleSwitchStrokeOn" ResourceKey="Afs.AccentA" />
+      <StaticResource x:Key="ToggleSwitchStrokeOnPointerOver" ResourceKey="Afs.AccentA" />
+      <StaticResource x:Key="ToggleSwitchStrokeOnPressed" ResourceKey="Afs.AccentA" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOff" ResourceKey="Afs.Muted" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOffPointerOver" ResourceKey="Afs.Muted" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOffPressed" ResourceKey="Afs.Muted" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="Afs.Bg" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="Afs.Bg" />
+      <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="Afs.Bg" />
     </Style.Resources>
   </Style>
   <Style Selector="ToggleSwitch.rtoggle /template/ Border#OuterBorder">

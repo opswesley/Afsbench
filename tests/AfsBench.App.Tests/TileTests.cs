@@ -19,6 +19,7 @@ public class TestApp : Application
     public override void Initialize()
     {
         Resources["Afs.Card"] = Brushes.Black;
+        Resources["Afs.CardSolid"] = Brushes.Black;
         Resources["Afs.Text"] = Brushes.White;
         Resources["Afs.Muted"] = Brushes.Gray;
         Resources["Afs.AccentA"] = Brushes.Cyan;
@@ -27,13 +28,18 @@ public class TestApp : Application
         {
             Source = new Uri("avares://AfsBench/Controls/Tile.axaml")
         });
+        Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://AfsBench/Controls/Drawer.axaml"))
+        {
+            Source = new Uri("avares://AfsBench/Controls/Drawer.axaml")
+        });
     }
 }
 
 [Collection("Headless")]
 public class TileTests
 {
-    private static readonly HeadlessUnitTestSession Sessao = HeadlessUnitTestSession.StartNew(typeof(TestApp));
+    // A mesma sessão serve as outras classes headless (a gaveta, por exemplo).
+    internal static readonly HeadlessUnitTestSession Sessao = HeadlessUnitTestSession.StartNew(typeof(TestApp));
 
     private static T Achar<T>(Tile t, string nome) where T : Control =>
         t.GetVisualDescendants().OfType<T>().First(c => c.Name == nome);

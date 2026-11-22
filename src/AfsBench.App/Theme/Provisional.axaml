@@ -39,6 +39,7 @@
        antigas acima continuam valendo e também são atualizadas, até a limpeza final. -->
   <SolidColorBrush x:Key="Afs.Bg" Color="#0a1228" />
   <SolidColorBrush x:Key="Afs.Card" Color="#101b38" />
+  <SolidColorBrush x:Key="Afs.CardSolid" Color="#101b38" />
   <SolidColorBrush x:Key="Afs.Field" Color="#17244a" />
   <SolidColorBrush x:Key="Afs.AccentA" Color="#3ed6ff" />
   <SolidColorBrush x:Key="Afs.AccentB" Color="#ff8a5c" />

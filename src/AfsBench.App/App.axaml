@@ -10,6 +10,7 @@
         <ResourceInclude Source="avares://AfsBench/Theme/Provisional.axaml" />
         <ResourceInclude Source="avares://AfsBench/Theme/Icons.axaml" />
         <ResourceInclude Source="avares://AfsBench/Controls/Tile.axaml" />
+        <ResourceInclude Source="avares://AfsBench/Controls/Drawer.axaml" />
       </ResourceDictionary.MergedDictionaries>
       <!-- Fonte do visual novo (Onest, OFL). Ainda não é a fonte padrão do app. -->
       <FontFamily x:Key="Afs.Font">avares://AfsBench/Assets/Fonts#Onest</FontFamily>
@@ -34,6 +35,7 @@
     <DataTemplate DataType="vm:EstimateViewModel"><views:EstimateView /></DataTemplate>
     <DataTemplate DataType="vm:DriversViewModel"><views:DriversView /></DataTemplate>
     <DataTemplate DataType="vm:OcGuideViewModel"><views:OcGuideView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsPanelViewModel"><views:SettingsPanel /></DataTemplate>
   </Application.DataTemplates>
 
   <Application.Styles>

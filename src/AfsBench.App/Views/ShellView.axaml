@@ -191,70 +191,79 @@
         <ContentControl Content="{Binding CurrentPage}" Margin="28,0,22,92" />
       </DockPanel>
 
-      <!-- Aviso do relatório, logo acima do dock -->
-      <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,86" Padding="12,6" CornerRadius="999"
-              Background="{DynamicResource Afs.Card}" MaxWidth="560"
-              IsVisible="{Binding ReportText, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <TextBlock Classes="small" Text="{Binding ReportText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ReportText}" />
-      </Border>
+      <!-- Faixa de baixo (os 92 que o conteúdo deixa livres): dock no centro e o aviso do relatório ao lado dele,
+           sem cobrir a página -->
+      <Grid VerticalAlignment="Bottom" ColumnDefinitions="*,Auto,*" Margin="0,0,0,18">
+        <!-- Aviso do relatório, à direita do dock; some sozinho uns segundos depois da última mensagem -->
+        <Border Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,16,0" Padding="12,6" CornerRadius="999"
+                Background="{DynamicResource Afs.Card}" MaxWidth="560"
+                IsVisible="{Binding ReportText, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Classes="small" Text="{Binding ReportText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ReportText}" />
+        </Border>
 
-      <!-- Dock flutuante embaixo, no centro -->
-      <Border Name="Dock" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18" Padding="6" CornerRadius="18"
-              Background="{DynamicResource Afs.Card}" BoxShadow="0 10 30 0 #88000000">
-        <StackPanel Orientation="Horizontal" Spacing="2">
-          <ListBox Classes="dock" ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}">
-            <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:NavArea">
-                <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding Title}">
-                  <Path Classes="dockglyph" Data="{Binding IconKey, Converter={x:Static c:IconKey.Instance}}"
-                        />
-                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
-                             IsVisible="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).DockLabels}" />
+        <!-- Dock flutuante embaixo, no centro -->
+        <Border Name="Dock" Grid.Column="1" Padding="6" CornerRadius="18"
+                Background="{DynamicResource Afs.Card}" BoxShadow="0 10 30 0 #88000000">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <ListBox Classes="dock" ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:NavArea">
+                  <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding Title}">
+                    <Path Classes="dockglyph" Data="{Binding IconKey, Converter={x:Static c:IconKey.Instance}}"
+                          />
+                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
+                               IsVisible="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).DockLabels}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+
+            <Border Width="1" Height="24" Background="{DynamicResource Afs.Line}" Margin="6,0" VerticalAlignment="Center" />
+
+            <!-- Pincel: abre a gaveta de Configurações -->
+            <ToggleButton Classes="dockicon" IsChecked="{Binding IsSettingsOpen}" ToolTip.Tip="Configurações">
+              <Path Classes="dockglyph" Data="{StaticResource Icon.brush}" />
+            </ToggleButton>
+
+            <!-- Relatório: menu pequeno com o completo e o de jogos -->
+            <ToggleButton Name="ReportButton" Classes="dockicon" IsChecked="{Binding ReportMenuOpen}" ToolTip.Tip="Relatório">
+              <Path Classes="dockglyph" Data="{StaticResource Icon.file-down}" />
+            </ToggleButton>
+            <!-- O clique no próprio botão passa direto para ele (não fecha por "clique fora" e reabre pelo botão) -->
+            <Popup IsOpen="{Binding ReportMenuOpen}" PlacementTarget="{Binding #ReportButton}" Placement="TopEdgeAlignedRight"
+                   VerticalOffset="-12" IsLightDismissEnabled="True" OverlayInputPassThroughElement="{Binding #ReportButton}">
+              <Border Background="{DynamicResource Afs.Card}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
+                      CornerRadius="14" Padding="6" MinWidth="240" BoxShadow="0 10 30 0 #66000000">
+                <StackPanel Spacing="2">
+                  <Button Classes="menuitem" Content="Relatório completo" Command="{Binding ReportCommand}"
+                          ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />
+                  <Button Classes="menuitem" Content="Relatório de jogos" Command="{Binding GamesReportCommand}"
+                          ToolTip.Tip="Tabelas com FPS, 1% low, gravações e configuração anotada de todos os jogos" />
+                  <!-- Ou o relatório de um jogo só, como a tela de jogos fazia -->
+                  <TextBlock Classes="small" Text="Só de um jogo" Margin="10,8,10,2"
+                             IsVisible="{Binding Games.CanReport, FallbackValue=False}" />
+                  <ScrollViewer MaxHeight="260" IsVisible="{Binding Games.CanReport, FallbackValue=False}">
+                    <ItemsControl ItemsSource="{Binding Games.ReportGames}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ReportGameChoice">
+                          <Button Classes="menuitem" Content="{Binding Label}" Padding="18,6,10,6"
+                                  IsVisible="{Binding Exe, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                  Command="{Binding #ReportButton.((vm:ShellViewModel)DataContext).GamesReportCommand}"
+                                  CommandParameter="{Binding}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
                 </StackPanel>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
+              </Border>
+            </Popup>
+          </StackPanel>
+        </Border>
+      </Grid>
 
-          <Border Width="1" Height="24" Background="{DynamicResource Afs.Line}" Margin="6,0" VerticalAlignment="Center" />
-
-          <!-- Pincel: abre a gaveta de Configurações -->
-          <ToggleButton Classes="dockicon" IsChecked="{Binding IsSettingsOpen}" ToolTip.Tip="Configurações">
-            <Path Classes="dockglyph" Data="{StaticResource Icon.brush}" />
-          </ToggleButton>
-
-          <!-- Relatório: menu pequeno com o completo e o de jogos -->
-          <ToggleButton Name="ReportButton" Classes="dockicon" IsChecked="{Binding ReportMenuOpen}" ToolTip.Tip="Relatório">
-            <Path Classes="dockglyph" Data="{StaticResource Icon.file-down}" />
-          </ToggleButton>
-          <Popup IsOpen="{Binding ReportMenuOpen}" PlacementTarget="{Binding #ReportButton}" Placement="TopEdgeAlignedRight"
-                 VerticalOffset="-12" IsLightDismissEnabled="True">
-            <Border Background="{DynamicResource Afs.Card}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
-                    CornerRadius="14" Padding="6" MinWidth="240" BoxShadow="0 10 30 0 #66000000">
-              <StackPanel Spacing="2">
-                <Button Classes="menuitem" Content="Relatório completo" Command="{Binding ReportCommand}"
-                        ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />
-                <Button Classes="menuitem" Content="Relatório de jogos" Command="{Binding GamesReportCommand}"
-                        ToolTip.Tip="Tabelas com FPS, 1% low, gravações e configuração anotada de todos os jogos" />
-                <!-- Ou o relatório de um jogo só, como a tela de jogos fazia -->
-                <TextBlock Classes="small" Text="Só de um jogo" Margin="10,8,10,2"
-                           IsVisible="{Binding Games.CanReport, FallbackValue=False}" />
-                <ScrollViewer MaxHeight="260" IsVisible="{Binding Games.CanReport, FallbackValue=False}">
-                  <ItemsControl ItemsSource="{Binding Games.ReportGames}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:ReportGameChoice">
-                        <Button Classes="menuitem" Content="{Binding Label}" Padding="18,6,10,6"
-                                IsVisible="{Binding Exe, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                Command="{Binding #ReportButton.((vm:ShellViewModel)DataContext).GamesReportCommand}"
-                                CommandParameter="{Binding}" />
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </ScrollViewer>
-              </StackPanel>
-            </Border>
-          </Popup>
-        </StackPanel>
-      </Border>
+      <!-- Gaveta de Configurações (pincel do dock). Fechar sem Aplicar conta como Cancelar. -->
+      <c:Drawer Title="Configurações" IsOpen="{Binding IsSettingsOpen}" Content="{Binding Settings}"
+                Dismissed="OnSettingsDismissed" />
     </Grid>
   </DockPanel>
 </Window>

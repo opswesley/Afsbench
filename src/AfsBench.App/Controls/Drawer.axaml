@@ -1,0 +1,35 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:AfsBench.App.Controls">
+  <!-- Gaveta (.drawer do modelo em docs/design-salvo/aparencia/painel-configuracoes.html): pela direita, margem 12,
+       canto 18, borda Afs.Line, sombra, cabeçalho com título 17 e X 32x32 de canto 9. Largura 580. -->
+  <ControlTheme x:Key="{x:Type c:Drawer}" TargetType="c:Drawer">
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    <Setter Property="FontFamily" Value="{DynamicResource Afs.Font}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <!-- Véu escuro: clicar nele fecha -->
+          <Border Name="PART_Veil" Background="#66000000" />
+          <Border Name="PART_Panel" Width="580" HorizontalAlignment="Right" Margin="12"
+                  Background="{DynamicResource Afs.CardSolid}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
+                  CornerRadius="18" BoxShadow="0 20 60 0 #99000000" ClipToBounds="True">
+            <DockPanel>
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="18,16,18,10">
+                <TextBlock Text="{TemplateBinding Title}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource Afs.Text}" />
+                <Button Grid.Column="1" Name="PART_Close" Width="32" Height="32" Padding="0" CornerRadius="9"
+                        Background="{DynamicResource Afs.Field}" BorderThickness="0" ToolTip.Tip="Fechar"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+                  <Path Data="{DynamicResource Icon.x}" Stroke="{DynamicResource Afs.Muted}" StrokeThickness="1.8"
+                        StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="16" Stretch="Uniform" />
+                </Button>
+              </Grid>
+              <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+            </DockPanel>
+          </Border>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>

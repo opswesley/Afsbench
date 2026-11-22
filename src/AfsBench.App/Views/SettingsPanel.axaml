@@ -1,0 +1,276 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.SettingsPanel"
+             x:DataType="vm:SettingsPanelViewModel">
+  <!-- Conteúdo da gaveta de Configurações (docs/design-salvo/aparencia/painel-configuracoes.html): abas, corpo com
+       rolagem e Cancelar / Aplicar embaixo. O título e o X são da gaveta (Controls/Drawer). -->
+  <UserControl.Styles>
+    <!-- Abas (.tabs): padding 6x11, canto 9; a ativa com fundo Afs.Field e texto Afs.Text -->
+    <Style Selector="Button.tab">
+      <Setter Property="Padding" Value="11,6" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.tab /template/ ContentPresenter, Button.tab:pointerover /template/ ContentPresenter, Button.tab:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.tab.on /template/ ContentPresenter, Button.tab.on:pointerover /template/ ContentPresenter, Button.tab.on:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="Button.tab TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.tab:pointerover TextBlock, Button.tab.on TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+
+    <!-- Segmento do modo (.seg): trilho Afs.Field canto 11 padding 3; opção com canto 9, a ativa com fundo Afs.Text -->
+    <Style Selector="Button.seg">
+      <Setter Property="Padding" Value="6,8" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.seg /template/ ContentPresenter, Button.seg:pointerover /template/ ContentPresenter, Button.seg:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.seg.on /template/ ContentPresenter, Button.seg.on:pointerover /template/ ContentPresenter, Button.seg.on:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Button.seg TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.seg:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Button.seg.on TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+
+    <!-- Cartão de ambiente (.thm): grade 120 + texto, padding 8, canto 13, borda 1.5; o escolhido com borda Afs.AccentA -->
+    <Style Selector="Button.thm">
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="CornerRadius" Value="13" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.thm /template/ ContentPresenter, Button.thm:pointerover /template/ ContentPresenter, Button.thm:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+    </Style>
+    <Style Selector="Button.thm.on /template/ ContentPresenter, Button.thm.on:pointerover /template/ ContentPresenter, Button.thm.on:pressed /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+
+    <!-- Título de bloco (h4): 13, peso 600 -->
+    <Style Selector="TextBlock.h4">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+      <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="Button.rprimary TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <!-- Abas -->
+    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="0,0,0,1" Padding="18,0,18,12">
+      <StackPanel Orientation="Horizontal" Spacing="4">
+        <Button Classes="tab" Classes.on="{Binding IsAparencia}" Command="{Binding ShowTabCommand}" CommandParameter="aparencia">
+          <TextBlock Text="Aparência" />
+        </Button>
+        <Button Classes="tab" Classes.on="{Binding IsGeral}" Command="{Binding ShowTabCommand}" CommandParameter="geral">
+          <TextBlock Text="Geral" />
+        </Button>
+        <Button Classes="tab" Classes.on="{Binding IsTeclas}" Command="{Binding ShowTabCommand}" CommandParameter="teclas">
+          <TextBlock Text="Teclas" />
+        </Button>
+        <Button Classes="tab" Classes.on="{Binding IsAvisos}" Command="{Binding ShowTabCommand}" CommandParameter="avisos">
+          <TextBlock Text="Avisos" />
+        </Button>
+      </StackPanel>
+    </Border>
+
+    <!-- Cancelar e Aplicar -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="0,1,0,0" Padding="18,14">
+      <UniformGrid Columns="2" ColumnSpacing="8">
+        <Button Classes="soft" HorizontalAlignment="Stretch" Command="{Binding CancelCommand}">
+          <TextBlock Text="Cancelar" />
+        </Button>
+        <Button Classes="rprimary" HorizontalAlignment="Stretch" Command="{Binding ApplyCommand}">
+          <TextBlock Text="Aplicar" />
+        </Button>
+      </UniformGrid>
+    </Border>
+
+    <ScrollViewer>
+      <Panel Margin="18,16">
+        <!-- Aparência: modo e ambiente -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsAparencia}">
+          <TextBlock Classes="h4" Text="Modo" />
+          <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="3">
+            <UniformGrid Columns="3">
+              <Button Classes="seg" Classes.on="{Binding IsDark}" Command="{Binding SetModeCommand}" CommandParameter="escuro">
+                <TextBlock Text="Escuro" />
+              </Button>
+              <Button Classes="seg" Classes.on="{Binding IsLight}" Command="{Binding SetModeCommand}" CommandParameter="claro">
+                <TextBlock Text="Claro" />
+              </Button>
+              <Button Classes="seg" Classes.on="{Binding IsSystem}" Command="{Binding SetModeCommand}" CommandParameter="sistema">
+                <TextBlock Text="Igual ao Windows" />
+              </Button>
+            </UniformGrid>
+          </Border>
+
+          <TextBlock Classes="h4" Text="Ambiente" />
+          <ItemsControl ItemsSource="{Binding Cards}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AmbienteCard">
+                <Button Classes="thm" Classes.on="{Binding IsSelected}"
+                        Command="{Binding $parent[ItemsControl].((vm:SettingsPanelViewModel)DataContext).ChooseCommand}"
+                        CommandParameter="{Binding Id}">
+                  <Grid ColumnDefinitions="120,*" ColumnSpacing="12">
+                    <!-- Mini prévia: o fundo do ambiente com 3 blocos (cada um com um traço na cor de destaque),
+                         uma faixa apagada e um bloco na cor principal -->
+                    <Border Height="72" CornerRadius="9" Background="{Binding Background}" BorderBrush="{Binding Line}"
+                            BorderThickness="1" Padding="7" VerticalAlignment="Center">
+                      <Grid ColumnDefinitions="1.2*,*,*" RowDefinitions="*,*" ColumnSpacing="5" RowSpacing="5">
+                        <Border Background="{Binding Card}" CornerRadius="5" Padding="4">
+                          <Border Height="3" CornerRadius="2" Background="{Binding A}" VerticalAlignment="Bottom"
+                                  HorizontalAlignment="Left" Width="20" />
+                        </Border>
+                        <Border Grid.Column="1" Background="{Binding Card}" CornerRadius="5" Padding="4">
+                          <Border Height="3" CornerRadius="2" Background="{Binding C}" VerticalAlignment="Bottom"
+                                  HorizontalAlignment="Left" Width="12" />
+                        </Border>
+                        <Border Grid.Column="2" Background="{Binding Card}" CornerRadius="5" Padding="4">
+                          <Border Height="3" CornerRadius="2" Background="{Binding B}" VerticalAlignment="Bottom"
+                                  HorizontalAlignment="Left" Width="14" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{Binding Card}" CornerRadius="5" Padding="6,0">
+                          <Border Height="4" CornerRadius="2" Background="{Binding Muted}" VerticalAlignment="Center"
+                                  HorizontalAlignment="Left" Width="28" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="2" Background="{Binding A}" CornerRadius="5" />
+                      </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                      <TextBlock Classes="small" Text="{Binding Description}" TextWrapping="Wrap" />
+                      <Border Classes="tag ok" HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding IsInUse}">
+                        <TextBlock Text="em uso" FontSize="10.5" />
+                      </Border>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="small" Text="{Binding Note}" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <!-- Geral: intervalo de leitura e avisos de USB -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsGeral}">
+          <TextBlock Classes="h4" Text="Leitura dos sensores" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Intervalo entre leituras" />
+              <TextBlock Classes="small" Text="Menor deixa os gráficos mais finos e gasta um pouco mais. Vale na próxima vez que abrir o AfsBench."
+                         TextWrapping="Wrap" />
+            </StackPanel>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Intervals}" SelectedItem="{Binding Interval}" MinWidth="110"
+                      VerticalAlignment="Center">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:IntervalChoice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+
+          <TextBlock Classes="h4" Text="Pendrive e HD externo" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Avisar quando um dispositivo USB entra ou sai" />
+              <TextBlock Classes="small" Text="Mostra um aviso pequeno no canto da tela." TextWrapping="Wrap" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" Classes="rtoggle" IsChecked="{Binding DeviceToasts}" OnContent="" OffContent=""
+                          VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+
+        <!-- Teclas: gravar benchmark e overlay -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsTeclas}">
+          <TextBlock Classes="h4" Text="Atalhos nos jogos" />
+          <TextBlock Classes="small" Text="Funcionam dentro do jogo; o jogo continua recebendo a tecla. Clique no botão e aperte a tecla nova."
+                     TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Text="Mostrar ou esconder o overlay" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="soft" MinWidth="130" Command="{Binding ChangeOverlayKeyCommand}"
+                    ToolTip.Tip="Clique e aperte a tecla nova">
+              <TextBlock Text="{Binding OverlayKeyName}" />
+            </Button>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Text="Gravar benchmark" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Classes="soft" MinWidth="130" Command="{Binding ChangeCaptureKeyCommand}"
+                    ToolTip.Tip="Clique e aperte a tecla nova">
+              <TextBlock Text="{Binding CaptureKeyName}" />
+            </Button>
+          </Grid>
+          <Border Classes="tag warn" HorizontalAlignment="Left"
+                  IsVisible="{Binding KeyPrompt, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding KeyPrompt}" TextWrapping="Wrap" />
+          </Border>
+        </StackPanel>
+
+        <!-- Avisos: componentes protegidos -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsAvisos}">
+          <TextBlock Classes="h4" Text="Componentes protegidos" />
+          <TextBlock Classes="small" TextWrapping="Wrap"
+                     Text="O teste de estresse fica bloqueado nestas peças. Para proteger a placa de vídeo, marque na tela Testes." />
+          <TextBlock Classes="small" Text="Nenhum componente protegido." IsVisible="{Binding !HasProtected}" />
+          <ItemsControl ItemsSource="{Binding Protected}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProtectedRow">
+                <Border Classes="field" Padding="12,8">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <Path Data="{StaticResource Icon.shield}" Stroke="{DynamicResource Afs.AccentA}" StrokeThickness="1.8"
+                          StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Id}" />
+                    <Button Grid.Column="2" Classes="soft" Padding="12,6"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsPanelViewModel)DataContext).RemoveProtectedCommand}"
+                            CommandParameter="{Binding}">
+                      <TextBlock Text="Tirar a proteção" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Panel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

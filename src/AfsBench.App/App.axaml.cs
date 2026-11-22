@@ -168,9 +168,15 @@ public partial class App : Application
                 RevealFile = RevealInExplorer,
                 LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório de jogos"),
             };
-            // Tecla de gravar e tecla do overlay (escolhidas na aba Jogos); o jogo continua recebendo a tecla.
+            // Tecla de gravar e tecla do overlay (escolhidas em Configurações, aba Teclas); o jogo continua recebendo a
+            // tecla. Com o painel esperando uma tecla nova, ela vai para ele e não para a tela de jogos.
+            Func<int, bool> settingsTakesKey = _ => false;
             captureKeys = new RawKeyListener();
-            captureKeys.KeyDown += vk => Post(() => games.OnKey(vk));
+            captureKeys.KeyDown += vk => Post(() =>
+            {
+                if (!settingsTakesKey(vk))
+                    games.OnKey(vk);
+            });
             // Benchmarks: mesma guarda e mesmos limites do estresse; o teste de GPU usa a placa com mais memória.
             var benchRunner = new BenchmarkRunner(TimeProvider.System);
             // Disco e carregamento: na unidade do Windows usa a pasta do AfsBench; em outra unidade, uma pasta própria nela.
@@ -401,7 +407,31 @@ public partial class App : Application
                     new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, OcReport())),
                 RevealFile = RevealInExplorer,
                 LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório"),
+                // Painel de Configurações: a prévia troca o tema na hora; Aplicar grava só o que o painel cuida, por
+                // cima do arquivo de agora (outra tela pode ter salvo outra coisa com o painel aberto).
+                MakeSettings = () => new SettingsPanelViewModel(settingsStore.Load(),
+                    (ambiente, modo) => AfsBench.App.Theme.ThemeManager.Apply(ambiente, modo, SystemIsLight()),
+                    chosen =>
+                    {
+                        settingsStore.Save(settingsStore.Load() with
+                        {
+                            Ambiente = chosen.Ambiente,
+                            Theme = chosen.Theme,
+                            MonitoringIntervalMs = chosen.MonitoringIntervalMs,
+                            DeviceToasts = chosen.DeviceToasts,
+                            CaptureKey = chosen.CaptureKey,
+                            OverlayKey = chosen.OverlayKey,
+                            ProtectedComponentIds = chosen.ProtectedComponentIds,
+                        });
+                        AfsBench.App.Theme.ThemeManager.Apply(chosen.Ambiente, chosen.Theme, SystemIsLight());
+                        games.RefreshKeys();
+                    })
+                {
+                    SystemIsLight = SystemIsLight,
+                    ComponentName = id => hardware.Inventory?.Gpus.FirstOrDefault(g => g.PnpDeviceId == id)?.Name,
+                },
             };
+            settingsTakesKey = shell.TakeKey;
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);

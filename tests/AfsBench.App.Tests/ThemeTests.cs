@@ -86,4 +86,17 @@ public class ThemeTests
         Assert.Equal("#8A5300", claro["Afs.WarnInk"]);
         Assert.Equal("#C2262E", claro["Afs.BadInk"]);
     }
+
+    [Fact]
+    public void CartaoOpaco_VidroViraCorSemTransparencia()
+    {
+        var p = Ambientes.Get("vidro", light: false);
+        var solido = ThemeManager.Opaque(Ambientes.ParseHex(p.Card), Ambientes.ParseHex(p.Bg));
+        Assert.Equal(255, solido.A);
+        // #ffffff0b sobre #0c0f1a: um pouco mais claro que o fundo.
+        Assert.Equal(Avalonia.Media.Color.FromRgb(0x16, 0x19, 0x24), solido);
+        // Cartão já opaco fica igual.
+        var papel = Ambientes.ParseHex(Ambientes.Get("papel", false).Card);
+        Assert.Equal(papel, ThemeManager.Opaque(papel, Ambientes.ParseHex(Ambientes.Get("papel", false).Bg)));
+    }
 }

@@ -58,7 +58,7 @@ public sealed partial class ShellViewModel : ObservableObject
                 }
                 // O aviso do relatório de jogos aparece junto do dock.
                 else if (e.PropertyName == nameof(GamesViewModel.ReportText) && games.ReportText is { } text)
-                    ReportText = text;
+                    ShowReportText(text, stays: text.EndsWith("...", StringComparison.Ordinal));
             };
     }
 
@@ -120,11 +120,48 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Se o dock mostra os nomes agora. A janela atualiza pela largura com <see cref="ShowDockLabels"/>.</summary>
     [ObservableProperty] public partial bool DockLabels { get; set; }
 
-    /// <summary>Gaveta de Configurações, aberta pelo pincel do dock (a gaveta vem na Tarefa 6).</summary>
+    /// <summary>
+    /// Gaveta de Configurações, aberta pelo pincel do dock. Abrir monta um painel novo (com as configurações de
+    /// agora); fechar sem Aplicar (clique fora, X, Esc ou o pincel de novo) conta como Cancelar e volta a prévia.
+    /// </summary>
     [ObservableProperty] public partial bool IsSettingsOpen { get; set; }
 
     [RelayCommand]
     private void OpenSettings() => IsSettingsOpen = !IsSettingsOpen;
+
+    /// <summary>Monta o painel de Configurações (no App, com as configurações salvas e a prévia do tema).</summary>
+    public Func<SettingsPanelViewModel>? MakeSettings { get; init; }
+
+    /// <summary>Painel aberto na gaveta; null com a gaveta fechada.</summary>
+    [ObservableProperty] public partial SettingsPanelViewModel? Settings { get; private set; }
+
+    partial void OnIsSettingsOpenChanged(bool value)
+    {
+        if (value)
+        {
+            if (MakeSettings is null)
+                return;
+            var panel = MakeSettings();
+            panel.Closed += () =>
+            {
+                if (ReferenceEquals(Settings, panel))
+                    IsSettingsOpen = false;
+            };
+            Settings = panel;
+        }
+        else if (Settings is { } panel)
+        {
+            Settings = null;
+            if (!panel.IsFinished)
+                panel.CancelCommand.Execute(null);
+        }
+    }
+
+    /// <summary>
+    /// Tecla da escuta do teclado. Com o painel esperando uma tecla nova, ele fica com ela e devolve true; senão a
+    /// tecla segue para a tela de jogos.
+    /// </summary>
+    public bool TakeKey(int vk) => Settings?.OnKey(vk) == true;
 
     /// <summary>Menu pequeno do ícone de relatório no dock.</summary>
     [ObservableProperty] public partial bool ReportMenuOpen { get; set; }
@@ -169,6 +206,43 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [ObservableProperty] public partial string? ReportText { get; private set; }
 
+    /// <summary>Espera antes de apagar o aviso do relatório (trocado nos testes).</summary>
+    public Func<TimeSpan, CancellationToken, Task> ReportDelay { get; init; } = Task.Delay;
+
+    /// <summary>Tempo que o aviso do relatório fica na tela depois da última mensagem.</summary>
+    public static readonly TimeSpan ReportTextTime = TimeSpan.FromSeconds(6);
+
+    private CancellationTokenSource? reportClear;
+
+    /// <summary>Mostra o aviso. Mensagem de andamento (stays) fica até a próxima; as outras somem depois de 6 s.</summary>
+    private void ShowReportText(string text, bool stays)
+    {
+        reportClear?.Cancel();
+        reportClear = null;
+        ReportText = text;
+        if (stays)
+            return;
+        var cts = reportClear = new CancellationTokenSource();
+        _ = ClearReportTextLaterAsync(cts);
+    }
+
+    private async Task ClearReportTextLaterAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await ReportDelay(ReportTextTime, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        if (!cts.IsCancellationRequested && ReferenceEquals(reportClear, cts))
+        {
+            reportClear = null;
+            ReportText = null;
+        }
+    }
+
     /// <summary>
     /// Relatório completo. Gera fora da tela (lê WMI e os arquivos salvos). Qualquer erro vira mensagem e vai para o
     /// log: o item nunca "não faz nada".
@@ -179,19 +253,19 @@ public sealed partial class ShellViewModel : ObservableObject
         ReportMenuOpen = false;
         if (MakeReport is null)
             return;
-        ReportText = "Gerando o relatório...";
+        ShowReportText("Gerando o relatório...", stays: true);
         try
         {
             var file = await Task.Run(MakeReport);
-            ReportText = "Relatório salvo. Abra o arquivo no navegador.";
+            ShowReportText("Relatório salvo. Abra o arquivo no navegador.", stays: false);
             RevealFile?.Invoke(file);
         }
         catch (Exception ex)
         {
             LogReportError?.Invoke(ex);
-            ReportText = ex is IOException or UnauthorizedAccessException
+            ShowReportText(ex is IOException or UnauthorizedAccessException
                 ? "Não foi possível salvar o relatório agora. Tente de novo."
-                : "Não deu para gerar o relatório: " + ex.Message;
+                : "Não deu para gerar o relatório: " + ex.Message, stays: false);
         }
     }
 

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using AfsBench.App.Controls;
 using AfsBench.App.ViewModels;
 
 namespace AfsBench.App.Views;
@@ -18,6 +19,13 @@ public partial class ShellView : Window
     {
         base.OnDataContextChanged(e);
         AtualizarDock(Bounds.Width);
+    }
+
+    // Esc enquanto o painel espera uma tecla nova cancela só a espera: a gaveta fica aberta.
+    private void OnSettingsDismissed(object? sender, DrawerDismissEventArgs e)
+    {
+        if (e.Reason == DrawerDismissReason.Escape && DataContext is ShellViewModel { Settings: { } panel } && panel.TakeEscape())
+            e.Cancel = true;
     }
 
     private void AtualizarDock(double largura)

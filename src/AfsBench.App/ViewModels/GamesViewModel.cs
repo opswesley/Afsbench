@@ -246,57 +246,25 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     [ObservableProperty] public partial string? RenameText { get; set; }
 
     // ---- Teclas (gravar e overlay) ----
-    private enum KeyTarget { Capture, Overlay }
-    private KeyTarget? waitingKey;
+    // A escolha das teclas fica no painel de Configurações (aba Teclas); aqui só mostra e usa.
 
     [ObservableProperty] public partial string KeyName { get; private set; } = KeyNames.Of(settings.Load().CaptureKey);
     [ObservableProperty] public partial string OverlayKeyName { get; private set; } = KeyNames.Of(settings.Load().OverlayKey);
-    /// <summary>"Aperte a nova tecla..." enquanto espera a escolha; null no resto do tempo.</summary>
-    [ObservableProperty] public partial string? KeyPrompt { get; private set; }
 
-    [RelayCommand]
-    private void ChangeCaptureKey() => WaitForKey(KeyTarget.Capture);
-
-    [RelayCommand]
-    private void ChangeOverlayKey() => WaitForKey(KeyTarget.Overlay);
-
-    private void WaitForKey(KeyTarget target)
+    /// <summary>Relê os nomes das teclas depois que o painel de Configurações salvou.</summary>
+    public void RefreshKeys()
     {
-        waitingKey = target;
-        KeyPrompt = target == KeyTarget.Capture
-            ? "Aperte a nova tecla de gravar (Esc cancela)"
-            : "Aperte a nova tecla do overlay (Esc cancela)";
+        var s = settings.Load();
+        KeyName = KeyNames.Of(s.CaptureKey);
+        OverlayKeyName = KeyNames.Of(s.OverlayKey);
     }
 
     /// <summary>
-    /// Tecla apertada em qualquer lugar (jogo ou programa), na thread da interface. Esperando a escolha: vira a nova
-    /// tecla. Senão: a de gravar liga e para a gravação, a do overlay mostra e esconde o overlay.
+    /// Tecla apertada em qualquer lugar (jogo ou programa), na thread da interface: a de gravar liga e para a
+    /// gravação, a do overlay mostra e esconde o overlay.
     /// </summary>
     public void OnKey(int vk)
     {
-        if (waitingKey is { } target)
-        {
-            if (vk == KeyNames.Escape)
-            {
-                waitingKey = null;
-                KeyPrompt = null;
-                return;
-            }
-            if (!KeyNames.CanBeShortcut(vk))
-                return;
-            var s = settings.Load();
-            if (vk == (target == KeyTarget.Capture ? s.OverlayKey : s.CaptureKey))
-            {
-                KeyPrompt = $"{KeyNames.Of(vk)} já está em uso. Aperte outra tecla (Esc cancela)";
-                return;
-            }
-            TrySave(target == KeyTarget.Capture ? s with { CaptureKey = vk } : s with { OverlayKey = vk });
-            KeyName = KeyNames.Of(settings.Load().CaptureKey);
-            OverlayKeyName = KeyNames.Of(settings.Load().OverlayKey);
-            waitingKey = null;
-            KeyPrompt = null;
-            return;
-        }
         var keys = settings.Load();
         if (vk == keys.CaptureKey)
             ToggleCaptureCommand.Execute(null);

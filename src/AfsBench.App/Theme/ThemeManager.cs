@@ -54,6 +54,8 @@ public static class ThemeManager
         // Chaves novas.
         Set(app, "Afs.Bg", bg);
         Set(app, "Afs.Card", card);
+        // Fundo das gavetas: o cartão sem transparência (no Vidro o cartão é quase todo transparente).
+        Set(app, "Afs.CardSolid", Opaque(card, bg));
         Set(app, "Afs.Field", field);
         Set(app, "Afs.Line", line);
         Set(app, "Afs.Muted", muted);
@@ -90,6 +92,16 @@ public static class ThemeManager
     }
 
     private static Color Opaque(Color c) => Color.FromRgb(c.R, c.G, c.B);
+
+    /// <summary>A cor "top" pintada sobre "under" (que é opaca): o resultado não tem transparência.</summary>
+    public static Color Opaque(Color top, Color under)
+    {
+        var a = top.A / 255.0;
+        return Color.FromRgb(
+            (byte)Math.Round(top.R * a + under.R * (1 - a)),
+            (byte)Math.Round(top.G * a + under.G * (1 - a)),
+            (byte)Math.Round(top.B * a + under.B * (1 - a)));
+    }
 
     /// <summary>Mistura de "from" com "to": amount é a parte de "from" (0 a 1). Ignora a transparência.</summary>
     private static Color Mix(Color from, Color to, double amount) => Color.FromRgb(
