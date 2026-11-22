@@ -32,6 +32,10 @@ namespace AfsBench.App;
 
 public partial class App : Application
 {
+    /// <summary>O Windows está no modo claro? Sem a informação, assume escuro.</summary>
+    private bool SystemIsLight() =>
+        PlatformSettings?.GetColorValues().ThemeVariant == Avalonia.Platform.PlatformThemeVariant.Light;
+
     private ILoggerFactory? loggerFactory;
     private MonitoringEngine? engine;
     private LhmSensorProvider? sensorProvider;
@@ -394,7 +398,7 @@ public partial class App : Application
                 ToggleThemeAction = () =>
                 {
                     var next = settingsStore.Load().Theme == "claro" ? "escuro" : "claro";
-                    AfsBench.App.Theme.ThemeManager.Apply(next);
+                    AfsBench.App.Theme.ThemeManager.Apply(settingsStore.Load().Ambiente, next, SystemIsLight());
                     try { settingsStore.Save(settingsStore.Load() with { Theme = next }); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para salvar o tema"); }
                     return next;
@@ -410,7 +414,15 @@ public partial class App : Application
 
             log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
                 Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
-            AfsBench.App.Theme.ThemeManager.Apply(settings.Theme);
+            AfsBench.App.Theme.ThemeManager.Apply(settings.Ambiente, settings.Theme, SystemIsLight());
+            // Com o modo "Igual ao Windows", acompanha o Windows na hora quando ele troca de claro para escuro.
+            if (PlatformSettings is { } platform)
+                platform.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+                {
+                    var atual = settingsStore.Load();
+                    if (atual.Theme == "sistema")
+                        AfsBench.App.Theme.ThemeManager.Apply(atual.Ambiente, atual.Theme, SystemIsLight());
+                });
             desktop.MainWindow = new ShellView { DataContext = shell };
             desktop.MainWindow.Opened += (_, _) =>
             {

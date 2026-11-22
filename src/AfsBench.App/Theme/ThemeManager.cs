@@ -5,42 +5,80 @@ using Avalonia.Styling;
 namespace AfsBench.App.Theme;
 
 /// <summary>
-/// Tema claro e escuro sem reabrir o programa: as telas usam as mesmas "tintas" (Afs.*) do dicionário de cores, então
-/// basta trocar a cor de cada uma e tudo se pinta de novo na hora. Os controles do Avalonia (caixas, botões) seguem a
-/// variante clara ou escura. O overlay do jogo tem cores próprias e não muda.
+/// Ambiente de cor e modo claro/escuro sem reabrir o programa: as telas usam as "tintas" (Afs.*) do dicionário de
+/// cores, então basta trocar a cor de cada uma e tudo se pinta de novo na hora. Os controles do Avalonia (caixas,
+/// botões) seguem a variante clara ou escura. O overlay do jogo tem cores próprias e não muda.
 /// </summary>
 public static class ThemeManager
 {
-    private static readonly Dictionary<string, (string Dark, string Light)> Palette = new()
-    {
-        ["Afs.Background"] = ("#000000", "#F2F3F7"),
-        ["Afs.Panel"] = ("#080808", "#FFFFFF"),
-        ["Afs.Surface"] = ("#0E0E0E", "#F7F7FA"),
-        ["Afs.Hover"] = ("#181818", "#ECECF2"),
-        ["Afs.Line"] = ("#1F1F1F", "#E1E1E8"),
-        ["Afs.LineStrong"] = ("#3A3A3A", "#C5C5D0"),
-        ["Afs.Text"] = ("#F5F5F5", "#14141A"),
-        ["Afs.Muted"] = ("#8C8C8C", "#64646F"),
-        ["Afs.Faint"] = ("#4A4A4A", "#A3A3AE"),
-        ["Afs.Accent"] = ("#9B6BFF", "#6E3BF0"),
-        ["Afs.AccentDeep"] = ("#2A1A4A", "#E7DEFF"),
-        ["Afs.Ok"] = ("#9B6BFF", "#6E3BF0"),
-        ["Afs.Warning"] = ("#F5A524", "#B25F00"),
-        ["Afs.Danger"] = ("#FF4D4F", "#CC2433"),
-        ["Afs.OnPrimary"] = ("#000000", "#FFFFFF"),
-        ["Afs.PrimaryHover"] = ("#D9D9D9", "#2C2C36"),
-    };
+    // Cores fixas: iguais em todos os ambientes e modos.
+    private static readonly (string Key, string Hex)[] Fixed =
+    [
+        ("Afs.Ok", "#5FE0A2"), ("Afs.Warn", "#FFB347"), ("Afs.Bad", "#FF6B86"), ("Afs.Cpu", "#9B7BFF"),
+        ("Afs.Ram", "#3FD6C6"), ("Afs.Gpu", "#FF9A52"), ("Afs.Disk", "#5C9DFF"), ("Afs.Game", "#FFD166"),
+    ];
 
-    public static bool IsLight(string theme) => theme == "claro";
+    /// <summary>"claro" e "escuro" são fixos; "sistema" segue o Windows (systemIsLight).</summary>
+    public static bool IsLight(string modo, bool systemIsLight) =>
+        modo == "sistema" ? systemIsLight : modo == "claro";
 
-    public static void Apply(string theme)
+    /// <summary>Aplica o ambiente e o modo. Sem aplicativo aberto (testes), não faz nada.</summary>
+    public static void Apply(string ambiente, string modo, bool systemIsLight)
     {
         if (Application.Current is not { } app)
             return;
-        var light = IsLight(theme);
-        foreach (var (key, (dark, lightHex)) in Palette)
-            if (app.TryGetResource(key, null, out var r) && r is SolidColorBrush brush)
-                brush.Color = Color.Parse(light ? lightHex : dark);
+        var light = IsLight(modo, systemIsLight);
+        var p = Ambientes.Get(ambiente, light);
+
+        var bg = Color.Parse(p.Bg);
+        var card = Color.Parse(p.Card);
+        var field = Color.Parse(p.Field);
+        var line = Color.Parse(p.Line);
+        var muted = Color.Parse(p.Muted);
+        var text = Color.Parse(p.Text);
+        var a = Color.Parse(p.A);
+
+        // Chaves novas.
+        Set(app, "Afs.Bg", bg);
+        Set(app, "Afs.Card", card);
+        Set(app, "Afs.Field", field);
+        Set(app, "Afs.Line", line);
+        Set(app, "Afs.Muted", muted);
+        Set(app, "Afs.Text", text);
+        Set(app, "Afs.AccentA", a);
+        Set(app, "Afs.AccentB", Color.Parse(p.B));
+        Set(app, "Afs.AccentC", Color.Parse(p.C));
+        foreach (var (key, hex) in Fixed)
+            Set(app, key, Color.Parse(hex));
+
+        // Chaves antigas, apontando para as novas até a limpeza final.
+        Set(app, "Afs.Background", bg);
+        Set(app, "Afs.Panel", card);
+        Set(app, "Afs.Surface", field);
+        Set(app, "Afs.Hover", field);
+        Set(app, "Afs.LineStrong", Mix(line, muted, 0.5));
+        Set(app, "Afs.Faint", Mix(muted, bg, 0.5));
+        Set(app, "Afs.Accent", a);
+        Set(app, "Afs.AccentDeep", Mix(a, bg, 0.2));
+        Set(app, "Afs.Warning", Color.Parse("#FFB347"));
+        Set(app, "Afs.Danger", Color.Parse("#FF6B86"));
+        Set(app, "Afs.OnPrimary", Opaque(bg));
+        Set(app, "Afs.PrimaryHover", Mix(text, bg, 0.85));
+
         app.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
     }
+
+    private static void Set(Application app, string key, Color color)
+    {
+        if (app.TryGetResource(key, null, out var r) && r is SolidColorBrush brush)
+            brush.Color = color;
+    }
+
+    private static Color Opaque(Color c) => Color.FromRgb(c.R, c.G, c.B);
+
+    /// <summary>Mistura de "from" com "to": amount é a parte de "from" (0 a 1). Ignora a transparência.</summary>
+    private static Color Mix(Color from, Color to, double amount) => Color.FromRgb(
+        (byte)Math.Round(from.R * amount + to.R * (1 - amount)),
+        (byte)Math.Round(from.G * amount + to.G * (1 - amount)),
+        (byte)Math.Round(from.B * amount + to.B * (1 - amount)));
 }

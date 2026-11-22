@@ -35,5 +35,21 @@
   <SolidColorBrush x:Key="Afs.OnPrimary" Color="#000000" />
   <SolidColorBrush x:Key="Afs.PrimaryHover" Color="#D9D9D9" />
 
+  <!-- Chaves novas: as variáveis são trocadas pelo ThemeManager conforme o ambiente; as fixas não mudam. As chaves
+       antigas acima continuam valendo e também são atualizadas, até a limpeza final. -->
+  <SolidColorBrush x:Key="Afs.Bg" Color="#0a1228" />
+  <SolidColorBrush x:Key="Afs.Card" Color="#101b38" />
+  <SolidColorBrush x:Key="Afs.Field" Color="#17244a" />
+  <SolidColorBrush x:Key="Afs.AccentA" Color="#3ed6ff" />
+  <SolidColorBrush x:Key="Afs.AccentB" Color="#ff8a5c" />
+  <SolidColorBrush x:Key="Afs.AccentC" Color="#7cf0b0" />
+  <SolidColorBrush x:Key="Afs.Warn" Color="#FFB347" />
+  <SolidColorBrush x:Key="Afs.Bad" Color="#FF6B86" />
+  <SolidColorBrush x:Key="Afs.Cpu" Color="#9B7BFF" />
+  <SolidColorBrush x:Key="Afs.Ram" Color="#3FD6C6" />
+  <SolidColorBrush x:Key="Afs.Gpu" Color="#FF9A52" />
+  <SolidColorBrush x:Key="Afs.Disk" Color="#5C9DFF" />
+  <SolidColorBrush x:Key="Afs.Game" Color="#FFD166" />
+
   <FontFamily x:Key="Afs.Mono">Cascadia Mono, Consolas</FontFamily>
 </ResourceDictionary>

@@ -1,0 +1,54 @@
+using AfsBench.App.Theme;
+
+namespace AfsBench.App.Tests;
+
+public class ThemeTests
+{
+    [Fact]
+    public void Ambientes_NoiteEscuro_TemAsCoresDoModelo()
+    {
+        var p = Ambientes.Get("noite", light: false);
+        Assert.Equal("#0a1228", p.Bg);
+        Assert.Equal("#101b38", p.Card);
+        Assert.Equal("#17244a", p.Field);
+        Assert.Equal("#283766", p.Line);
+        Assert.Equal("#8c9ac4", p.Muted);
+        Assert.Equal("#e9eeff", p.Text);
+        Assert.Equal("#3ed6ff", p.A);
+        Assert.Equal("#ff8a5c", p.B);
+        Assert.Equal("#7cf0b0", p.C);
+        Assert.False(p.Glass);
+    }
+
+    [Fact]
+    public void Ambientes_TodosTemClaroEEscuro()
+    {
+        string[] ids = ["noite", "cobre", "vidro", "papel", "blocos"];
+        Assert.Equal(ids, Ambientes.All.Select(a => a.Id));
+        foreach (var id in ids)
+            foreach (var light in new[] { false, true })
+            {
+                var p = Ambientes.Get(id, light);
+                Assert.False(string.IsNullOrEmpty(p.Bg));
+                Assert.False(string.IsNullOrEmpty(p.Text));
+            }
+        Assert.Equal("Cor por peça", Ambientes.All.Single(a => a.Id == "blocos").Name);
+    }
+
+    [Fact]
+    public void Ambientes_SoOVidroTemVidro()
+    {
+        Assert.True(Ambientes.Get("vidro", false).Glass);
+        Assert.True(Ambientes.Get("vidro", true).Glass);
+        Assert.False(Ambientes.Get("papel", true).Glass);
+    }
+
+    [Fact]
+    public void IsLight_Sistema_SegueOWindows()
+    {
+        Assert.True(ThemeManager.IsLight("sistema", systemIsLight: true));
+        Assert.False(ThemeManager.IsLight("sistema", systemIsLight: false));
+        Assert.True(ThemeManager.IsLight("claro", systemIsLight: false));
+        Assert.False(ThemeManager.IsLight("escuro", systemIsLight: true));
+    }
+}
