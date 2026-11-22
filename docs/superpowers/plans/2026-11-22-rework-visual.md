@@ -92,7 +92,7 @@ arquivos que já existem.
 
 ## Fase 1: Fundação
 
-### Tarefa 1: Ambiente e modo nas configurações
+### Task 1: Ambiente e modo nas configurações
 
 **Arquivos:**
 - Modificar `src/AfsBench.Core/Settings/AppSettings.cs`.
@@ -112,7 +112,7 @@ arquivos que já existem.
 - [ ] **Passo 4:** rodar o teste e ver que passa. Rodar todos os testes do Core.
 - [ ] **Passo 5:** commit `feat: configurações guardam o ambiente de cor e o modo Igual ao Windows`.
 
-### Tarefa 2: Ambientes e troca ao vivo
+### Task 2: Ambientes e troca ao vivo
 
 **Arquivos:**
 - Criar `src/AfsBench.App/Theme/Ambientes.cs`.
@@ -148,7 +148,7 @@ arquivos que já existem.
   "sistema". Os testes passam.
 - [ ] **Passo 5:** commit `feat: cinco ambientes de cor, claro e escuro, trocados na hora`.
 
-### Tarefa 3: Fonte, ícones e estilos base
+### Task 3: Fonte, ícones e estilos base
 
 **Arquivos:**
 - Criar `src/AfsBench.App/Assets/Fonts/Onest-{Regular,Medium,SemiBold,Bold,ExtraBold}.ttf` (OFL; pegar uma vez
@@ -184,7 +184,7 @@ arquivos que já existem.
 - [ ] **Passo 4:** o build passa e o teste passa.
 - [ ] **Passo 5:** commit `feat: fonte Onest, ícones e estilos base do visual novo`.
 
-### Tarefa 4: Quadro e linha do último minuto
+### Task 4: Quadro e linha do último minuto
 
 **Arquivos:**
 - Criar `src/AfsBench.App/Controls/SparkLine.cs` e `src/AfsBench.App/Controls/Tile.axaml(.cs)`.
@@ -211,7 +211,7 @@ arquivos que já existem.
 - [ ] **Passo 4:** os testes passam.
 - [ ] **Passo 5:** commit `feat: quadro e linha do último minuto`.
 
-### Tarefa 5: Dock e abas no lugar do menu lateral
+### Task 5: Dock e abas no lugar do menu lateral
 
 **Arquivos:**
 - Criar `src/AfsBench.App/ViewModels/Navigation.cs`.
@@ -250,7 +250,7 @@ arquivos que já existem.
 - [ ] **Passo 4:** os testes passam e o build passa.
 - [ ] **Passo 5:** commit `feat: navegação por dock embaixo e abas em pílula`.
 
-### Tarefa 6: Painel de Configurações
+### Task 6: Painel de Configurações
 
 **Arquivos:**
 - Criar `ViewModels/SettingsPanelViewModel.cs`, `Views/SettingsPanel.axaml(.cs)` e `Controls/Drawer.axaml(.cs)`.
@@ -287,7 +287,7 @@ arquivos que já existem.
 - [ ] **Passo 4:** os testes passam.
 - [ ] **Passo 5:** commit `feat: painel de Configurações com prévia ao vivo dos ambientes`.
 
-### Tarefa 7: Desenhos das peças (processador, memória, placa de vídeo, disco)
+### Task 7: Desenhos das peças (processador, memória, placa de vídeo, disco)
 
 **Arquivos:**
 - Criar `src/AfsBench.Core/Presentation/PartArtSpec.cs`.
@@ -328,7 +328,7 @@ arquivos que já existem.
 
 ## Fase 2: Dados novos do hardware (só leitura)
 
-### Tarefa 8: Leitor do layout da máquina
+### Task 8: Leitor do layout da máquina
 
 **Arquivos:**
 - Criar `src/AfsBench.Core/Hardware/MachineLayout.cs` e `src/AfsBench.Windows/Inventory/MachineLayoutProbe.cs`.
@@ -388,7 +388,7 @@ Todas as tarefas desta fase seguem o mesmo molde:
 - conferir em 1920 e 1366;
 - commit.
 
-### Tarefa 9: Início (Resumo, Modelo A) e as redes
+### Task 9: Início (Resumo, Modelo A) e as redes
 **Referência:** `docs/design-salvo/inicio/modelo-A.html`.
 
 **Arquivos:**
@@ -438,7 +438,7 @@ Todas as tarefas desta fase seguem o mesmo molde:
 
 **Commit:** `feat: Início com a placa-mãe desenhada e as redes do Lucas`.
 
-### Tarefa 10: Hardware > Peças
+### Task 10: Hardware > Peças
 **Referência:** `docs/design-salvo/hardware/pecas-todas-fichas.html`.
 
 **Arquivos:**
@@ -467,7 +467,7 @@ ficam no topo.
 
 **Commit:** `feat: Peças com todas as fichas juntas e avisos em laranja`.
 
-### Tarefa 11: Hardware > Sensores
+### Task 11: Hardware > Sensores
 **Referência:** `docs/design-salvo/hardware/sensores-por-peca.html`.
 
 **Interfaces que gera:**
@@ -490,7 +490,7 @@ ficam no topo.
 
 **Commit:** `feat: Sensores por peça com mínimo e máximo`.
 
-### Tarefa 12: Hardware > Placa de vídeo
+### Task 12: Hardware > Placa de vídeo
 **Referência:** `docs/design-salvo/placa-video/placa-video-deslizante.html`.
 
 **O que a tela tem:**
@@ -506,7 +506,7 @@ ficam no topo.
 
 **Commit:** `feat: Placa de vídeo com seletor deslizante de perfil`.
 
-### Tarefa 13: Testes > Ao vivo
+### Task 13: Testes > Ao vivo
 **Referência:** `docs/design-salvo/testes/testes-ao-vivo-quadros.html`.
 
 **O que a tela tem:**
@@ -527,7 +527,7 @@ ficam no topo.
 
 **Commit:** `feat: Testes ao vivo com quadros`.
 
-### Tarefa 14: Testes > Memória RAM
+### Task 14: Testes > Memória RAM
 **Referência:** `docs/design-salvo/testes/memoria-quadros.html`.
 
 **O que a tela tem:**
@@ -538,7 +538,7 @@ ficam no topo.
 
 **Commit:** `feat: Memória RAM com os pentes e os quadros do teste`.
 
-### Tarefa 15: Banda e Latência como benchmarks; estabilidade sem limite
+### Task 15: Banda e Latência como benchmarks; estabilidade sem limite
 
 **Arquivos:**
 - `src/AfsBench.Core/Benchmarks/Benchmark.cs` e `src/AfsBench.Core/Testing/StabilityMilestones.cs`.
@@ -565,7 +565,7 @@ ficam no topo.
 
 **Commit:** `feat: banda e latência da memória como benchmarks e estabilidade sem limite de tempo`.
 
-### Tarefa 16: Benchmarks
+### Task 16: Benchmarks
 **Referência:** `docs/design-salvo/benchmarks/benchmarks-C.html`.
 
 **O que a tela tem:**
@@ -577,7 +577,7 @@ ficam no topo.
 
 **Commit:** `feat: Benchmarks com desenho grande e testes por peça`.
 
-### Tarefa 17: Benchmarks > Resultados
+### Task 17: Benchmarks > Resultados
 **Referência:** `docs/design-salvo/resultados/resultados-destaque.html`.
 
 **Interfaces que gera:** `BundleComparison.Compare` passa a gerar duas linhas por jogo, "FPS médio" e "1% mais
@@ -593,7 +593,7 @@ baixo". O `CompareLine.Change` com 3% já existe.
 
 **Commit:** `feat: Resultados lado a lado com destaque`.
 
-### Tarefa 18: Jogos > Agora
+### Task 18: Jogos > Agora
 **Referência:** `docs/design-salvo/jogos/agora-quadros.html`.
 
 **O que a tela tem:**
@@ -607,7 +607,7 @@ baixo". O `CompareLine.Change` com 3% já existe.
 
 **Commit:** `feat: Jogos > Agora com quadros`.
 
-### Tarefa 19: Jogos > Overlay e Histórico
+### Task 19: Jogos > Overlay e Histórico
 **Referências:** `docs/design-salvo/jogos/overlay-decisao.md` e `historico-tabelas.html`.
 
 **O que muda:** só o estilo.
@@ -616,7 +616,7 @@ baixo". O `CompareLine.Change` com 3% já existe.
 
 **Commit:** `feat: Overlay e Histórico com o visual novo`.
 
-### Tarefa 20: Jogos > Biblioteca
+### Task 20: Jogos > Biblioteca
 **Referência:** `docs/design-salvo/jogos/biblioteca-capas.html`.
 
 **O que a tela tem:**
@@ -631,7 +631,7 @@ baixo". O `CompareLine.Change` com 3% já existe.
 
 **Commit:** `feat: Biblioteca de capas com perfil em gaveta`.
 
-### Tarefa 21: Jogos > FPS esperado
+### Task 21: Jogos > FPS esperado
 **Referência:** `docs/design-salvo/jogos/fps-esperado-capas-e-tabela.html`.
 
 **Interfaces que gera:** `EstimateViewModel.View` ("capas" ou "tabela", guardado nas configurações como
@@ -648,7 +648,7 @@ baixo". O `CompareLine.Change` com 3% já existe.
 
 **Commit:** `feat: FPS esperado em capas com troca para a tabela`.
 
-### Tarefa 22: Ferramentas > Otimização
+### Task 22: Ferramentas > Otimização
 **Referência:** `docs/design-salvo/ferramentas/otimizacao-quadros.html`.
 
 **O que a tela tem:**
@@ -664,7 +664,7 @@ Não testar no PC do Lucas.
 
 **Commit:** `feat: Otimização em quadros`.
 
-### Tarefa 23: Ferramentas > Rede
+### Task 23: Ferramentas > Rede
 **Referência:** `docs/design-salvo/ferramentas/rede-veredito.html`.
 
 **Interfaces que gera:** `static (bool Ok, string Title, string Detail) NetworkVerdict.From(ConnectionResult r)` em
@@ -682,7 +682,7 @@ Não testar o DNS no PC do Lucas.
 
 **Commit:** `feat: Rede com veredito para live`.
 
-### Tarefa 24: Ferramentas > Programas
+### Task 24: Ferramentas > Programas
 **Referências:** `docs/design-salvo/ferramentas/programas-abas.html` e `programas-decisao.md`.
 
 **Arquivos:** `src/AfsBench.Windows/Apps/Winget.cs`, `src/AfsBench.App/Assets/AppIcons/`, `Views/AppsView.axaml` e
@@ -715,7 +715,7 @@ Não rodar instalação nem atualização no PC do Lucas.
 
 **Commit:** `feat: Programas com abas, ícones e as categorias Dev e Antes e depois de formatar`.
 
-### Tarefa 25: Ferramentas > Drivers
+### Task 25: Ferramentas > Drivers
 **Referência:** `docs/design-salvo/ferramentas/drivers-video-destaque.html`.
 
 **O que a tela tem:**
@@ -728,7 +728,7 @@ Não instalar nada no PC do Lucas.
 
 **Commit:** `feat: Drivers com a placa de vídeo em destaque`.
 
-### Tarefa 26: Ferramentas > Overclock na BIOS
+### Task 26: Ferramentas > Overclock na BIOS
 **Referência:** `docs/design-salvo/ferramentas/overclock-quadros.html`.
 
 **Interfaces que gera:** `OcGuideResult.Level : OcLevel` (`Nenhum`, `Limitado`, `Bom`, `Livre`), calculado em
@@ -749,7 +749,7 @@ Não instalar nada no PC do Lucas.
 
 **Commit:** `feat: Overclock na BIOS em quadros com aviso de conta e risco`.
 
-### Tarefa 27: Hardware > Bateria (só notebook)
+### Task 27: Hardware > Bateria (só notebook)
 Segue o estilo de Sensores: um cartão com saúde, capacidade, ciclos, carga, se está na tomada e o tempo estimado, a
 partir do `BatteryViewModel` que já existe.
 
@@ -759,7 +759,7 @@ partir do `BatteryViewModel` que já existe.
 
 ## Fase 4: Acabamento
 
-### Tarefa 28: Relatórios com o visual novo
+### Task 28: Relatórios com o visual novo
 `relatorio.html` e `relatorio-jogos.html` usam as cores do ambiente "Noite azul" escuro e a fonte Onest embutida em
 base64 no próprio HTML. A estrutura não muda.
 
@@ -767,7 +767,7 @@ base64 no próprio HTML. A estrutura não muda.
 
 **Commit:** `feat: relatórios com as cores do visual novo`.
 
-### Tarefa 29: Limpeza
+### Task 29: Limpeza
 - Apagar `Theme/Provisional.axaml`, as chaves de pincel antigas, os glifos Segoe MDL2 e os estilos do menu lateral.
 - Procurar "—" em `src/**/*.axaml` e `src/**/*.cs` (textos da tela) e trocar por ":" ou "-".
 - Procurar rótulo em caixa alta (`Text="[A-ZÁÉÍÓÚÇÃÕ ]{4,}"`) e trocar por frase normal.
@@ -776,7 +776,7 @@ base64 no próprio HTML. A estrutura não muda.
 
 **Commit:** `chore: tira o visual antigo e os travessões`.
 
-### Tarefa 30: Conferência final
+### Task 30: Conferência final
 - Abrir cada tela em 1920×1040, 1600×900 e 1366×768, nos 5 ambientes × claro/escuro.
 - Conferir com os HTML de referência e corrigir cortes e alinhamentos.
 - Conferir o PC sem PawnIO (rodar sem administrador): tudo mostra "sem leitura" sem travar.
