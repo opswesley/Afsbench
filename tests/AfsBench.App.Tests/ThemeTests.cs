@@ -51,4 +51,20 @@ public class ThemeTests
         Assert.True(ThemeManager.IsLight("claro", systemIsLight: false));
         Assert.False(ThemeManager.IsLight("escuro", systemIsLight: true));
     }
+
+    [Fact]
+    public void ParseHex_VidroUsaAlfaNoFinal_ComoOCss()
+    {
+        var card = Ambientes.ParseHex(Ambientes.Get("vidro", light: false).Card);
+        Assert.Equal(0x0b, card.A);
+        Assert.Equal(0xff, card.R);
+        Assert.Equal(0xff, card.G);
+        Assert.Equal(0xff, card.B);
+
+        var opaca = Ambientes.ParseHex("#0a1228");
+        Assert.Equal(0xff, opaca.A);
+        Assert.Equal(0x0a, opaca.R);
+        Assert.Equal(0x12, opaca.G);
+        Assert.Equal(0x28, opaca.B);
+    }
 }

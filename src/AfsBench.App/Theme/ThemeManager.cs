@@ -30,13 +30,13 @@ public static class ThemeManager
         var light = IsLight(modo, systemIsLight);
         var p = Ambientes.Get(ambiente, light);
 
-        var bg = Color.Parse(p.Bg);
-        var card = Color.Parse(p.Card);
-        var field = Color.Parse(p.Field);
-        var line = Color.Parse(p.Line);
-        var muted = Color.Parse(p.Muted);
-        var text = Color.Parse(p.Text);
-        var a = Color.Parse(p.A);
+        var bg = Ambientes.ParseHex(p.Bg);
+        var card = Ambientes.ParseHex(p.Card);
+        var field = Ambientes.ParseHex(p.Field);
+        var line = Ambientes.ParseHex(p.Line);
+        var muted = Ambientes.ParseHex(p.Muted);
+        var text = Ambientes.ParseHex(p.Text);
+        var a = Ambientes.ParseHex(p.A);
 
         // Chaves novas.
         Set(app, "Afs.Bg", bg);
@@ -46,8 +46,8 @@ public static class ThemeManager
         Set(app, "Afs.Muted", muted);
         Set(app, "Afs.Text", text);
         Set(app, "Afs.AccentA", a);
-        Set(app, "Afs.AccentB", Color.Parse(p.B));
-        Set(app, "Afs.AccentC", Color.Parse(p.C));
+        Set(app, "Afs.AccentB", Ambientes.ParseHex(p.B));
+        Set(app, "Afs.AccentC", Ambientes.ParseHex(p.C));
         foreach (var (key, hex) in Fixed)
             Set(app, key, Color.Parse(hex));
 

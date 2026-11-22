@@ -1,8 +1,10 @@
+using Avalonia.Media;
+
 namespace AfsBench.App.Theme;
 
 /// <summary>
-/// Cores de um ambiente (um modo, claro ou escuro). Os valores são hexadecimais "#rrggbb" ou "#rrggbbaa" (o vidro usa
-/// transparência). BackgroundGradient guarda o fundo em degradê no texto do modelo (CSS), para as telas usarem depois;
+/// Cores de um ambiente (um modo, claro ou escuro). Os valores são hexadecimais "#rrggbb" ou "#rrggbbaa" como no CSS do modelo (o vidro usa
+/// transparência); use Ambientes.ParseHex para virar cor, pois o Avalonia lê 8 dígitos como "#aarrggbb". BackgroundGradient guarda o fundo em degradê no texto do modelo (CSS), para as telas usarem depois;
 /// é nulo quando o ambiente usa só a cor lisa. Glass é verdadeiro só no vidro (cartões translúcidos).
 /// </summary>
 public sealed record AmbientePalette(string Bg, string Card, string Field, string Line, string Muted, string Text,
@@ -42,6 +44,15 @@ public static class Ambientes
             new("#0c0d11", "#15171d", "#1c1f27", "#2a2e39", "#8c93a4", "#eef0f6", "#9b7bff", "#ff9a52", "#3fd6c6", null, false),
             new("#eceef3", "#ffffff", "#f3f4f8", "#d8dbe5", "#5e6577", "#141821", "#6a45f0", "#e0661c", "#0d9488", null, false)),
     };
+
+    /// <summary>Lê "#rrggbb" ou "#rrggbbaa" (ordem do CSS) e devolve a cor certa; o Avalonia leria o alfa no começo.</summary>
+    public static Color ParseHex(string hex)
+    {
+        var h = hex.TrimStart('#');
+        return h.Length == 8
+            ? Color.FromArgb(Convert.ToByte(h[6..8], 16), Convert.ToByte(h[0..2], 16), Convert.ToByte(h[2..4], 16), Convert.ToByte(h[4..6], 16))
+            : Color.FromRgb(Convert.ToByte(h[0..2], 16), Convert.ToByte(h[2..4], 16), Convert.ToByte(h[4..6], 16));
+    }
 
     /// <summary>Cores do ambiente no modo pedido. Id desconhecido cai na "noite".</summary>
     public static AmbientePalette Get(string ambiente, bool light)
