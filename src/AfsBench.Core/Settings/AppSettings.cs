@@ -7,10 +7,17 @@ public sealed record AppSettings
 {
     public const int MinIntervalMs = 250;
     public const int MaxIntervalMs = 5000;
-    private static readonly string[] Themes = ["escuro", "claro"];
+    private static readonly string[] Themes = ["escuro", "claro", "sistema"];
+
+    /// <summary>Ambientes de cor do visual (o padrão é o primeiro).</summary>
+    public static readonly IReadOnlyList<string> Ambientes = ["noite", "cobre", "vidro", "papel", "blocos"];
 
     public int MonitoringIntervalMs { get; init; } = 1000;
+    /// <summary>Modo: "escuro", "claro" ou "sistema" (igual ao Windows).</summary>
     public string Theme { get; init; } = "escuro";
+
+    /// <summary>Ambiente de cor escolhido, um dos <see cref="Ambientes"/>.</summary>
+    public string Ambiente { get; init; } = "noite";
     public IReadOnlyList<string> ProtectedComponentIds { get; init; } = [];
 
     public const int DefaultCaptureKey = 0x2D; // Insert
@@ -66,6 +73,7 @@ public sealed record AppSettings
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),
         Theme = Themes.Contains(Theme) ? Theme : "escuro",
+        Ambiente = Ambientes.Contains(Ambiente) ? Ambiente : "noite",
         ProtectedComponentIds = (ProtectedComponentIds ?? [])
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .Distinct(StringComparer.Ordinal)

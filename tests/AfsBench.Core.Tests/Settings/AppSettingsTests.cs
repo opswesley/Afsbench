@@ -49,6 +49,17 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void Normalize_AmbienteInvalido_VoltaParaNoite()
+    {
+        var s = new AppSettings { Ambiente = "rosa", Theme = "azul" }.Normalize();
+        Assert.Equal("noite", s.Ambiente);
+        Assert.Equal("escuro", s.Theme);
+        Assert.Equal("sistema", new AppSettings { Theme = "sistema" }.Normalize().Theme);
+        Assert.Equal("vidro", new AppSettings { Ambiente = "vidro" }.Normalize().Ambiente);
+        Assert.Equal(["noite", "cobre", "vidro", "papel", "blocos"], AppSettings.Ambientes);
+    }
+
+    [Fact]
     public void Defaults_UseInsert() => Assert.Equal(0x2D, new AppSettings().CaptureKey);
 }
 
