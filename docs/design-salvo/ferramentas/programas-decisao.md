@@ -27,15 +27,27 @@ Os IDs do winget precisam ser conferidos na implementação, com `winget show <i
 **Conversa**
 - WhatsApp
 
-**Para programar** (categoria nova)
+**Dev** (categoria nova; o nome na tela é "Dev")
 - Visual Studio Code
+- Visual Studio Community
 - Git
 - GitHub Desktop
+- GitHub CLI
 - Node.js LTS
 - Python 3
+- .NET SDK
+- Java JDK (Temurin)
 - Windows Terminal
 - PowerShell 7
 - Docker Desktop
+- WSL (Ubuntu)
+- Postman
+- DBeaver (banco de dados)
+- HeidiSQL
+- WinSCP / FileZilla (enviar arquivos)
+- PuTTY
+- Sublime Text
+- JetBrains Toolbox
 
 **Antes e depois de formatar** (categoria nova)
 - Rufus (pendrive de boot)
