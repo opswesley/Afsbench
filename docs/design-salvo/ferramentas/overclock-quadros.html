@@ -1,0 +1,156 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<h2>Ferramentas, aba Overclock na BIOS: quadros, com o aviso de conta e risco (aprovado)</h2>
+<p class="subtitle">O AfsBench confere se o processador e a placa-mãe deixam fazer overclock e mostra só os passos possíveis, com o caminho no menu da sua marca. Ele não mexe na BIOS. Os textos são de exemplo para o seu Xeon na X99 chinesa.</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228}
+.app text{font-family:Onest,sans-serif}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.pc{background:#101b38;border-radius:18px;padding:16px 18px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.chk{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;background:#141f42;border-radius:12px;padding:10px 14px}
+.chk .m{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.chk .m.y{background:#0f2e22;color:#5fe0a2}.chk .m.p{background:#2a2210;color:#ffb347}.chk .m.n{background:#3a1420;color:#ff6b86}
+.step{display:grid;grid-template-columns:44px 1fr;gap:14px;background:#141f42;border-radius:14px;padding:14px 16px;cursor:pointer;border:2px solid transparent}
+.step.on{border-color:#3ed6ff;background:#10294a}
+.step .n{width:38px;height:38px;border-radius:50%;background:#3ed6ff;color:#06202b;display:flex;align-items:center;justify-content:center;font:800 17px Onest}
+.path{font-family:Consolas,monospace;font-size:12.5px;color:#3ed6ff;background:#0a1228;border-radius:8px;padding:6px 10px;display:inline-block;margin:6px 0}
+.warn{display:flex;gap:10px;background:#2a2210;color:#ffcf8a;border-radius:12px;padding:10px 14px;font-size:13px}
+.verd{border-radius:20px;padding:20px 24px;display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+.gauge{display:flex;gap:6px}.gauge i{width:46px;height:10px;border-radius:5px;background:#24345f}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="3"></div></div><div class="card-body"><h3>3. Quadros</h3><p>Igual à Otimização: veredito, processador e placa-mãe em quadros no topo; compatibilidade e passos em duas colunas embaixo.</p></div></div>
+</div>
+
+<script>
+(function(){
+let uid = 0;
+const DEF = u => `<filter id="${u}f" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".55"/></filter>`;
+
+/* ---------- processador (mantido) ---------- */
+function artCpu(c){ const u = 'c' + (++uid); return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ee"/><stop offset=".45" stop-color="#b3bac6"/><stop offset="1" stop-color="#8a92a0"/></linearGradient>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>${DEF(u)}</defs>
+  <rect x="70" y="12" width="160" height="160" rx="12" fill="#0d1218" stroke="#2f3848"/>
+  ${Array.from({length: 10}, (_, i) => `<rect x="${82 + i * 14.4}" y="18" width="6" height="4" rx="1" fill="#c89b3c" opacity=".7"/><rect x="${82 + i * 14.4}" y="162" width="6" height="4" rx="1" fill="#c89b3c" opacity=".7"/>`).join('')}
+  <path d="M76 182 H224" stroke="#59627a" stroke-width="4" stroke-linecap="round"/><circle cx="76" cy="182" r="5" fill="#59627a"/>
+  <rect x="84" y="26" width="132" height="132" rx="8" fill="#20252d" filter="url(#${u}f)"/>
+  <rect x="87" y="29" width="126" height="126" rx="7" fill="url(#${u}i)"/>
+  <rect x="87" y="29" width="126" height="126" rx="7" fill="url(#${u}s)"/>
+  <path d="M87 52 H213 M87 132 H213" stroke="#7d8594" stroke-width="1" opacity=".5"/>
+  <rect x="99" y="41" width="102" height="102" rx="5" fill="none" stroke="#ffffff70"/>
+  <text x="150" y="84" text-anchor="middle" fill="${c}" font-size="19" font-weight="800" letter-spacing="1.5">XEON</text>
+  <text x="150" y="104" text-anchor="middle" fill="#2a303b" font-size="12.5" font-weight="700">E5-2667 v4</text>
+  <text x="150" y="121" text-anchor="middle" fill="#4b5262" font-size="9">3.20 GHz, LGA 2011-3</text></svg>`; }
+
+/* ---------- memória: pentes deitados, como de verdade ---------- */
+function artRam(c){ const u = 'r' + (++uid); /* preto, como as memórias gamer: a cor da peça só num filete */
+ const dimm = (y, label) => { const x = 22, w = 256;
+  let s = `<g filter="url(#${u}f)">`;
+  s += `<rect x="${x}" y="${y}" width="${w}" height="50" rx="3" fill="#0b0c0f"/>`;                                   // placa preta
+  for (let i = 0; i < 8; i++) s += `<rect x="${x + 14 + i * 29.5}" y="${y + 18}" width="22" height="14" rx="1.5" fill="#15181d"/>`;    // chips (aparecem por baixo do dissipador)
+  // dissipador com o perfil de aletas em cima
+  s += `<path d="M${x} ${y + 34} V${y + 6} l10 -6 h40 l6 4 h44 l6 -4 h44 l6 4 h44 l6 -4 h40 l10 6 V${y + 34} Z" fill="url(#${u}h)"/>`;
+  s += `<path d="M${x + 8} ${y + 14} H${x + w - 8}" stroke="#ffffff22" stroke-width="1.5"/><path d="M${x + 4} ${y + 33} H${x + w - 4}" stroke="${c}" stroke-width="1.6" opacity=".9"/>`;
+  s += `<rect x="${x + 70}" y="${y + 16}" width="116" height="13" rx="2" fill="#0b1416" opacity=".55"/><text x="${x + 128}" y="${y + 26}" text-anchor="middle" fill="#d5dae4" font-size="8.5" font-weight="700" letter-spacing=".5">${label}</text>`;
+  // contatos dourados com o chanfro fora do centro
+  for (let i = 0; i < 52; i++) { const gx = x + 8 + i * 4.75; if (gx > x + 120 && gx < x + 128) continue; s += `<rect x="${gx}" y="${y + 40}" width="2.8" height="9" fill="#d4a542"/>`; }
+  s += `<rect x="${x + 121}" y="${y + 42}" width="6" height="8" fill="#0a1228"/>`;
+  s += `<circle cx="${x}" cy="${y + 25}" r="0" /></g>`;
+  return s; };
+ return `<svg class="art" viewBox="0 0 300 200"><defs><linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a505c"/><stop offset=".55" stop-color="#2a2e36"/><stop offset="1" stop-color="#1a1d22"/></linearGradient>${DEF(u)}</defs>
+  ${dimm(8, 'TEAM 8 GB DDR4')}${dimm(72, 'RISE MODE 8 GB DDR4')}${dimm(136, 'RISE MODE 8 GB DDR4')}</svg>`; }
+
+/* ---------- placa de vídeo ---------- */
+function artGpu(c, spinning){ const u = 'g' + (++uid);
+ // Ventoinha: 9 pás curvas lisas, com espaço entre elas (cada pá é uma lâmina do cubo até a borda, inclinada).
+ const fan = (cx, cy, r) => {
+  const P = (rr, a) => [cx + rr * Math.cos(a * Math.PI / 180), cy + rr * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(2)).join(' ');
+  const r0 = r * .32, r1 = r * .93, rm = r * .62;
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#0b0e13" stroke="#454e5f" stroke-width="1.5"/>`;
+  s += `<g class="${spinning ? 'spin' : ''}">`;
+  for (let i = 0; i < 9; i++) { const a = i * 40;
+   s += `<path d="M${P(r0, a)} Q${P(rm, a + 14)} ${P(r1, a + 34)} A${r1} ${r1} 0 0 1 ${P(r1, a + 58)} Q${P(rm, a + 34)} ${P(r0, a + 24)} Z" fill="url(#${u}fan)"/>`; }
+  s += `<circle cx="${cx}" cy="${cy}" r="${r0 + 2}" fill="#171b22" stroke="#4a5363"/><circle cx="${cx}" cy="${cy}" r="${r * .17}" fill="${c}"/></g>`;
+  return s; };
+ return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4250"/><stop offset=".5" stop-color="#252b35"/><stop offset="1" stop-color="#1a1e25"/></linearGradient>
+  <linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8bfcb"/><stop offset="1" stop-color="#7d8594"/></linearGradient>
+  <linearGradient id="${u}fan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46505f"/><stop offset="1" stop-color="#262c36"/></linearGradient>${DEF(u)}</defs>
+  <!-- suporte com as saídas -->
+  <rect x="6" y="34" width="16" height="132" rx="2" fill="url(#${u}m)"/>
+  <rect x="9" y="52" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="74" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="96" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="118" width="10" height="13" rx="3" fill="#20252e"/>
+  <!-- corpo e cooler -->
+  <g filter="url(#${u}f)">
+   <rect x="20" y="30" width="272" height="132" rx="14" fill="url(#${u}b)" stroke="#4a5363"/>
+   <path d="M20 66 L46 30 H96 L76 66 Z" fill="#ffffff10"/><path d="M292 120 L266 162 H220 L246 120 Z" fill="#ffffff0d"/>
+
+  </g>
+  ${fan(96, 96, 50)}${fan(216, 96, 50)}
+  <!-- conector de energia em cima e contatos PCIe embaixo -->
+  <rect x="236" y="20" width="34" height="12" rx="2" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 4}, (_, i) => `<rect x="${240 + i * 7.5}" y="23" width="4.5" height="6" rx="1" fill="#2b3038"/>`).join('')}
+  <rect x="44" y="162" width="20" height="10" fill="#d4a542"/>${Array.from({length: 22}, (_, i) => `<rect x="${70 + i * 5.2}" y="162" width="3.4" height="10" fill="#d4a542"/>`).join('')}
+  <text x="156" y="25" text-anchor="middle" fill="#e9eeff" font-size="9" font-weight="800" letter-spacing="1.2">GEFORCE RTX 5060</text></svg>`; }
+
+/* ---------- disco: HD aberto (prato e agulha) e o SSD SATA na frente, conectores na borda curta ---------- */
+function artDisk(c){ const u = 'd' + (++uid); return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3d8e0"/><stop offset="1" stop-color="#8a92a0"/></linearGradient>
+  <radialGradient id="${u}p" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#eef1f6"/><stop offset=".6" stop-color="#9aa1ae"/><stop offset="1" stop-color="#6b7383"/></radialGradient>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c333f"/><stop offset="1" stop-color="#191d24"/></linearGradient>${DEF(u)}</defs>
+  <g filter="url(#${u}f)"><rect x="126" y="8" width="158" height="184" rx="10" fill="url(#${u}a)"/>
+   <circle cx="205" cy="86" r="58" fill="url(#${u}p)" stroke="#6b7383"/><circle cx="205" cy="86" r="13" fill="#c3c9d3" stroke="#6b7383"/>
+   <path d="M262 170 L212 96" stroke="#3b4352" stroke-width="6" stroke-linecap="round"/><circle cx="262" cy="170" r="9" fill="#3b4352"/>
+   <text x="205" y="184" text-anchor="middle" fill="#2a303b" font-size="9" font-weight="700">Z: Seagate 2 TB</text></g>
+  <g filter="url(#${u}f)"><rect x="24" y="46" width="104" height="140" rx="8" fill="url(#${u}s)" stroke="#4a5363"/>
+   <rect x="34" y="62" width="84" height="56" rx="5" fill="#0f1217"/>
+   <text x="76" y="86" text-anchor="middle" fill="${c}" font-size="12" font-weight="800">GIGABYTE</text>
+   <text x="76" y="103" text-anchor="middle" fill="#a8b0bf" font-size="8.5">SSD 480 GB, SATA</text>
+   <text x="76" y="168" text-anchor="middle" fill="#e9eeff" font-size="10" font-weight="700">C: sistema</text>
+   <!-- conectores na borda curta (em cima): dados (7 pinos) e energia (15 pinos) -->
+   <rect x="36" y="38" width="26" height="9" rx="1.5" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 5}, (_, i) => `<rect x="${39 + i * 4.4}" y="41" width="2.6" height="4" fill="#d4a542"/>`).join('')}
+   <rect x="68" y="38" width="48" height="9" rx="1.5" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 10}, (_, i) => `<rect x="${71 + i * 4.4}" y="41" width="2.6" height="4" fill="#d4a542"/>`).join('')}</g></svg>`; }
+
+
+const CHK = [['y', 'Memória: ajustar as latências (timings)', 'Os pentes rodam a 2400, mas dá para apertar os tempos. É o ganho mais seguro neste PC.'], ['y', 'Turbo por mais tempo (limites de energia)', 'A placa deixa subir os limites; o processador segura o turbo de 3,6 GHz por mais tempo.'], ['p', 'Turbo em todos os núcleos', 'Só com BIOS modificada da comunidade. O AfsBench não ensina a trocar a BIOS.'], ['n', 'Multiplicador', 'Travado: todo Xeon vem assim de fábrica.'], ['n', 'Velocidade da memória acima de 2400', 'O Xeon v4 limita a 2400, mesmo com pentes de 3200.'], ['n', 'Perfil XMP', 'Plataforma de servidor: a X99 chinesa não tem XMP para o Xeon.']];
+const STEPS = [['Apertar os tempos da memória', 'Advanced > Chipset > North Bridge > Memory Configuration', 'Troque "DDR Timing" de Auto para Manual. Comece com CL 15-15-15-35 a 2400 (os pentes aceitam). Salve, ligue e rode o teste de Memória RAM do AfsBench.'], ['Subir os limites de energia', 'Advanced > CPU Configuration > CPU Power Management', 'Coloque "Long Duration Power Limit" em 160 W e "Short Duration" em 180 W. Deixe "Turbo Mode" ligado.'], ['Turbo por mais tempo', 'Advanced > CPU Configuration > CPU Power Management', 'Aumente "Long Duration Maintained" para 120 segundos ou mais.'], ['Testar', 'AfsBench > Testes > Ao vivo', 'Rode o teste Padrão: PC inteiro por 10 minutos. Se travar ou der tela azul, volte o último passo.']];
+const st = {};
+const head = `<div class="head"><h1>Ferramentas</h1><div class="subtabs"><span>Otimização</span><span>Rede</span><span>Programas</span><span>Drivers</span><span class="on">Overclock na BIOS</span></div><span class="small" style="margin-left:auto;font-size:13px">o AfsBench não mexe na BIOS: ele só ensina</span></div>`;
+const M = {y:'✓', p:'!', n:'✕'};
+const checks = (n = 99) => CHK.slice(0, n).map(([k, w, y]) => `<div class="chk"><span class="m ${k}">${M[k]}</span><div><b style="font-size:14px">${w}</b><div class="small" style="font-size:12.5px">${y}</div></div></div>`).join('');
+const steps = () => STEPS.map(([t, p, w], i) => `<div class="step" style="cursor:default"><span class="n">${i + 1}</span><div><b style="font-size:15px">${t}</b><div><span class="path">${p}</span></div><div style="font-size:13px;color:#c7d0f0">${w}</div></div></div>`).join('');
+const warn = `<div class="warn">! Uma mudança por vez e teste depois de cada uma. Os menus mudam um pouco com a versão da BIOS. Os valores são pontos de partida seguros, não garantia.</div>`;
+const verdict = big => `<div class="verd" style="background:linear-gradient(110deg,#2a2210,#101b38 60%)">${artCpu('#9b7bff').replace('class="art"', `class="art" style="width:${big ? 180 : 120}px;height:${big ? 120 : 80}px"`)}<div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:12px"><span style="background:#2a2210;color:#ffb347;border-radius:999px;padding:4px 12px;font-weight:700">Overclock limitado</span><div class="gauge"><i style="background:#ffb347"></i><i style="background:#ffb347"></i><i></i><i></i></div></div><b style="font-size:${big ? 24 : 19}px;line-height:1.25">O Xeon E5-2667 v4 vem travado, mas dá para ganhar na memória e deixar o turbo durar mais.</b><span class="small" style="font-size:13px">Xeon E5-2667 v4 na X99-H9S (chipset Intel X99, BIOS chinesa: menus no estilo AMI)</span></div></div>`;
+
+function v1(){ return head + verdict(1) + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.25fr;gap:14px"><div class="pc" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:16px">O que dá e o que não dá</b>${checks()}</div><div class="pc" style="display:flex;flex-direction:column;gap:8px;overflow:hidden"><b style="font-size:16px">Passo a passo (só o que dá no seu PC)</b>${warn}${steps()}</div></div>`; }
+
+function v2(app){ const s = st[2] ||= {sel:0}, [t, p, w] = STEPS[s.sel];
+ return head + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:560px 1fr;gap:14px"><div style="display:flex;flex-direction:column;gap:12px;min-height:0"><div class="pc" style="display:flex;flex-direction:column;gap:8px">${verdict(0).replace('class="verd"', 'class="verd" style="padding:0;background:none" data-x').replace('style="background:linear-gradient(110deg,#2a2210,#101b38 60%)"', '')}</div>
+  <div class="pc" style="flex:1;display:flex;flex-direction:column;gap:8px"><b style="font-size:16px">Passos</b>${STEPS.map(([tt], i) => `<div class="step${i === s.sel ? ' on' : ''}" data-s="${i}" style="padding:10px 14px"><span class="n" style="width:32px;height:32px;font-size:15px">${i + 1}</span><b style="font-size:15px;align-self:center">${tt}</b></div>`).join('')}<b style="font-size:15px;margin-top:8px">O que não dá</b>${checks().split('<div class="chk">').filter(x => x.includes('m n') || x.includes('m p')).map(x => '<div class="chk">' + x).join('')}</div></div>
+  <div class="pc" style="display:flex;flex-direction:column;gap:18px;padding:28px 32px"><span class="small" style="font-size:14px">Passo ${s.sel + 1} de ${STEPS.length}</span><b style="font-size:34px;line-height:1.15">${t}</b><div><span class="small" style="font-size:13px">Onde fica na BIOS</span><div class="path" style="font-size:20px;padding:12px 16px">${p}</div></div><div style="font-size:20px;line-height:1.5;color:#e9eeff">${w}</div>${warn}<div style="display:flex;gap:10px;margin-top:auto"><span class="step" data-s="${Math.max(0, s.sel - 1)}" style="padding:10px 18px;display:inline-block">Anterior</span><span class="step on" data-s="${Math.min(STEPS.length - 1, s.sel + 1)}" style="padding:10px 18px;display:inline-block;margin-left:auto">Próximo passo</span></div></div></div>`; }
+
+function v3(){ const q = (t, b) => `<div class="pc" style="display:flex;flex-direction:column;gap:6px"><span class="small" style="font-size:13px">${t}</span>${b}</div>`;
+ return head + `<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px">${verdict(0).replace('class="verd"', 'class="verd" style="padding:16px 20px"')}${q('Processador', `<div style="display:flex;align-items:center;gap:10px">${artCpu('#9b7bff').replace('class="art"', 'class="art" style="width:70px;height:48px"')}<b style="font-size:17px">Xeon E5-2667 v4</b></div><span class="small" style="font-size:12.5px">8 núcleos, 3,2 a 3,6 GHz, multiplicador travado</span>`)}${q('Placa-mãe', `<b style="font-size:17px">X99-H9S</b><span class="small" style="font-size:12.5px">chipset Intel X99, BIOS chinesa (menus AMI). Deixa mudar memória e limites de energia.</span>`)}</div>
+  <div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1.25fr;gap:14px"><div class="pc" style="display:flex;flex-direction:column;gap:8px"><b style="font-size:16px">O que dá e o que não dá</b>${checks()}<div class="small" style="margin-top:auto;font-size:12px;line-height:1.5;padding:4px 2px">Overclock é por sua conta e risco. Os passos são só orientação: o AfsBench e quem o fez não se responsabilizam por defeito, perda de garantia ou dado perdido.</div></div><div class="pc" style="display:flex;flex-direction:column;gap:8px;overflow:hidden"><b style="font-size:16px">Passo a passo</b>${warn}${steps()}</div></div>`; }
+
+function render(app){ app.innerHTML = ({1:v1, 2:v2, 3:v3})[app.dataset.v](app) + document.getElementById('dock').innerHTML; }
+document.querySelectorAll('.app').forEach(a => { render(a); a.addEventListener('click', e => { const t = e.target.closest('[data-s]'); if (t && a.dataset.v === '2') { st[2].sel = +t.dataset.s; render(a); } }); });
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>
