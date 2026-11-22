@@ -1,0 +1,110 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<h2>Jogos, aba Histórico: como hoje, com o visual novo (aprovado)</h2>
+<p class="subtitle">Gravações são os trechos que você mede com a tecla F9, com a anotação da configuração. Partidas são o resumo automático de cada vez que você jogou. O 1 é a tela de hoje só com o visual novo.</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500;cursor:pointer}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.btn.s{background:#1d2c58;color:#e9eeff}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#17244a;color:#8c9ac4;white-space:nowrap}
+.tag.w{background:#2a2210;color:#ffb347}.tag.g{background:#0f2e22;color:#5fe0a2}
+.pc{background:#101b38;border-radius:18px;padding:14px 18px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.num{font-variant-numeric:tabular-nums}
+.th{font-size:12px;color:#8c9ac4;padding:0 14px}
+.tr{display:grid;gap:14px;align-items:center;background:#141f42;border-radius:12px;padding:9px 14px}
+.tr .n{text-align:right;font:600 17px "Onest";font-variant-numeric:tabular-nums}
+.note{background:#0d1631;border:1px solid #24345f;border-radius:9px;padding:6px 10px;color:#c7d0f0}
+.x{color:#5a6a9a;cursor:pointer}
+.cov{border-radius:8px;flex:none;background:linear-gradient(135deg,var(--c1),var(--c2));display:flex;align-items:flex-end;padding:4px 6px;font:800 9px "Onest";color:#fff;letter-spacing:.5px;overflow:hidden}
+.best{color:#5fe0a2}.worse{color:#ff6b86}
+/* H2 */
+.gl{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:14px;cursor:pointer;border:2px solid transparent}
+.gl.on{background:#17244a;border-color:#3ed6ff}
+/* H3 */
+.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-content:start}
+.gc{background:#101b38;border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;gap:6px}.chips span{background:#17244a;border-radius:9px;padding:6px 10px;flex:1;text-align:center}
+.chips b{display:block;font:700 17px "Onest"}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="1"></div></div><div class="card-body"><h3>1. Como hoje, com o visual novo</h3><p>As duas tabelas de hoje, uma embaixo da outra: Gravações em cima (com a anotação que dá para editar) e Partidas embaixo (com os gargalos). Só muda a cara.</p></div></div>
+</div>
+
+<script>
+(function(){
+const Pp = d => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const I = {x: Pp('<path d="M18 6 6 18M6 6l12 12"/>'), rep: Pp('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/>'), chev: Pp('<path d="m6 9 6 6 6-6"/>'), warn: Pp('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 2-3"/><path d="M12 9v4M12 17h.01"/>'), rec: Pp('<circle cx="12" cy="12" r="6"/>'), clock: Pp('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')};
+const GAMES = {cs2:['Counter-Strike 2', '#3a4b66', '#c07a2a'], fort:['Fortnite', '#2a5bd0', '#9b3cd8'], gta:['GTA V', '#2f6b3a', '#c9a227'], val:['Valorant', '#c8364a', '#2a1a2e']};
+const HW = 'Xeon E5-2667 v4, RTX 5060';
+const CAP = [
+ ['21/11 21:40', 'cs2', '1920x1080', 'Baixo, sem MSAA', 168, 291, 412, 163],
+ ['21/11 21:12', 'cs2', '1920x1080', 'Alto, MSAA 4x', 141, 238, 330, 129],
+ ['20/11 19:05', 'fort', '1920x1080', 'Desempenho, DX11', 98, 176, 240, 112],
+ ['18/11 22:30', 'fort', '1920x1080', 'Épico, DLSS Qualidade', 61, 104, 141, 72],
+ ['15/11 20:00', 'gta', '1920x1080', 'Muito alto', 58, 98, 131, 74]];
+const SES = [
+ ['21/11 21:05', 'cs2', '1h 12min', 152, 284, 410, 158, []],
+ ['20/11 18:50', 'fort', '48min', 95, 171, 238, 108, ['processador']],
+ ['19/11 23:10', 'val', '1h 40min', 210, 388, 520, 241, []],
+ ['19/11 20:02', 'cs2', '55min', 160, 289, 405, 161, []],
+ ['18/11 22:15', 'fort', '1h 05min', 58, 102, 140, 70, ['placa de vídeo']],
+ ['17/11 21:30', 'gta', '2h 10min', 52, 96, 128, 72, ['processador']],
+ ['16/11 19:40', 'cs2', '38min', 149, 279, 398, 155, []],
+ ['15/11 19:55', 'gta', '1h 22min', 55, 98, 131, 74, []]];
+const cov = (k, w = 44, h = 58) => `<div class="cov" style="--c1:${GAMES[k][1]};--c2:${GAMES[k][2]};width:${w}px;height:${h}px">${GAMES[k][0].split(' ')[0].toUpperCase()}</div>`;
+const head = `<div class="head"><h1>Jogos</h1><div class="subtabs"><span>Agora</span><span>Overlay</span><span class="on">Histórico</span><span>Biblioteca</span><span>FPS esperado</span></div><span class="btn s" style="margin-left:auto">${I.rep}Relatório ${I.chev}</span></div>`;
+const st = {};
+
+function v1(){ const gc = '120px 260px 110px 1fr 70px 70px 70px 80px 30px', sc = '120px 260px 100px 110px 70px 70px 70px 80px 1fr';
+ return head + `<div class="pc" style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><span style="color:#ff5c7a">${I.rec}</span><b style="font-size:16px">Gravações</b><span class="small">trechos que você mediu com F9, com a anotação da configuração</span></div>
+  <div class="th" style="display:grid;grid-template-columns:${gc};gap:14px"><span>Data</span><span>Jogo</span><span>Resolução</span><span>Anotação</span><span style="text-align:right">Mín.</span><span style="text-align:right">Médio</span><span style="text-align:right">Máx.</span><span style="text-align:right">1% baixo</span><span></span></div>
+  ${CAP.map(([d, k, r, n, mn, av, mx, lo]) => `<div class="tr" style="grid-template-columns:${gc}"><span class="num">${d}</span><div style="display:flex;gap:10px;align-items:center">${cov(k, 30, 40)}<div><b>${GAMES[k][0]}</b><div class="small">${HW}</div></div></div><span class="num">${r}</span><span class="note">${n}</span><span class="n">${mn}</span><span class="n" style="color:#3ed6ff">${av}</span><span class="n">${mx}</span><span class="n" style="color:#c7d0f0">${lo}</span><span class="x">${I.x}</span></div>`).join('')}</div>
+  <div class="pc" style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px;margin-bottom:4px"><span style="color:#3ed6ff">${I.clock}</span><b style="font-size:16px">Partidas</b><span class="small">resumo automático quando o jogo fecha (a partir de 1 minuto)</span></div>
+  <div class="th" style="display:grid;grid-template-columns:${sc};gap:14px"><span>Data</span><span>Jogo</span><span>Duração</span><span>Resolução</span><span style="text-align:right">Mín.</span><span style="text-align:right">Médio</span><span style="text-align:right">Máx.</span><span style="text-align:right">1% baixo</span><span>Gargalo</span></div>
+  ${SES.slice(0, 6).map(([d, k, du, mn, av, mx, lo, b]) => `<div class="tr" style="grid-template-columns:${sc};padding:6px 14px"><span class="num">${d}</span><div style="display:flex;gap:10px;align-items:center">${cov(k, 24, 32)}<b>${GAMES[k][0]}</b></div><span>${du}</span><span class="num">1920x1080</span><span class="n">${mn}</span><span class="n" style="color:#3ed6ff">${av}</span><span class="n">${mx}</span><span class="n" style="color:#c7d0f0">${lo}</span><span>${b.length ? `<span class="tag w">${b.join(', ')} segurando</span>` : '<span class="small">nenhum</span>'}</span></div>`).join('')}</div>`; }
+
+function v2(app){ const sel = app.dataset.g || 'cs2';
+ const counts = k => SES.filter(s => s[1] === k).length;
+ const list = Object.keys(GAMES).map(k => { const ss = SES.filter(s => s[1] === k), avg = Math.round(ss.reduce((a, s) => a + s[4], 0) / ss.length);
+  return `<div class="gl${k === sel ? ' on' : ''}" data-g="${k}">${cov(k, 54, 72)}<div><b style="font-size:15px">${GAMES[k][0]}</b><div class="small">${counts(k)} partidas, ${CAP.filter(c => c[1] === k).length} gravações</div></div><div style="text-align:right"><span class="small">médio</span><b class="num" style="display:block;font-size:20px;color:#3ed6ff">${avg}</b></div></div>`; }).join('');
+ const caps = CAP.filter(c => c[1] === sel), best = Math.max(...caps.map(c => c[5]), 0), ses = SES.filter(s => s[1] === sel);
+ const gc = '120px 1fr 70px 80px 70px 90px 120px';
+ const H = 200, mx = Math.max(...ses.map(s => s[5])) * 1.1;
+ const cols = `<svg viewBox="0 0 1000 ${H + 30}" style="width:100%;height:${H + 30}px">${ses.slice().reverse().map((s, i, a) => { const w = 1000 / Math.max(a.length, 6), x = i * w + w * .2, h = s[4] / mx * H; return `<rect x="${x}" y="${H - h}" width="${w * .6}" height="${h}" rx="10" fill="#3ed6ff" opacity=".85"/><text x="${x + w * .3}" y="${H - h - 8}" text-anchor="middle" fill="#e9eeff" font-size="16" font-family="Onest" font-weight="700">${s[4]}</text><text x="${x + w * .3}" y="${H + 22}" text-anchor="middle" fill="#8c9ac4" font-size="13" font-family="Onest">${s[0].split(' ')[0]}</text>`; }).join('')}</svg>`;
+ return head + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:380px 1fr;gap:14px"><div class="pc" style="display:flex;flex-direction:column;gap:6px"><b style="font-size:16px;margin:2px 4px 6px">Jogos</b>${list}</div>
+  <div style="display:flex;flex-direction:column;gap:14px;min-height:0"><div class="pc" style="display:flex;align-items:center;gap:16px">${cov(sel, 60, 80)}<div><b style="font-size:22px">${GAMES[sel][0]}</b><div class="small" style="font-size:13px">${ses.length} partidas e ${caps.length} gravações neste PC</div></div></div>
+   <div class="pc" style="display:flex;flex-direction:column;gap:6px"><b style="font-size:15px;margin-bottom:4px">Gravações</b>${caps.length ? `<div class="th" style="display:grid;grid-template-columns:${gc};gap:14px"><span>Data</span><span>Anotação</span><span style="text-align:right">Mín.</span><span style="text-align:right">Médio</span><span style="text-align:right">Máx.</span><span style="text-align:right">1% baixo</span><span style="text-align:right">vs a melhor</span></div>
+    ${caps.map(([d, k, r, n, mn, av, mx2, lo]) => `<div class="tr" style="grid-template-columns:${gc}"><span class="num">${d}</span><span class="note">${n}</span><span class="n">${mn}</span><span class="n" style="color:#3ed6ff">${av}</span><span class="n">${mx2}</span><span class="n">${lo}</span><span class="n ${av === best ? 'best' : 'worse'}">${av === best ? 'a melhor' : '-' + Math.round((best - av) / best * 100) + '%'}</span></div>`).join('')}` : '<span class="small">Nenhuma gravação deste jogo. Aperte F9 durante o jogo para gravar um trecho.</span>'}</div>
+   <div class="pc" style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between"><b style="font-size:15px">FPS médio de cada partida</b><span class="small">da mais antiga para a mais nova</span></div>${cols}
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${ses.map(s => `<span class="tag" style="font-size:12px;padding:5px 10px">${s[0]}: ${s[2]}${s[7].length ? `, <span style="color:#ffb347">${s[7][0]} segurando</span>` : ''}</span>`).join('')}</div></div></div></div>`; }
+
+function v3(app){ const tab = app.dataset.t || 'cap';
+ const tabs = `<div class="subtabs" style="align-self:flex-start"><span data-t="cap" class="${tab === 'cap' ? 'on' : ''}">Gravações (${CAP.length})</span><span data-t="ses" class="${tab === 'ses' ? 'on' : ''}">Partidas (${SES.length})</span></div>`;
+ const capCards = CAP.map(([d, k, r, n, mn, av, mx, lo]) => `<div class="gc"><div style="display:flex;gap:12px;align-items:center">${cov(k, 48, 64)}<div style="flex:1"><b style="font-size:16px">${GAMES[k][0]}</b><div class="small">${d}, ${r}</div></div><span class="x">${I.x}</span></div><div class="note">${n}</div>
+  <div style="display:flex;align-items:baseline;gap:8px"><b class="num" style="font:800 46px/1 Onest;color:#3ed6ff">${av}</b><span class="small" style="font-size:14px">FPS médio</span></div><div class="chips"><span><span class="small">mín.</span><b class="num">${mn}</b></span><span><span class="small">máx.</span><b class="num">${mx}</b></span><span><span class="small">1% baixo</span><b class="num">${lo}</b></span></div></div>`).join('');
+ const sesCards = SES.map(([d, k, du, mn, av, mx, lo, b]) => `<div class="gc" style="gap:8px"><div style="display:flex;gap:12px;align-items:center">${cov(k, 40, 52)}<div style="flex:1"><b style="font-size:15px">${GAMES[k][0]}</b><div class="small">${d}, jogou ${du}</div></div><b class="num" style="font:800 30px Onest;color:#3ed6ff">${av}<span class="small" style="font-size:12px"> fps</span></b></div><div class="chips"><span><span class="small">mín.</span><b class="num">${mn}</b></span><span><span class="small">máx.</span><b class="num">${mx}</b></span><span><span class="small">1% baixo</span><b class="num">${lo}</b></span></div>${b.length ? `<span class="tag w" style="align-self:flex-start">${b[0]} segurando</span>` : ''}</div>`).join('');
+ return head + `<div style="flex:1;min-height:0;display:flex;flex-direction:column;gap:12px">${tabs}<div class="cards3" style="${tab === 'ses' ? 'grid-template-columns:repeat(4,1fr)' : ''}">${tab === 'cap' ? capCards : sesCards}</div></div>`; }
+
+function render(app){ app.innerHTML = ({1:v1, 2:v2, 3:v3})[app.dataset.v](app) + document.getElementById('dock').innerHTML; }
+document.querySelectorAll('.app').forEach(a => { render(a); a.addEventListener('click', e => { const g = e.target.closest('[data-g]'); if (g) { a.dataset.g = g.dataset.g; render(a); } const t = e.target.closest('[data-t]'); if (t) { a.dataset.t = t.dataset.t; render(a); } }); });
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>
