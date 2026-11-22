@@ -9,6 +9,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="AfsBench.App.Tests" />
     <AvaloniaResource Include="Assets/afsbench.ico" />
     <AvaloniaResource Include="Assets/Fonts/*.ttf" />
     <None Include="Assets/Fonts/OFL.txt" />

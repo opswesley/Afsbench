@@ -2,6 +2,8 @@ using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 namespace AfsBench.App.Controls;
 
@@ -29,14 +31,53 @@ public class SparkLine : Control
         ValuesProperty.Changed.AddClassHandler<SparkLine>((s, e) => s.TrocarLista(e.OldValue as IReadOnlyList<double?>, e.NewValue as IReadOnlyList<double?>));
     }
 
-    // Se a lista avisa mudanças (ObservableCollection), redesenha quando ela mudar por dentro.
+    private IReadOnlyList<double?>? _assinada;
+
+    // Só escuta a lista enquanto o controle está na tela, para uma lista de longa vida não prender controles soltos.
     private void TrocarLista(IReadOnlyList<double?>? antiga, IReadOnlyList<double?>? nova)
     {
-        if (antiga is INotifyCollectionChanged a) a.CollectionChanged -= AoMudarLista;
-        if (nova is INotifyCollectionChanged n) n.CollectionChanged += AoMudarLista;
+        if (!this.IsAttachedToVisualTree()) return;
+        Desassinar();
+        Assinar(nova);
     }
 
-    private void AoMudarLista(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
+    private void Assinar(IReadOnlyList<double?>? lista)
+    {
+        if (lista is INotifyCollectionChanged n)
+        {
+            n.CollectionChanged += AoMudarLista;
+            _assinada = lista;
+        }
+    }
+
+    private void Desassinar()
+    {
+        if (_assinada is INotifyCollectionChanged n) n.CollectionChanged -= AoMudarLista;
+        _assinada = null;
+    }
+
+    /// <summary>Quantas listas este controle está escutando agora (0 ou 1). Existe para os testes.</summary>
+    internal int AssinaturasAtivas => _assinada is null ? 0 : 1;
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        Desassinar();
+        Assinar(Values);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Desassinar();
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void AoMudarLista(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        // A lista pode mudar em outra thread: o redesenho sempre vai para a thread da tela.
+        if (Dispatcher.UIThread.CheckAccess()) InvalidateVisual();
+        else Dispatcher.UIThread.Post(InvalidateVisual);
+    }
 
     public IReadOnlyList<double?>? Values { get => GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
     public double Min { get => GetValue(MinProperty); set => SetValue(MinProperty, value); }
