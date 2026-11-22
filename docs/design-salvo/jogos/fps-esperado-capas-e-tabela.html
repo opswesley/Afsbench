@@ -1,0 +1,202 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<h2>Jogos, aba FPS esperado: capas como principal, com um botão Capas / Tabela para trocar para a tabela com barras (aprovado)</h2>
+<p class="subtitle">Quanto cada jogo roda neste PC (ou com outra peça, para simular uma troca). Verde é medido de verdade com o AfsBench aberto, azul é simulado a partir das medidas, cinza vem da tabela. Troque a placa de vídeo na lista para ver os números mudarem.</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228}
+.app text{font-family:Onest,sans-serif}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500;cursor:pointer}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;white-space:nowrap;cursor:pointer;justify-content:center}
+.btn.s{background:#1d2c58;color:#e9eeff}
+.pc{background:#101b38;border-radius:18px;padding:14px 18px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.num{font-variant-numeric:tabular-nums}
+.sel{display:flex;align-items:center;gap:10px;background:#17244a;border-radius:12px;padding:8px 12px;cursor:pointer;position:relative}
+.sel svg.art{width:64px;height:42px}
+.sel select{all:unset;flex:1;font-weight:700;font-size:15px;cursor:pointer}
+.sel select option{background:#101b38;color:#e9eeff}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.op{display:flex;flex-direction:column;background:#17244a;border-radius:10px;padding:6px 12px}
+.op b{font-size:14px}
+.src{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.src.m{background:#0f2e22;color:#5fe0a2}.src.s{background:#10294a;color:#3ed6ff}.src.t{background:#17244a;color:#8c9ac4}
+.lim{font-size:12px}.lim.c{color:#b58cff}.lim.g{color:#ff9a52}.lim.x{color:#8c9ac4}
+.bal{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#ff9a52,#5fe0a2 50%,#b58cff)}
+.bal i{position:absolute;top:-6px;width:6px;height:24px;border-radius:3px;background:#fff;box-shadow:0 0 0 3px #0a1228;transform:translateX(-50%)}
+.cov{border-radius:7px;flex:none;background:#17244a center/cover}
+/* E1 tabela */
+.tr{display:grid;grid-template-columns:44px 1.3fr .8fr 1.6fr 80px 110px 230px;gap:14px;align-items:center;background:#141f42;border-radius:11px;padding:6px 14px}
+.fbar{height:12px;border-radius:6px;background:#1d2c58;position:relative}.fbar i{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.fbar u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ffffff66}
+/* E2 capas */
+.cg{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-content:start;grid-auto-rows:min-content;align-items:start}
+.cc{position:relative;aspect-ratio:2/3;border-radius:14px;overflow:hidden;background:#17244a center/cover}
+.cc .ini{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 50px Onest;background:linear-gradient(160deg,var(--c1),var(--c2))}
+.cc .ov{position:absolute;left:0;right:0;bottom:0;padding:40px 12px 10px;background:linear-gradient(transparent,#05080ef0 50%)}
+.cc .ov b.f{font:800 40px/1 Onest;color:#3ed6ff}
+.cc .src{position:absolute;top:8px;left:8px}
+/* E3 barras */
+.br{display:grid;grid-template-columns:40px 220px 1fr 90px 150px;gap:14px;align-items:center;padding:8px 0}
+.bt{position:relative;height:26px}
+.bt i{position:absolute;left:0;top:3px;height:20px;border-radius:6px}
+.bt .mk{position:absolute;top:-6px;bottom:-6px;width:2px}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="2"></div></div><div class="card-body"><h3>2. Capas com o FPS</h3><p>A mesma cara da Biblioteca: cada jogo é uma capa com o FPS grande embaixo e a etiqueta de onde veio o número. As peças e os ajustes ficam numa coluna à esquerda.</p></div></div>
+ <div class="card"><div class="card-image"><div class="app" data-v="1"></div></div><div class="card-body"><h3>1. Tabela com barras</h3><p>Em cima, as duas peças (com o desenho), a régua de equilíbrio e os ajustes. Embaixo, a tabela de hoje, mas cada jogo ganha a capa pequena e uma barra do FPS com um risco no 75 Hz do seu monitor: passou do risco, o jogo roda acima do que o monitor mostra.</p></div></div>
+</div>
+
+<script>
+(function(){
+let uid = 0;
+const DEF = u => `<filter id="${u}f" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".55"/></filter>`;
+
+/* ---------- processador (mantido) ---------- */
+function artCpu(c){ const u = 'c' + (++uid); return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ee"/><stop offset=".45" stop-color="#b3bac6"/><stop offset="1" stop-color="#8a92a0"/></linearGradient>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>${DEF(u)}</defs>
+  <rect x="70" y="12" width="160" height="160" rx="12" fill="#0d1218" stroke="#2f3848"/>
+  ${Array.from({length: 10}, (_, i) => `<rect x="${82 + i * 14.4}" y="18" width="6" height="4" rx="1" fill="#c89b3c" opacity=".7"/><rect x="${82 + i * 14.4}" y="162" width="6" height="4" rx="1" fill="#c89b3c" opacity=".7"/>`).join('')}
+  <path d="M76 182 H224" stroke="#59627a" stroke-width="4" stroke-linecap="round"/><circle cx="76" cy="182" r="5" fill="#59627a"/>
+  <rect x="84" y="26" width="132" height="132" rx="8" fill="#20252d" filter="url(#${u}f)"/>
+  <rect x="87" y="29" width="126" height="126" rx="7" fill="url(#${u}i)"/>
+  <rect x="87" y="29" width="126" height="126" rx="7" fill="url(#${u}s)"/>
+  <path d="M87 52 H213 M87 132 H213" stroke="#7d8594" stroke-width="1" opacity=".5"/>
+  <rect x="99" y="41" width="102" height="102" rx="5" fill="none" stroke="#ffffff70"/>
+  <text x="150" y="84" text-anchor="middle" fill="${c}" font-size="19" font-weight="800" letter-spacing="1.5">XEON</text>
+  <text x="150" y="104" text-anchor="middle" fill="#2a303b" font-size="12.5" font-weight="700">E5-2667 v4</text>
+  <text x="150" y="121" text-anchor="middle" fill="#4b5262" font-size="9">3.20 GHz, LGA 2011-3</text></svg>`; }
+
+/* ---------- memória: pentes deitados, como de verdade ---------- */
+function artRam(c){ const u = 'r' + (++uid); /* preto, como as memórias gamer: a cor da peça só num filete */
+ const dimm = (y, label) => { const x = 22, w = 256;
+  let s = `<g filter="url(#${u}f)">`;
+  s += `<rect x="${x}" y="${y}" width="${w}" height="50" rx="3" fill="#0b0c0f"/>`;                                   // placa preta
+  for (let i = 0; i < 8; i++) s += `<rect x="${x + 14 + i * 29.5}" y="${y + 18}" width="22" height="14" rx="1.5" fill="#15181d"/>`;    // chips (aparecem por baixo do dissipador)
+  // dissipador com o perfil de aletas em cima
+  s += `<path d="M${x} ${y + 34} V${y + 6} l10 -6 h40 l6 4 h44 l6 -4 h44 l6 4 h44 l6 -4 h40 l10 6 V${y + 34} Z" fill="url(#${u}h)"/>`;
+  s += `<path d="M${x + 8} ${y + 14} H${x + w - 8}" stroke="#ffffff22" stroke-width="1.5"/><path d="M${x + 4} ${y + 33} H${x + w - 4}" stroke="${c}" stroke-width="1.6" opacity=".9"/>`;
+  s += `<rect x="${x + 70}" y="${y + 16}" width="116" height="13" rx="2" fill="#0b1416" opacity=".55"/><text x="${x + 128}" y="${y + 26}" text-anchor="middle" fill="#d5dae4" font-size="8.5" font-weight="700" letter-spacing=".5">${label}</text>`;
+  // contatos dourados com o chanfro fora do centro
+  for (let i = 0; i < 52; i++) { const gx = x + 8 + i * 4.75; if (gx > x + 120 && gx < x + 128) continue; s += `<rect x="${gx}" y="${y + 40}" width="2.8" height="9" fill="#d4a542"/>`; }
+  s += `<rect x="${x + 121}" y="${y + 42}" width="6" height="8" fill="#0a1228"/>`;
+  s += `<circle cx="${x}" cy="${y + 25}" r="0" /></g>`;
+  return s; };
+ return `<svg class="art" viewBox="0 0 300 200"><defs><linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a505c"/><stop offset=".55" stop-color="#2a2e36"/><stop offset="1" stop-color="#1a1d22"/></linearGradient>${DEF(u)}</defs>
+  ${dimm(8, 'TEAM 8 GB DDR4')}${dimm(72, 'RISE MODE 8 GB DDR4')}${dimm(136, 'RISE MODE 8 GB DDR4')}</svg>`; }
+
+/* ---------- placa de vídeo ---------- */
+function artGpu(c, spinning){ const u = 'g' + (++uid);
+ // Ventoinha: 9 pás curvas lisas, com espaço entre elas (cada pá é uma lâmina do cubo até a borda, inclinada).
+ const fan = (cx, cy, r) => {
+  const P = (rr, a) => [cx + rr * Math.cos(a * Math.PI / 180), cy + rr * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(2)).join(' ');
+  const r0 = r * .32, r1 = r * .93, rm = r * .62;
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#0b0e13" stroke="#454e5f" stroke-width="1.5"/>`;
+  s += `<g class="${spinning ? 'spin' : ''}">`;
+  for (let i = 0; i < 9; i++) { const a = i * 40;
+   s += `<path d="M${P(r0, a)} Q${P(rm, a + 14)} ${P(r1, a + 34)} A${r1} ${r1} 0 0 1 ${P(r1, a + 58)} Q${P(rm, a + 34)} ${P(r0, a + 24)} Z" fill="url(#${u}fan)"/>`; }
+  s += `<circle cx="${cx}" cy="${cy}" r="${r0 + 2}" fill="#171b22" stroke="#4a5363"/><circle cx="${cx}" cy="${cy}" r="${r * .17}" fill="${c}"/></g>`;
+  return s; };
+ return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4250"/><stop offset=".5" stop-color="#252b35"/><stop offset="1" stop-color="#1a1e25"/></linearGradient>
+  <linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8bfcb"/><stop offset="1" stop-color="#7d8594"/></linearGradient>
+  <linearGradient id="${u}fan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46505f"/><stop offset="1" stop-color="#262c36"/></linearGradient>${DEF(u)}</defs>
+  <!-- suporte com as saídas -->
+  <rect x="6" y="34" width="16" height="132" rx="2" fill="url(#${u}m)"/>
+  <rect x="9" y="52" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="74" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="96" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="118" width="10" height="13" rx="3" fill="#20252e"/>
+  <!-- corpo e cooler -->
+  <g filter="url(#${u}f)">
+   <rect x="20" y="30" width="272" height="132" rx="14" fill="url(#${u}b)" stroke="#4a5363"/>
+   <path d="M20 66 L46 30 H96 L76 66 Z" fill="#ffffff10"/><path d="M292 120 L266 162 H220 L246 120 Z" fill="#ffffff0d"/>
+
+  </g>
+  ${fan(96, 96, 50)}${fan(216, 96, 50)}
+  <!-- conector de energia em cima e contatos PCIe embaixo -->
+  <rect x="236" y="20" width="34" height="12" rx="2" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 4}, (_, i) => `<rect x="${240 + i * 7.5}" y="23" width="4.5" height="6" rx="1" fill="#2b3038"/>`).join('')}
+  <rect x="44" y="162" width="20" height="10" fill="#d4a542"/>${Array.from({length: 22}, (_, i) => `<rect x="${70 + i * 5.2}" y="162" width="3.4" height="10" fill="#d4a542"/>`).join('')}
+  <text x="156" y="25" text-anchor="middle" fill="#e9eeff" font-size="9" font-weight="800" letter-spacing="1.2">GEFORCE RTX 5060</text></svg>`; }
+
+/* ---------- disco: HD aberto (prato e agulha) e o SSD SATA na frente, conectores na borda curta ---------- */
+function artDisk(c){ const u = 'd' + (++uid); return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3d8e0"/><stop offset="1" stop-color="#8a92a0"/></linearGradient>
+  <radialGradient id="${u}p" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#eef1f6"/><stop offset=".6" stop-color="#9aa1ae"/><stop offset="1" stop-color="#6b7383"/></radialGradient>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c333f"/><stop offset="1" stop-color="#191d24"/></linearGradient>${DEF(u)}</defs>
+  <g filter="url(#${u}f)"><rect x="126" y="8" width="158" height="184" rx="10" fill="url(#${u}a)"/>
+   <circle cx="205" cy="86" r="58" fill="url(#${u}p)" stroke="#6b7383"/><circle cx="205" cy="86" r="13" fill="#c3c9d3" stroke="#6b7383"/>
+   <path d="M262 170 L212 96" stroke="#3b4352" stroke-width="6" stroke-linecap="round"/><circle cx="262" cy="170" r="9" fill="#3b4352"/>
+   <text x="205" y="184" text-anchor="middle" fill="#2a303b" font-size="9" font-weight="700">Z: Seagate 2 TB</text></g>
+  <g filter="url(#${u}f)"><rect x="24" y="46" width="104" height="140" rx="8" fill="url(#${u}s)" stroke="#4a5363"/>
+   <rect x="34" y="62" width="84" height="56" rx="5" fill="#0f1217"/>
+   <text x="76" y="86" text-anchor="middle" fill="${c}" font-size="12" font-weight="800">GIGABYTE</text>
+   <text x="76" y="103" text-anchor="middle" fill="#a8b0bf" font-size="8.5">SSD 480 GB, SATA</text>
+   <text x="76" y="168" text-anchor="middle" fill="#e9eeff" font-size="10" font-weight="700">C: sistema</text>
+   <!-- conectores na borda curta (em cima): dados (7 pinos) e energia (15 pinos) -->
+   <rect x="36" y="38" width="26" height="9" rx="1.5" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 5}, (_, i) => `<rect x="${39 + i * 4.4}" y="41" width="2.6" height="4" fill="#d4a542"/>`).join('')}
+   <rect x="68" y="38" width="48" height="9" rx="1.5" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 10}, (_, i) => `<rect x="${71 + i * 4.4}" y="41" width="2.6" height="4" fill="#d4a542"/>`).join('')}</g></svg>`; }
+
+
+const Pp = d => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const I = {db: Pp('<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>'), chev: Pp('<path d="m6 9 6 6 6-6"/>'), search: Pp('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')};
+const CDN = id => `https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/library_600x900.jpg`;
+const GPUS = [['RTX 5060 (a sua)', 1], ['GTX 1050 Ti', .32], ['RTX 3060', .82], ['RTX 4070', 1.45], ['RX 7600', .95]];
+// [nome, tipo, img, fps base, 1% base, quem limita, origem, parte da placa (0 a 1)]
+const G = [
+ ['Valorant', 'tiro competitivo', ['#ff4655', '#2a0f18', 'V'], 388, 241, 'c', 'm', .25], ['Counter-Strike 2', 'tiro competitivo', 730, 284, 158, 'c', 'm', .35],
+ ['Minecraft', 'mundo aberto', ['#5b8c32', '#3a2a1a', 'M'], 210, 120, 'c', 's', .3], ['Apex Legends', 'battle royale', 1172470, 163, 104, 'g', 'm', .7],
+ ['PUBG', 'battle royale', 578080, 142, 88, 'g', 's', .65], ['Fortnite', 'battle royale', ['#4a6cf7', '#8b3fd9', 'F'], 137, 95, 'g', 'm', .7],
+ ['Forza Horizon 5', 'corrida', 1551360, 118, 92, 'g', 's', .85], ['Warzone', 'battle royale', 1962663, 112, 71, 'g', 't', .75],
+ ['GTA V', 'mundo aberto', 271590, 97, 72, 'c', 'm', .3], ['Rust', 'sobrevivência', 252490, 94, 52, 'c', 's', .4], ['Baldur\'s Gate 3', 'RPG', 1086940, 82, 54, 'g', 's', .7],
+ ['Red Dead Redemption 2', 'mundo aberto', 1174180, 74, 55, 'g', 't', .9], ['Cyberpunk 2077', 'mundo aberto', 1091500, 71, 52, 'g', 'm', .9], ['Elden Ring', 'RPG', 1245620, 60, 48, 'x', 's', .8]];
+const SRC = {m:['medido', 'm'], s:['simulado', 's'], t:['tabela', 't']}, LIM = {c:'processador', g:'placa de vídeo', x:'limite do jogo (60)'};
+const st = {};
+const S = app => st[app.dataset.v] ||= {gpu:0};
+const calc = (g, s) => { const k = GPUS[s.gpu][1], p = g[7]; let f = Math.round(g[3] * ((1 - p) + p * k)); let lo = Math.round(g[4] * ((1 - p) + p * k)); if (g[5] === 'x') { f = Math.min(60, f); lo = Math.min(48, lo); } const lim = g[5] === 'x' ? 'x' : (k < .9 && p > .5) ? 'g' : (k > 1.2 && p < .8) ? 'c' : g[5]; return {f, lo, lim, src: s.gpu ? (g[6] === 't' ? 't' : 's') : g[6]}; };
+const cov = (g, w, h) => typeof g[2] === 'number' ? `<div class="cov" style="width:${w}px;height:${h}px;background-image:url(${CDN(g[2])})"></div>` : `<div class="cov" style="width:${w}px;height:${h}px;background:linear-gradient(160deg,${g[2][0]},${g[2][1]});display:flex;align-items:center;justify-content:center;font:800 ${h * .45}px Onest">${g[2][2]}</div>`;
+const head = `<div class="head"><h1>Jogos</h1><div class="subtabs"><span>Agora</span><span>Overlay</span><span>Histórico</span><span>Biblioteca</span><span class="on">FPS esperado</span></div><span class="btn s" style="margin-left:auto">${I.db}Banco de FPS ${I.chev}</span></div>`;
+const gsel = s => `<select data-gpu="1">${GPUS.map(([n], i) => `<option value="${i}" ${i === s.gpu ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+const balPos = s => [58, 22, 50, 74, 60][s.gpu];
+const balTxt = s => ['Equilibrado, puxando um pouco para o processador: nos jogos leves ele segura o FPS.', 'A placa limita quase tudo: trocar a placa daria o maior ganho.', 'Equilibrado: placa e processador andam juntos.', 'O processador limita bastante: com essa placa o Xeon vira o gargalo.', 'Equilibrado, puxando um pouco para o processador.'][s.gpu];
+const parts = (s, vert) => `<div style="display:${vert ? 'flex' : 'grid'};${vert ? 'flex-direction:column' : 'grid-template-columns:1fr 1fr'};gap:10px"><div><span class="small">Processador</span><div class="sel">${artCpu('#9b7bff').replace('class="art"', 'class="art"')}<select><option>Xeon E5-2667 v4 (o seu)</option><option>Ryzen 5 5600</option><option>Core i5-12400F</option></select>${I.chev}</div></div><div><span class="small">Placa de vídeo</span><div class="sel">${artGpu('#ff9a52', false)}${gsel(s)}${I.chev}</div></div></div>`;
+const bal = s => `<div style="display:flex;flex-direction:column;gap:8px"><span class="small">Quem segura o FPS</span><div class="bal"><i style="left:${balPos(s)}%"></i></div><div style="display:flex;justify-content:space-between" class="small"><span>a placa limita</span><span>equilibrado</span><span>o processador limita</span></div><span style="font-weight:600;font-size:13.5px">${balTxt(s)}</span></div>`;
+const opts = `<div class="opts">${[['Resolução', '1920x1080'], ['Gráficos', 'Alto'], ['DLSS / FSR', 'desligado'], ['Limite de FPS', 'sem limite']].map(([a, b]) => `<div class="op"><span class="small">${a}</span><b>${b} ▾</b></div>`).join('')}</div>`;
+const legend = `<div style="display:flex;gap:8px;align-items:center"><span class="src m">medido</span><span class="src s">simulado</span><span class="src t">tabela</span></div>`;
+
+function v1(app){ const s = S(app), mx = 420;
+ const rows = G.map(g => { const c = calc(g, s), col = c.f >= 144 ? '#5fe0a2' : c.f >= 75 ? '#3ed6ff' : c.f >= 60 ? '#ffd166' : '#ff6b86';
+  return `<div class="tr">${cov(g, 30, 40)}<b style="font-size:14.5px">${g[0]}</b><span class="small" style="font-size:12.5px">${g[1]}</span><div class="fbar"><i style="width:${c.f / mx * 100}%;background:${col}"></i><u style="left:${75 / mx * 100}%"></u></div><b class="num" style="text-align:right;font-size:20px;color:${col}">${c.f}</b><span class="num" style="color:#c7d0f0">${c.lo}</span><div style="display:flex;gap:8px;align-items:center"><span class="lim ${c.lim}">${LIM[c.lim]}</span><span class="src ${c.src}" style="margin-left:auto">${SRC[c.src][0]}</span></div></div>`; }).join('');
+ return head + `<div class="pc" style="display:grid;grid-template-columns:1.2fr 1fr 1.1fr;gap:24px;align-items:end">${parts(s)}${bal(s)}<div style="display:flex;flex-direction:column;gap:8px">${opts}</div></div>
+  <div class="pc" style="flex:1;display:flex;flex-direction:column;gap:5px;overflow:hidden"><div style="display:grid;grid-template-columns:44px 1.3fr .8fr 1.6fr 80px 110px 230px;gap:14px;padding:0 14px" class="small"><span></span><span>Jogo</span><span>Tipo</span><span>FPS médio (o risco é o 75 Hz do seu monitor)</span><span style="text-align:right">FPS</span><span>1% mais baixo</span><span>Quem limita e de onde vem</span></div>${rows}</div>`; }
+
+function v2(app){ const s = S(app);
+ const cards = G.slice(0, 12).map(g => { const c = calc(g, s); return `<div class="cc" ${typeof g[2] === 'number' ? `style="background-image:url(${CDN(g[2])})"` : ''}>${typeof g[2] === 'number' ? '' : `<div class="ini" style="--c1:${g[2][0]};--c2:${g[2][1]}">${g[2][2]}</div>`}<span class="src ${c.src}">${SRC[c.src][0]}</span><div class="ov"><b style="font-size:14px">${g[0]}</b><div><b class="f num">${c.f}</b><span class="small" style="font-size:13px"> FPS</span></div><span class="small" style="color:#c7d0f0">1% baixo ${c.lo}, ${LIM[c.lim]} limita</span></div></div>`; }).join('');
+ return head + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:420px 1fr;gap:14px"><div class="pc" style="display:flex;flex-direction:column;gap:18px;padding:18px 20px"><b style="font-size:16px">Simular com</b>${parts(s, 1)}${bal(s)}<div style="display:flex;flex-direction:column;gap:8px"><span class="small">Ajustes</span>${opts}</div><div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><span class="small">De onde vem o número</span>${legend}</div></div>
+  <div class="pc" style="display:flex;flex-direction:column;gap:10px;overflow:hidden"><div style="display:flex;align-items:center;gap:10px"><div class="sel" style="width:300px;cursor:text">${I.search}<span class="small" style="font-size:13px">Procurar jogo</span></div><span class="small" style="margin-left:auto">do que mais roda para o que menos roda</span></div><div class="cg">${cards}</div></div></div>`; }
+
+function v3(app){ const s = S(app), mx = 420, sorted = G.map(g => [g, calc(g, s)]).sort((a, b) => b[1].f - a[1].f);
+ const mk = (v, c, t) => `<div class="mk" style="left:${v / mx * 100}%;background:${c}"></div>`;
+ const rows = sorted.map(([g, c]) => { const col = c.f >= 144 ? '#5fe0a2' : c.f >= 75 ? '#3ed6ff' : c.f >= 60 ? '#ffd166' : '#ff6b86';
+  return `<div class="br">${cov(g, 28, 38)}<b style="font-size:14px">${g[0]}</b><div class="bt"><i style="width:${c.f / mx * 100}%;background:${col}"></i>${mk(60, '#ffd16688')}${mk(75, '#ffffff')}${mk(144, '#5fe0a288')}</div><b class="num" style="font-size:20px;color:${col}">${c.f} <span class="small">fps</span></b><span class="src ${c.src}" style="justify-self:start">${SRC[c.src][0]}</span></div>`; }).join('');
+ return head + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:420px 1fr;gap:14px"><div class="pc" style="display:flex;flex-direction:column;gap:18px;padding:18px 20px"><b style="font-size:16px">Simular com</b>${parts(s, 1)}${bal(s)}<div style="display:flex;flex-direction:column;gap:8px"><span class="small">Ajustes</span>${opts}</div></div>
+  <div class="pc" style="display:flex;flex-direction:column;gap:2px;overflow:hidden"><div class="br small" style="padding-bottom:6px"><span></span><span>Jogo</span><div style="position:relative;height:16px">${[[60, '60', '#ffd166', '-100%'], [75, '75 (seu monitor)', '#fff', '6px'], [144, '144', '#5fe0a2', '6px']].map(([v, t, c, tx]) => `<span style="position:absolute;left:${v / mx * 100}%;transform:translateX(${tx});color:${c};white-space:nowrap;font-weight:600">${t}</span>`).join('')}</div><span>FPS médio</span><span>De onde vem</span></div>${rows}</div></div>`; }
+
+function render(app){ app.innerHTML = ({1:v1, 2:v2, 3:v3})[app.dataset.v](app) + document.getElementById('dock').innerHTML; const sel = app.querySelector('[data-gpu]'); if (sel) sel.addEventListener('change', e => { S(app).gpu = +e.target.value; render(app); }); }
+document.querySelectorAll('.app').forEach(render);
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>
