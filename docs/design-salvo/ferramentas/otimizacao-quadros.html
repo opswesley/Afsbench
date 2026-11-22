@@ -1,0 +1,96 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<h2>Ferramentas, aba Otimização: quadros (aprovado)</h2>
+<p class="subtitle">O modo jogo deixa o Windows mais leve e volta tudo ao que era quando você desliga ou fecha o AfsBench. Clique no botão do modo jogo e nas chaves para ver como muda (é só desenho: nada é aplicado no PC).</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500;cursor:pointer}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;white-space:nowrap;cursor:pointer;justify-content:center}
+.btn.p{background:#3ed6ff;color:#06202b}.btn.s{background:#1d2c58;color:#e9eeff}.btn.off{background:#ff5c7a;color:#2a0610}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#17244a;color:#8c9ac4;white-space:nowrap}
+.tag.w{background:#2a2210;color:#ffb347}.tag.g{background:#0f2e22;color:#5fe0a2}
+.pc{background:#101b38;border-radius:18px;padding:16px 18px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.tog{width:40px;height:22px;border-radius:11px;background:#3ed6ff;position:relative;flex:none;cursor:pointer}.tog i{position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#06202b}.tog.off{background:#24345f}.tog.off i{left:3px;right:auto;background:#8c9ac4}
+.row{display:flex;align-items:center;gap:12px;background:#141f42;border-radius:12px;padding:9px 14px}
+.row .tx{flex:1;min-width:0}.row .tx b{display:block;font-size:14px}
+.chk{width:20px;height:20px;border-radius:6px;border:2px solid #3a4a7a;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}.chk.on{background:#3ed6ff;border-color:#3ed6ff;color:#06202b}
+.big{border-radius:22px;padding:22px 26px;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center}
+.big.on{background:linear-gradient(110deg,#0f3a2a,#101b38 60%)}.big.offs{background:#101b38}
+.power{width:84px;height:84px;border-radius:26px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.power svg{width:42px;height:42px;stroke-width:2.2}
+.mem{height:18px;border-radius:9px;background:#1d2c58;overflow:hidden;display:flex}.mem i{display:block;height:100%}
+.q{background:#101b38;border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:hidden}
+.q .h{display:flex;align-items:center;gap:10px}.q .h b{font-size:16px}
+.ico2{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 18%,transparent);color:var(--k);flex:none}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="2"></div></div><div class="card-body"><h3>2. Quadros</h3><p>Cada ferramenta num quadro, como nas telas Testes ao vivo e Jogos > Agora que você escolheu: o modo jogo grande no começo e os outros do lado. Tudo cabe numa tela, sem rolar.</p></div></div>
+</div>
+
+<script>
+(function(){
+const Pp = d => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const I = {pow: Pp('<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>'), ok: Pp('<path d="M20 6 9 17l-5-5"/>'), gpu: Pp('<path d="M2 21V3M2 5h18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2"/><circle cx="16" cy="11" r="2"/><circle cx="8" cy="11" r="2"/>'), ram: Pp('<path d="M6 19v-3M10 19v-3M14 19v-3M18 19v-3M2 15h20M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/>'), boot: Pp('<path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>'), x: Pp('<path d="M18 6 6 18M6 6l12 12"/>'), shield: Pp('<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'), refresh: Pp('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'), warn: Pp('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 2-3"/><path d="M12 9v4M12 17h.01"/>')};
+const TW = [['Plano de energia: Alto desempenho', 'o processador fica pronto para subir o clock na hora'], ['Modo de Jogo do Windows', 'o Windows dá preferência ao jogo'], ['Desligar a gravação em segundo plano do Xbox', 'para de gravar os últimos minutos sem você pedir'], ['Otimização para jogos em janela', 'jogos em janela sem bordas com menos atraso'], ['Desligar a aceleração do mouse', 'a mira fica mais constante']];
+const CLOSE = [['OneDrive', 'sincroniza arquivos (usa disco e internet)', '180 MB', 1], ['Microsoft Teams', 'chamadas e chat', '420 MB', 1], ['Widgets do Windows', 'notícias e clima', '160 MB', 1], ['Vincular ao Celular', 'notificações do celular', '95 MB', 1], ['Google Chrome', '12 abas abertas', '1,8 GB', 0]];
+const KEEP = [['OBS, Discord, Spotify', 'sua live e o áudio dela'], ['Steam, Riot, Epic', 'lojas e anticheat dos jogos'], ['NVIDIA, PawnIO', 'driver e sensores'], ['HopToDesk', 'acesso remoto'], ['Cloudflare WARP', 'VPN']];
+const BOOT = [['Steam', 1, 'alto'], ['Discord', 1, 'médio'], ['OneDrive', 0, 'alto'], ['Spotify', 0, 'médio'], ['Radmin VPN', 1, 'baixo'], ['NVIDIA Broadcast', 1, 'baixo']];
+const st = {};
+const S = app => st[app.dataset.v] ||= {on:0, tw:[1, 1, 1, 1, 1], cl:CLOSE.map(c => c[3]), boot:BOOT.map(b => b[1])};
+const head = `<div class="head"><h1>Ferramentas</h1><div class="subtabs"><span class="on">Otimização</span><span>Rede</span><span>Programas</span><span>Drivers</span><span>Overclock na BIOS</span></div></div>`;
+const tog = (on, d) => `<span class="tog${on ? '' : ' off'}" ${d}><i></i></span>`;
+const chk = (on, d) => `<span class="chk${on ? ' on' : ''}" ${d}>${on ? I.ok.replace('class="ic"', 'class="ic" style="width:13px;height:13px;stroke-width:3"') : ''}</span>`;
+const bigCard = s => `<div class="big ${s.on ? 'on' : 'offs'}"><div class="power" data-on="1" style="background:${s.on ? '#5fe0a2' : '#1d2c58'};color:${s.on ? '#06202b' : '#8c9ac4'}">${I.pow}</div>
+ <div><b style="font-size:24px">${s.on ? 'Modo jogo ligado' : 'Modo jogo desligado'}</b><div style="font-size:14.5px;color:#c7d0f0;margin-top:2px">${s.on ? `Ligado há 12 minutos: ${s.tw.filter(Boolean).length} ajustes aplicados e ${s.cl.filter(Boolean).length} programas fechados. Tudo volta ao normal quando você desligar ou fechar o AfsBench.` : 'Deixa o Windows mais leve para jogar e fazer live. Volta tudo ao que era quando você desliga ou fecha o AfsBench. Não mexe em antivírus, Windows Update nem em nada que peça reiniciar.'}</div></div>
+ <span class="btn ${s.on ? 'off' : 'p'}" data-on="1" style="padding:14px 22px;font-size:15px">${s.on ? 'Desligar e voltar ao normal' : 'Ligar modo jogo'}</span></div>`;
+const tweaks = s => TW.map(([n, d], i) => `<div class="row">${tog(s.tw[i], `data-tw="${i}"`)}<div class="tx"><b>${n}</b><span class="small">${d}</span></div></div>`).join('');
+const closeList = (s, n = 99) => CLOSE.slice(0, n).map(([n, d, m], i) => `<div class="row">${chk(s.cl[i], `data-cl="${i}"`)}<div class="tx"><b>${n}</b><span class="small">${d}</span></div><span class="small">${m}</span>${s.cl[i] && !CLOSE[i][3] ? '' : CLOSE[i][3] ? '<span class="tag g">sugerido</span>' : ''}</div>`).join('');
+const keep = () => `<div style="display:flex;flex-wrap:wrap;gap:6px">${KEEP.map(([n, d]) => `<span class="tag" style="font-size:12px;padding:5px 10px"><b style="color:#c7d0f0">${n}</b>: ${d}</span>`).join('')}</div>`;
+const hags = `<div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;align-items:center;gap:10px"><div class="tx"><b>Agendamento de GPU por hardware (HAGS)</b><span class="small">a placa organiza a própria fila. Precisa para o Frame Generation do DLSS.</span></div><span class="tag w">precisa reiniciar</span></div><div style="display:flex;gap:8px;align-items:center"><span class="tag g" style="font-size:12px;padding:5px 10px">ligado agora</span><span class="btn s" style="padding:7px 12px;margin-left:auto">Desligar</span><span class="btn s" style="padding:7px 12px">Voltar ao original</span></div></div>`;
+const mem = `<div class="row" style="flex-direction:column;align-items:stretch;gap:8px"><div class="tx"><b>Liberar memória em espera</b><span class="small">o Windows guarda arquivos usados há pouco na RAM; o botão libera essa reserva sem fechar nada</span></div><div class="mem"><i style="width:41%;background:#3fd6c6"></i><i style="width:26%;background:#3fd6c666"></i></div><div style="display:flex;gap:14px;align-items:center" class="small"><span><b style="color:#3fd6c6">9,8 GB</b> em uso</span><span><b style="color:#9fe9e1">6,2 GB</b> em espera</span><span>8 GB livres</span><span class="btn s" style="padding:7px 12px;margin-left:auto">Liberar agora</span></div></div>`;
+const boot = (s, n = 99) => BOOT.slice(0, n).map(([n, , imp], i) => `<div class="row" style="padding:7px 14px">${tog(s.boot[i], `data-bt="${i}"`)}<div class="tx"><b>${n}</b></div><span class="small">${s.boot[i] ? 'abre com o Windows' : 'não abre'}</span><span class="tag" style="min-width:70px;text-align:center">${imp} impacto</span></div>`).join('');
+
+function v1(app){ const s = S(app);
+ return head + bigCard(s) + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:14px">
+  <div class="pc" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:10px"><b style="font-size:16px">O que o modo jogo faz</b><span class="small">mude antes de ligar</span></div>${tweaks(s)}
+   <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><b style="font-size:16px">Fechar ao ligar</b><span class="small">abrem de novo quando você desliga</span><span class="btn s" style="padding:6px 10px;margin-left:auto">${I.refresh}Atualizar</span></div>${closeList(s, 4)}</div>
+  <div class="pc" style="display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Ferramentas avulsas</b>${hags}${mem}<div style="display:flex;align-items:center;gap:10px;margin-top:4px"><b style="font-size:15px">Programas que abrem com o Windows</b><span class="small">vale a partir do próximo boot</span></div>${boot(s, 5)}</div></div>`; }
+
+function v2(app){ const s = S(app);
+ const q = (k, ic, t, sub, body, extra = '') => `<div class="q" ${extra}><div class="h"><div class="ico2" style="--k:${k}">${I[ic]}</div><div><b>${t}</b><div class="small">${sub}</div></div></div>${body}</div>`;
+ return head + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 1fr 1fr;grid-template-rows:auto 1fr;gap:14px">
+  <div style="grid-column:1/-1">${bigCard(s)}</div>
+  ${q('#5fe0a2', 'pow', 'Ajustes do modo jogo', 'o que muda quando você liga', tweaks(s))}
+  ${q('#ff9a52', 'x', 'Fechar ao ligar', 'e o que o modo jogo nunca fecha', closeList(s) + '<div class="small" style="margin-top:4px">Nunca fecha:</div>' + keep())}
+  <div style="display:flex;flex-direction:column;gap:14px;min-height:0">${q('#3ed6ff', 'gpu', 'Placa de vídeo', 'HAGS', hags.replace('<div class="row" style="flex-direction:column', '<div class="row" style="background:none;padding:0;flex-direction:column'))}${q('#3fd6c6', 'ram', 'Memória', 'em espera', mem.replace('<div class="row" style="flex-direction:column', '<div class="row" style="background:none;padding:0;flex-direction:column'))}${q('#b58cff', 'boot', 'Abrem com o Windows', `${s.boot.filter(Boolean).length} de ${BOOT.length} abrem sozinhos`, boot(s, 3) + '<span class="small">e mais 3 na lista completa</span>', 'style="flex:1"')}</div></div>`; }
+
+function v3(app){ const s = S(app);
+ return head + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:760px 1fr;gap:14px">
+  <div class="pc" style="display:flex;flex-direction:column;gap:10px;padding:0;overflow:hidden">${bigCard(s).replace('class="big', 'class="big" style="grid-template-columns:auto 1fr;border-radius:0" data-x="')}
+   <div style="padding:0 18px 16px;display:flex;flex-direction:column;gap:8px"><b style="font-size:15px">O que ele faz</b>${tweaks(s)}<b style="font-size:15px;margin-top:6px">Fecha ao ligar</b>${closeList(s)}<span class="small" style="margin-top:2px">Nunca fecha: live e áudio, lojas e anticheat, driver, acesso remoto e VPN.</span></div></div>
+  <div style="display:flex;flex-direction:column;gap:14px;min-height:0"><div class="pc" style="display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Placa de vídeo</b>${hags}</div><div class="pc" style="display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Memória</b>${mem}</div>
+   <div class="pc" style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:10px"><b style="font-size:16px">Programas que abrem com o Windows</b><span class="small">igual ao Gerenciador de Tarefas; vale a partir do próximo boot</span></div>${boot(s)}</div></div></div>`; }
+
+function render(app){ app.innerHTML = ({1:v1, 2:v2, 3:v3})[app.dataset.v](app) + document.getElementById('dock').innerHTML; }
+document.querySelectorAll('.app').forEach(a => { render(a); a.addEventListener('click', e => { const s = S(a), t = e.target.closest('[data-on],[data-tw],[data-cl],[data-bt]'); if (!t) return;
+ if (t.dataset.on) s.on = s.on ? 0 : 1; if (t.dataset.tw) s.tw[+t.dataset.tw] ^= 1; if (t.dataset.cl) s.cl[+t.dataset.cl] ^= 1; if (t.dataset.bt) s.boot[+t.dataset.bt] ^= 1; render(a); }); });
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>
