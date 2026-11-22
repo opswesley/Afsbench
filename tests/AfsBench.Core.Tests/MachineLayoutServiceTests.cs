@@ -61,3 +61,40 @@ public class MachineLayoutServiceTests
         Assert.Equal(1, changed);
     }
 }
+
+public class MachineLayoutServiceErrorTests
+{
+    [Fact]
+    public async Task PartesSemResposta_VaoParaError()
+    {
+        using var service = new MachineLayoutService(
+            _ => Task.FromResult(new MachineLayout { FailedParts = ["usb"] }),
+            (prev, _) => Task.FromResult(prev),
+            TimeSpan.FromMilliseconds(20));
+        var errors = new List<Exception>();
+        service.Error += ex => { lock (errors) errors.Add(ex); };
+        service.Start();
+        await service.FirstRead.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        await Task.Delay(120, TestContext.Current.CancellationToken);
+        lock (errors)
+        {
+            // Mesmo conjunto de partes: avisa uma vez só.
+            var e = Assert.Single(errors);
+            Assert.Contains("usb", e.Message);
+        }
+    }
+
+    [Fact]
+    public async Task DepoisDoDispose_NaoAvisaChanged()
+    {
+        var gate = new TaskCompletionSource<MachineLayout>();
+        var service = new MachineLayoutService(_ => gate.Task, (prev, _) => Task.FromResult(prev), TimeSpan.FromMilliseconds(20));
+        var changed = 0;
+        service.Changed += _ => changed++;
+        service.Start();
+        service.Dispose();
+        gate.SetResult(new MachineLayout());
+        await service.FirstRead.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(0, changed);
+    }
+}

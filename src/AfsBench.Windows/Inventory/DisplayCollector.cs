@@ -50,12 +50,12 @@ public sealed partial class DisplayCollector
     }
 
     /// <summary>
-    /// Telas ligadas na área de trabalho: nome do dispositivo ("\\.\DISPLAY1") e o começo da instância WMI
+    /// Telas ligadas na área de trabalho: nome do dispositivo ("\\.\DISPLAY1"), a placa que liga a tela e o começo da instância WMI
     /// ("DISPLAY\AOC2402\5&amp;abc&amp;0&amp;UID4353") para casar com as classes de root\wmi.
     /// </summary>
-    internal static IReadOnlyList<(string DeviceName, string InstancePrefix)> ActiveScreens()
+    internal static IReadOnlyList<(string DeviceName, string InstancePrefix, string? AdapterName)> ActiveScreens()
     {
-        var list = new List<(string, string)>();
+        var list = new List<(string, string, string?)>();
         for (uint i = 0; ; i++)
         {
             var adapter = DisplayDevice.Create();
@@ -66,7 +66,7 @@ public sealed partial class DisplayCollector
             var name = adapter.GetDeviceName();
             var monitor = DisplayDevice.Create();
             if (EnumDisplayDevicesW(name, 0, ref monitor, GetDeviceInterfaceName))
-                list.Add((name, InstancePrefix(monitor.GetDeviceId())));
+                list.Add((name, InstancePrefix(monitor.GetDeviceId()), WmiMappings.Clean(adapter.GetDeviceString())));
         }
         return list;
     }

@@ -16,23 +16,37 @@ public static partial class MachineLayoutProbe
     private const string SecureBootKey = @"SYSTEM\CurrentControlSet\Control\SecureBoot\State";
     private static readonly string[] VirtualNames = ["Radmin", "WARP", "VPN", "TAP"];
 
+    // Cada parte é uma só para o programa todo: se uma leitura ficar presa, a próxima não abre outra thread,
+    // só pula a parte (fica o valor anterior) até a presa voltar.
+    private static readonly TimedPart<int?> SlotsPart = new("memória", ReadMemorySlots);
+    private static readonly TimedPart<bool?> LaptopPart = new("chassi", ReadIsLaptop);
+    private static readonly TimedPart<PcieInfo> PciePart = new("pcie", ReadPcie);
+    private static readonly TimedPart<DiskCount> DisksPart = new("discos", ReadDisks);
+    private static readonly TimedPart<UsbCount> UsbPart = new("usb", ReadUsb);
+    private static readonly TimedPart<NetLink> NetPart = new("rede", ReadNetwork);
+    private static readonly TimedPart<List<MonitorLink>> MonitorsPart = new("monitores", ReadMonitors);
+    private static readonly TimedPart<OsDates> OsPart = new("windows", ReadOsDates);
+    private static readonly TimedPart<bool?> UefiPart = new("uefi", ReadUefi);
+    private static readonly TimedPart<bool?> SecureBootPart = new("secure boot", ReadSecureBoot);
+    private static readonly TimedPart<string> TpmPart = new("tpm", ReadTpm);
+
     /// <summary>Leitura completa, bloqueando quem chama (no máximo uns 8 s). Use fora da thread da tela.</summary>
     public static MachineLayout Read() => ReadAsync(CancellationToken.None).GetAwaiter().GetResult();
 
-    /// <summary>Leitura completa: todas as partes ao mesmo tempo, cada uma com o seu limite de tempo.</summary>
+    /// <summary>Leitura completa: todas as partes ao mesmo tempo, cada uma com o seu limite de tempo. Nunca lança.</summary>
     public static async Task<MachineLayout> ReadAsync(CancellationToken ct)
     {
-        var slots = Part(ReadMemorySlots, ct);
-        var laptop = Part(ReadIsLaptop, ct);
-        var pcie = Part(ReadPcie, ct);
-        var disks = Part(ReadDisks, ct);
-        var usb = Part(ReadUsb, ct);
-        var net = Part(ReadNetwork, ct);
-        var monitors = Part(ReadMonitors, ct);
-        var os = Part(ReadOsDates, ct);
-        var uefi = Part(ReadUefi, ct);
-        var secure = Part(ReadSecureBoot, ct);
-        var tpm = Part(ReadTpm, ct);
+        var slots = SlotsPart.RunAsync(PartTimeout, ct);
+        var laptop = LaptopPart.RunAsync(PartTimeout, ct);
+        var pcie = PciePart.RunAsync(PartTimeout, ct);
+        var disks = DisksPart.RunAsync(PartTimeout, ct);
+        var usb = UsbPart.RunAsync(PartTimeout, ct);
+        var net = NetPart.RunAsync(PartTimeout, ct);
+        var monitors = MonitorsPart.RunAsync(PartTimeout, ct);
+        var os = OsPart.RunAsync(PartTimeout, ct);
+        var uefi = UefiPart.RunAsync(PartTimeout, ct);
+        var secure = SecureBootPart.RunAsync(PartTimeout, ct);
+        var tpm = TpmPart.RunAsync(PartTimeout, ct);
         await Task.WhenAll(slots, laptop, pcie, disks, usb, net, monitors, os, uefi, secure, tpm);
 
         return new MachineLayout
@@ -53,16 +67,24 @@ public static partial class MachineLayoutProbe
             Uefi = uefi.Result.Value,
             SecureBoot = secure.Result.Value,
             Tpm = tpm.Result.Value,
+            FailedParts = Failed(
+                (SlotsPart.Name, slots.Result.Status), (LaptopPart.Name, laptop.Result.Status), (PciePart.Name, pcie.Result.Status),
+                (DisksPart.Name, disks.Result.Status), (UsbPart.Name, usb.Result.Status), (NetPart.Name, net.Result.Status),
+                (MonitorsPart.Name, monitors.Result.Status), (OsPart.Name, os.Result.Status), (UefiPart.Name, uefi.Result.Status),
+                (SecureBootPart.Name, secure.Result.Status), (TpmPart.Name, tpm.Result.Status)),
         };
     }
 
-    /// <summary>Relê só USB e rede (o que muda com o PC ligado). Parte que falhar mantém o valor anterior.</summary>
+    /// <summary>
+    /// Relê só USB e rede (o que muda com o PC ligado). Parte que falhar, demorar ou ainda estiver presa da vez
+    /// anterior mantém o valor anterior. Nunca lança.
+    /// </summary>
     public static async Task<MachineLayout> ReadLiveAsync(MachineLayout previous, CancellationToken ct)
     {
-        var usb = Part(ReadUsb, ct);
-        var net = Part(ReadNetwork, ct);
+        var usb = UsbPart.RunAsync(PartTimeout, ct);
+        var net = NetPart.RunAsync(PartTimeout, ct);
         await Task.WhenAll(usb, net);
-        var layout = previous;
+        var layout = previous with { FailedParts = Failed((UsbPart.Name, usb.Result.Status), (NetPart.Name, net.Result.Status)) };
         if (usb.Result.Ok && usb.Result.Value is { } u)
             layout = layout with { Usb3InUse = u.Usb3, Usb2InUse = u.Usb2, UsbSpeedKnown = true };
         if (net.Result.Ok)
@@ -70,20 +92,13 @@ public static partial class MachineLayoutProbe
         return layout;
     }
 
-    private readonly record struct PartResult<T>(bool Ok, T? Value);
-
-    // Roda uma parte numa thread do pool com tempo máximo. Se travar, a thread fica para trás, mas ninguém espera por ela.
-    private static async Task<PartResult<T>> Part<T>(Func<T?> read, CancellationToken ct)
-    {
-        try
+    private static List<string> Failed(params (string Name, TimedPartStatus Status)[] parts) =>
+        [.. parts.Where(p => p.Status != TimedPartStatus.Ok).Select(p => p.Status switch
         {
-            return new PartResult<T>(true, await Task.Run(read, ct).WaitAsync(PartTimeout, ct));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            return new PartResult<T>(false, default);
-        }
-    }
+            TimedPartStatus.TimedOut => p.Name + " (sem resposta)",
+            TimedPartStatus.Skipped => p.Name + " (ainda presa)",
+            _ => p.Name + " (erro)",
+        })];
 
     // ---------- Memória e chassi ----------
 
@@ -217,13 +232,25 @@ public static partial class MachineLayoutProbe
                 var connected = BitConverter.ToInt32(info, 31) == 1;
                 if (!connected || info[24] != 0)
                     continue;
-                if (info[23] >= 3)
+                if (info[23] >= 3 || OperatingAtSuperSpeed(hub, port))
                     usb3++;
                 else
                     usb2++;
             }
         }
         return hubsRead == 0 ? null : new UsbCount(usb3, usb2);
+    }
+
+    // USB_NODE_CONNECTION_INFORMATION_EX_V2: entra ConnectionIndex, Length = 16 e os protocolos (1.1, 2.0 e 3.0);
+    // volta Flags no byte 12, com o bit 0 ligado quando o aparelho está rodando em SuperSpeed ou mais.
+    private static bool OperatingAtSuperSpeed(Microsoft.Win32.SafeHandles.SafeFileHandle hub, int port)
+    {
+        var v2 = new byte[16];
+        BitConverter.TryWriteBytes(v2.AsSpan(0, 4), port);
+        BitConverter.TryWriteBytes(v2.AsSpan(4, 4), 16);
+        BitConverter.TryWriteBytes(v2.AsSpan(8, 4), 0x7);
+        return DeviceIoControl(hub, IoctlUsbGetNodeConnectionInformationExV2, v2, v2.Length, v2, v2.Length, out var got, IntPtr.Zero)
+               && got >= 16 && (BitConverter.ToUInt32(v2, 12) & 0x1) != 0;
     }
 
     // ---------- Rede ----------
@@ -264,15 +291,19 @@ public static partial class MachineLayoutProbe
             // Sem EDID: monitor aparece com nome genérico.
         }
         var screens = DisplayCollector.ActiveScreens();
+        var pcieGpu = new Lazy<string?>(() => PciDevices().Where(d => d.BaseClass == 0x03 && d.Current is not null)
+            .OrderByDescending(d => d.Max ?? d.Current).FirstOrDefault()?.Name);
         var list = new List<MonitorLink>();
         foreach (var m in Query("SELECT InstanceName, VideoOutputTechnology, Active FROM WmiMonitorConnectionParams", @"root\wmi"))
         {
             if (m["Active"] is false || m["InstanceName"] is not string instance)
                 continue;
             var tech = m["VideoOutputTechnology"] is uint t ? unchecked((int)t) : -1;
-            // Ainda não sabemos as saídas da placa de vídeo: vai o tipo como o Windows informa.
-            var connection = MachineLayout.ConnectionName(tech, []);
             var screen = screens.FirstOrDefault(s => instance.StartsWith(s.InstancePrefix, StringComparison.OrdinalIgnoreCase));
+            // Saídas pela placa que liga este monitor (ou a placa de vídeo do PCIe). Placa fora das famílias
+            // conhecidas: vai o tipo como o Windows informa.
+            var gpuName = string.IsNullOrWhiteSpace(screen.AdapterName) ? pcieGpu.Value : screen.AdapterName;
+            var connection = MachineLayout.ConnectionName(tech, MachineLayout.KnownGpuOutputs(gpuName));
             var nowHz = screen.DeviceName is { } dev ? DisplayCollector.CurrentRefreshHz(dev) ?? 0 : 0;
             var maxHz = screen.DeviceName is { } dev2 ? DisplayCollector.MaxRefreshHz(dev2) : null;
             names.TryGetValue(instance, out var name);
@@ -361,6 +392,7 @@ public static partial class MachineLayoutProbe
     private const uint OpenExisting = 3;
     private const uint IoctlUsbGetNodeInformation = 0x220408;
     private const uint IoctlUsbGetNodeConnectionInformationEx = 0x220448;
+    private const uint IoctlUsbGetNodeConnectionInformationExV2 = 0x22045C;
     private const uint TbsTpmNotFound = 0x8028400F;
     private static readonly IntPtr InvalidHandle = new(-1);
 
@@ -504,5 +536,6 @@ public static partial class MachineLayoutProbe
     private static partial bool GetFirmwareType(out int firmwareType);
 
     [LibraryImport("tbs.dll")]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static partial uint Tbsi_GetDeviceInfo(uint size, ref TpmDeviceInfo info);
 }

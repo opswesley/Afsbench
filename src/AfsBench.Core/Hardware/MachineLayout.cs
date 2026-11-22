@@ -24,7 +24,10 @@ public sealed record MachineLayout
     public int SataUsed { get; init; }
     public int Usb3InUse { get; init; }
     public int Usb2InUse { get; init; }
-    /// <summary>True: contagem pela velocidade real de cada porta. False: só deu para contar. Null: USB não foi lido.</summary>
+    /// <summary>
+    /// True: contagem pela velocidade real que cada hub informa. Null: nenhum hub respondeu. False fica para uma
+    /// contagem sem velocidade (hoje o leitor não faz essa contagem, então não aparece).
+    /// </summary>
     public bool? UsbSpeedKnown { get; init; }
     public NetLink? Network { get; init; }
     public IReadOnlyList<MonitorLink> Monitors { get; init; } = [];
@@ -33,6 +36,8 @@ public sealed record MachineLayout
     public bool? Uefi { get; init; }
     public bool? SecureBoot { get; init; }
     public string? Tpm { get; init; }
+    /// <summary>Partes que falharam ou não responderam a tempo nesta leitura (para o log).</summary>
+    public IReadOnlyList<string> FailedParts { get; init; } = [];
 
     public const string Internal = "Interna";
 
@@ -66,6 +71,16 @@ public sealed record MachineLayout
             return raw;
         return AdapterTargets.FirstOrDefault(t => gpuOutputs.Contains(t, StringComparer.OrdinalIgnoreCase)) ?? raw;
     }
+
+    // Famílias em que toda placa sai com DisplayPort e HDMI (nenhuma tem DVI): RTX 40 e 50 (desktop e notebook),
+    // Radeon RX 7000 e RX 9000, e Intel Arc. Fora delas não dá para afirmar, e a lista fica vazia.
+    private static readonly System.Text.RegularExpressions.Regex DpHdmiOnly = new(
+        @"\bRTX\s*(40|50)\d\d\b|\bRX\s*(7|9)\d{3}\b|\bArc\b",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>Saídas conhecidas da placa pelo nome; vazia quando não sabemos (aí a ligação vai como o Windows diz).</summary>
+    public static IReadOnlyList<string> KnownGpuOutputs(string? gpuName) =>
+        gpuName is not null && DpHdmiOnly.IsMatch(gpuName) ? ["DisplayPort", "HDMI"] : [];
 
     /// <summary>Verdadeiro se algum tipo de chassi (Win32_SystemEnclosure.ChassisTypes) é de portátil.</summary>
     public static bool IsLaptopChassis(IEnumerable<int> chassisTypes) => chassisTypes.Any(LaptopChassis.Contains);

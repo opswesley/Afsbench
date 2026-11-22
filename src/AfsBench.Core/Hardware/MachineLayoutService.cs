@@ -13,6 +13,8 @@ public sealed class MachineLayoutService(
     private readonly TaskCompletionSource firstRead = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private MachineLayout? current;
     private int started;
+    private int disposed;
+    private string lastFailed = "";
 
     /// <summary>O último layout lido, ou null se ainda não leu (ou se a leitura falhou).</summary>
     public MachineLayout? Current => Volatile.Read(ref current);
@@ -29,12 +31,14 @@ public sealed class MachineLayoutService(
     public void Start()
     {
         if (Interlocked.Exchange(ref started, 1) == 0)
-            _ = Task.Run(LoopAsync);
+        {
+            var ct = stop.Token; // pego aqui: o Dispose pode vir antes de a tarefa começar.
+            _ = Task.Run(() => LoopAsync(ct));
+        }
     }
 
-    private async Task LoopAsync()
+    private async Task LoopAsync(CancellationToken ct)
     {
-        var ct = stop.Token;
         await ReadAllAsync(ct);
         firstRead.TrySetResult();
         try
@@ -50,7 +54,10 @@ public sealed class MachineLayoutService(
                 try
                 {
                     var after = await readLive(before, ct);
+                    if (ct.IsCancellationRequested)
+                        return;
                     Volatile.Write(ref current, after);
+                    ReportFailed(after);
                     if (LiveChanged(before, after))
                         Changed?.Invoke(after);
                 }
@@ -71,7 +78,10 @@ public sealed class MachineLayoutService(
         try
         {
             var layout = await readAll(ct);
+            if (ct.IsCancellationRequested)
+                return;
             Volatile.Write(ref current, layout);
+            ReportFailed(layout);
             Changed?.Invoke(layout);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -84,11 +94,24 @@ public sealed class MachineLayoutService(
         }
     }
 
+    // Avisa as partes que falharam ou não responderam, uma vez para cada conjunto diferente.
+    private void ReportFailed(MachineLayout layout)
+    {
+        var failed = string.Join(", ", layout.FailedParts);
+        if (failed == lastFailed)
+            return;
+        lastFailed = failed;
+        if (failed.Length > 0)
+            Error?.Invoke(new TimeoutException("Partes do layout sem resposta ou com erro: " + failed));
+    }
+
     private static bool LiveChanged(MachineLayout a, MachineLayout b) =>
         a.Usb3InUse != b.Usb3InUse || a.Usb2InUse != b.Usb2InUse || a.UsbSpeedKnown != b.UsbSpeedKnown || a.Network != b.Network;
 
     public void Dispose()
     {
+        if (Interlocked.Exchange(ref disposed, 1) == 1)
+            return;
         stop.Cancel();
         stop.Dispose();
     }
