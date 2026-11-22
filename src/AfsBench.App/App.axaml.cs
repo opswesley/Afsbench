@@ -52,7 +52,11 @@ public partial class App : Application
     private AfsBench.Windows.Devices.DeviceWatcher? devices;
     private AfsBench.App.Devices.ToastWindow? toast;
     private ILogger? optimizationLog;
+    private MachineLayoutService? machineLayout;
     private bool shutDown;
+
+    /// <summary>Layout da máquina para os desenhos (slots, PCIe, USB, rede, monitores). Current fica nulo até a primeira leitura.</summary>
+    public MachineLayoutService? MachineLayout => machineLayout;
 
     private long initializeMs;
 
@@ -250,6 +254,11 @@ public partial class App : Application
             // IDs PCI para o guia de overclock (o chipset): lidos uma vez, em segundo plano.
             var pciIds = new Lazy<IReadOnlyList<string>>(ChipsetProbe.PciIds);
             _ = Task.Run(() => pciIds.Value);
+            // Layout da máquina para os desenhos: lido em segundo plano; USB e rede relidos a cada 30 s.
+            var layoutLog = loggerFactory.CreateLogger("Layout");
+            machineLayout = new MachineLayoutService(MachineLayoutProbe.ReadAsync, MachineLayoutProbe.ReadLiveAsync, TimeSpan.FromSeconds(30));
+            machineLayout.Error += ex => layoutLog.LogWarning(ex, "Leitura do layout da máquina falhou");
+            machineLayout.Start();
             // Compatibilidade de overclock na BIOS para o relatório completo.
             OcGuideResult OcReport()
             {
@@ -615,6 +624,7 @@ public partial class App : Application
         cpuRamLoad?.Stop();
         gpuLoad?.Stop();
         devices?.Dispose();
+        machineLayout?.Dispose();
         toast?.Close();
         overlay?.Dispose();
         captureKeys?.Dispose();

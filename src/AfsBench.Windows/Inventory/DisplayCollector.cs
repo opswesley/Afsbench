@@ -49,6 +49,37 @@ public sealed partial class DisplayCollector
         return result;
     }
 
+    /// <summary>
+    /// Telas ligadas na área de trabalho: nome do dispositivo ("\\.\DISPLAY1") e o começo da instância WMI
+    /// ("DISPLAY\AOC2402\5&amp;abc&amp;0&amp;UID4353") para casar com as classes de root\wmi.
+    /// </summary>
+    internal static IReadOnlyList<(string DeviceName, string InstancePrefix)> ActiveScreens()
+    {
+        var list = new List<(string, string)>();
+        for (uint i = 0; ; i++)
+        {
+            var adapter = DisplayDevice.Create();
+            if (!EnumDisplayDevicesW(null, i, ref adapter, 0))
+                break;
+            if ((adapter.StateFlags & AttachedToDesktop) == 0)
+                continue;
+            var name = adapter.GetDeviceName();
+            var monitor = DisplayDevice.Create();
+            if (EnumDisplayDevicesW(name, 0, ref monitor, GetDeviceInterfaceName))
+                list.Add((name, InstancePrefix(monitor.GetDeviceId())));
+        }
+        return list;
+    }
+
+    private static string InstancePrefix(string interfaceName)
+    {
+        var path = interfaceName.StartsWith(@"\\?\", StringComparison.Ordinal) ? interfaceName[4..] : interfaceName;
+        var guidStart = path.IndexOf("#{", StringComparison.Ordinal);
+        if (guidStart >= 0)
+            path = path[..guidStart];
+        return path.Replace('#', '\\');
+    }
+
     private static uint MaxRefreshAt(string adapterName, uint width, uint height, uint currentHz)
     {
         var max = currentHz;
@@ -93,11 +124,7 @@ public sealed partial class DisplayCollector
     // Interface "\\?\DISPLAY#AOC2402#5&abc&0&UID4353#{guid}" ↔ instância WMI "DISPLAY\AOC2402\5&abc&0&UID4353_0".
     private static Edid? FindEdid(List<Edid> edids, string interfaceName)
     {
-        var path = interfaceName.StartsWith(@"\\?\", StringComparison.Ordinal) ? interfaceName[4..] : interfaceName;
-        var guidStart = path.IndexOf("#{", StringComparison.Ordinal);
-        if (guidStart >= 0)
-            path = path[..guidStart];
-        var instancePrefix = path.Replace('#', '\\');
+        var instancePrefix = InstancePrefix(interfaceName);
         return edids.FirstOrDefault(e => e.InstanceName.StartsWith(instancePrefix, StringComparison.OrdinalIgnoreCase));
     }
 
