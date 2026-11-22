@@ -29,4 +29,12 @@ public class SparkLineTests
         Assert.Empty(SparkLine.Points([], 0, 100, new Size(200, 60)));
         Assert.Empty(SparkLine.Points([null, null], 0, 100, new Size(200, 60)));
     }
+
+    [Fact]
+    public void Points_NaN_TrataComoSemLeitura()
+    {
+        var pts = SparkLine.Points([10, double.NaN, double.PositiveInfinity, 10], 0, 100, new Size(300, 60));
+        Assert.Equal(2, pts.Count);
+        Assert.All(pts, p => Assert.True(double.IsFinite(p.Y)));
+    }
 }

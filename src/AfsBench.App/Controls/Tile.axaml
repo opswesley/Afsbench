@@ -24,7 +24,7 @@
                          Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Center"
                          TextTrimming="CharacterEllipsis" />
               <TextBlock Grid.Column="2" Name="PART_Label" Text="último minuto" Classes="small"
-                         IsVisible="False" VerticalAlignment="Center" />
+                         VerticalAlignment="Center" />
             </Grid>
             <!-- Número grande + unidade -->
             <StackPanel Orientation="Horizontal" Spacing="6">
@@ -33,12 +33,12 @@
               <TextBlock Name="PART_Unit" Text="{TemplateBinding Unit}" FontSize="18"
                          Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
               <TextBlock Name="PART_NoRead" Text="sem leitura" FontSize="18" FontStyle="Italic"
-                         Foreground="{DynamicResource Afs.Muted}" IsVisible="False" VerticalAlignment="Bottom"
+                         Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom"
                          Margin="0,0,0,8" />
             </StackPanel>
             <TextBlock Text="{TemplateBinding Sub}" Classes="small"
                        IsVisible="{TemplateBinding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <c:SparkLine Name="PART_Spark" Height="56" IsVisible="False"
+            <c:SparkLine Name="PART_Spark" Height="56"
                          Values="{TemplateBinding Spark}" Min="{TemplateBinding SparkMin}"
                          Max="{TemplateBinding SparkMax}" Stroke="{TemplateBinding Accent}" />
             <ContentPresenter Content="{TemplateBinding Footer}" />
@@ -47,6 +47,10 @@
       </ControlTemplate>
     </Setter>
 
+    <!-- Padrão: escondidos. Os estilos de pseudo-classe abaixo mostram (valor local ganharia deles, por isso não há). -->
+    <Style Selector="^ /template/ c|SparkLine#PART_Spark, ^ /template/ TextBlock#PART_Label, ^ /template/ TextBlock#PART_NoRead">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
     <Style Selector="^:comspark /template/ c|SparkLine#PART_Spark">
       <Setter Property="IsVisible" Value="True" />
     </Style>

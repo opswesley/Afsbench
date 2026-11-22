@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -25,7 +26,17 @@ public class SparkLine : Control
     static SparkLine()
     {
         AffectsRender<SparkLine>(ValuesProperty, MinProperty, MaxProperty, StrokeProperty);
+        ValuesProperty.Changed.AddClassHandler<SparkLine>((s, e) => s.TrocarLista(e.OldValue as IReadOnlyList<double?>, e.NewValue as IReadOnlyList<double?>));
     }
+
+    // Se a lista avisa mudanças (ObservableCollection), redesenha quando ela mudar por dentro.
+    private void TrocarLista(IReadOnlyList<double?>? antiga, IReadOnlyList<double?>? nova)
+    {
+        if (antiga is INotifyCollectionChanged a) a.CollectionChanged -= AoMudarLista;
+        if (nova is INotifyCollectionChanged n) n.CollectionChanged += AoMudarLista;
+    }
+
+    private void AoMudarLista(object? sender, NotifyCollectionChangedEventArgs e) => InvalidateVisual();
 
     public IReadOnlyList<double?>? Values { get => GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
     public double Min { get => GetValue(MinProperty); set => SetValue(MinProperty, value); }
@@ -53,14 +64,14 @@ public class SparkLine : Control
         var atual = new List<Point>();
         for (int i = 0; i < values.Count; i++)
         {
-            if (values[i] is null)
+            if (!Valido(values[i]))
             {
                 if (atual.Count > 0) { trechos.Add(atual); atual = new List<Point>(); }
                 continue;
             }
             // Média dos últimos 4 pontos com leitura, sem atravessar um buraco.
             double soma = 0; int n = 0;
-            for (int j = i; j >= 0 && n < Janela && values[j] is not null; j--) { soma += values[j]!.Value; n++; }
+            for (int j = i; j >= 0 && n < Janela && Valido(values[j]); j--) { soma += values[j]!.Value; n++; }
             double v = Math.Clamp(soma / n, min, max);
             double y = Margem + (1 - (v - min) / faixa) * alturaUtil;
             atual.Add(new Point(i * passo, y));
@@ -68,6 +79,9 @@ public class SparkLine : Control
         if (atual.Count > 0) trechos.Add(atual);
         return trechos;
     }
+
+    // Nulo, NaN e infinito contam como sem leitura.
+    private static bool Valido(double? v) => v is { } x && double.IsFinite(x);
 
     public override void Render(DrawingContext context)
     {
