@@ -18,6 +18,19 @@ public static class ThemeManager
         ("Afs.Ram", "#3FD6C6"), ("Afs.Gpu", "#FF9A52"), ("Afs.Disk", "#5C9DFF"), ("Afs.Game", "#FFD166"),
     ];
 
+    /// <summary>Cores das etiquetas (fundo suave e texto) por situação, fixas em cada modo.</summary>
+    public static IReadOnlyList<(string Key, string Hex)> TagColors(bool light) => light
+        ?
+        [
+            ("Afs.OkSoft", "#E3F6EA"), ("Afs.WarnSoft", "#FFF1DD"), ("Afs.BadSoft", "#FDE4E8"),
+            ("Afs.OkInk", "#15803D"), ("Afs.WarnInk", "#8A5300"), ("Afs.BadInk", "#C2262E"),
+        ]
+        :
+        [
+            ("Afs.OkSoft", "#0F2E22"), ("Afs.WarnSoft", "#2A2210"), ("Afs.BadSoft", "#3A1420"),
+            ("Afs.OkInk", "#5FE0A2"), ("Afs.WarnInk", "#FFB347"), ("Afs.BadInk", "#FF6B86"),
+        ];
+
     /// <summary>"claro" e "escuro" são fixos; "sistema" segue o Windows (systemIsLight).</summary>
     public static bool IsLight(string modo, bool systemIsLight) =>
         modo == "sistema" ? systemIsLight : modo == "claro";
@@ -49,6 +62,8 @@ public static class ThemeManager
         Set(app, "Afs.AccentB", Ambientes.ParseHex(p.B));
         Set(app, "Afs.AccentC", Ambientes.ParseHex(p.C));
         foreach (var (key, hex) in Fixed)
+            Set(app, key, Color.Parse(hex));
+        foreach (var (key, hex) in TagColors(light))
             Set(app, key, Color.Parse(hex));
 
         // Chaves antigas, apontando para as novas até a limpeza final.

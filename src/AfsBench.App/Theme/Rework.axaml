@@ -79,14 +79,23 @@
     <Setter Property="FontSize" Value="11" />
     <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
   </Style>
+  <Style Selector="Border.tag.ok">
+    <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" />
+  </Style>
   <Style Selector="Border.tag.ok > TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource Afs.Ok}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" />
+  </Style>
+  <Style Selector="Border.tag.warn">
+    <Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" />
   </Style>
   <Style Selector="Border.tag.warn > TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" />
+  </Style>
+  <Style Selector="Border.tag.bad">
+    <Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" />
   </Style>
   <Style Selector="Border.tag.bad > TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource Afs.Bad}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" />
   </Style>
 
   <!-- Chave liga/desliga (.tog): 40x22, bolinha 16. Só na classe rtoggle, para não mexer na tela atual. As cores vêm

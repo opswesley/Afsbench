@@ -45,6 +45,13 @@
   <SolidColorBrush x:Key="Afs.AccentC" Color="#7cf0b0" />
   <SolidColorBrush x:Key="Afs.Warn" Color="#FFB347" />
   <SolidColorBrush x:Key="Afs.Bad" Color="#FF6B86" />
+  <!-- Etiquetas: fundo suave (Soft) e texto (Ink) de cada situação; o ThemeManager troca por modo claro/escuro. -->
+  <SolidColorBrush x:Key="Afs.OkSoft" Color="#0F2E22" />
+  <SolidColorBrush x:Key="Afs.WarnSoft" Color="#2A2210" />
+  <SolidColorBrush x:Key="Afs.BadSoft" Color="#3A1420" />
+  <SolidColorBrush x:Key="Afs.OkInk" Color="#5FE0A2" />
+  <SolidColorBrush x:Key="Afs.WarnInk" Color="#FFB347" />
+  <SolidColorBrush x:Key="Afs.BadInk" Color="#FF6B86" />
   <SolidColorBrush x:Key="Afs.Cpu" Color="#9B7BFF" />
   <SolidColorBrush x:Key="Afs.Ram" Color="#3FD6C6" />
   <SolidColorBrush x:Key="Afs.Gpu" Color="#FF9A52" />

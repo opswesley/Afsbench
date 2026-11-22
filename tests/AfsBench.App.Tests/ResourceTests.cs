@@ -53,4 +53,63 @@ public class ResourceTests
         foreach (var chave in usadas)
             Assert.Contains(chave, existentes);
     }
+
+    [Fact]
+    public void Icons_TodosOsCaminhosFicamNaGrade()
+    {
+        var caminho = Path.Combine(RaizDoRepo(), "src", "AfsBench.App", "Theme", "Icons.axaml");
+        var matches = Regex.Matches(File.ReadAllText(caminho),
+            @"<StreamGeometry x:Key=""(Icon\.[A-Za-z0-9-]+)"">([^<]+)</StreamGeometry>");
+        Assert.True(matches.Count >= IconesObrigatorios.Length);
+        foreach (Match m in matches)
+        {
+            var (minX, minY, maxX, maxY) = LimitesDosPontos(m.Groups[2].Value);
+            Assert.True(minX >= -1 && minY >= -1 && maxX <= 25 && maxY <= 25,
+                $"{m.Groups[1].Value} fora da grade 24x24: x {minX}..{maxX}, y {minY}..{maxY}");
+        }
+    }
+
+    // Leitor mínimo de dados de caminho (sem plataforma gráfica): segue o ponto atual, com relativos e absolutos, e
+    // devolve os limites dos pontos de chegada e de controle. Basta para pegar um "m" relativo no lugar errado.
+    private static (double MinX, double MinY, double MaxX, double MaxY) LimitesDosPontos(string d)
+    {
+        double x = 0, y = 0, sx = 0, sy = 0;
+        double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue;
+        void Ponto(double px, double py)
+        {
+            minX = Math.Min(minX, px); maxX = Math.Max(maxX, px);
+            minY = Math.Min(minY, py); maxY = Math.Max(maxY, py);
+        }
+        var itens = Regex.Matches(d, @"[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)").Select(t => t.Value).ToList();
+        var i = 0;
+        var cmd = ' ';
+        double Num() => double.Parse(itens[i++], System.Globalization.CultureInfo.InvariantCulture);
+        while (i < itens.Count)
+        {
+            if (char.IsLetter(itens[i][0])) cmd = itens[i++][0];
+            var rel = char.IsLower(cmd);
+            double ox = rel ? x : 0, oy = rel ? y : 0;
+            switch (char.ToUpperInvariant(cmd))
+            {
+                case 'Z': x = sx; y = sy; continue;
+                case 'M':
+                    x = ox + Num(); y = oy + Num(); sx = x; sy = y; Ponto(x, y);
+                    cmd = rel ? 'l' : 'L'; break;
+                case 'L': x = ox + Num(); y = oy + Num(); Ponto(x, y); break;
+                case 'H': x = ox + Num(); Ponto(x, y); break;
+                case 'V': y = oy + Num(); Ponto(x, y); break;
+                case 'C':
+                    Ponto(ox + Num(), oy + Num()); Ponto(ox + Num(), oy + Num());
+                    x = ox + Num(); y = oy + Num(); Ponto(x, y); break;
+                case 'S': case 'Q':
+                    Ponto(ox + Num(), oy + Num()); x = ox + Num(); y = oy + Num(); Ponto(x, y); break;
+                case 'T': x = ox + Num(); y = oy + Num(); Ponto(x, y); break;
+                case 'A':
+                    Num(); Num(); Num(); Num(); Num();
+                    x = ox + Num(); y = oy + Num(); Ponto(x, y); break;
+                default: throw new InvalidOperationException($"Comando de caminho desconhecido: {cmd}");
+            }
+        }
+        return (minX, minY, maxX, maxY);
+    }
 }

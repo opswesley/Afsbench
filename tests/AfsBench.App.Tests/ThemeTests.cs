@@ -67,4 +67,23 @@ public class ThemeTests
         Assert.Equal(0x12, opaca.G);
         Assert.Equal(0x28, opaca.B);
     }
+
+    [Fact]
+    public void Etiquetas_TemCoresSuavesPorModo()
+    {
+        var escuro = ThemeManager.TagColors(light: false).ToDictionary(x => x.Key, x => x.Hex);
+        var claro = ThemeManager.TagColors(light: true).ToDictionary(x => x.Key, x => x.Hex);
+        Assert.Equal("#0F2E22", escuro["Afs.OkSoft"]);
+        Assert.Equal("#2A2210", escuro["Afs.WarnSoft"]);
+        Assert.Equal("#3A1420", escuro["Afs.BadSoft"]);
+        Assert.Equal("#5FE0A2", escuro["Afs.OkInk"]);
+        Assert.Equal("#FFB347", escuro["Afs.WarnInk"]);
+        Assert.Equal("#FF6B86", escuro["Afs.BadInk"]);
+        Assert.Equal("#E3F6EA", claro["Afs.OkSoft"]);
+        Assert.Equal("#FFF1DD", claro["Afs.WarnSoft"]);
+        Assert.Equal("#FDE4E8", claro["Afs.BadSoft"]);
+        Assert.Equal("#15803D", claro["Afs.OkInk"]);
+        Assert.Equal("#8A5300", claro["Afs.WarnInk"]);
+        Assert.Equal("#C2262E", claro["Afs.BadInk"]);
+    }
 }
