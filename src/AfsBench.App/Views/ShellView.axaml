@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:AfsBench.App.ViewModels"
+        xmlns:c="using:AfsBench.App.Controls"
         xmlns:chrome="using:Avalonia.Controls.Chrome"
         x:Class="AfsBench.App.Views.ShellView"
         x:DataType="vm:ShellViewModel"
@@ -8,7 +9,7 @@
         Icon="/Assets/afsbench.ico"
         Width="1400" Height="900" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource Afs.Background}"
+        Background="{DynamicResource Afs.Bg}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="44">
   <Window.Styles>
@@ -16,7 +17,129 @@
     <Style Selector="chrome|WindowDrawnDecorations /template/ TextBlock">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+
+    <!-- Dock (.dock do modelo C em docs/design-salvo/navegacao/dock-modelo-C.html): itens com canto 13, o ativo
+         é uma pílula clara (fundo Afs.Text, texto Afs.Bg). -->
+    <Style Selector="ListBox.dock">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="2" />
+        </ItemsPanelTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem">
+      <Setter Property="Padding" Value="13,9" />
+      <Setter Property="CornerRadius" Value="13" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem:selected /template/ ContentPresenter, ListBox.dock ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Text}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+
+    <!-- Ícones soltos no fim do dock (pincel e relatório): só o ícone, padding 10 -->
+    <Style Selector="Button.dockicon, ToggleButton.dockicon">
+      <Setter Property="Padding" Value="10" />
+      <Setter Property="CornerRadius" Value="13" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.dockicon /template/ ContentPresenter, ToggleButton.dockicon /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Button.dockicon:pointerover /template/ ContentPresenter, ToggleButton.dockicon:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Button.dockicon:pointerover, ToggleButton.dockicon:pointerover">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ToggleButton.dockicon:checked">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="ToggleButton.dockicon:checked /template/ ContentPresenter, ToggleButton.dockicon:checked:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Text}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="Path.dockglyph">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Cor do ícone e do nome no dock. Fica em estilo (e não em herança) porque o estilo global de TextBlock do
+         App.axaml fixa a cor do texto. -->
+    <Style Selector="ListBox.dock ListBoxItem Path.dockglyph, Button.dockicon Path.dockglyph, ToggleButton.dockicon Path.dockglyph">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem:pointerover Path.dockglyph, Button.dockicon:pointerover Path.dockglyph, ToggleButton.dockicon:pointerover Path.dockglyph">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem:selected Path.dockglyph, ToggleButton.dockicon:checked Path.dockglyph">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="ListBox.dock ListBoxItem:selected TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+
+    <!-- Mesmo problema nas abas em pílula (ListBox.pills do Rework.axaml): sem isto o texto da aba ativa fica com a
+         cor do fundo dela. Fica aqui na janela para valer em todas as telas. -->
+    <Style Selector="ListBox.pills ListBoxItem TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="ListBox.pills ListBoxItem:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ListBox.pills ListBoxItem:selected TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+
+    <!-- Itens do menu de relatório -->
+    <Style Selector="Button.menuitem">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Button.menuitem /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Button.menuitem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
   </Window.Styles>
+
   <DockPanel>
     <!-- Barra de título própria (os botões de minimizar/fechar são os do Windows) -->
     <Grid DockPanel.Dock="Top" Height="44" IsHitTestVisible="False">
@@ -29,80 +152,109 @@
           <Path Data="M3,17 L8,11 L12,15 L16,8 L21,17" Stroke="White" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"
                 Width="24" Height="24" RenderTransform="scale(0.72)" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
-        <TextBlock Text="AFS" FontWeight="Black" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <TextBlock Text="BENCH" FontSize="13" Foreground="{StaticResource Afs.Accent}" VerticalAlignment="Center" />
-        <TextBlock Text="{Binding SelectedNav.Title}" Classes="muted" FontSize="13" VerticalAlignment="Center" Margin="14,0,0,0" />
+        <TextBlock Text="AFS" FontWeight="Black" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{DynamicResource Afs.Text}" />
+        <TextBlock Text="BENCH" FontSize="13" Foreground="{DynamicResource Afs.AccentA}" VerticalAlignment="Center" />
       </StackPanel>
     </Grid>
 
-    <Grid ColumnDefinitions="248,*">
-      <!-- Menu lateral -->
-      <Border Grid.Column="0" Background="{StaticResource Afs.Panel}" BorderBrush="{StaticResource Afs.Line}"
-              BorderThickness="1" CornerRadius="16" Margin="14,4,8,14" Padding="10,12">
-        <DockPanel>
-          <!-- Relatório para mandar depois da live -->
-          <StackPanel DockPanel.Dock="Bottom" Margin="4,8,4,0" Spacing="6">
-            <Button Content="{Binding ThemeButtonText}" Command="{Binding ToggleThemeCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
-            <Button Content="GERAR RELATÓRIO" Command="{Binding ReportCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                    ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />
-            <TextBlock Classes="muted" FontSize="11" TextWrapping="Wrap" Text="{Binding ReportText}"
-                       IsVisible="{Binding ReportText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          </StackPanel>
-          <!-- Resumo ao vivo -->
-          <Border DockPanel.Dock="Bottom" Background="{StaticResource Afs.Surface}" BorderBrush="{StaticResource Afs.Line}"
-                  BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="4,8,4,4">
-            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" >
-              <TextBlock Text="CPU" Classes="muted" FontSize="11" Margin="0,2,14,2" />
-              <TextBlock Grid.Column="1" Text="{Binding SideCpuTemp}" Classes="mono" FontSize="12" />
-              <TextBlock Grid.Column="2" Text="{Binding SideCpuLoad}" Classes="mono muted" FontSize="12" />
-              <TextBlock Grid.Row="1" Text="GPU" Classes="muted" FontSize="11" Margin="0,2,14,2" />
-              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding SideGpuTemp}" Classes="mono" FontSize="12" />
-              <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding SideGpuLoad}" Classes="mono muted" FontSize="12" />
-              <TextBlock Grid.Row="2" Text="TESTE" Classes="muted" FontSize="11" Margin="0,2,14,2" />
-              <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Tests.StageText, FallbackValue=parado}"
-                         Classes="mono" FontSize="12" />
-            </Grid>
-          </Border>
+    <Grid>
+      <DockPanel>
+        <!-- Avisos de administrador e do PawnIO: faixa no topo -->
+        <Border DockPanel.Dock="Top" IsVisible="{Binding ShowAdminWarning}" Background="{DynamicResource Afs.WarnSoft}"
+                CornerRadius="12" Padding="16,10" Margin="28,4,28,8">
+          <TextBlock Text="{Binding AdminWarningText}" Foreground="{DynamicResource Afs.WarnInk}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        </Border>
+        <Border DockPanel.Dock="Top" IsVisible="{Binding ShowPawnIoWarning}" Background="{DynamicResource Afs.WarnSoft}"
+                CornerRadius="12" Padding="16,8" Margin="28,4,28,8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding PawnIoText}" Foreground="{DynamicResource Afs.WarnInk}" FontWeight="SemiBold"
+                       VerticalAlignment="Center" TextWrapping="Wrap" />
+            <Button Grid.Column="1" Classes="rprimary" Content="Instalar PawnIO" Command="{Binding InstallPawnIoCommand}"
+                    IsEnabled="{Binding !IsInstallingPawnIo}" Margin="16,0,0,0" />
+          </Grid>
+        </Border>
 
-          <ListBox Classes="nav" ItemsSource="{Binding NavItems}" SelectedItem="{Binding SelectedNav}">
+        <!-- Topo (.head): título da área e as abas em pílula ao lado -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Margin="28,6,28,14">
+          <TextBlock Classes="rh1" Text="{Binding SelectedArea.Title}" VerticalAlignment="Center" />
+          <ListBox Classes="pills" ItemsSource="{Binding SelectedArea.Tabs}" SelectedItem="{Binding SelectedTab}"
+                   IsVisible="{Binding SelectedArea.HasTabs}" VerticalAlignment="Center">
             <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="vm:NavItem">
-                <StackPanel>
-                  <TextBlock Text="{Binding Header}" IsVisible="{Binding HasHeader}" FontSize="11" FontWeight="Bold"
-                             Foreground="{StaticResource Afs.Muted}" Margin="14,18,0,8" />
-                  <Border Classes="pill" CornerRadius="12" Height="40" Margin="2,1">
-                    <Grid ColumnDefinitions="4,Auto,*">
-                      <Border Classes="bar" Width="3" Height="18" CornerRadius="2" Background="Transparent" Margin="1,0,0,0" />
-                      <TextBlock Grid.Column="1" Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
-                                 FontSize="15" Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" Margin="12,0,14,0" />
-                      <TextBlock Grid.Column="2" Classes="navtext" Text="{Binding Title}" FontSize="14"
-                                 Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" />
-                    </Grid>
-                  </Border>
+              <DataTemplate x:DataType="vm:NavTab">
+                <TextBlock Text="{Binding Title}" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+
+        <!-- Conteúdo; embaixo sobra espaço para o dock não cobrir o fim da página -->
+        <ContentControl Content="{Binding CurrentPage}" Margin="28,0,22,92" />
+      </DockPanel>
+
+      <!-- Aviso do relatório, logo acima do dock -->
+      <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,86" Padding="12,6" CornerRadius="999"
+              Background="{DynamicResource Afs.Card}" MaxWidth="560"
+              IsVisible="{Binding ReportText, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <TextBlock Classes="small" Text="{Binding ReportText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ReportText}" />
+      </Border>
+
+      <!-- Dock flutuante embaixo, no centro -->
+      <Border Name="Dock" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18" Padding="6" CornerRadius="18"
+              Background="{DynamicResource Afs.Card}" BoxShadow="0 10 30 0 #88000000">
+        <StackPanel Orientation="Horizontal" Spacing="2">
+          <ListBox Classes="dock" ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NavArea">
+                <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding Title}">
+                  <Path Classes="dockglyph" Data="{Binding IconKey, Converter={x:Static c:IconKey.Instance}}"
+                        />
+                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
+                             IsVisible="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).DockLabels}" />
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-        </DockPanel>
-      </Border>
 
-      <!-- Conteúdo -->
-      <DockPanel Grid.Column="1" Margin="0,4,0,0">
-        <Border DockPanel.Dock="Top" IsVisible="{Binding ShowAdminWarning}" Classes="card"
-                BorderBrush="{StaticResource Afs.Warning}" Padding="16,10" Margin="8,0,22,10">
-          <TextBlock Text="{Binding AdminWarningText}" Foreground="{StaticResource Afs.Warning}" FontWeight="SemiBold" />
-        </Border>
-        <Border DockPanel.Dock="Top" IsVisible="{Binding ShowPawnIoWarning}" Classes="card"
-                BorderBrush="{StaticResource Afs.Warning}" Padding="16,8" Margin="8,0,22,10">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Text="{Binding PawnIoText}" Foreground="{StaticResource Afs.Warning}" FontWeight="SemiBold"
-                       VerticalAlignment="Center" TextWrapping="Wrap" />
-            <Button Grid.Column="1" Classes="primary" Content="INSTALAR PAWNIO" Command="{Binding InstallPawnIoCommand}"
-                    IsEnabled="{Binding !IsInstallingPawnIo}" Margin="16,0,0,0" Padding="18,8" />
-          </Grid>
-        </Border>
-        <ContentControl Content="{Binding CurrentPage}" Margin="20,10,22,0" />
-      </DockPanel>
+          <Border Width="1" Height="24" Background="{DynamicResource Afs.Line}" Margin="6,0" VerticalAlignment="Center" />
+
+          <!-- Pincel: abre a gaveta de Configurações -->
+          <ToggleButton Classes="dockicon" IsChecked="{Binding IsSettingsOpen}" ToolTip.Tip="Configurações">
+            <Path Classes="dockglyph" Data="{StaticResource Icon.brush}" />
+          </ToggleButton>
+
+          <!-- Relatório: menu pequeno com o completo e o de jogos -->
+          <ToggleButton Name="ReportButton" Classes="dockicon" IsChecked="{Binding ReportMenuOpen}" ToolTip.Tip="Relatório">
+            <Path Classes="dockglyph" Data="{StaticResource Icon.file-down}" />
+          </ToggleButton>
+          <Popup IsOpen="{Binding ReportMenuOpen}" PlacementTarget="{Binding #ReportButton}" Placement="TopEdgeAlignedRight"
+                 VerticalOffset="-12" IsLightDismissEnabled="True">
+            <Border Background="{DynamicResource Afs.Card}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
+                    CornerRadius="14" Padding="6" MinWidth="240" BoxShadow="0 10 30 0 #66000000">
+              <StackPanel Spacing="2">
+                <Button Classes="menuitem" Content="Relatório completo" Command="{Binding ReportCommand}"
+                        ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />
+                <Button Classes="menuitem" Content="Relatório de jogos" Command="{Binding GamesReportCommand}"
+                        ToolTip.Tip="Tabelas com FPS, 1% low, gravações e configuração anotada de todos os jogos" />
+                <!-- Ou o relatório de um jogo só, como a tela de jogos fazia -->
+                <TextBlock Classes="small" Text="Só de um jogo" Margin="10,8,10,2"
+                           IsVisible="{Binding Games.CanReport, FallbackValue=False}" />
+                <ScrollViewer MaxHeight="260" IsVisible="{Binding Games.CanReport, FallbackValue=False}">
+                  <ItemsControl ItemsSource="{Binding Games.ReportGames}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ReportGameChoice">
+                        <Button Classes="menuitem" Content="{Binding Label}" Padding="18,6,10,6"
+                                IsVisible="{Binding Exe, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Command="{Binding #ReportButton.((vm:ShellViewModel)DataContext).GamesReportCommand}"
+                                CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
+            </Border>
+          </Popup>
+        </StackPanel>
+      </Border>
     </Grid>
   </DockPanel>
 </Window>

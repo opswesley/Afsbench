@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using AfsBench.App.Presentation;
 using AfsBench.App.ViewModels;
 using AfsBench.Core.Drivers;
@@ -41,16 +42,126 @@ public sealed class ShellViewModelTests : IDisposable
 
     [Fact] public void Shell_Admin_HidesWarning() => Assert.False(new ShellViewModel(() => true, Hw(), Sens()).ShowAdminWarning);
 
-    [Fact]
-    public void Shell_NavItems_InPortuguese() =>
-        Assert.Equal(["Visão geral", "Hardware", "Sensores"], new ShellViewModel(() => true, Hw(), Sens()).NavItems.Select(n => n.Title));
+    // Os ViewModels das telas só servem de "página" aqui; sem rodar os construtores (alguns chamam o winget).
+    private static T Page<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
+
+    private ShellViewModel Full(bool battery = false, bool gpu = true) => new(() => true, Hw(), Sens(), null,
+        Page<TestsViewModel>(), Page<MemoryViewModel>(), Page<GamesViewModel>(), Page<BenchmarksViewModel>(),
+        Page<OptimizationViewModel>(), Page<OverviewViewModel>(), gpu ? Page<GpuViewModel>() : null, Page<NetworkViewModel>(),
+        battery ? Page<BatteryViewModel>() : null, Page<AppsViewModel>(), Page<LibraryViewModel>(), Page<CompareViewModel>(),
+        Page<EstimateViewModel>(), Page<DriversViewModel>(), Page<OcGuideViewModel>());
+
+    private static string[] Tabs(ShellViewModel s, string area) => [.. s.Areas.First(a => a.Title == area).Tabs.Select(t => t.Title)];
 
     [Fact]
-    public void Shell_SelectingNav_ChangesPage()
+    public void Areas_OrdemEAbas()
+    {
+        var shell = Full();
+        Assert.Equal(["Início", "Hardware", "Testes", "Benchmarks", "Jogos", "Ferramentas"], shell.Areas.Select(a => a.Title));
+        Assert.Equal(["home", "cpu", "thermometer", "gauge", "gamepad", "wrench"], shell.Areas.Select(a => a.IconKey));
+        Assert.Equal(["Peças", "Sensores", "Placa de vídeo"], Tabs(shell, "Hardware"));
+        Assert.Equal(["Ao vivo", "Memória RAM"], Tabs(shell, "Testes"));
+        Assert.Equal(["Benchmarks", "Resultados"], Tabs(shell, "Benchmarks"));
+        Assert.Equal(["Agora", "Overlay", "Histórico", "Biblioteca", "FPS esperado"], Tabs(shell, "Jogos"));
+        Assert.Equal(["Otimização", "Rede", "Programas", "Drivers", "Overclock na BIOS"], Tabs(shell, "Ferramentas"));
+    }
+
+    [Fact]
+    public void Areas_Inicio_SemAbas()
+    {
+        var shell = Full();
+        Assert.False(shell.Areas[0].HasTabs);
+        Assert.IsType<OverviewViewModel>(shell.CurrentPage);
+        Assert.True(shell.Areas[1].HasTabs);
+    }
+
+    [Fact]
+    public void Areas_BateriaSoComBateria()
+    {
+        Assert.DoesNotContain("Bateria", Tabs(Full(), "Hardware"));
+        Assert.Equal(["Peças", "Sensores", "Placa de vídeo", "Bateria"], Tabs(Full(battery: true), "Hardware"));
+    }
+
+    [Fact]
+    public void Areas_SemGpu_SemAbaPlacaDeVideo() =>
+        Assert.Equal(["Peças", "Sensores"], Tabs(Full(gpu: false), "Hardware"));
+
+    [Fact]
+    public void ShowDockLabels_1366_EscondeNomes()
+    {
+        Assert.False(ShellViewModel.ShowDockLabels(1366));
+        Assert.True(ShellViewModel.ShowDockLabels(1500));
+    }
+
+    // Só com os obrigatórios: Início aponta para Hardware e as áreas vazias não aparecem.
+    [Fact]
+    public void Areas_SoHardware_InicioEHardware()
     {
         var shell = new ShellViewModel(() => true, Hw(), Sens());
-        shell.SelectedNav = shell.NavItems[2];
+        Assert.Equal(["Início", "Hardware"], shell.Areas.Select(a => a.Title));
+        Assert.IsType<HardwareViewModel>(shell.CurrentPage);
+    }
+
+    [Fact]
+    public void TrocarArea_AbreAPrimeiraAba_ETrocarAbaMudaAPagina()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens());
+        shell.SelectedArea = shell.Areas[1];
+        Assert.Equal("Peças", shell.SelectedTab?.Title);
+        Assert.IsType<HardwareViewModel>(shell.CurrentPage);
+        shell.SelectedTab = shell.Areas[1].Tabs[1];
         Assert.IsType<SensorsViewModel>(shell.CurrentPage);
+        // Volta para a área: abre na aba em que estava.
+        shell.SelectedArea = shell.Areas[0];
+        shell.SelectedArea = shell.Areas[1];
+        Assert.Equal("Sensores", shell.SelectedTab?.Title);
+    }
+
+    [Fact]
+    public void Jogos_AbaDoShell_TrocaASecaoDoGames_ENoSentidoContrario()
+    {
+        var games = Page<GamesViewModel>();
+        var shell = new ShellViewModel(() => true, Hw(), Sens(), games: games);
+        shell.SelectedArea = shell.Areas.First(a => a.Title == "Jogos");
+        Assert.Equal("agora", games.Tab);
+        shell.SelectedTab = shell.SelectedArea.Tabs.First(t => t.Title == "Histórico");
+        Assert.Equal("historico", games.Tab);
+        Assert.Same(games, shell.CurrentPage);
+        // Botão dentro da tela de jogos ("Trocar modelo") pede o overlay: a pílula acompanha.
+        games.ShowTabCommand.Execute("overlay");
+        Assert.Equal("Overlay", shell.SelectedTab?.Title);
+    }
+
+    [Fact]
+    public void ShowPage_VaiParaAAreaEAbaDaPagina()
+    {
+        var shell = Full();
+        var library = (LibraryViewModel)shell.Areas.First(a => a.Title == "Jogos").Tabs.First(t => t.Title == "Biblioteca").Page;
+        shell.ShowPage(library);
+        Assert.Equal("Jogos", shell.SelectedArea.Title);
+        Assert.Same(library, shell.CurrentPage);
+    }
+
+    [Fact]
+    public void Pincel_AbreEFechaAsConfiguracoes()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens());
+        shell.OpenSettingsCommand.Execute(null);
+        Assert.True(shell.IsSettingsOpen);
+        shell.OpenSettingsCommand.Execute(null);
+        Assert.False(shell.IsSettingsOpen);
+    }
+
+    [Fact]
+    public async Task Relatorio_FechaOMenu()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens(), games: Page<GamesViewModel>()) { MakeReport = () => "r.html" };
+        shell.ReportMenuOpen = true;
+        await shell.ReportCommand.ExecuteAsync(null);
+        Assert.False(shell.ReportMenuOpen);
+        Assert.StartsWith("Relatório salvo", shell.ReportText);
+        // Sem o gerador de relatório de jogos montado, o item fica desligado.
+        Assert.False(shell.GamesReportCommand.CanExecute(null));
     }
 
     [Fact]

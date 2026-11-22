@@ -262,6 +262,21 @@ public sealed class GamesViewModelTests : IDisposable
         Assert.Contains("custa cerca de 3 FPS", vm.CostText);
     }
 
+    // O item "Relatório de jogos" do dock usa o relatório que a tela de jogos já tinha; sem escolha, são todos os jogos.
+    [Fact]
+    public async Task Shell_RelatorioDeJogos_TodosOsJogos_EFechaOMenu()
+    {
+        string? exe = "x";
+        var vm = new GamesViewModel(NewTracker(), store, settings, a => a()) { MakeGamesReport = e => { exe = e; return "j.html"; } };
+        var hw = new HardwareViewModel(new FakeCollector(), new InventoryStore(paths), Microsoft.Extensions.Logging.Abstractions.NullLogger<HardwareViewModel>.Instance);
+        var shell = new ShellViewModel(() => true, hw, new SensorsViewModel(a => a()), games: vm) { ReportMenuOpen = true };
+        Assert.True(shell.GamesReportCommand.CanExecute(null));
+        await shell.GamesReportCommand.ExecuteAsync(null);
+        Assert.Null(exe);
+        Assert.False(shell.ReportMenuOpen);
+        Assert.Equal("Relatório salvo (Todos os jogos).", shell.ReportText);
+    }
+
     private sealed class Frames(string? error) : IFrameSource
     {
         public event Action<int, double>? Present { add { } remove { } }

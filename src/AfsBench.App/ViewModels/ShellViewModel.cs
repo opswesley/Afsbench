@@ -1,22 +1,15 @@
 using AfsBench.Core.Drivers;
-using AfsBench.Core.Formatting;
-using AfsBench.Core.Sensors;
-using AfsBench.Core.Testing;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
-/// <param name="Icon">Glifo da fonte Segoe Fluent Icons / MDL2.</param>
-/// <param name="Header">Título do grupo, mostrado acima do primeiro item de cada grupo.</param>
-public sealed record NavItem(string Title, string Icon, ObservableObject Page, string? Header = null)
-{
-    public bool HasHeader => Header is not null;
-}
-
 public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly IDriverInstaller? pawnIo;
+    private readonly GamesViewModel? games;
+    // Última aba aberta em cada área: voltar para a área abre onde estava.
+    private readonly Dictionary<NavArea, NavTab> lastTab = new(ReferenceEqualityComparer.Instance);
 
     public ShellViewModel(Func<bool> isElevated, HardwareViewModel hardware, SensorsViewModel sensors,
         IDriverInstaller? pawnIo = null, TestsViewModel? tests = null, MemoryViewModel? memory = null, GamesViewModel? games = null,
@@ -26,6 +19,7 @@ public sealed partial class ShellViewModel : ObservableObject
         OcGuideViewModel? ocGuide = null)
     {
         this.pawnIo = pawnIo;
+        this.games = games;
         Hardware = hardware;
         Sensors = sensors;
         Tests = tests;
@@ -33,50 +27,53 @@ public sealed partial class ShellViewModel : ObservableObject
         ShowAdminWarning = !elevated;
         // Sem administrador o aviso de admin já explica a falta dos sensores; não empilha dois avisos.
         ShowPawnIoWarning = elevated && pawnIo is not null && !pawnIo.IsInstalled();
-        // Sem a tela inicial (testes), "Visão geral" aponta para Hardware.
-        var items = new List<NavItem>
+
+        // A tela que não veio (nos testes, por exemplo) simplesmente não vira aba; área sem aba nenhuma some do dock.
+        var areas = new NavArea[]
         {
-            new("Visão geral", "", (ObservableObject?)overview ?? hardware),
-            new("Hardware", "", hardware, "HARDWARE"),
-            // A aba da placa de vídeo entra logo depois de Hardware (abaixo).
-            new("Sensores", "", sensors),
+            // Sem a tela inicial, Início aponta para Hardware.
+            new("Início", "home", [new("Início", (ObservableObject?)overview ?? hardware)]),
+            new("Hardware", "cpu", Tabs(("Peças", hardware, null), ("Sensores", sensors, null), ("Placa de vídeo", gpu, null),
+                ("Bateria", battery, null))),
+            new("Testes", "thermometer", Tabs(("Ao vivo", tests, null), ("Memória RAM", memory, null))),
+            new("Benchmarks", "gauge", Tabs(("Benchmarks", benchmarks, null), ("Resultados", compare, null))),
+            // Agora, Overlay e Histórico são partes da mesma tela de jogos.
+            new("Jogos", "gamepad", Tabs(("Agora", games, "agora"), ("Overlay", games, "overlay"), ("Histórico", games, "historico"),
+                ("Biblioteca", library, null), ("FPS esperado", estimate, null))),
+            new("Ferramentas", "wrench", Tabs(("Otimização", optimization, null), ("Rede", network, null), ("Programas", apps, null),
+                ("Drivers", drivers, null), ("Overclock na BIOS", ocGuide, null))),
         };
-        if (gpu is not null)
-            items.Insert(2, new("Placa de vídeo", "", gpu));
-        if (battery is not null)
-            items.Insert(gpu is null ? 2 : 3, new("Bateria", "", battery));
-        if (tests is not null)
-            items.Add(new("Testes ao vivo", "", tests, "TESTES"));
-        if (memory is not null)
-            items.Add(new("Memória RAM", "", memory, tests is null ? "TESTES" : null));
-        if (benchmarks is not null)
-            items.Add(new("Benchmarks", "", benchmarks, tests is null && memory is null ? "TESTES" : null));
-        if (compare is not null)
-            items.Add(new("Resultados", "", compare, tests is null && memory is null && benchmarks is null ? "TESTES" : null));
+        Areas = [.. areas.Where(a => a.Tabs.Count > 0)];
+        SelectedArea = Areas[0];
+
         if (games is not null)
-            items.Add(new("Jogos", "", games, "JOGOS"));
-        if (library is not null)
-            items.Add(new("Biblioteca", "", library, games is null ? "JOGOS" : null));
-        if (estimate is not null)
-            items.Add(new("FPS esperado", "\uE9D9", estimate, games is null && library is null ? "JOGOS" : null));
-        if (optimization is not null)
-            items.Add(new("Otimização", "", optimization, "FERRAMENTAS"));
-        if (network is not null)
-            items.Add(new("Rede", "", network, optimization is null ? "FERRAMENTAS" : null));
-        if (apps is not null)
-            items.Add(new("Programas", "", apps, optimization is null && network is null ? "FERRAMENTAS" : null));
-        if (drivers is not null)
-            items.Add(new("Drivers", "\uE772", drivers, optimization is null && network is null && apps is null ? "FERRAMENTAS" : null));
-        if (ocGuide is not null)
-            items.Add(new("Overclock na BIOS", "", ocGuide, optimization is null && network is null && apps is null && drivers is null ? "FERRAMENTAS" : null));
-        NavItems = items;
-        SelectedNav = NavItems[0];
+            games.PropertyChanged += (_, e) =>
+            {
+                // Um botão dentro da tela de jogos (por exemplo "Trocar modelo") troca a parte: a pílula acompanha.
+                if (e.PropertyName == nameof(GamesViewModel.Tab))
+                {
+                    if (SelectedTab?.Page == games && SelectedTab.Section != games.Tab
+                        && SelectedArea.Tabs.FirstOrDefault(t => t.Page == games && t.Section == games.Tab) is { } tab)
+                        SelectedTab = tab;
+                }
+                // O aviso do relatório de jogos aparece junto do dock.
+                else if (e.PropertyName == nameof(GamesViewModel.ReportText) && games.ReportText is { } text)
+                    ReportText = text;
+            };
     }
 
+    private static List<NavTab> Tabs(params (string Title, ObservableObject? Page, string? Section)[] items) =>
+        [.. items.Where(x => x.Page is not null).Select(x => new NavTab(x.Title, x.Page!, x.Section))];
+
     public HardwareViewModel Hardware { get; }
+    /// <summary>Tela de jogos, para o menu de relatório do dock listar os jogos.</summary>
+    public GamesViewModel? Games => games;
     public SensorsViewModel Sensors { get; }
     public TestsViewModel? Tests { get; }
-    public IReadOnlyList<NavItem> NavItems { get; }
+
+    /// <summary>Itens do dock, na ordem: Início, Hardware, Testes, Benchmarks, Jogos e Ferramentas.</summary>
+    public IReadOnlyList<NavArea> Areas { get; }
+
     public bool ShowAdminWarning { get; }
     public string AdminWarningText => "Sem permissão de administrador: temperaturas de CPU e da placa-mãe não vão aparecer.";
 
@@ -85,17 +82,60 @@ public sealed partial class ShellViewModel : ObservableObject
         "Driver PawnIO não instalado: sem temperatura do processador e sem sensores da placa-mãe.";
     [ObservableProperty] public partial bool IsInstallingPawnIo { get; private set; }
 
-    [ObservableProperty] public partial NavItem SelectedNav { get; set; }
+    private NavArea selectedArea = null!;
+    private NavTab? selectedTab;
+
+    /// <summary>Item ativo do dock. Trocar de área abre a última aba dela (ou a primeira).</summary>
+    public NavArea SelectedArea
+    {
+        get => selectedArea;
+        set
+        {
+            // Avisa a troca da área antes de escolher a aba: as pílulas já trocaram de lista quando a aba chega.
+            if (value is null || !SetProperty(ref selectedArea, value))
+                return;
+            SelectedTab = lastTab.TryGetValue(value, out var tab) ? tab : value.Tabs[0];
+        }
+    }
+
+    /// <summary>Aba ativa da área. Aba que não é desta área (ou vazia) é ignorada.</summary>
+    public NavTab? SelectedTab
+    {
+        get => selectedTab;
+        set
+        {
+            // A lista das pílulas limpa a seleção quando troca de área; ignora, e a página continua a mesma.
+            if (value is null || !SelectedArea.Tabs.Contains(value))
+                return;
+            if (SetProperty(ref selectedTab, value))
+                OnTabChanged(value);
+        }
+    }
+
     [ObservableProperty] public partial ObservableObject? CurrentPage { get; private set; }
 
-    // Resumo no rodapé do menu lateral.
-    [ObservableProperty] public partial string SideCpuTemp { get; private set; } = "-";
-    [ObservableProperty] public partial string SideCpuLoad { get; private set; } = "-";
-    [ObservableProperty] public partial string SideGpuTemp { get; private set; } = "-";
-    [ObservableProperty] public partial string SideGpuLoad { get; private set; } = "-";
+    /// <summary>Nomes no dock: em tela estreita (1366, por exemplo) ficam só os ícones.</summary>
+    public static bool ShowDockLabels(double width) => width >= 1500;
 
-    partial void OnSelectedNavChanged(NavItem value)
+    /// <summary>Se o dock mostra os nomes agora. A janela atualiza pela largura com <see cref="ShowDockLabels"/>.</summary>
+    [ObservableProperty] public partial bool DockLabels { get; set; }
+
+    /// <summary>Gaveta de Configurações, aberta pelo pincel do dock (a gaveta vem na Tarefa 6).</summary>
+    [ObservableProperty] public partial bool IsSettingsOpen { get; set; }
+
+    [RelayCommand]
+    private void OpenSettings() => IsSettingsOpen = !IsSettingsOpen;
+
+    /// <summary>Menu pequeno do ícone de relatório no dock.</summary>
+    [ObservableProperty] public partial bool ReportMenuOpen { get; set; }
+
+    private void OnTabChanged(NavTab value)
     {
+        lastTab[SelectedArea] = value;
+        if (value.Section is { } section && value.Page is GamesViewModel g)
+            g.Tab = section;
+        if (ReferenceEquals(CurrentPage, value.Page))
+            return;
         CurrentPage = value.Page;
         // A comparação lê os resultados de agora ao abrir a aba.
         (value.Page as CompareViewModel)?.Refresh();
@@ -106,24 +146,16 @@ public sealed partial class ShellViewModel : ObservableObject
             _ = d.LoadAsync();
     }
 
-    public void UpdateStatus(SensorSnapshot s)
+    /// <summary>Abre a área e a aba de uma página (arrastar um arquivo para a janela, por exemplo).</summary>
+    public void ShowPage(ObservableObject page)
     {
-        SideCpuTemp = Short(SensorPicker.CpuTemp(s), "°C");
-        SideCpuLoad = Short(SensorPicker.CpuLoad(s), "%");
-        SideGpuTemp = Short(SensorPicker.GpuTemp(s), "°C");
-        SideGpuLoad = Short(SensorPicker.GpuLoad(s), "%");
-    }
-
-    /// <summary>Troca entre tema claro e escuro (salva e aplica na hora; montado no App). Devolve o tema novo.</summary>
-    public Func<string>? ToggleThemeAction { get; init; }
-
-    [ObservableProperty] public partial string ThemeButtonText { get; set; } = "TEMA CLARO";
-
-    [RelayCommand]
-    private void ToggleTheme()
-    {
-        if (ToggleThemeAction?.Invoke() is { } theme)
-            ThemeButtonText = theme == "claro" ? "TEMA ESCURO" : "TEMA CLARO";
+        foreach (var area in Areas)
+            if (area.Tabs.FirstOrDefault(t => t.Page == page) is { } tab)
+            {
+                SelectedArea = area;
+                SelectedTab = tab;
+                return;
+            }
     }
 
     /// <summary>Gera o relatório HTML e devolve o caminho do arquivo (montado no App).</summary>
@@ -138,12 +170,13 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty] public partial string? ReportText { get; private set; }
 
     /// <summary>
-    /// Gera fora da tela (lê WMI e os arquivos salvos). Qualquer erro vira mensagem e vai para o log: o botão nunca
-    /// "não faz nada".
+    /// Relatório completo. Gera fora da tela (lê WMI e os arquivos salvos). Qualquer erro vira mensagem e vai para o
+    /// log: o item nunca "não faz nada".
     /// </summary>
     [RelayCommand]
     private async Task ReportAsync()
     {
+        ReportMenuOpen = false;
         if (MakeReport is null)
             return;
         ReportText = "Gerando o relatório...";
@@ -162,7 +195,16 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
-    private static string Short(double? v, string unit) => v is null ? "-" : Units.Format(v, unit);
+    /// <summary>Relatório de jogos (o mesmo que a tela de jogos já gerava). Sem escolha, sai com todos os jogos.</summary>
+    [RelayCommand(CanExecute = nameof(CanGamesReport))]
+    private async Task GamesReportAsync(ReportGameChoice? choice)
+    {
+        ReportMenuOpen = false;
+        if (games is not null)
+            await games.ExportReportCommand.ExecuteAsync(choice);
+    }
+
+    private bool CanGamesReport() => games?.CanReport == true;
 
     [RelayCommand]
     private async Task InstallPawnIoAsync()

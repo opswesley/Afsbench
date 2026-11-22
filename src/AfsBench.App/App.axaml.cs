@@ -395,15 +395,6 @@ public partial class App : Application
                 }, new DriversViewModel(),
                 new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery))
             {
-                ToggleThemeAction = () =>
-                {
-                    var next = settingsStore.Load().Theme == "claro" ? "escuro" : "claro";
-                    AfsBench.App.Theme.ThemeManager.Apply(settingsStore.Load().Ambiente, next, SystemIsLight());
-                    try { settingsStore.Save(settingsStore.Load() with { Theme = next }); }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para salvar o tema"); }
-                    return next;
-                },
-                ThemeButtonText = settings.Theme == "claro" ? "TEMA ESCURO" : "TEMA CLARO",
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                     hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                     [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
@@ -431,11 +422,11 @@ public partial class App : Application
                 {
                     if (files.FirstOrDefault(f => f.EndsWith(ResultBundle.Extension, StringComparison.OrdinalIgnoreCase)) is { } bundle)
                     {
-                        shell.SelectedNav = shell.NavItems.First(n => n.Page == compare);
+                        shell.ShowPage(compare);
                         compare.ImportFile(bundle);
                         return;
                     }
-                    shell.SelectedNav = shell.NavItems.First(n => n.Page == library);
+                    shell.ShowPage(library);
                     library.Drop(files);
                 }
                 if (desktop.MainWindow.TryGetPlatformHandle()?.Handle is { } hwnd && hwnd != 0)
@@ -511,7 +502,6 @@ public partial class App : Application
                 gameTracker.OnSnapshot(snapshot);
                 Post(() =>
                 {
-                    shell.UpdateStatus(snapshot);
                     overview.Add(snapshot);
                     gpuVm.Add(snapshot);
                     tests.Preview(snapshot);
