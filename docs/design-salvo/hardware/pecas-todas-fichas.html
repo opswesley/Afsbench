@@ -1,0 +1,234 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<h2>Hardware, aba Peças: todas as fichas juntas (aprovado)</h2>
+<p class="subtitle">A ficha completa de cada peça do seu PC. O resumo com desenhos fica na tela Início; aqui é para conferir tudo. O que mudou de cor ou tem aviso é o que vale a pena olhar.</p>
+
+<style>
+.card-image{aspect-ratio:auto!important;display:block!important;background:none!important;overflow:hidden}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;overflow:hidden;border-radius:10px;padding:20px 24px 92px;width:1920px;height:1040px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px;transform-origin:top left;font:13px/1.4 "Onest",sans-serif;color:#e9eeff;
+ background:radial-gradient(900px 500px at 12% -10%,#1d3f99 0%,transparent 60%),radial-gradient(700px 400px at 100% 110%,#0f5a6e55 0%,transparent 60%),#0a1228}
+.app text{font-family:Onest,sans-serif}
+.small{font-size:11.5px;color:#8c9ac4}
+.head{display:flex;align-items:center;gap:14px}
+.head h1{font:700 22px "Onest";margin:0}
+.subtabs{display:flex;gap:4px;background:#101b38;padding:4px;border-radius:12px}
+.subtabs span{padding:7px 14px;border-radius:9px;color:#8c9ac4;font-weight:500}
+.subtabs span.on{background:#e9eeff;color:#0a1228}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;font-weight:600;white-space:nowrap;cursor:pointer}
+.btn.s{background:#1d2c58;color:#e9eeff}
+.tag{font-size:11px;padding:2px 8px;border-radius:999px;background:#17244a;color:#8c9ac4;white-space:nowrap}
+.tag.w{background:#2a2210;color:#ffb347}.tag.g{background:#0f2e22;color:#5fe0a2}
+.pc{background:#101b38;border-radius:18px;padding:14px 16px;min-height:0}
+.dock{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:#101b38;padding:6px;border-radius:18px;box-shadow:0 10px 30px #0008}
+.dock span{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:13px;color:#8c9ac4;font-weight:500}
+.dock span.on{background:#e9eeff;color:#0a1228}
+.dock .sep{width:1px;height:24px;background:#283766;margin:0 6px;padding:0}.dock .ico{padding:9px}
+.spin{animation:sp 1.6s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pi{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 18%,transparent);color:var(--k);flex:none}
+.warn{color:#ffb347}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:0;font-size:13.5px}
+.kv>span{padding:6px 8px;border-bottom:1px solid #1d2c58}.kv>span:nth-child(odd){color:#8c9ac4}.kv>span:nth-child(even){text-align:right;font-weight:500}
+/* P1 */
+.p1{flex:1;min-height:0;display:grid;grid-template-columns:300px 1fr;gap:14px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nv{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center;padding:6px 10px 6px 6px;border-radius:14px;cursor:pointer;border:2px solid transparent}
+.nv.on{background:#17244a;border-color:var(--k)}
+.nv svg.art{width:72px;height:48px}
+.nv .bi{width:72px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 14%,#17244a);color:var(--k)}
+.nv .bi svg{width:26px;height:26px}
+.hero{border-radius:22px;background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--k) 22%,#101b38),#101b38 60%);padding:20px 24px;display:grid;grid-template-columns:560px 1fr;gap:24px;min-height:0}
+.hero svg.art{width:100%;height:340px}
+.hero .bigi{height:340px;display:flex;align-items:center;justify-content:center;color:var(--k)}.hero .bigi svg{width:180px;height:180px;stroke-width:1.1}
+.sec{font-size:12px;color:#8c9ac4;font-weight:600;margin:12px 0 2px}
+/* P2 grade */
+.p2{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.p2 .col{display:flex;flex-direction:column;gap:14px;min-height:0}
+.fc{background:#101b38;border-radius:18px;padding:12px 16px;display:flex;flex-direction:column;gap:4px}.p2 .col .fc:last-child{flex:1}
+.fc .fh{display:flex;align-items:center;gap:12px}
+.fc .fh svg.art{width:72px;height:48px}
+.fc .fh .bi{width:72px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 14%,#17244a);color:var(--k)}
+.fc .kv{font-size:12.5px}.fc .kv>span{padding:3px 6px}
+/* P3 lista */
+.p3{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.row{background:#101b38;border-radius:16px;display:grid;grid-template-columns:110px 300px repeat(4,1fr) 40px;gap:16px;align-items:center;padding:8px 16px 8px 10px;cursor:pointer}
+.row svg.art{width:110px;height:64px}
+.row .bi{width:110px;height:64px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--k) 14%,#17244a);color:var(--k)}
+.row .f span{display:block}.row .f b{font-size:15px}
+.row.open{grid-template-rows:auto auto;background:#13204a;outline:2px solid var(--k)}
+.row .more{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px;padding:4px 6px 8px}
+</style>
+
+<template id="dock"><div class="dock"><span><svg class="ic" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Início</span><span class="on"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Hardware</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>Testes</span><span><svg class="ic" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>Benchmarks</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M6 11h4M8 9v4"/><rect x="2" y="5" width="20" height="14" rx="5"/></svg>Jogos</span><span><svg class="ic" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg>Ferramentas</span><span class="sep"></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M9.06 11.9 17.5 3.5a2.12 2.12 0 0 1 3 3l-8.44 8.44"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></span><span class="ico"><svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/></svg></span></div></template>
+
+<div class="cards" style="grid-template-columns:1fr">
+ <div class="card"><div class="card-image"><div class="app" data-v="2"></div></div><div class="card-body"><h3>2. Todas as fichas juntas (igual Sensores)</h3><p>Um cartão por peça, em três colunas, com desenho pequeno e a ficha. Mesma cara da aba Sensores que você escolheu: dá para ver o PC inteiro de uma vez.</p></div></div>
+</div>
+
+<script>
+(function(){
+let uid = 0;
+const DEF = u => `<filter id="${u}f" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000" flood-opacity=".55"/></filter>`;
+
+/* ---------- processador (mantido) ---------- */
+function artCpu(c){ const u = 'c' + (++uid); return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ee"/><stop offset=".45" stop-color="#b3bac6"/><stop offset="1" stop-color="#8a92a0"/></linearGradient>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>${DEF(u)}</defs>
+  <rect x="70" y="12" width="160" height="160" rx="12" fill="#0d1218" stroke="#2f3848"/>
+  ${Array.from({length: 10}, (_, i) => `<rect x="${82 + i * 14.4}" y="18" width="6" height="4" rx="1" fill="#c89b3c" opacity=".7"/><rect x="${82 + i * 14.4}" y="162" width="6" height="4" rx="1" fill="#c89b3c" opacity=".7"/>`).join('')}
+  <path d="M76 182 H224" stroke="#59627a" stroke-width="4" stroke-linecap="round"/><circle cx="76" cy="182" r="5" fill="#59627a"/>
+  <rect x="84" y="26" width="132" height="132" rx="8" fill="#20252d" filter="url(#${u}f)"/>
+  <rect x="87" y="29" width="126" height="126" rx="7" fill="url(#${u}i)"/>
+  <rect x="87" y="29" width="126" height="126" rx="7" fill="url(#${u}s)"/>
+  <path d="M87 52 H213 M87 132 H213" stroke="#7d8594" stroke-width="1" opacity=".5"/>
+  <rect x="99" y="41" width="102" height="102" rx="5" fill="none" stroke="#ffffff70"/>
+  <text x="150" y="84" text-anchor="middle" fill="${c}" font-size="19" font-weight="800" letter-spacing="1.5">XEON</text>
+  <text x="150" y="104" text-anchor="middle" fill="#2a303b" font-size="12.5" font-weight="700">E5-2667 v4</text>
+  <text x="150" y="121" text-anchor="middle" fill="#4b5262" font-size="9">3.20 GHz, LGA 2011-3</text></svg>`; }
+
+/* ---------- memória: pentes deitados, como de verdade ---------- */
+function artRam(c){ const u = 'r' + (++uid); /* preto, como as memórias gamer: a cor da peça só num filete */
+ const dimm = (y, label) => { const x = 22, w = 256;
+  let s = `<g filter="url(#${u}f)">`;
+  s += `<rect x="${x}" y="${y}" width="${w}" height="50" rx="3" fill="#0b0c0f"/>`;                                   // placa preta
+  for (let i = 0; i < 8; i++) s += `<rect x="${x + 14 + i * 29.5}" y="${y + 18}" width="22" height="14" rx="1.5" fill="#15181d"/>`;    // chips (aparecem por baixo do dissipador)
+  // dissipador com o perfil de aletas em cima
+  s += `<path d="M${x} ${y + 34} V${y + 6} l10 -6 h40 l6 4 h44 l6 -4 h44 l6 4 h44 l6 -4 h40 l10 6 V${y + 34} Z" fill="url(#${u}h)"/>`;
+  s += `<path d="M${x + 8} ${y + 14} H${x + w - 8}" stroke="#ffffff22" stroke-width="1.5"/><path d="M${x + 4} ${y + 33} H${x + w - 4}" stroke="${c}" stroke-width="1.6" opacity=".9"/>`;
+  s += `<rect x="${x + 70}" y="${y + 16}" width="116" height="13" rx="2" fill="#0b1416" opacity=".55"/><text x="${x + 128}" y="${y + 26}" text-anchor="middle" fill="#d5dae4" font-size="8.5" font-weight="700" letter-spacing=".5">${label}</text>`;
+  // contatos dourados com o chanfro fora do centro
+  for (let i = 0; i < 52; i++) { const gx = x + 8 + i * 4.75; if (gx > x + 120 && gx < x + 128) continue; s += `<rect x="${gx}" y="${y + 40}" width="2.8" height="9" fill="#d4a542"/>`; }
+  s += `<rect x="${x + 121}" y="${y + 42}" width="6" height="8" fill="#0a1228"/>`;
+  s += `<circle cx="${x}" cy="${y + 25}" r="0" /></g>`;
+  return s; };
+ return `<svg class="art" viewBox="0 0 300 200"><defs><linearGradient id="${u}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a505c"/><stop offset=".55" stop-color="#2a2e36"/><stop offset="1" stop-color="#1a1d22"/></linearGradient>${DEF(u)}</defs>
+  ${dimm(8, 'TEAM 8 GB DDR4')}${dimm(72, 'RISE MODE 8 GB DDR4')}${dimm(136, 'RISE MODE 8 GB DDR4')}</svg>`; }
+
+/* ---------- placa de vídeo ---------- */
+function artGpu(c, spinning){ const u = 'g' + (++uid);
+ // Ventoinha: 9 pás curvas lisas, com espaço entre elas (cada pá é uma lâmina do cubo até a borda, inclinada).
+ const fan = (cx, cy, r) => {
+  const P = (rr, a) => [cx + rr * Math.cos(a * Math.PI / 180), cy + rr * Math.sin(a * Math.PI / 180)].map(v => v.toFixed(2)).join(' ');
+  const r0 = r * .32, r1 = r * .93, rm = r * .62;
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r + 5}" fill="#0b0e13" stroke="#454e5f" stroke-width="1.5"/>`;
+  s += `<g class="${spinning ? 'spin' : ''}">`;
+  for (let i = 0; i < 9; i++) { const a = i * 40;
+   s += `<path d="M${P(r0, a)} Q${P(rm, a + 14)} ${P(r1, a + 34)} A${r1} ${r1} 0 0 1 ${P(r1, a + 58)} Q${P(rm, a + 34)} ${P(r0, a + 24)} Z" fill="url(#${u}fan)"/>`; }
+  s += `<circle cx="${cx}" cy="${cy}" r="${r0 + 2}" fill="#171b22" stroke="#4a5363"/><circle cx="${cx}" cy="${cy}" r="${r * .17}" fill="${c}"/></g>`;
+  return s; };
+ return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4250"/><stop offset=".5" stop-color="#252b35"/><stop offset="1" stop-color="#1a1e25"/></linearGradient>
+  <linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8bfcb"/><stop offset="1" stop-color="#7d8594"/></linearGradient>
+  <linearGradient id="${u}fan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#46505f"/><stop offset="1" stop-color="#262c36"/></linearGradient>${DEF(u)}</defs>
+  <!-- suporte com as saídas -->
+  <rect x="6" y="34" width="16" height="132" rx="2" fill="url(#${u}m)"/>
+  <rect x="9" y="52" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="74" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="96" width="10" height="16" rx="2" fill="#20252e"/><rect x="9" y="118" width="10" height="13" rx="3" fill="#20252e"/>
+  <!-- corpo e cooler -->
+  <g filter="url(#${u}f)">
+   <rect x="20" y="30" width="272" height="132" rx="14" fill="url(#${u}b)" stroke="#4a5363"/>
+   <path d="M20 66 L46 30 H96 L76 66 Z" fill="#ffffff10"/><path d="M292 120 L266 162 H220 L246 120 Z" fill="#ffffff0d"/>
+
+  </g>
+  ${fan(96, 96, 50)}${fan(216, 96, 50)}
+  <!-- conector de energia em cima e contatos PCIe embaixo -->
+  <rect x="236" y="20" width="34" height="12" rx="2" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 4}, (_, i) => `<rect x="${240 + i * 7.5}" y="23" width="4.5" height="6" rx="1" fill="#2b3038"/>`).join('')}
+  <rect x="44" y="162" width="20" height="10" fill="#d4a542"/>${Array.from({length: 22}, (_, i) => `<rect x="${70 + i * 5.2}" y="162" width="3.4" height="10" fill="#d4a542"/>`).join('')}
+  <text x="156" y="25" text-anchor="middle" fill="#e9eeff" font-size="9" font-weight="800" letter-spacing="1.2">GEFORCE RTX 5060</text></svg>`; }
+
+/* ---------- disco: HD aberto (prato e agulha) e o SSD SATA na frente, conectores na borda curta ---------- */
+function artDisk(c){ const u = 'd' + (++uid); return `<svg class="art" viewBox="0 0 300 200"><defs>
+  <linearGradient id="${u}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d3d8e0"/><stop offset="1" stop-color="#8a92a0"/></linearGradient>
+  <radialGradient id="${u}p" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#eef1f6"/><stop offset=".6" stop-color="#9aa1ae"/><stop offset="1" stop-color="#6b7383"/></radialGradient>
+  <linearGradient id="${u}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c333f"/><stop offset="1" stop-color="#191d24"/></linearGradient>${DEF(u)}</defs>
+  <g filter="url(#${u}f)"><rect x="126" y="8" width="158" height="184" rx="10" fill="url(#${u}a)"/>
+   <circle cx="205" cy="86" r="58" fill="url(#${u}p)" stroke="#6b7383"/><circle cx="205" cy="86" r="13" fill="#c3c9d3" stroke="#6b7383"/>
+   <path d="M262 170 L212 96" stroke="#3b4352" stroke-width="6" stroke-linecap="round"/><circle cx="262" cy="170" r="9" fill="#3b4352"/>
+   <text x="205" y="184" text-anchor="middle" fill="#2a303b" font-size="9" font-weight="700">Z: Seagate 2 TB</text></g>
+  <g filter="url(#${u}f)"><rect x="24" y="46" width="104" height="140" rx="8" fill="url(#${u}s)" stroke="#4a5363"/>
+   <rect x="34" y="62" width="84" height="56" rx="5" fill="#0f1217"/>
+   <text x="76" y="86" text-anchor="middle" fill="${c}" font-size="12" font-weight="800">GIGABYTE</text>
+   <text x="76" y="103" text-anchor="middle" fill="#a8b0bf" font-size="8.5">SSD 480 GB, SATA</text>
+   <text x="76" y="168" text-anchor="middle" fill="#e9eeff" font-size="10" font-weight="700">C: sistema</text>
+   <!-- conectores na borda curta (em cima): dados (7 pinos) e energia (15 pinos) -->
+   <rect x="36" y="38" width="26" height="9" rx="1.5" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 5}, (_, i) => `<rect x="${39 + i * 4.4}" y="41" width="2.6" height="4" fill="#d4a542"/>`).join('')}
+   <rect x="68" y="38" width="48" height="9" rx="1.5" fill="#15181d" stroke="#4a5363"/>${Array.from({length: 10}, (_, i) => `<rect x="${71 + i * 4.4}" y="41" width="2.6" height="4" fill="#d4a542"/>`).join('')}</g></svg>`; }
+
+
+const Pp = d => `<svg class="ic" viewBox="0 0 24 24">${d}</svg>`;
+const I = {
+ mb: Pp('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 7h4v4H7zM15 7h2M15 11h2M7 15h10"/>'),
+ mon: Pp('<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+ net: Pp('<path d="M5 12.55a11 11 0 0 1 14.08 0M1.42 9a16 16 0 0 1 21.16 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>'),
+ win: Pp('<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>'),
+ copy: Pp('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'),
+ refresh: Pp('<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'),
+ chev: Pp('<path d="m6 9 6 6 6-6"/>'),
+};
+const W = t => `<b class="warn">${t}</b>`;
+const P = [
+ {k:'cpu', n:'Processador', m:'Intel Xeon E5-2667 v4', col:'#9b7bff', art:() => artCpu('#9b7bff'), top:[['Núcleos', '8 / 16 threads'], ['Clock', '3,2 a 3,6 GHz'], ['Soquete', 'LGA 2011-3'], ['Cache', '25 MB']], S:[
+  ['Básico', [['Modelo', 'Xeon E5-2667 v4'], ['Geração', 'Broadwell-EP (2016)'], ['Núcleos e threads', '8 núcleos, 16 threads'], ['Soquete', 'LGA 2011-3']]],
+  ['Velocidade', [['Clock base', '3,2 GHz'], ['Turbo máximo', '3,6 GHz'], ['Cache L3', '25 MB'], ['Consumo de fábrica (TDP)', '135 W']]],
+  ['Recursos', [['Instruções', 'AVX2, AES, SSE4.2'], ['Virtualização', 'ligada'], ['Multiplicador', 'travado (Xeon)'], ['Memória que aceita', 'DDR4 até 2400, quad channel']]]]},
+ {k:'mb', n:'Placa-mãe', m:'X99-H9S', col:'#5fe0a2', icon:'mb', top:[['Chipset', 'Intel X99'], ['Slots de memória', '4 (3 em uso)'], ['M.2', '1 livre'], ['BIOS', '5.11, 2023']], S:[
+  ['Básico', [['Modelo', 'X99-H9S'], ['Fabricante informado', 'INTEL (placa genérica)'], ['Chipset', 'Intel X99']]],
+  ['Encaixes', [['Slots de memória', '4, DDR4 (A1 vazio)'], ['M.2', '1, livre'], ['SATA', '6 (2 em uso)']]],
+  ['BIOS', [['Versão', '5.11, de 12/06/2023'], ['Modo', 'UEFI']]]]},
+ {k:'ram', n:'Memória RAM', m:'24 GB DDR4', col:'#3fd6c6', art:() => artRam('#3fd6c6'), top:[['Total', '24 GB'], ['Pentes', '3 de 8 GB'], ['Rodando a', '2400 MT/s'], ['Canais', 'tri channel']], S:[
+  ['Resumo', [['Total', '24 GB'], ['Velocidade em uso', '2400 MT/s'], ['Canais', '3 (tri channel)'], ['Slot vazio', 'A1']]],
+  ['B1', [['Marca', 'Team'], ['Tamanho', '8 GB DDR4'], ['Aceita', W('3200 MT/s')], ['Rodando a', W('2400 MT/s')]]],
+  ['C1 e D1', [['Marca', 'Rise Mode'], ['Tamanho', '8 GB cada'], ['Aceitam', W('2667 MT/s')], ['Rodando a', W('2400 MT/s')]]]]},
+ {k:'gpu', n:'Placa de vídeo', m:'NVIDIA GeForce RTX 5060', col:'#ff9a52', art:() => artGpu('#ff9a52', true), top:[['Memória', '8 GB GDDR7'], ['Chip', 'GB206'], ['Ligação', 'PCIe 3.0 x8'], ['Driver', '581.57']], S:[
+  ['Básico', [['Modelo', 'GeForce RTX 5060'], ['Chip', 'GB206'], ['Memória', '8 GB GDDR7, 128 bits'], ['Saídas', '3 DisplayPort, 1 HDMI']]],
+  ['Ligação', [['Encaixe', 'PCIe x16'], ['Funcionando em', W('PCIe 3.0 x8')], ['A placa aceita', 'PCIe 5.0 x8'], ['Por quê', 'a X99 só tem PCIe 3.0']]],
+  ['Energia e driver', [['Limite de energia', '145 W'], ['Clock máximo', '3.090 MHz'], ['Driver', '581.57'], ['Agendamento por hardware', 'ligado']]]]},
+ {k:'disk', n:'Discos', m:'3 unidades', col:'#5c9dff', art:() => artDisk('#5c9dff'), top:[['C:', 'SSD 480 GB'], ['Z:', 'HD 2 TB'], ['D:', 'HD externo 500 GB'], ['Livre no C:', '41%']], S:[
+  ['C: sistema', [['Modelo', 'Gigabyte SSD 480 GB'], ['Tipo', 'SSD SATA'], ['Livre', '197 GB de 447 GB'], ['Saúde', 'boa']]],
+  ['Z: jogos', [['Modelo', 'Seagate 2 TB'], ['Tipo', 'HD 7200 rpm, SATA'], ['Livre', '612 GB de 1,8 TB'], ['Saúde', 'boa']]],
+  ['D: externo', [['Modelo', 'HD externo 500 GB'], ['Tipo', 'HD, USB'], ['Livre', W('31 GB de 465 GB')], ['Saúde', 'sem leitura pelo USB']]]]},
+ {k:'mon', n:'Monitores', m:'2 telas', col:'#ffd166', icon:'mon', top:[['Principal', 'AOC 24G2'], ['Resolução', '1920x1080'], ['Agora', W('60 Hz')], ['Ligado em', 'DisplayPort']], S:[
+  ['AOC 24G2', [['Resolução', '1920x1080'], ['Atualização agora', W('60 Hz')], ['O monitor aceita', '75 Hz'], ['Ligado em', 'DisplayPort']]],
+  ['ITE9320', [['O que é', 'placa de captura'], ['Resolução', '1920x1080'], ['Atualização', '60 Hz'], ['Ligado em', 'HDMI']]]]},
+ {k:'net', n:'Rede', m:'Realtek 1 Gbps', col:'#b58cff', icon:'net', top:[['Ligação', 'cabo'], ['Velocidade', '1 Gbps'], ['IP local', '192.168.0.10'], ['Wi-Fi', 'não tem']], S:[
+  ['Placa de rede', [['Modelo', 'Realtek PCIe GbE'], ['Ligação', 'cabo, 1 Gbps'], ['Endereço local', '192.168.0.10'], ['Ignoradas', 'Radmin VPN, WARP']]]]},
+ {k:'win', n:'Sistema', m:'Windows 11 Pro', col:'#3ed6ff', icon:'win', top:[['Versão', '25H2'], ['Compilação', '26200'], ['Instalado em', '15/09/2026'], ['TPM', '2.0']], S:[
+  ['Windows', [['Edição', 'Windows 11 Pro'], ['Versão', '25H2, compilação 26200'], ['Instalado em', '15/09/2026'], ['Ligado desde', 'hoje, 08:12']]],
+  ['Segurança', [['TPM', '2.0'], ['Secure Boot', 'desligado'], ['Modo de energia', 'Alto desempenho'], ['PawnIO', 'instalado']]]]},
+];
+const LOOK = {
+ cpu:[['ok', 'Processador sem aviso. O multiplicador travado é normal no Xeon: o ganho vem da memória e do turbo.']],
+ mb:[['w', 'O slot A1 está vazio: com 4 pentes a memória passa a rodar em quad channel.'], ['ok', 'O M.2 está livre para um SSD NVMe.']],
+ ram:[['w', 'Os pentes aceitam mais do que 2400 MT/s, mas o Xeon v4 só deixa rodar a 2400.'], ['w', 'Marcas e velocidades diferentes juntas: funciona, mas o teste completo da memória ajuda a confirmar.']],
+ gpu:[['w', 'A placa funciona em PCIe 3.0 x8 porque a X99 só tem PCIe 3.0. Ela aceita mais do que a placa-mãe oferece.']],
+ disk:[['w', 'O D: externo está quase cheio (31 GB livres).'], ['ok', 'C: e Z: com saúde boa.']],
+ mon:[['w', 'O AOC está a 60 Hz, mas aceita 75 Hz. Dá para mudar nas configurações de vídeo do Windows.']],
+ net:[['ok', 'Ligado por cabo a 1 Gbps. As VPNs (Radmin, WARP) ficam de fora das medições.']],
+ win:[['w', 'Secure Boot desligado. Só importa para alguns jogos com anticheat.']]};
+const look = k => `<div style="margin-top:auto;display:flex;flex-direction:column;gap:8px"><div class="sec" style="margin:0">O que vale olhar</div>${LOOK[k].map(([t, x]) => `<div style="display:flex;gap:10px;align-items:flex-start;background:${t === 'w' ? '#2a2210' : '#0f2e22'};color:${t === 'w' ? '#ffcf8a' : '#5fe0a2'};border-radius:12px;padding:11px 14px;font-size:14px">${t === 'w' ? '!' : '✓'}<span>${x}</span></div>`).join('')}</div>`;
+const head = `<div class="head"><h1>Hardware</h1><div class="subtabs"><span class="on">Peças</span><span>Sensores</span><span>Placa de vídeo</span></div><div style="margin-left:auto;display:flex;gap:10px"><span class="btn s">${I.copy}Copiar ficha</span><span class="btn s">${I.refresh}Ler de novo</span></div></div>`;
+const pic = (p, cls) => p.art ? p.art().replace('class="art"', 'class="art"') : `<div class="${cls}" style="--k:${p.col}">${I[p.icon]}</div>`;
+const kv = rows => `<div class="kv">${rows.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+
+function v1(app){ const sel = app.dataset.sel || 'gpu', p = P.find(x => x.k === sel);
+ const nav = P.map(x => `<div class="nv${x.k === sel ? ' on' : ''}" data-p="${x.k}" style="--k:${x.col}">${pic(x, 'bi')}<div><b style="font-size:14px">${x.n}</b><div class="small">${x.m}</div></div></div>`).join('');
+ const big = p.art ? p.art() : `<div class="bigi">${I[p.icon]}</div>`;
+ return head + `<div class="p1"><div class="pc nav">${nav}</div><div class="hero" style="--k:${p.col}"><div style="display:flex;flex-direction:column;gap:14px"><div><b style="font-size:24px">${p.n}</b><div style="font-size:15px;color:#c7d0f0">${p.m}</div></div>${big}
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${p.top.map(([a, b]) => `<div style="background:#101b38cc;border-radius:12px;padding:10px 12px"><span class="small">${a}</span><b style="display:block;font-size:17px">${b}</b></div>`).join('')}</div></div>
+   <div style="display:flex;flex-direction:column;min-height:0">${p.S.map(([t, rows]) => `<div class="sec">${t}</div>${kv(rows)}`).join('')}${look(p.k)}</div></div></div>`; }
+
+function v2(){ const card = p => `<div class="fc"><div class="fh">${pic(p, 'bi')}<div><b style="font-size:15px">${p.n}</b><div class="small">${p.m}</div></div></div>${p.S.map(([t, rows]) => `<div class="sec" style="margin:6px 0 0">${t}</div>${kv(rows)}`).join('')}</div>`;
+ const by = k => card(P.find(p => p.k === k));
+ return head + `<div class="p2"><div class="col">${by('cpu')}${by('net')}</div><div class="col">${by('gpu')}${by('win')}</div><div class="col">${by('ram')}${by('mon')}</div><div class="col">${by('disk')}${by('mb')}</div></div>`; }
+
+function v3(app){ const open = app.dataset.open || 'ram';
+ return head + `<div class="p3">${P.map(p => { const o = p.k === open;
+  return `<div class="row${o ? ' open' : ''}" data-o="${p.k}" style="--k:${p.col}">${pic(p, 'bi')}<div><b style="font-size:16px">${p.n}</b><div class="small" style="font-size:13px">${p.m}</div></div>${p.top.map(([a, b]) => `<div class="f"><span class="small">${a}</span><b>${b}</b></div>`).join('')}<span style="color:#8c9ac4;transform:rotate(${o ? 180 : 0}deg)">${I.chev}</span>
+   ${o ? `<div class="more">${p.S.map(([t, rows]) => `<div><div class="sec">${t}</div>${kv(rows)}</div>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`; }
+
+function render(app){ app.innerHTML = ({1:v1, 2:v2, 3:v3})[app.dataset.v](app) + document.getElementById('dock').innerHTML; }
+document.querySelectorAll('.app').forEach(a => { render(a); a.addEventListener('click', e => { const p = e.target.closest('[data-p]'); if (p) { a.dataset.sel = p.dataset.p; render(a); } const o = e.target.closest('[data-o]'); if (o) { a.dataset.open = a.dataset.open === o.dataset.o ? '-' : o.dataset.o; render(a); } }); });
+function fit(){ document.querySelectorAll('.app').forEach(a => { const w = a.parentElement.clientWidth || 1920, sc = Math.min(1, w / 1920); a.style.transform = `scale(${sc})`; a.parentElement.style.height = (1040 * sc) + 'px'; }); }
+window.addEventListener('resize', fit); fit();
+})();
+</script>
