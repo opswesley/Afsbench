@@ -86,7 +86,7 @@ public class RamArt : ArtBase
             c.EndFigure(true);
         }
         dc.DrawGeometry(Dissipador, null, g);
-        dc.DrawLine(new Pen(Cor("#ffffff22"), 1.5), new Point(x + 8, y + 14), new Point(x + w - 8, y + 14));
+        dc.DrawLine(Linha("#ffffff22", 1.5), new Point(x + 8, y + 14), new Point(x + w - 8, y + 14));
         dc.DrawLine(new Pen(new SolidColorBrush(Cor0(CorDestaque), .9).ToImmutable(), 1.6), new Point(x + 4, y + 33), new Point(x + w - 4, y + 33));
 
         // Etiqueta escura com o nome.

@@ -1,6 +1,9 @@
 using Avalonia;
 using Avalonia.Controls;
+using System.Collections.Concurrent;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Media.TextFormatting;
 
 namespace AfsBench.App.Controls.Art;
 
@@ -19,6 +22,8 @@ public abstract class ArtBase : Control
     static ArtBase()
     {
         AffectsRender<ArtBase>(AccentProperty);
+        // Textos na cor antiga não servem mais.
+        AccentProperty.Changed.AddClassHandler<ArtBase>((a, _) => a._textos.Clear());
     }
 
     public IBrush? Accent { get => GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
@@ -59,10 +64,18 @@ public abstract class ArtBase : Control
         return Color.Parse(hex);
     }
 
-    // Pincéis imutáveis: podem ficar guardados em campos estáticos sem amarrar numa thread.
-    protected static IBrush Cor(string hex, double opacidade = 1) => new SolidColorBrush(C(hex), opacidade).ToImmutable();
+    // Pincéis e canetas imutáveis e guardados: podem ficar em campos estáticos sem amarrar numa thread, e cada quadro
+    // (a ventoinha gira a 60 por segundo) reaproveita os mesmos em vez de criar outros.
+    private static readonly ConcurrentDictionary<(string, double), IImmutableBrush> Pinceis = new();
+    private static readonly ConcurrentDictionary<(string, double, PenLineCap), IPen> Canetas = new();
 
-    protected static IPen Linha(string hex, double espessura = 1) => new Pen(Cor(hex), espessura);
+    protected static IBrush Cor(string hex, double opacidade = 1) => CorImutavel(hex, opacidade);
+
+    private static IImmutableBrush CorImutavel(string hex, double opacidade) =>
+        Pinceis.GetOrAdd((hex, opacidade), k => new ImmutableSolidColorBrush(C(k.Item1), k.Item2));
+
+    protected static IPen Linha(string hex, double espessura = 1, PenLineCap ponta = PenLineCap.Flat) =>
+        Canetas.GetOrAdd((hex, espessura, ponta), k => new ImmutablePen(CorImutavel(k.Item1, 1), k.Item2, lineCap: k.Item3));
 
     /// <summary>Degradê linear com pontos relativos à peça (0 a 1), como o objectBoundingBox do SVG.</summary>
     protected static IBrush Degrade(double x1, double y1, double x2, double y2, params (double pos, string cor)[] paradas)
@@ -101,13 +114,28 @@ public abstract class ArtBase : Control
     {
         if (string.IsNullOrWhiteSpace(texto)) return;
         var fonte = this.TryFindResource("Afs.Font", out var f) && f is FontFamily ff ? ff : FontFamily.Default;
-        var tipo = new Typeface(fonte, FontStyle.Normal, peso);
-        var layout = new Avalonia.Media.TextFormatting.TextLayout(texto, tipo, tamanho, cor, letterSpacing: espaco);
-        if (layout.Width > larguraMax && layout.Width > 0)
+        // O texto só é montado de novo quando algo dele muda (texto, cor, fonte, tamanho); a posição não entra.
+        var chave = new ChaveTexto(texto, cor, fonte, tamanho, peso, espaco, larguraMax);
+        if (!_textos.TryGetValue(chave, out var layout))
         {
-            double novo = Math.Max(4, tamanho * larguraMax / layout.Width);
-            layout = new Avalonia.Media.TextFormatting.TextLayout(texto, tipo, novo, cor, letterSpacing: espaco * novo / tamanho);
+            var tipo = new Typeface(fonte, FontStyle.Normal, peso);
+            layout = new TextLayout(texto, tipo, tamanho, cor, letterSpacing: espaco);
+            if (layout.Width > larguraMax && layout.Width > 0)
+            {
+                double novo = Math.Max(4, tamanho * larguraMax / layout.Width);
+                layout = new TextLayout(texto, tipo, novo, cor, letterSpacing: espaco * novo / tamanho);
+            }
+            if (_textos.Count >= 32) _textos.Clear(); // não deixa crescer sem fim se os nomes trocarem muito
+            _textos[chave] = layout;
         }
         layout.Draw(dc, new Point(x - layout.Width / 2, y - layout.Baseline));
     }
+
+    private readonly record struct ChaveTexto(string Texto, IBrush Cor, FontFamily Fonte, double Tamanho,
+        FontWeight Peso, double Espaco, double LarguraMax);
+
+    private readonly Dictionary<ChaveTexto, TextLayout> _textos = new();
+
+    /// <summary>Quantos textos estão guardados. Existe para os testes.</summary>
+    internal int TextosGuardados => _textos.Count;
 }

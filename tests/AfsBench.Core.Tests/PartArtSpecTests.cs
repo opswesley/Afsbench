@@ -91,4 +91,34 @@ public class PartArtSpecTests
         Assert.False(s.Integrated);
         Assert.Equal("", s.Label);
     }
+
+    [Fact]
+    public void Gpu_RadeonGraphics_Integrada()
+    {
+        var s = PartArtSpec.Gpu("AMD Radeon(TM) Graphics", 512L * 1024 * 1024);
+        Assert.True(s.Integrated);
+        Assert.Equal(GpuVendor.Amd, s.Vendor);
+    }
+
+    [Fact]
+    public void Gpu_RadeonRx7600_Dedicada()
+    {
+        var s = PartArtSpec.Gpu("AMD Radeon RX 7600", 8 * GB);
+        Assert.False(s.Integrated);
+        Assert.Equal(GpuVendor.Amd, s.Vendor);
+        Assert.Equal(2, s.Fans);
+        Assert.Equal("RADEON RX 7600", s.Label);
+    }
+
+    [Fact]
+    public void NomeVazio_Generico()
+    {
+        var cpu = PartArtSpec.Cpu("");
+        Assert.Equal(CpuStyle.Generico, cpu.Style);
+        Assert.Equal("", cpu.Model);
+        var gpu = PartArtSpec.Gpu("   ", 4 * GB);
+        Assert.Equal(GpuVendor.Generico, gpu.Vendor);
+        Assert.Equal("", gpu.Label);
+        Assert.False(gpu.Integrated);
+    }
 }

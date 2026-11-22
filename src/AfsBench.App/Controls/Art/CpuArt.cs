@@ -55,7 +55,7 @@ public class CpuArt : ArtBase
         }
 
         // Alavanca do soquete.
-        dc.DrawLine(new Pen(Cor("#59627a"), 4, lineCap: PenLineCap.Round), new Point(76, 182), new Point(224, 182));
+        dc.DrawLine(Linha("#59627a", 4, PenLineCap.Round), new Point(76, 182), new Point(224, 182));
         dc.DrawEllipse(Cor("#59627a"), null, new Point(76, 182), 5, 5);
 
         // Tampa de alumínio com sombra.
@@ -64,7 +64,7 @@ public class CpuArt : ArtBase
         var tampa = Tampa(spec.Style);
         dc.DrawGeometry(Aluminio, null, tampa);
         dc.DrawGeometry(Brilho, null, tampa);
-        var risco = new Pen(Cor("#7d8594", .5), 1);
+        var risco = Linha("#7d859480");
         dc.DrawLine(risco, new Point(87, 52), new Point(213, 52));
         dc.DrawLine(risco, new Point(87, 132), new Point(213, 132));
         Retangulo(dc, null, Linha("#ffffff70"), 99, 41, 102, 102, 5);

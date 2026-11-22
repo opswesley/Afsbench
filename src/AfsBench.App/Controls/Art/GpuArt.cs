@@ -93,8 +93,8 @@ public class GpuArt : ArtBase
         // Corpo e cooler, com dois reflexos claros nos cantos.
         Sombra(dc, 20, 30, 272, 132, 14);
         Retangulo(dc, Corpo, Borda, 20, 30, 272, 132, 14);
-        Poligono(dc, Cor("#ffffff10"), (20, 66), (46, 30), (96, 30), (76, 66));
-        Poligono(dc, Cor("#ffffff0d"), (292, 120), (266, 162), (220, 162), (246, 120));
+        dc.DrawGeometry(Cor("#ffffff10"), null, ReflexoCima);
+        dc.DrawGeometry(Cor("#ffffff0d"), null, ReflexoBaixo);
 
         double angulo = Girando ? Angulo : _anguloParado;
         if (spec.Fans >= 3)
@@ -115,10 +115,14 @@ public class GpuArt : ArtBase
         Retangulo(dc, Ouro, null, 44, 162, 20, 10);
         for (int i = 0; i < 22; i++) Retangulo(dc, Ouro, null, 70 + i * 5.2, 162, 3.4, 10);
 
-        Texto(dc, spec.Label, 156, 25, Cor("#e9eeff"), 9, FontWeight.ExtraBold, 1.2, 150);
+        // Nome em cima, dentro do corpo escuro (entre o topo e as ventoinhas), para ler em qualquer tema.
+        Texto(dc, spec.Label, 156, 41, Cor("#e9eeff"), 8.5, FontWeight.ExtraBold, 1.1, 120);
     }
 
-    private static void Poligono(DrawingContext dc, IBrush fundo, params (double x, double y)[] pts)
+    private static readonly Geometry ReflexoCima = Poligono((20, 66), (46, 30), (96, 30), (76, 66));
+    private static readonly Geometry ReflexoBaixo = Poligono((292, 120), (266, 162), (220, 162), (246, 120));
+
+    private static Geometry Poligono(params (double x, double y)[] pts)
     {
         var g = new StreamGeometry();
         using (var c = g.Open())
@@ -127,7 +131,7 @@ public class GpuArt : ArtBase
             for (int i = 1; i < pts.Length; i++) c.LineTo(new Point(pts[i].x, pts[i].y));
             c.EndFigure(true);
         }
-        dc.DrawGeometry(fundo, null, g);
+        return g;
     }
 
     // As pás de cada tamanho de ventoinha são montadas uma vez só e depois só giram.
@@ -135,7 +139,7 @@ public class GpuArt : ArtBase
 
     private void Ventoinha(DrawingContext dc, double cx, double cy, double r, double angulo)
     {
-        dc.DrawEllipse(Cor("#0b0e13"), new Pen(Cor("#454e5f"), 1.5), new Point(cx, cy), r + 5, r + 5);
+        dc.DrawEllipse(Cor("#0b0e13"), Linha("#454e5f", 1.5), new Point(cx, cy), r + 5, r + 5);
 
         var giro = Matrix.CreateRotation(angulo * Math.PI / 180) * Matrix.CreateTranslation(cx, cy);
         using (dc.PushTransform(giro))

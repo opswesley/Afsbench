@@ -113,12 +113,22 @@ public class PartArtTests
         janela.Close();
     }
 
+    // Girando, cada quadro redesenha: o nome da placa não pode ser montado de novo a cada quadro.
+    private static void Gpu_NaoRemontaTextoACadaQuadro()
+    {
+        var gpu = new GpuArt { Spec = PartArtSpec.Gpu("NVIDIA GeForce RTX 5060", 8L << 30), Accent = Laranja };
+        for (int i = 0; i < 5; i++) Renderizar(gpu).bmp.Dispose();
+        Assert.Equal(1, gpu.TextosGuardados);
+        gpu.Accent = Azul; // cor nova: os textos guardados são jogados fora
+        Assert.Equal(0, gpu.TextosGuardados);
+    }
+
     [Fact]
     public Task Desenhos_RenderizamTodasAsVariacoes() => TileTests.Sessao.Dispatch(() =>
     {
-        // O headless desenha de mentira; aqui troca pelo Skia só neste teste (cada Dispatch monta o app de novo),
-        // para os pixels serem de verdade. Ligar o Skia na sessão toda quebra as outras classes headless.
+        // O TestApp desenha com o Skia de verdade (ver TileTests), então os pixels conferidos aqui são reais.
         TodosOsDesenhos();
         Gpu_GiraSoNaTelaEComSpinning();
+        Gpu_NaoRemontaTextoACadaQuadro();
     }, TestContext.Current.CancellationToken);
 }

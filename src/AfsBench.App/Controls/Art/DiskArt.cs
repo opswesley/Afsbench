@@ -83,7 +83,7 @@ public class DiskArt : ArtBase
         Retangulo(dc, CaixaHd, null, 126, 8, 158, 184, 10);
         dc.DrawEllipse(Prato, Linha("#6b7383"), new Point(205, 86), 58, 58);
         dc.DrawEllipse(Cor("#c3c9d3"), Linha("#6b7383"), new Point(205, 86), 13, 13);
-        dc.DrawLine(new Pen(Cor("#3b4352"), 6, lineCap: PenLineCap.Round), new Point(262, 170), new Point(212, 96));
+        dc.DrawLine(Linha("#3b4352", 6, PenLineCap.Round), new Point(262, 170), new Point(212, 96));
         dc.DrawEllipse(Cor("#3b4352"), null, new Point(262, 170), 9, 9);
         Texto(dc, HddCaption, 205, 184, Cor("#2a303b"), 9, FontWeight.Bold, 0, 100);
     }
