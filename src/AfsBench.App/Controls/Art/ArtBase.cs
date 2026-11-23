@@ -8,13 +8,15 @@ using Avalonia.Media.TextFormatting;
 namespace AfsBench.App.Controls.Art;
 
 /// <summary>
-/// Base dos desenhos das peças. Desenha numa área de 300x200 (a mesma do modelo em SVG) e aumenta ou diminui por
-/// igual até caber no controle, sempre no meio. A peça fica escura mesmo no tema claro: só a cor (Accent) muda.
+/// Base dos desenhos das peças. Desenha numa área de 300x200 (a mesma do modelo em SVG; a placa-mãe e o notebook
+/// usam a área do SVG deles) e aumenta ou diminui por igual até caber no controle, sempre no meio. A peça fica escura
+/// mesmo no tema claro: só a cor (Accent) muda.
 /// </summary>
 public abstract class ArtBase : Control
 {
-    protected const double LarguraBase = 300;
-    protected const double AlturaBase = 200;
+    /// <summary>Largura da área do desenho (o viewBox do SVG do modelo).</summary>
+    protected virtual double LarguraBase => 300;
+    protected virtual double AlturaBase => 200;
 
     public static readonly StyledProperty<IBrush?> AccentProperty =
         AvaloniaProperty.Register<ArtBase, IBrush?>(nameof(Accent));
@@ -33,7 +35,7 @@ public abstract class ArtBase : Control
 
     protected override Size MeasureOverride(Size availableSize)
     {
-        // Sem tamanho definido, usa 300x200; com só uma das medidas, mantém a proporção.
+        // Sem tamanho definido, usa a área do desenho; com só uma das medidas, mantém a proporção.
         double w = availableSize.Width, h = availableSize.Height;
         if (double.IsInfinity(w) && double.IsInfinity(h)) return new Size(LarguraBase, AlturaBase);
         if (double.IsInfinity(w)) return new Size(h * LarguraBase / AlturaBase, h);
@@ -52,7 +54,7 @@ public abstract class ArtBase : Control
             Desenhar(context);
     }
 
-    /// <summary>Desenha a peça em coordenadas de 300x200.</summary>
+    /// <summary>Desenha a peça nas coordenadas da área (300x200, ou a do desenho).</summary>
     protected abstract void Desenhar(DrawingContext dc);
 
     // ---------- ajudas de desenho ----------
@@ -110,6 +112,14 @@ public abstract class ArtBase : Control
     /// a letra diminui até caber.
     /// </summary>
     protected void Texto(DrawingContext dc, string? texto, double x, double y, IBrush cor, double tamanho,
+        FontWeight peso = FontWeight.Normal, double espaco = 0, double larguraMax = double.PositiveInfinity) =>
+        Texto(dc, texto, x, y, cor, tamanho, Ancora.Meio, peso, espaco, larguraMax);
+
+    /// <summary>Onde o x do texto fica: no começo, no meio ou no fim (o text-anchor do SVG).</summary>
+    protected enum Ancora { Inicio, Meio, Fim }
+
+    /// <summary>Texto com a linha de base em y e o x no começo, no meio ou no fim. Diminui até caber em larguraMax.</summary>
+    protected void Texto(DrawingContext dc, string? texto, double x, double y, IBrush cor, double tamanho, Ancora ancora,
         FontWeight peso = FontWeight.Normal, double espaco = 0, double larguraMax = double.PositiveInfinity)
     {
         if (string.IsNullOrWhiteSpace(texto)) return;
@@ -125,10 +135,11 @@ public abstract class ArtBase : Control
                 double novo = Math.Max(4, tamanho * larguraMax / layout.Width);
                 layout = new TextLayout(texto, tipo, novo, cor, letterSpacing: espaco * novo / tamanho);
             }
-            if (_textos.Count >= 32) _textos.Clear(); // não deixa crescer sem fim se os nomes trocarem muito
+            if (_textos.Count >= 96) _textos.Clear(); // não deixa crescer sem fim se os nomes trocarem muito
             _textos[chave] = layout;
         }
-        layout.Draw(dc, new Point(x - layout.Width / 2, y - layout.Baseline));
+        double dx = ancora switch { Ancora.Inicio => 0, Ancora.Fim => layout.Width, _ => layout.Width / 2 };
+        layout.Draw(dc, new Point(x - dx, y - layout.Baseline));
     }
 
     private readonly record struct ChaveTexto(string Texto, IBrush Cor, FontFamily Fonte, double Tamanho,

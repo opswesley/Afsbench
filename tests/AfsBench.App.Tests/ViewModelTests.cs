@@ -72,6 +72,10 @@ public sealed class ShellViewModelTests : IDisposable
         var shell = Full();
         Assert.False(shell.Areas[0].HasTabs);
         Assert.IsType<OverviewViewModel>(shell.CurrentPage);
+        // O Início tem o próprio topo: o título da área some só nele.
+        Assert.False(shell.ShowAreaHeader);
+        shell.SelectedArea = shell.Areas[1];
+        Assert.True(shell.ShowAreaHeader);
         Assert.True(shell.Areas[1].HasTabs);
     }
 

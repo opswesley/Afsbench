@@ -175,7 +175,7 @@
         </Border>
 
         <!-- Topo (.head): título da área e as abas em pílula ao lado -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Margin="28,6,28,14">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="16" Margin="28,6,28,14" IsVisible="{Binding ShowAreaHeader}">
           <TextBlock Classes="rh1" Text="{Binding SelectedArea.Title}" VerticalAlignment="Center" />
           <ListBox Classes="pills" ItemsSource="{Binding SelectedArea.Tabs}" SelectedItem="{Binding SelectedTab}"
                    IsVisible="{Binding SelectedArea.HasTabs}" VerticalAlignment="Center">

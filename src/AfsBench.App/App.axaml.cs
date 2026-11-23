@@ -80,6 +80,20 @@ public partial class App : Application
                 try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
                 catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
             }
+            // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os
+            // endereços fixos do SocialLinks passam; o endereço vai como um argumento só, sem montar linha de comando.
+            void OpenSocialUrl(Uri url)
+            {
+                if (!AfsBench.Core.Social.SocialLinks.IsAllowed(url))
+                    return;
+                try
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+                    psi.ArgumentList.Add(url.AbsoluteUri);
+                    System.Diagnostics.Process.Start(psi)?.Dispose();
+                }
+                catch (Exception ex) { log.LogWarning(ex, "Não foi possível abrir {Url}", url); }
+            }
             log.LogInformation("AfsBench iniciado (administrador: {Elevated})", AdminStatus.IsElevated());
 
             var collector = new WmiInventoryCollector(new DisplayCollector(), loggerFactory.CreateLogger<WmiInventoryCollector>());
@@ -225,14 +239,21 @@ public partial class App : Application
             };
             var benchStore = new BenchmarkStore(paths);
             var overview = new OverviewViewModel(() => hardware.Inventory, () => (BenchLimits().CpuC, BenchLimits().GpuC), results.LoadAll,
-                benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], TimeProvider.System)
+                TimeProvider.System)
             {
-                GetDeviceToasts = () => settingsStore.Load().DeviceToasts,
-                SetDeviceToasts = on =>
+                Drives = () => hardware.Drives,
+                HasBattery = BatteryPresence.HasBattery,
+                PowerPlan = () => Guid.TryParse(new PowerPlanTweak().Capture(), out var plan) ? plan : null,
+                Hags = () => new HagsSetting(paths).IsOn,
+                PawnIo = LhmSensorProvider.IsPawnIoInstalled,
+                Processes = () =>
                 {
-                    try { settingsStore.Save(settingsStore.Load() with { DeviceToasts = on }); }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para salvar o aviso de USB"); }
+                    var all = System.Diagnostics.Process.GetProcesses();
+                    foreach (var p in all) p.Dispose();
+                    return all.Length;
                 },
+                HardwareErrors = since => new HardwareErrorLog().CountSince(since),
+                OpenUrl = OpenSocialUrl,
             };
             var networkVm = new NetworkViewModel(AfsBench.Core.Network.NetworkTest.Run, (p, ct) => AfsBench.Core.Network.DnsBenchmark.TestAsync(p, ct),
                 ct => AfsBench.Core.Network.Traceroute.RunAsync(NetworkViewModel.RouteTarget, ct), new AfsBench.Windows.Network.DnsSwitcher(paths), Post);
@@ -259,6 +280,12 @@ public partial class App : Application
             machineLayout = new MachineLayoutService(MachineLayoutProbe.ReadAsync, MachineLayoutProbe.ReadLiveAsync, TimeSpan.FromSeconds(30));
             machineLayout.Error += ex => layoutLog.LogWarning(ex, "Leitura do layout da máquina falhou");
             machineLayout.Start();
+            // O Início redesenha a placa quando o layout chega ou muda (o aviso vem de outra thread).
+            var layoutService = machineLayout;
+            overview.Layout = () => layoutService.Current;
+            overview.Chipset = () => OcGuide.Chipset(hardware.Inventory?.Board.Model, pciIds.IsValueCreated ? pciIds.Value : []);
+            overview.Battery = () => batteryVm?.Cards.FirstOrDefault()?.Report.Metrics ?? [];
+            machineLayout.Changed += _ => Dispatcher.UIThread.Post(overview.Refresh);
             // Compatibilidade de overclock na BIOS para o relatório completo.
             OcGuideResult OcReport()
             {

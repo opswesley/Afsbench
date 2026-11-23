@@ -1,81 +1,529 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="using:System"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
+             xmlns:art="using:AfsBench.App.Controls.Art"
              x:Class="AfsBench.App.Views.OverviewView"
-             x:DataType="vm:OverviewViewModel">
-  <UserControl.Styles>
-    <Style Selector="Border.mark">
-      <Setter Property="Width" Value="26" /><Setter Property="Height" Value="26" /><Setter Property="CornerRadius" Value="13" />
-      <Setter Property="Background" Value="#1F3DDC8A" /><Setter Property="VerticalAlignment" Value="Top" />
-    </Style>
-    <Style Selector="Border.mark > TextBlock"><Setter Property="Foreground" Value="#3DDC8A" /><Setter Property="FontWeight" Value="Bold" />
-      <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
-    <Style Selector="Border.mark.Atencao"><Setter Property="Background" Value="#26F5A524" /></Style>
-    <Style Selector="Border.mark.Atencao > TextBlock"><Setter Property="Foreground" Value="{StaticResource Afs.Warning}" /></Style>
-    <Style Selector="Border.mark.Problema"><Setter Property="Background" Value="#26FF4D4F" /></Style>
-    <Style Selector="Border.mark.Problema > TextBlock"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
-    <Style Selector="Border.mark.SemDado"><Setter Property="Background" Value="#1FFFFFFF" /></Style>
-    <Style Selector="Border.mark.SemDado > TextBlock"><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
-  </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
+             x:DataType="vm:OverviewViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Início, "Modelo A" (docs/design-salvo/inicio/modelo-A.html). As medidas e os textos vêm de lá. A posição dos
+       cartões muda com a largura (ver OverviewView.axaml.cs), como as regras @container do modelo. -->
+  <UserControl.Resources>
+    <!-- Número grande com unidade e a linha pequena (Temperatura e Uso do processador, temperatura da placa) -->
+    <DataTemplate x:Key="BigMetric" x:DataType="vm:HomeMetric">
       <StackPanel>
-        <TextBlock Classes="label" Text="VISÃO GERAL" />
-        <TextBlock Text="{Binding PcTitle}" FontSize="34" FontWeight="Bold" />
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="sub" Text="{Binding PcSubtitle}" />
-          <CheckBox Grid.Column="1" IsChecked="{Binding DeviceToasts}" Content="Avisar quando conectar pendrive, HD ou USB" />
-        </Grid>
-      </StackPanel>
-
-      <!-- Temperaturas dos últimos 15 minutos -->
-      <Border Classes="card">
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <TextBlock Classes="label" Text="TEMPERATURAS" VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" Margin="0,0,24,0">
-              <Border Width="14" Height="4" CornerRadius="2" Background="{StaticResource Afs.Accent}" VerticalAlignment="Center" />
-              <TextBlock Classes="muted" Text="Processador" />
-              <TextBlock Classes="mono" Text="{Binding CpuNow}" FontWeight="SemiBold" />
-            </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
-              <Border Width="14" Height="4" CornerRadius="2" Background="{StaticResource Afs.Warning}" VerticalAlignment="Center" />
-              <TextBlock Classes="muted" Text="Placa de vídeo" />
-              <TextBlock Classes="mono" Text="{Binding GpuNow}" FontWeight="SemiBold" />
-            </StackPanel>
-          </Grid>
-          <Viewbox Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Left">
-            <Border Background="{StaticResource Afs.Surface}" CornerRadius="10" Padding="12">
-              <Canvas Width="{x:Static vm:OverviewViewModel.ChartWidth}" Height="{x:Static vm:OverviewViewModel.ChartHeight}">
-                <Line StartPoint="0,64" EndPoint="900,64" Stroke="{StaticResource Afs.Line}" StrokeThickness="1" StrokeDashArray="4,4" />
-                <Line StartPoint="0,112" EndPoint="900,112" Stroke="{StaticResource Afs.Line}" StrokeThickness="1" StrokeDashArray="4,4" />
-                <Polyline Points="{Binding GpuLine}" Stroke="{StaticResource Afs.Warning}" StrokeThickness="2" StrokeJoin="Round" />
-                <Polyline Points="{Binding CpuLine}" Stroke="{StaticResource Afs.Accent}" StrokeThickness="2.5" StrokeJoin="Round" />
-              </Canvas>
-            </Border>
-          </Viewbox>
-          <TextBlock Classes="muted" FontSize="12" Text="{Binding ChartNote}" />
+        <TextBlock Classes="mut" Text="{Binding Title}" />
+        <StackPanel Orientation="Horizontal" IsVisible="{Binding HasValue}">
+          <TextBlock Classes="big" Text="{Binding Value}" />
+          <TextBlock Classes="unit" Text="{Binding Unit}" VerticalAlignment="Bottom" Margin="2,0,0,4" />
         </StackPanel>
-      </Border>
+        <TextBlock Classes="noread" Text="sem leitura" FontSize="16" Margin="0,8" IsVisible="{Binding !HasValue}" />
+        <TextBlock Classes="small" Text="{Binding Sub}" IsVisible="{Binding Sub, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </DataTemplate>
+    <!-- Número médio (Clock e Consumo) -->
+    <DataTemplate x:Key="MidMetric" x:DataType="vm:HomeMetric">
+      <StackPanel>
+        <TextBlock Classes="mut" Text="{Binding Title}" />
+        <StackPanel Orientation="Horizontal" IsVisible="{Binding HasValue}">
+          <TextBlock Classes="mid" Text="{Binding Value}" />
+          <TextBlock Classes="unit" Text="{Binding Unit}" VerticalAlignment="Bottom" Margin="2,0,0,2" />
+        </StackPanel>
+        <TextBlock Classes="noread" Text="sem leitura" FontSize="14" Margin="0,4" IsVisible="{Binding !HasValue}" />
+        <TextBlock Classes="small" Text="{Binding Sub}" IsVisible="{Binding Sub, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+    </DataTemplate>
+    <!-- Linha "chave: valor" das fichas (.kv) -->
+    <DataTemplate x:Key="Fact" x:DataType="vm:FactRow">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,0,5">
+        <TextBlock Classes="mut" Text="{Binding Key}" FontSize="12.5" />
+        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12.5" TextAlignment="Right" TextWrapping="Wrap" FontFeatures="tnum" />
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
 
-      <Grid ColumnDefinitions="3*,2*">
-        <!-- Saúde do PC -->
-        <Border Classes="card" Margin="0,0,14,0">
-          <StackPanel Spacing="12">
-            <TextBlock Classes="label" Text="SAÚDE DO PC" />
-            <ItemsControl ItemsSource="{Binding Health}">
+  <UserControl.Styles>
+    <!-- Cartão (.pc): canto 16, padding 14,16 -->
+    <Style Selector="Border.pc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <!-- O estilo de cima fixa a cor de todo texto: as pílulas do simulador precisam da cor delas de volta -->
+    <Style Selector="ListBox.pills ListBoxItem TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="ListBox.pills ListBoxItem:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ListBox.pills ListBoxItem:selected TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="TextBlock.mut">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="TextBlock.big">
+      <Setter Property="FontSize" Value="34" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <Style Selector="TextBlock.mid">
+      <Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <Style Selector="TextBlock.unit">
+      <Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="Margin" Value="2,0,0,0" />
+    </Style>
+    <!-- "sem leitura": apagado e em itálico, como no quadro (Tile) -->
+    <Style Selector="TextBlock.noread">
+      <Setter Property="FontStyle" Value="Italic" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <!-- Cabeçalho do cartão (.ch) -->
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.chname">
+      <Setter Property="FontWeight" Value="SemiBold" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <!-- Régua fina (.meter) -->
+    <Style Selector="ProgressBar.m">
+      <Setter Property="Height" Value="6" /><Setter Property="MinHeight" Value="0" /><Setter Property="MinWidth" Value="0" />
+      <Setter Property="CornerRadius" Value="3" /><Setter Property="Maximum" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="ProgressBar.thin">
+      <Setter Property="Height" Value="4" /><Setter Property="CornerRadius" Value="2" />
+    </Style>
+    <!-- Quadros pequenos da placa de vídeo (.gm) e dos Hz (.hz) -->
+    <Style Selector="Border.q">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="10,8" /><Setter Property="Margin" Value="4" />
+    </Style>
+    <!-- Dicas (.warn, .good, .info) -->
+    <Style Selector="Border.hint">
+      <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="10,8" />
+    </Style>
+    <Style Selector="Border.hint.ok"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Border.hint.ok TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.hint.ok Path"><Setter Property="Stroke" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.hint.warn"><Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /></Style>
+    <Style Selector="Border.hint.warn TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Border.hint.warn Path"><Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Border.hint.info"><Setter Property="Background" Value="{DynamicResource Afs.Field}" /></Style>
+    <Style Selector="Border.hint.info TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Border.hint.info Path"><Setter Property="Stroke" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Border.hint Path">
+      <Setter Property="Width" Value="15" /><Setter Property="Height" Value="15" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="VerticalAlignment" Value="Top" /><Setter Property="Margin" Value="0,1,8,0" />
+    </Style>
+    <!-- Selo do topo ("Tudo tranquilo") -->
+    <Style Selector="Border.status">
+      <Setter Property="CornerRadius" Value="999" /><Setter Property="Padding" Value="12,6" />
+      <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" />
+    </Style>
+    <Style Selector="Border.status TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /><Setter Property="FontWeight" Value="Medium" /></Style>
+    <Style Selector="Border.status Path"><Setter Property="Stroke" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.status.warn"><Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /></Style>
+    <Style Selector="Border.status.warn TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Border.status.warn Path"><Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Border.status.bad"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.status.bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Border.status.bad Path"><Setter Property="Stroke" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <!-- Ícones das redes: 34x34, ícone cheio da marca -->
+    <Style Selector="Button.social">
+      <Setter Property="Width" Value="34" /><Setter Property="Height" Value="34" /><Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="11" /><Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Cursor" Value="Hand" /><Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.social /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="Button.social:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Line}" />
+    </Style>
+    <Style Selector="Button.social Path">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="Fill" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <!-- Portas de "Conectado agora" (.pp) -->
+    <Style Selector="Border.pip">
+      <Setter Property="Width" Value="14" /><Setter Property="Height" Value="9" /><Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Background" Value="#1b2230" /><Setter Property="BorderBrush" Value="#3a4252" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Margin" Value="0,0,3,0" />
+    </Style>
+    <Style Selector="Border.pip.u3.on"><Setter Property="Background" Value="#3d8bff" /><Setter Property="BorderBrush" Value="#8fbaff" /></Style>
+    <Style Selector="Border.pip.u2.on"><Setter Property="Background" Value="#cfd5df" /><Setter Property="BorderBrush" Value="#eef1f6" /></Style>
+    <Style Selector="Border.pip.net"><Setter Property="Width" Value="22" /><Setter Property="Height" Value="16" /><Setter Property="CornerRadius" Value="3" /></Style>
+    <Style Selector="Border.pip.net.on"><Setter Property="Background" Value="#13291d" /><Setter Property="BorderBrush" Value="#62d79a" /></Style>
+    <!-- Pentes (.stick) -->
+    <Style Selector="Border.stick">
+      <Setter Property="CornerRadius" Value="8" /><Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="Margin" Value="4,0" /><Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.stick.vazio">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.stick.slow">
+      <Setter Property="BorderBrush" Value="#55f5a524" /><Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ProgressBar.spd">
+      <Setter Property="Orientation" Value="Vertical" /><Setter Property="Maximum" Value="1" /><Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" /><Setter Property="Background" Value="Transparent" /><Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Foreground" Value="#264fd1c5" /><Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ProgressBar.spd.slow"><Setter Property="Foreground" Value="#26f5a524" /></Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <!-- Uma dica colorida -->
+    <DataTemplate DataType="vm:HintRow">
+      <Border Classes="hint" Classes.ok="{Binding Ok}" Classes.warn="{Binding Warn}" Classes.info="{Binding Info}">
+        <DockPanel>
+          <Panel DockPanel.Dock="Left">
+            <Path Data="M20,6 L9,17 L4,12" IsVisible="{Binding Ok}" />
+            <Path Data="M12,3 L22,21 L2,21 Z M12,10 V14 M12,17 h0.01" IsVisible="{Binding !Ok}" />
+          </Panel>
+          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="12" />
+        </DockPanel>
+      </Border>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Spacing="12" Margin="0,0,0,8">
+      <!-- Topo: título, selo e as redes -->
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,6,0,2">
+        <TextBlock Text="Início" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+        <Border Grid.Column="1" Classes="status" Classes.warn="{Binding StatusWarn}"
+                Classes.bad="{Binding StatusBad}" Margin="10,0,0,0" VerticalAlignment="Center"
+                ToolTip.Tip="{Binding StatusTip}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Path Data="M20,6 L9,17 L4,12" Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="social" ToolTip.Tip="Twitch" Command="{Binding OpenSocialCommand}" CommandParameter="Twitch">
+            <Path Data="{StaticResource Icon.twitch}" />
+          </Button>
+          <Button Classes="social" ToolTip.Tip="YouTube" Command="{Binding OpenSocialCommand}" CommandParameter="YouTube">
+            <Path Data="{StaticResource Icon.youtube}" />
+          </Button>
+          <Button Classes="social" ToolTip.Tip="TikTok" Command="{Binding OpenSocialCommand}" CommandParameter="TikTok">
+            <Path Data="{StaticResource Icon.tiktok}" />
+          </Button>
+        </StackPanel>
+      </Grid>
+
+      <!-- Linha 1: processador, memória e placa de vídeo -->
+      <Grid Name="Row1" ColumnDefinitions="1.2*,0.9*,*" ColumnSpacing="12" RowSpacing="12">
+        <!-- Processador -->
+        <Border Name="CpuCard" Classes="pc">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Path Classes="ic" Data="{StaticResource Icon.cpu}" Margin="0,0,8,0" />
+              <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding CpuTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding CpuTag}" />
+              </Border>
+              <TextBlock Classes="chname" Text="{Binding CpuName}" />
+            </DockPanel>
+            <Panel>
+              <Rectangle Stroke="{DynamicResource Afs.Line}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="14" RadiusY="14" />
+              <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Margin="14" RowSpacing="10" ColumnSpacing="10">
+                <ContentControl Content="{Binding CpuTempMetric}" ContentTemplate="{StaticResource BigMetric}" />
+                <ContentControl Grid.Column="1" Content="{Binding CpuLoadMetric}" ContentTemplate="{StaticResource BigMetric}" />
+                <ContentControl Grid.Row="1" Content="{Binding CpuClockMetric}" ContentTemplate="{StaticResource MidMetric}" />
+                <ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CpuPowerMetric}" ContentTemplate="{StaticResource MidMetric}" />
+              </Grid>
+            </Panel>
+            <Panel Height="70">
+              <c:SparkLine Values="{Binding CpuLoadSpark}" Min="0" Max="100" Stroke="{DynamicResource Afs.Cpu}" Opacity="0.3" />
+              <c:SparkLine Values="{Binding CpuTempSpark}" Min="20" Max="100" Stroke="{DynamicResource Afs.Cpu}" />
+            </Panel>
+            <DockPanel>
+              <TextBlock Classes="small" Text="60 s" DockPanel.Dock="Right" />
+              <StackPanel Orientation="Horizontal" Spacing="14">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Border Width="10" Height="3" CornerRadius="2" Background="{DynamicResource Afs.Cpu}" VerticalAlignment="Center" />
+                  <TextBlock Classes="small" Text="temperatura" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <Border Width="10" Height="3" CornerRadius="2" Background="{DynamicResource Afs.Cpu}" Opacity="0.35" VerticalAlignment="Center" />
+                  <TextBlock Classes="small" Text="uso" />
+                </StackPanel>
+              </StackPanel>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+
+        <!-- Memória: um pente por slot e o simulador -->
+        <Border Name="RamCard" Grid.Column="1" Classes="pc">
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+              <Path Classes="ic" Data="{StaticResource Icon.memory}" Margin="0,0,8,0" />
+              <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding MemTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding MemTag}" />
+              </Border>
+              <TextBlock Classes="chname" Text="Memória" />
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Top" Spacing="6" Margin="0,0,0,10">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Classes="mid" Text="{Binding MemUsed.Value}" IsVisible="{Binding MemUsed.HasValue}" VerticalAlignment="Bottom" />
+                <TextBlock Classes="noread" Text="sem leitura" IsVisible="{Binding !MemUsed.HasValue}" VerticalAlignment="Bottom" Margin="0,0,6,0" />
+                <TextBlock Classes="unit" Text="{Binding MemUsed.Sub, StringFormat='GB {0}'}" VerticalAlignment="Bottom" Margin="4,0,0,2" />
+              </StackPanel>
+              <ProgressBar Classes="m" Value="{Binding MemUsed.Fraction}" Foreground="{DynamicResource Afs.Ram}" />
+            </StackPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+              <ListBox Classes="pills" DockPanel.Dock="Right" ItemsSource="{Binding SlotChoices}" SelectedItem="{Binding SlotChoice}"
+                       ToolTip.Tip="Veja como os pentes ficariam numa placa com 2, 4 ou 8 slots" />
+              <TextBlock Classes="small" Text="{Binding MemSlotsText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="14" Margin="0,10,0,0">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Border Width="10" Height="3" CornerRadius="2" Background="{DynamicResource Afs.Ram}" VerticalAlignment="Center" />
+                <TextBlock Classes="small" Text="velocidade em uso" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <Border Width="10" Height="3" CornerRadius="2" Background="{DynamicResource Afs.Warn}" VerticalAlignment="Center" />
+                <TextBlock Classes="small" Text="abaixo do que o pente aceita" />
+              </StackPanel>
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Sticks}" MinHeight="140" Margin="-4,0">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:HealthRow">
-                  <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,12">
-                    <Border Classes="mark" Classes.Atencao="{Binding Level, Converter={x:Static vm:ChangeIs.Atencao}}"
-                            Classes.Problema="{Binding Level, Converter={x:Static vm:ChangeIs.Problema}}"
-                            Classes.SemDado="{Binding Level, Converter={x:Static vm:ChangeIs.SemDado}}">
-                      <TextBlock Text="{Binding Mark}" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="2">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                      <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" />
+                <DataTemplate x:DataType="vm:StickRow">
+                  <Border Classes="stick" Classes.vazio="{Binding !Used}" Classes.slow="{Binding Slow}">
+                    <Panel>
+                      <ProgressBar Classes="spd" Classes.slow="{Binding Slow}" Value="{Binding Fill}" IsVisible="{Binding Used}" />
+                      <Grid RowDefinitions="Auto,*" Margin="4,8">
+                        <TextBlock Classes="small" Text="{Binding Label}" HorizontalAlignment="Center" FontSize="11" />
+                        <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding Used}">
+                          <TextBlock Text="{Binding Size}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
+                          <TextBlock Classes="small" Text="{Binding Brand}" FontSize="11" HorizontalAlignment="Center" TextAlignment="Center"
+                                     TextWrapping="Wrap" IsVisible="{Binding Brand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          <TextBlock Classes="small" Text="{Binding Speed}" FontSize="11" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Classes="small" Text="vazio" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsVisible="{Binding !Used}" Opacity="0.7" />
+                      </Grid>
+                      <!-- O chanfro do pente -->
+                      <Border Width="8" Height="6" CornerRadius="2,2,0,0" Background="{DynamicResource Afs.Bg}" VerticalAlignment="Bottom"
+                              HorizontalAlignment="Center" Margin="-6,0,0,0" IsVisible="{Binding Used}" />
+                    </Panel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </DockPanel>
+        </Border>
+
+        <!-- Placa de vídeo: temperatura e 6 quadros (3 na integrada) -->
+        <Border Name="GpuCard" Grid.Column="2" Classes="pc">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Path Classes="ic" Data="{StaticResource Icon.gpu}" Margin="0,0,8,0" />
+              <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding GpuTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding GpuTag}" />
+              </Border>
+              <TextBlock Classes="chname" Text="{Binding GpuName}" />
+            </DockPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <ContentControl Content="{Binding GpuTempMetric}" ContentTemplate="{StaticResource BigMetric}" VerticalAlignment="Bottom" />
+              <Panel Grid.Column="1" Height="46" VerticalAlignment="Bottom">
+                <c:SparkLine Values="{Binding GpuLoadSpark}" Min="0" Max="100" Stroke="{DynamicResource Afs.Gpu}" Opacity="0.3" />
+                <c:SparkLine Values="{Binding GpuTempSpark}" Min="20" Max="100" Stroke="{DynamicResource Afs.Gpu}" />
+              </Panel>
+            </Grid>
+            <ItemsControl Name="GpuGrid" ItemsSource="{Binding GpuMetrics}" Margin="-4">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HomeMetric">
+                  <Border Classes="q">
+                    <StackPanel>
+                      <TextBlock Classes="small" Text="{Binding Title}" FontSize="11" />
+                      <StackPanel Orientation="Horizontal" IsVisible="{Binding HasValue}">
+                        <TextBlock Text="{Binding Value}" FontSize="17" FontWeight="SemiBold" FontFeatures="tnum" />
+                        <TextBlock Classes="unit" Text="{Binding Unit}" VerticalAlignment="Bottom" Margin="3,0,0,2" />
+                      </StackPanel>
+                      <TextBlock Classes="noread" Text="sem leitura" FontSize="12" Margin="0,3" IsVisible="{Binding !HasValue}" />
+                      <ProgressBar Classes="m thin" Value="{Binding Fraction}" Foreground="{DynamicResource Afs.Gpu}" Margin="0,5,0,0" />
                     </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="small" TextWrapping="Wrap" IsVisible="{Binding GpuIntegrated}"
+                       Text="Vídeo integrado no processador: usa parte da RAM como memória de vídeo." />
+            <ItemsControl ItemsSource="{Binding OtherGpus}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FactRow">
+                  <Border Background="{DynamicResource Afs.Field}" CornerRadius="10" Padding="10,8" Margin="0,4,0,0">
+                    <DockPanel>
+                      <Ellipse Width="8" Height="8" Fill="{DynamicResource Afs.Muted}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                      <TextBlock Classes="small" DockPanel.Dock="Right" Text="em espera (o notebook troca sozinho)" VerticalAlignment="Center" />
+                      <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding Key}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Value}" Foreground="{DynamicResource Afs.Muted}" FontSize="11.5" />
+                      </TextBlock>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Linha 2: placa-mãe (ou notebook), monitores, discos e sistema -->
+      <Grid Name="Row2" ColumnDefinitions="2.4*,*,*,*" ColumnSpacing="12" RowSpacing="12">
+        <Border Name="BoardCard" Classes="pc">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Panel Margin="0,0,8,0">
+                <Path Classes="ic" Data="{StaticResource Icon.board}" IsVisible="{Binding !IsLaptop}" />
+                <Path Classes="ic" Data="{StaticResource Icon.laptop}" IsVisible="{Binding IsLaptop}" />
+              </Panel>
+              <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding BoardTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding BoardTag}" />
+              </Border>
+              <TextBlock Classes="chname" Text="{Binding BoardTitle}" />
+            </DockPanel>
+            <!-- Desenho e, ao lado, a ficha (no máximo 560 de largura quando o cartão ocupa a linha toda) -->
+            <Grid ColumnSpacing="20">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MaxWidth="560" />
+              </Grid.ColumnDefinitions>
+              <Panel VerticalAlignment="Top">
+                <art:MotherboardArt Width="440" Height="346" Spec="{Binding BoardSpec}" IsVisible="{Binding !IsLaptop}" />
+                <art:LaptopArt Width="420" Height="320" Spec="{Binding LaptopSpec}" IsVisible="{Binding IsLaptop}" />
+              </Panel>
+              <StackPanel Grid.Column="1" Spacing="12">
+                <ItemsControl ItemsSource="{Binding BoardFacts}" ItemTemplate="{StaticResource Fact}" />
+                <TextBlock Classes="small" Text="Conectado agora" />
+                <ItemsControl ItemsSource="{Binding Connected}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ConnectedRow">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,0,0,8">
+                        <Panel MinWidth="96" VerticalAlignment="Center">
+                          <ItemsControl ItemsSource="{Binding Pips}" IsVisible="{Binding !IsWifi}">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="sys:Boolean">
+                                <Border Classes="pip" Classes.on="{Binding}"
+                                        Classes.u3="{Binding $parent[ItemsControl].((vm:ConnectedRow)DataContext).IsUsb3}"
+                                        Classes.u2="{Binding $parent[ItemsControl].((vm:ConnectedRow)DataContext).IsUsb2}"
+                                        Classes.net="{Binding $parent[ItemsControl].((vm:ConnectedRow)DataContext).IsNet}" />
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <StackPanel Orientation="Horizontal" Spacing="2" Height="16" IsVisible="{Binding IsWifi}">
+                            <Border Width="4" Height="4" CornerRadius="1" Background="{DynamicResource Afs.Ok}" VerticalAlignment="Bottom" />
+                            <Border Width="4" Height="8" CornerRadius="1" Background="{DynamicResource Afs.Ok}" VerticalAlignment="Bottom" />
+                            <Border Width="4" Height="12" CornerRadius="1" Background="{DynamicResource Afs.Ok}" VerticalAlignment="Bottom" />
+                            <Border Width="4" Height="16" CornerRadius="1" Background="{DynamicResource Afs.Ok}" VerticalAlignment="Bottom" />
+                          </StackPanel>
+                        </Panel>
+                        <TextBlock Grid.Column="1" Classes="mut" Text="{Binding Name}" FontSize="12.5" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" FontFeatures="tnum" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ContentControl Content="{Binding ChannelHint}" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <!-- Monitores -->
+        <Border Name="MonCard" Grid.Column="1" Classes="pc">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Path Classes="ic" Data="{StaticResource Icon.monitor}" Margin="0,0,8,0" />
+              <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding MonitorTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding MonitorTag}" />
+              </Border>
+              <TextBlock Classes="chname" Text="{Binding MonitorTitle}" />
+            </DockPanel>
+            <TextBlock Classes="noread" Text="sem leitura" IsVisible="{Binding !MonitorRows.Count}" />
+            <ItemsControl ItemsSource="{Binding MonitorRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MonitorCardRow">
+                  <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4" Margin="0,0,0,10">
+                    <Border Grid.RowSpan="2" Width="58" Height="36" CornerRadius="5" BorderThickness="2" BorderBrush="{DynamicResource Afs.Line}">
+                      <TextBlock Classes="mut" Text="{Binding Shape}" FontSize="9.5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <WrapPanel Grid.Column="1" Orientation="Horizontal" ItemSpacing="8">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                      <Border CornerRadius="6" Padding="8,2" BorderThickness="1" BorderBrush="{Binding ConnectionColor}"
+                              Background="{DynamicResource Afs.Field}" IsVisible="{Binding HasConnection}" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Connection}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding ConnectionColor}" />
+                      </Border>
+                      <TextBlock Classes="small" Text="principal" IsVisible="{Binding Main}" VerticalAlignment="Center" />
+                    </WrapPanel>
+                    <TextBlock Grid.Row="1" Grid.Column="1" Classes="small" Text="{Binding Sub}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="*,*" Margin="-4,0">
+              <Border Classes="q">
+                <StackPanel>
+                  <TextBlock Classes="small" Text="Agora" FontSize="11" />
+                  <TextBlock Text="{Binding MainNowHz}" FontSize="18" FontWeight="SemiBold" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="q">
+                <StackPanel>
+                  <TextBlock Classes="small" Text="O monitor aceita" FontSize="11" />
+                  <TextBlock Text="{Binding MainMaxHz}" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Afs.AccentA}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <ContentControl Content="{Binding RefreshHint}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Discos -->
+        <Border Name="DiskCard" Grid.Column="2" Classes="pc">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Path Classes="ic" Data="{StaticResource Icon.disk}" Margin="0,0,8,0" />
+              <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding DiskTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding DiskTag}" />
+              </Border>
+              <TextBlock Classes="chname" Text="Discos" />
+            </DockPanel>
+            <TextBlock Classes="noread" Text="sem leitura" IsVisible="{Binding !DiskRows.Count}" />
+            <ItemsControl ItemsSource="{Binding DiskRows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DiskRow">
+                  <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="2" Margin="0,0,0,10">
+                    <Border Grid.RowSpan="2" Width="30" Height="30" CornerRadius="8" Background="{DynamicResource Afs.Field}" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Letter}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis">
+                      <Run Text="{Binding Name}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Kind}" Foreground="{DynamicResource Afs.Muted}" FontSize="11.5" />
+                    </TextBlock>
+                    <TextBlock Grid.Column="2" Classes="small" Text="{Binding Total}" />
+                    <ProgressBar Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="m" Value="{Binding UsedFraction}"
+                                 Foreground="{Binding Color}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Classes="small" Text="{Binding Sizes}" />
                   </Grid>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -83,27 +531,18 @@
           </StackPanel>
         </Border>
 
-        <!-- Últimas atividades -->
-        <Border Grid.Column="1" Classes="card" VerticalAlignment="Top">
-          <StackPanel Spacing="12">
-            <TextBlock Classes="label" Text="ÚLTIMAS ATIVIDADES" />
-            <TextBlock Classes="muted" Text="Rode um benchmark, um teste ou jogue algo: aparece aqui." IsVisible="{Binding !Activity.Count}" TextWrapping="Wrap" />
-            <ItemsControl ItemsSource="{Binding Activity}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:ActivityRow">
-                  <Grid ColumnDefinitions="Auto,*" Margin="0,0,0,12">
-                    <TextBlock Text="{Binding Icon}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16"
-                               Foreground="{StaticResource Afs.Accent}" Margin="0,2,12,0" />
-                    <StackPanel Grid.Column="1" Spacing="1">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="muted" FontSize="12">
-                        <Run Text="{Binding Detail}" /><Run Text=" · " /><Run Text="{Binding When}" />
-                      </TextBlock>
-                    </StackPanel>
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+        <!-- Sistema -->
+        <Border Name="SysCard" Grid.Column="3" Classes="pc">
+          <StackPanel Spacing="10">
+            <DockPanel>
+              <Path Classes="ic" Data="{StaticResource Icon.windows}" Margin="0,0,8,0" />
+              <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding UptimeTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Text="{Binding UptimeTag}" />
+              </Border>
+              <TextBlock Classes="chname" Text="Sistema" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding SystemFacts}" ItemTemplate="{StaticResource Fact}" />
+            <ContentControl Content="{Binding ErrorsHint}" />
           </StackPanel>
         </Border>
       </Grid>

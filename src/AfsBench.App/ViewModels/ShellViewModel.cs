@@ -112,7 +112,11 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
-    [ObservableProperty] public partial ObservableObject? CurrentPage { get; private set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowAreaHeader))]
+    public partial ObservableObject? CurrentPage { get; private set; }
+
+    /// <summary>O Início tem o próprio topo (título, selo e as redes): ali o título da área some.</summary>
+    public bool ShowAreaHeader => CurrentPage is not OverviewViewModel;
 
     /// <summary>Nomes no dock: em tela estreita (1366, por exemplo) ficam só os ícones.</summary>
     public static bool ShowDockLabels(double width) => width >= 1500;
