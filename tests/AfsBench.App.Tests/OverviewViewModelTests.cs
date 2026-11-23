@@ -107,6 +107,7 @@ public class OverviewViewModelTests
         Assert.Equal("Team Group", vm.Sticks[1].Brand);
         Assert.Equal("2400 de 3200", vm.Sticks[1].Speed);
         Assert.Equal("warn", vm.ChannelHint!.Level);
+        Assert.False(vm.StatusOk && (vm.StatusWarn || vm.StatusBad)); // o ícone do selo segue a situação
         Assert.Contains("no A1, vira quad channel", vm.ChannelHint.Text);
 
         Assert.Equal("x8", vm.BoardSpec.GpuWidth);
@@ -207,6 +208,6 @@ public class OverviewViewModelTests
         Assert.Contains(new FactRow("Saúde da bateria", "91% da original, 140 ciclos"), vm.SystemFacts);
         Assert.Equal(54, vm.LaptopSpec.Battery);
         Assert.Null(vm.LaptopSpec.DedicatedLabel);
-        Assert.Equal("2 slots SO-DIMM (pentes de notebook)", vm.MemSlotsText);
+        Assert.Equal("2 slots SO-DIMM", vm.MemSlotsText);
     }
 }

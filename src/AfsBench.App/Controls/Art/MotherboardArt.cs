@@ -278,6 +278,10 @@ public class MotherboardArt : ArtBase
         }
         dc.DrawRectangle(CaboH, null, new Rect(px + 20, py + 6, Wd + 20 - (px + 20), 62));
         for (int i = 0; i < 8; i++) dc.DrawLine(fio, new Point(px + 21, py + 10 + i * 7.4), new Point(Wd + 20, py + 10 + i * 7.4));
-        Texto(dc, "ATX 24 pinos", px - 4, py + 86, Cor("#7f8899"), 6, Ancora.Fim);
+        // Com mais de 4 slots os pentes chegam perto do conector: o nome vai embaixo do cabo, à direita.
+        if ((Spec?.Slots.Count ?? 0) > 4)
+            Texto(dc, "ATX 24 pinos", Wd + 18, py + 92, Cor("#7f8899"), 6, Ancora.Fim);
+        else
+            Texto(dc, "ATX 24 pinos", px - 4, py + 86, Cor("#7f8899"), 6, Ancora.Fim);
     }
 }

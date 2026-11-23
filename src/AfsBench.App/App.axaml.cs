@@ -74,10 +74,12 @@ public partial class App : Application
             var settings = new SettingsStore(paths).Load();
             loggerFactory = LoggerFactory.Create(b => b.AddProvider(new FileLoggerProvider(paths.LogsDir)));
             var log = loggerFactory.CreateLogger<App>();
+            // Explorer pelo caminho completo (C:\Windows\explorer.exe), nunca procurado pelo PATH.
+            var explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
             // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
             void RevealInExplorer(string file)
             {
-                try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
+                try { System.Diagnostics.Process.Start(explorerPath, $"/select,\"{file}\""); }
                 catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
             }
             // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os
@@ -88,7 +90,7 @@ public partial class App : Application
                     return;
                 try
                 {
-                    var psi = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+                    var psi = new System.Diagnostics.ProcessStartInfo(explorerPath) { UseShellExecute = false };
                     psi.ArgumentList.Add(url.AbsoluteUri);
                     System.Diagnostics.Process.Start(psi)?.Dispose();
                 }
@@ -403,7 +405,7 @@ public partial class App : Application
                 },
                 file =>
                 {
-                    try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); }
+                    try { System.Diagnostics.Process.Start(explorerPath, $"/select,\"{file}\""); }
                     catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o arquivo exportado"); }
                 });
             // Perfis da placa: um arquivo marca que há perfil aplicado; fechar o AfsBench (ou abrir depois de cair) volta ao padrão.

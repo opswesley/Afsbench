@@ -19,6 +19,10 @@ public sealed class MachineArtSpecTests
     [InlineData("AMD Ryzen 5 7600X 6-Core Processor", "AM5")]
     [InlineData("AMD Ryzen 5 5600H with Radeon Graphics", null)]
     [InlineData("12th Gen Intel(R) Core(TM) i5-1235U", null)]
+    [InlineData("Intel(R) Xeon(R) CPU E5-2670 0 @ 2.60GHz", null)]
+    [InlineData("Intel(R) Xeon(R) CPU E5-2680 v2 @ 2.80GHz", null)]
+    [InlineData("AMD Ryzen Threadripper 3960X 24-Core Processor", null)]
+    [InlineData("AMD Ryzen Threadripper 1950X 16-Core Processor", null)]
     public void Socket_PeloNomeQuandoOWindowsNaoDiz(string name, string? socket) =>
         Assert.Equal(socket, MachineArtSpec.Socket(Cpu(name)));
 

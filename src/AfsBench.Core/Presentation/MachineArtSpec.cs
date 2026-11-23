@@ -72,7 +72,8 @@ public static partial class MachineArtSpec
 
     /// <summary>
     /// Soquete do processador. O Windows costuma dizer "SOCKET 0", que não serve: aí tenta pelo nome (Xeon E5 v3/v4 é
-    /// LGA 2011-3, Ryzen 1000 a 5000 de desktop é AM4, 7000 e 9000 é AM5). Sem ter certeza, null.
+    /// LGA 2011-3, Ryzen 1000 a 5000 de desktop é AM4, 7000 e 9000 é AM5). Sem ter certeza (E5 v1/v2, Threadripper,
+    /// notebook), null.
     /// </summary>
     public static string? Socket(CpuInfo? cpu)
     {
@@ -82,7 +83,8 @@ public static partial class MachineArtSpec
             return cpu.Socket.Trim();
         var n = cpu.Name;
         if (Regex.IsMatch(n, @"\bE5-\d{4}[A-Z]?\s*v[34]\b", RegexOptions.IgnoreCase)) return "LGA 2011-3";
-        if (Regex.IsMatch(n, @"\bE5-\d{4}[A-Z]?\s*(v2)?\b", RegexOptions.IgnoreCase)) return "LGA 2011";
+        // Threadripper tem soquetes próprios (TR4, sTRX4, sWRX8...): sem certeza, nada.
+        if (Regex.IsMatch(n, @"\bThreadripper\b", RegexOptions.IgnoreCase)) return null;
         // Ryzen de desktop (sem H, HS, HX ou U no fim do modelo): o primeiro dígito do modelo diz a geração.
         if (Regex.Match(n, @"\bRyzen\b.*?\b(\d)\d{3}([A-Z0-9]*)\b", RegexOptions.IgnoreCase) is { Success: true } r
             && !Regex.IsMatch(r.Groups[2].Value, @"^(H|HS|HX|U)$", RegexOptions.IgnoreCase))

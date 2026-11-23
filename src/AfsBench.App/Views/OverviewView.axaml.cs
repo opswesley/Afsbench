@@ -27,6 +27,8 @@ public partial class OverviewView : UserControl
     {
         base.OnSizeChanged(e);
         Arrange(LayoutFor(e.NewSize.Width));
+        // A página enche a altura da janela (a linha 2 estica); se não couber, a rolagem segue normal.
+        Root.MinHeight = Math.Max(0, e.NewSize.Height - Root.Margin.Bottom);
     }
 
     private void Arrange(int mode)
@@ -56,7 +58,7 @@ public partial class OverviewView : UserControl
         {
             case 2:
                 Row2.ColumnDefinitions = new ColumnDefinitions("2.4*,*,*,*");
-                Row2.RowDefinitions = new RowDefinitions("Auto");
+                Row2.RowDefinitions = new RowDefinitions("*");
                 Put(BoardCard, 0, 0);
                 Put(MonCard, 0, 1);
                 Put(DiskCard, 0, 2);
@@ -64,7 +66,7 @@ public partial class OverviewView : UserControl
                 break;
             case 1:
                 Row2.ColumnDefinitions = new ColumnDefinitions("*,*,*");
-                Row2.RowDefinitions = new RowDefinitions("Auto,Auto");
+                Row2.RowDefinitions = new RowDefinitions("Auto,*");
                 Put(BoardCard, 0, 0, 3);
                 Put(MonCard, 1, 0);
                 Put(DiskCard, 1, 1);
@@ -72,7 +74,7 @@ public partial class OverviewView : UserControl
                 break;
             default:
                 Row2.ColumnDefinitions = new ColumnDefinitions("*,*");
-                Row2.RowDefinitions = new RowDefinitions("Auto,Auto,Auto");
+                Row2.RowDefinitions = new RowDefinitions("Auto,Auto,*");
                 Put(BoardCard, 0, 0, 2);
                 Put(MonCard, 1, 0);
                 Put(DiskCard, 1, 1);

@@ -97,8 +97,9 @@ public sealed partial class OverviewViewModel(
 
     [ObservableProperty] public partial string StatusText { get; private set; } = "Tudo tranquilo";
     /// <summary>"ok", "warn" ou "bad" (a cor do selo).</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusWarn), nameof(StatusBad))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusOk), nameof(StatusWarn), nameof(StatusBad))]
     public partial string StatusLevel { get; private set; } = "ok";
+    public bool StatusOk => StatusLevel == "ok";
     public bool StatusWarn => StatusLevel == "warn";
     public bool StatusBad => StatusLevel == "bad";
     [ObservableProperty] public partial string? StatusTip { get; private set; }
@@ -252,8 +253,9 @@ public sealed partial class OverviewViewModel(
         var type = modules.Select(m => m.Type).FirstOrDefault(t => !string.IsNullOrWhiteSpace(t));
         MemTag = total > 0 ? $"{Units.FormatBytes(total)} {type}".Trim() : "";
         var form = IsLaptop ? "SO-DIMM" : "DIMM";
+        // Curto para caber ao lado do simulador.
         MemSlotsText = list.Count == 0 ? "" : IsLaptop && SlotChoice == "Seu PC"
-            ? $"{list.Count} {(list.Count == 1 ? "slot" : "slots")} SO-DIMM (pentes de notebook)"
+            ? $"{list.Count} {(list.Count == 1 ? "slot" : "slots")} SO-DIMM"
             : $"{list.Count} {(list.Count == 1 ? "slot" : "slots")} {form}";
 
         var chipset = Chipset?.Invoke();

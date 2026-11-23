@@ -168,8 +168,7 @@
       <Setter Property="Margin" Value="4,0" /><Setter Property="ClipToBounds" Value="True" />
     </Style>
     <Style Selector="Border.stick.vazio">
-      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
-      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Border.stick.slow">
       <Setter Property="BorderBrush" Value="#55f5a524" /><Setter Property="BorderThickness" Value="1" />
@@ -198,7 +197,8 @@
   </UserControl.DataTemplates>
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Spacing="12" Margin="0,0,0,8">
+    <!-- A grade ocupa no mínimo a altura da janela (ver o código): a linha 2 estica e os cartões vão até embaixo -->
+    <Grid Name="Root" RowDefinitions="Auto,Auto,*" RowSpacing="12" Margin="0,0,0,8">
       <!-- Topo: título, selo e as redes -->
       <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,6,0,2">
         <TextBlock Text="Início" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
@@ -206,7 +206,11 @@
                 Classes.bad="{Binding StatusBad}" Margin="10,0,0,0" VerticalAlignment="Center"
                 ToolTip.Tip="{Binding StatusTip}">
           <StackPanel Orientation="Horizontal" Spacing="7">
-            <Path Data="M20,6 L9,17 L4,12" Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+            <!-- Visto quando está tudo bem; triângulo de aviso quando tem algo para olhar -->
+            <Path Data="M20,6 L9,17 L4,12" Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
+                  VerticalAlignment="Center" IsVisible="{Binding StatusOk}" />
+            <Path Data="M12,3 L22,21 L2,21 Z M12,10 V14 M12,17 h0.01" Width="15" Height="15" Stretch="Uniform" StrokeThickness="1.8"
+                  StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" IsVisible="{Binding !StatusOk}" />
             <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" />
           </StackPanel>
         </Border>
@@ -224,7 +228,7 @@
       </Grid>
 
       <!-- Linha 1: processador, memória e placa de vídeo -->
-      <Grid Name="Row1" ColumnDefinitions="1.2*,0.9*,*" ColumnSpacing="12" RowSpacing="12">
+      <Grid Name="Row1" Grid.Row="1" ColumnDefinitions="1.2*,0.9*,*" ColumnSpacing="12" RowSpacing="12">
         <!-- Processador -->
         <Border Name="CpuCard" Classes="pc">
           <StackPanel Spacing="10">
@@ -236,7 +240,7 @@
               <TextBlock Classes="chname" Text="{Binding CpuName}" />
             </DockPanel>
             <Panel>
-              <Rectangle Stroke="{DynamicResource Afs.Line}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="14" RadiusY="14" />
+              <Rectangle Stroke="{DynamicResource Afs.Muted}" Opacity="0.5" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="14" RadiusY="14" />
               <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Margin="14" RowSpacing="10" ColumnSpacing="10">
                 <ContentControl Content="{Binding CpuTempMetric}" ContentTemplate="{StaticResource BigMetric}" />
                 <ContentControl Grid.Column="1" Content="{Binding CpuLoadMetric}" ContentTemplate="{StaticResource BigMetric}" />
@@ -305,6 +309,9 @@
                 <DataTemplate x:DataType="vm:StickRow">
                   <Border Classes="stick" Classes.vazio="{Binding !Used}" Classes.slow="{Binding Slow}">
                     <Panel>
+                      <!-- Slot vazio: contorno tracejado -->
+                      <Rectangle Stroke="{DynamicResource Afs.Muted}" Opacity="0.5" StrokeThickness="1" StrokeDashArray="3,3" RadiusX="8" RadiusY="8"
+                                 IsVisible="{Binding !Used}" />
                       <ProgressBar Classes="spd" Classes.slow="{Binding Slow}" Value="{Binding Fill}" IsVisible="{Binding Used}" />
                       <Grid RowDefinitions="Auto,*" Margin="4,8">
                         <TextBlock Classes="small" Text="{Binding Label}" HorizontalAlignment="Center" FontSize="11" />
@@ -387,7 +394,7 @@
       </Grid>
 
       <!-- Linha 2: placa-mãe (ou notebook), monitores, discos e sistema -->
-      <Grid Name="Row2" ColumnDefinitions="2.4*,*,*,*" ColumnSpacing="12" RowSpacing="12">
+      <Grid Name="Row2" Grid.Row="2" ColumnDefinitions="2.4*,*,*,*" ColumnSpacing="12" RowSpacing="12">
         <Border Name="BoardCard" Classes="pc">
           <StackPanel Spacing="10">
             <DockPanel>
@@ -546,6 +553,6 @@
           </StackPanel>
         </Border>
       </Grid>
-    </StackPanel>
+    </Grid>
   </ScrollViewer>
 </UserControl>

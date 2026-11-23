@@ -128,11 +128,11 @@ public class MachineArtTests
         for (int i = 0; i < 60; i++)
             vm.Add(snap with { Readings = [.. snap.Readings.Select(r => r with { Value = r.Value + Math.Sin(i / 5.0) * (r.Value > 100 ? 40 : 3) })] });
 
-        var janela = new Window { Width = w, Height = h, Background = new SolidColorBrush(Color.Parse("#101318")) };
+        var janela = new Window { Width = w, Height = h };
+        janela.Bind(Window.BackgroundProperty, janela.GetResourceObservable("Afs.Bg"));
         janela.Styles.Add(new FluentTheme());
         janela.Styles.Add(new StyleInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Rework.axaml") });
-        foreach (var dic in new[] { "Theme/Provisional.axaml", "Theme/Icons.axaml" })
-            janela.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/" + dic) });
+        janela.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Icons.axaml") });
         janela.Resources["Afs.Font"] = new FontFamily("avares://AfsBench/Assets/Fonts#Onest");
         janela.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
         // As margens da página no programa (28 à esquerda, 22 à direita).
@@ -146,13 +146,36 @@ public class MachineArtTests
         janela.Close();
     }
 
+    // O tema de verdade: as tintas do Provisional.axaml pintadas pelo ThemeManager (ambiente "noite", modo escuro),
+    // como no programa. As tintas falsas do TestApp saem enquanto isso e voltam no fim, para não mexer nos outros testes.
+    private static void ComTemaDeVerdade(Action desenhar)
+    {
+        var app = Application.Current!;
+        var falsas = app.Resources.Where(kv => kv.Key is string k && k.StartsWith("Afs.", StringComparison.Ordinal)).ToList();
+        foreach (var kv in falsas) app.Resources.Remove(kv.Key);
+        var tema = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Provisional.axaml") };
+        app.Resources.MergedDictionaries.Add(tema);
+        var variante = app.RequestedThemeVariant;
+        try
+        {
+            AfsBench.App.Theme.ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+            desenhar();
+        }
+        finally
+        {
+            app.Resources.MergedDictionaries.Remove(tema);
+            foreach (var kv in falsas) app.Resources[kv.Key] = kv.Value;
+            app.RequestedThemeVariant = variante;
+        }
+    }
+
     [Fact]
-    public Task Inicio_RenderizaNasDuasLarguras() => TileTests.Sessao.Dispatch(() =>
+    public Task Inicio_RenderizaNasDuasLarguras() => TileTests.Sessao.Dispatch(() => ComTemaDeVerdade(() =>
     {
         TelaInicio("inicio-1920", 1920, 1040);
         TelaInicio("inicio-1366", 1366, 768);
         TelaInicio("inicio-notebook-1600", 1600, 1000, laptop: true);
-    }, TestContext.Current.CancellationToken);
+    }), TestContext.Current.CancellationToken);
 
     [Fact]
     public Task Desenhos_PlacaMaeENotebook() => TileTests.Sessao.Dispatch(() =>
