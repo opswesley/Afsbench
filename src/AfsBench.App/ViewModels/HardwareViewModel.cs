@@ -1,5 +1,6 @@
 using AfsBench.App.Presentation;
 using AfsBench.Core.Hardware;
+using AfsBench.Core.Presentation;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -8,6 +9,12 @@ using Microsoft.Extensions.Logging;
 
 namespace AfsBench.App.ViewModels;
 
+/// <summary>
+/// Hardware > Peças: a ficha de cada peça, todas juntas em 4 colunas (o modelo é
+/// docs/design-salvo/hardware/pecas-todas-fichas.html). Os valores que vale olhar ficam em laranja
+/// (<see cref="PartWarnings.HotValues"/>). Copiar ficha põe tudo em texto na área de transferência; Ler de novo é o
+/// <see cref="AnalyzeCommand"/>.
+/// </summary>
 /// <param name="latestSensors">Última leitura dos sensores (para completar os discos com dados SMART); null se ainda não houver.</param>
 public sealed partial class HardwareViewModel(
     IInventoryCollector collector, InventoryStore store, ILogger<HardwareViewModel> log,
@@ -23,12 +30,101 @@ public sealed partial class HardwareViewModel(
     public Func<IReadOnlyList<DriveCard>>? ReadDrives { get; init; }
     [ObservableProperty] public partial IReadOnlyList<DriveCard> Drives { get; private set; } = [];
 
+    /// <summary>Layout da máquina (slots, PCIe, rede, monitores, instalação); null até a primeira leitura. Montado no App.</summary>
+    public Func<MachineLayout?>? Layout { get; set; }
+    /// <summary>Chipset da placa ("X99"), quando dá para saber. Montado no App.</summary>
+    public Func<string?>? Chipset { get; set; }
+    /// <summary>Põe o texto na área de transferência (a tela liga ao Clipboard da janela).</summary>
+    public Func<string, Task>? CopyText { get; set; }
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    // ---------- as fichas (4 colunas: processador e rede, placa de vídeo e sistema, memória e monitores, discos e placa-mãe) ----------
+
+    private static readonly PartCard Empty = new("", Core.Formatting.Units.NoReading, []);
+    [ObservableProperty] public partial PartCard CpuCard { get; private set; } = Empty with { Name = "Processador" };
+    [ObservableProperty] public partial PartCard NetCard { get; private set; } = Empty with { Name = "Rede" };
+    [ObservableProperty] public partial PartCard GpuCard { get; private set; } = Empty with { Name = "Placa de vídeo" };
+    [ObservableProperty] public partial PartCard SystemCard { get; private set; } = Empty with { Name = "Sistema" };
+    [ObservableProperty] public partial PartCard RamCard { get; private set; } = Empty with { Name = "Memória RAM" };
+    [ObservableProperty] public partial PartCard MonitorCard { get; private set; } = Empty with { Name = "Monitores" };
+    [ObservableProperty] public partial PartCard DiskCard { get; private set; } = Empty with { Name = "Discos" };
+    [ObservableProperty] public partial PartCard BoardCard { get; private set; } = Empty with { Name = "Placa-mãe" };
+    /// <summary>Chaves dos valores em laranja (ver <see cref="PartWarnings"/>).</summary>
+    [ObservableProperty] public partial IReadOnlyList<string> HotKeys { get; private set; } = [];
+
+    // Desenhos pequenos do topo dos cartões.
+    [ObservableProperty] public partial CpuArtSpec CpuSpec { get; private set; } = PartArtSpec.Cpu(null);
+    [ObservableProperty] public partial GpuArtSpec GpuSpec { get; private set; } = PartArtSpec.Gpu(null, null);
+    [ObservableProperty] public partial RamArtSpec RamSpec { get; private set; } = new([""], false);
+    [ObservableProperty] public partial DiskArtSpec DiskSpec { get; private set; } = new(false, true, false);
+
+    /// <summary>Todas as fichas na ordem da tela, para a cópia em texto.</summary>
+    public IReadOnlyList<PartCard> Cards => [CpuCard, NetCard, GpuCard, SystemCard, RamCard, MonitorCard, DiskCard, BoardCard];
+
+    /// <summary>Refaz as fichas com o inventário, o layout e as unidades de agora. Chamado também quando o layout muda.</summary>
+    public void Refresh()
+    {
+        var inv = Inventory;
+        MachineLayout? layout = null;
+        string? chipset = null;
+        try { layout = Layout?.Invoke(); chipset = Chipset?.Invoke(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            log.LogWarning(ex, "Não deu para ler o layout da máquina para as fichas");
+        }
+        var drives = Drives;
+        IReadOnlyList<string> hot = inv is null ? [] : PartWarnings.HotValues(inv, layout, drives);
+        HotKeys = hot;
+        var now = Time.GetLocalNow().DateTime;
+        CpuCard = PartsSheet.Cpu(inv);
+        NetCard = PartsSheet.Network(layout);
+        GpuCard = PartsSheet.Gpu(inv, layout, hot);
+        SystemCard = PartsSheet.System(inv, layout, now, Time.LocalTimeZone);
+        RamCard = PartsSheet.Memory(inv, layout, hot);
+        MonitorCard = PartsSheet.Monitors(inv, layout, hot);
+        DiskCard = PartsSheet.Disks(inv, drives, hot);
+        BoardCard = PartsSheet.Board(inv, layout, chipset);
+
+        CpuSpec = PartArtSpec.Cpu(inv?.Cpus.FirstOrDefault()?.Name);
+        var gpu = MachineArtSpec.Dedicated(inv) ?? inv?.Gpus.FirstOrDefault();
+        GpuSpec = PartArtSpec.Gpu(gpu?.Name, gpu?.VramBytes);
+        var labels = PartsSheet.RamLabels(inv);
+        RamSpec = new(labels.Count > 0 ? labels : [""], layout?.IsLaptop ?? false);
+        var disks = inv?.Disks ?? [];
+        DiskSpec = disks.Count == 0 ? new(false, true, false) : new(
+            disks.Any(d => d.MediaType is "HDD" || (d.MediaType is null && d.BusType == "USB")),
+            disks.Any(d => d.MediaType == "SSD" && d.BusType != "NVMe"),
+            disks.Any(d => d.BusType == "NVMe"));
+    }
+
+    /// <summary>Copia a ficha de todas as peças em texto simples.</summary>
+    [RelayCommand]
+    private async Task CopyFichaAsync()
+    {
+        if (CopyText is null)
+            return;
+        try
+        {
+            await CopyText(PartsSheet.Text(Cards, Time.GetLocalNow().DateTime));
+            StatusText = "Ficha copiada. É só colar onde quiser.";
+        }
+        catch (Exception ex)
+        {
+            log.LogWarning(ex, "Não deu para copiar a ficha");
+            StatusText = "Não deu para copiar a ficha.";
+        }
+    }
+
     /// <summary>Relê as unidades em segundo plano (na abertura, ao analisar e quando um pendrive entra ou sai).</summary>
     public async Task RefreshDrivesAsync()
     {
         if (ReadDrives is null)
             return;
-        try { Drives = await Task.Run(ReadDrives); }
+        try
+        {
+            Drives = await Task.Run(ReadDrives);
+            Refresh();
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para ler as unidades"); }
     }
 
@@ -42,7 +138,7 @@ public sealed partial class HardwareViewModel(
         var saved = store.Load();
         if (saved is null)
         {
-            StatusText = "Nenhuma análise ainda. Clique em Analisar.";
+            StatusText = "Nenhuma análise ainda. Clique em Ler de novo.";
             return;
         }
 
@@ -91,5 +187,6 @@ public sealed partial class HardwareViewModel(
     {
         Inventory = inventory;
         Sections = InventoryPresenter.Build(inventory);
+        Refresh();
     }
 }

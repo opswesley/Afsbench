@@ -241,7 +241,7 @@ public sealed class HardwareViewModelTests : IDisposable
         collector.Next = Samples.Inventory();
         await vm.InitializeAsync();
         Assert.Null(vm.Inventory);
-        Assert.Equal("Nenhuma análise ainda. Clique em Analisar.", vm.StatusText);
+        Assert.Equal("Nenhuma análise ainda. Clique em Ler de novo.", vm.StatusText);
     }
 
     [Fact]

@@ -148,7 +148,7 @@ public class MachineArtTests
 
     // O tema de verdade: as tintas do Provisional.axaml pintadas pelo ThemeManager (ambiente "noite", modo escuro),
     // como no programa. As tintas falsas do TestApp saem enquanto isso e voltam no fim, para não mexer nos outros testes.
-    private static void ComTemaDeVerdade(Action desenhar)
+    internal static void ComTemaDeVerdade(Action desenhar)
     {
         var app = Application.Current!;
         var falsas = app.Resources.Where(kv => kv.Key is string k && k.StartsWith("Afs.", StringComparison.Ordinal)).ToList();

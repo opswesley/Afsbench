@@ -288,6 +288,10 @@ public partial class App : Application
             overview.Chipset = () => OcGuide.Chipset(hardware.Inventory?.Board.Model, pciIds.IsValueCreated ? pciIds.Value : []);
             overview.Battery = () => batteryVm?.Cards.FirstOrDefault()?.Report.Metrics ?? [];
             machineLayout.Changed += _ => Dispatcher.UIThread.Post(overview.Refresh);
+            // As fichas de Hardware > Peças usam o mesmo layout (PCIe, rede, monitores, instalação).
+            hardware.Layout = () => layoutService.Current;
+            hardware.Chipset = overview.Chipset;
+            machineLayout.Changed += _ => Dispatcher.UIThread.Post(hardware.Refresh);
             // Compatibilidade de overclock na BIOS para o relatório completo.
             OcGuideResult OcReport()
             {
