@@ -3,7 +3,7 @@ using Avalonia.Input.Platform;
 
 namespace AfsBench.App.Views;
 
-/// <summary>Hardware > Peças. A grade enche a altura da janela; a cópia da ficha vai pelo Clipboard da janela.</summary>
+/// <summary>Hardware > Peças. A cópia da ficha vai pelo Clipboard da janela.</summary>
 public partial class HardwareView : UserControl
 {
     public HardwareView() => InitializeComponent();
@@ -15,16 +15,11 @@ public partial class HardwareView : UserControl
             vm.CopyText ??= CopyAsync;
     }
 
-    private async Task CopyAsync(string text)
+    private async Task<bool> CopyAsync(string text)
     {
-        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
-            await clipboard.SetTextAsync(text);
-    }
-
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
-    {
-        base.OnSizeChanged(e);
-        // A página enche a altura da janela (o último cartão de cada coluna estica); se não couber, a rolagem segue normal.
-        Root.MinHeight = Math.Max(0, e.NewSize.Height - Root.Margin.Bottom);
+        if (TopLevel.GetTopLevel(this)?.Clipboard is not { } clipboard)
+            return false;
+        await clipboard.SetTextAsync(text);
+        return true;
     }
 }

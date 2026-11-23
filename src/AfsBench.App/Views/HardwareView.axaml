@@ -8,7 +8,7 @@
              FontFamily="{DynamicResource Afs.Font}" FontSize="13">
   <!-- Hardware > Peças: todas as fichas juntas (docs/design-salvo/hardware/pecas-todas-fichas.html). Quatro colunas:
        processador e rede, placa de vídeo e sistema, memória e monitores, discos e placa-mãe. O último cartão de cada
-       coluna estica até embaixo. Valores que vale olhar ficam em laranja (PartWarnings). -->
+       coluna fica do tamanho da ficha, como no modelo. Valores que vale olhar ficam em laranja (PartWarnings). -->
   <UserControl.Styles>
     <Style Selector="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
@@ -55,6 +55,19 @@
     <Style Selector="TextBlock.v.hot">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" /><Setter Property="FontWeight" Value="Bold" />
     </Style>
+    <!-- Régua fina de usado da unidade (.meter) -->
+    <Style Selector="ProgressBar.used">
+      <Setter Property="Height" Value="6" /><Setter Property="MinHeight" Value="0" /><Setter Property="MinWidth" Value="0" />
+      <Setter Property="CornerRadius" Value="3" /><Setter Property="Maximum" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="Foreground" Value="{DynamicResource Afs.Disk}" />
+    </Style>
+    <Style Selector="ProgressBar.used.full">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" />
+    </Style>
+    <Style Selector="TextBlock.fullwarn">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <!-- Quadro do ícone (.bi), para as peças sem desenho: fundo na cor da peça bem clarinho -->
     <Style Selector="Panel.bi">
       <Setter Property="Width" Value="72" /><Setter Property="Height" Value="48" />
@@ -91,6 +104,10 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <!-- Unidade de disco: régua de usado (laranja com menos de 10% livre) e o aviso de quase cheia -->
+              <ProgressBar Classes="used" Classes.full="{Binding Full}" Value="{Binding Used, FallbackValue=0, TargetNullValue=0}"
+                           IsVisible="{Binding HasBar}" Margin="6,6,6,2" />
+              <TextBlock Classes="fullwarn" Text="{Binding Warning}" IsVisible="{Binding Full}" Margin="6,2,6,0" />
             </StackPanel>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
@@ -99,11 +116,13 @@
   </UserControl.DataTemplates>
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <!-- A grade ocupa no mínimo a altura da janela (ver o código): o último cartão de cada coluna vai até embaixo -->
+    <!-- Os cartões ficam do tamanho da ficha e as colunas alinhadas em cima, como no modelo aprovado -->
     <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,0,8">
       <!-- Topo: a situação da leitura e os botões Copiar ficha e Ler de novo -->
       <DockPanel Margin="0,2,0,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+          <TextBlock Classes="small" FontSize="12.5" Text="{Binding CopyMessage}" VerticalAlignment="Center"
+                     IsVisible="{Binding CopyMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
           <Button Classes="soft" Command="{Binding CopyFichaCommand}" ToolTip.Tip="Copia a ficha de todas as peças em texto">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Path Classes="ic" Data="{StaticResource Icon.copy}" />
@@ -124,7 +143,7 @@
 
       <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="14">
         <!-- Coluna 1: processador e rede -->
-        <Grid RowDefinitions="Auto,*" RowSpacing="14">
+        <Grid RowDefinitions="Auto,Auto" RowSpacing="14" VerticalAlignment="Top">
           <Border Classes="fc">
             <StackPanel Spacing="4">
               <Grid ColumnDefinitions="72,*" ColumnSpacing="12">
@@ -156,7 +175,7 @@
         </Grid>
 
         <!-- Coluna 2: placa de vídeo e sistema -->
-        <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="14">
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto" RowSpacing="14" VerticalAlignment="Top">
           <Border Classes="fc">
             <StackPanel Spacing="4">
               <Grid ColumnDefinitions="72,*" ColumnSpacing="12">
@@ -188,7 +207,7 @@
         </Grid>
 
         <!-- Coluna 3: memória e monitores -->
-        <Grid Grid.Column="2" RowDefinitions="Auto,*" RowSpacing="14">
+        <Grid Grid.Column="2" RowDefinitions="Auto,Auto" RowSpacing="14" VerticalAlignment="Top">
           <Border Classes="fc">
             <StackPanel Spacing="4">
               <Grid ColumnDefinitions="72,*" ColumnSpacing="12">
@@ -220,7 +239,7 @@
         </Grid>
 
         <!-- Coluna 4: discos e placa-mãe -->
-        <Grid Grid.Column="3" RowDefinitions="Auto,*" RowSpacing="14">
+        <Grid Grid.Column="3" RowDefinitions="Auto,Auto" RowSpacing="14" VerticalAlignment="Top">
           <Border Classes="fc">
             <StackPanel Spacing="4">
               <Grid ColumnDefinitions="72,*" ColumnSpacing="12">

@@ -35,7 +35,11 @@ public sealed partial class HardwareViewModel(
     /// <summary>Chipset da placa ("X99"), quando dá para saber. Montado no App.</summary>
     public Func<string?>? Chipset { get; set; }
     /// <summary>Põe o texto na área de transferência (a tela liga ao Clipboard da janela).</summary>
-    public Func<string, Task>? CopyText { get; set; }
+    /// <summary>Devolve false quando não deu para copiar (a janela ainda não tem área de transferência, por exemplo).</summary>
+    public Func<string, Task<bool>>? CopyText { get; set; }
+    /// <summary>Resposta do Copiar ficha, ao lado do botão; some sozinha depois de uns segundos.</summary>
+    [ObservableProperty] public partial string? CopyMessage { get; private set; }
+    public static readonly TimeSpan CopyMessageTime = TimeSpan.FromSeconds(4);
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
     // ---------- as fichas (4 colunas: processador e rede, placa de vídeo e sistema, memória e monitores, discos e placa-mãe) ----------
@@ -101,18 +105,32 @@ public sealed partial class HardwareViewModel(
     [RelayCommand]
     private async Task CopyFichaAsync()
     {
-        if (CopyText is null)
-            return;
+        var ok = false;
         try
         {
-            await CopyText(PartsSheet.Text(Cards, Time.GetLocalNow().DateTime));
-            StatusText = "Ficha copiada. É só colar onde quiser.";
+            ok = CopyText is not null && await CopyText(PartsSheet.Text(Cards, Time.GetLocalNow().DateTime));
         }
         catch (Exception ex)
         {
             log.LogWarning(ex, "Não deu para copiar a ficha");
-            StatusText = "Não deu para copiar a ficha.";
         }
+        var message = ok ? CopiedText : CopyFailedText;
+        CopyMessage = message;
+        CopyMessageClear = ClearCopyMessageAsync(message);
+    }
+
+    /// <summary>A espera que apaga a resposta do Copiar ficha (os testes esperam por ela).</summary>
+    internal Task CopyMessageClear { get; private set; } = Task.CompletedTask;
+
+    public const string CopiedText = "Ficha copiada. É só colar onde quiser.";
+    public const string CopyFailedText = "Não deu para copiar agora. Tente de novo.";
+
+    // A resposta do Copiar ficha some depois de uns segundos (se outra cópia não trocou a mensagem antes).
+    private async Task ClearCopyMessageAsync(string message)
+    {
+        await Task.Delay(CopyMessageTime, Time);
+        if (CopyMessage == message)
+            CopyMessage = null;
     }
 
     /// <summary>Relê as unidades em segundo plano (na abertura, ao analisar e quando um pendrive entra ou sai).</summary>

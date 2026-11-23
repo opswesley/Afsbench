@@ -11,8 +11,16 @@ namespace AfsBench.App.Presentation;
 /// <summary>Uma linha da ficha. Hot pinta o valor de laranja (algo que vale olhar).</summary>
 public sealed record PartRow(string Key, string Value, bool Hot = false);
 
-/// <summary>Uma parte da ficha ("Básico", "Velocidade", "B1"...).</summary>
-public sealed record PartSection(string Title, IReadOnlyList<PartRow> Rows);
+/// <summary>
+/// Uma parte da ficha ("Básico", "Velocidade", "B1"...). Used (0 a 1) liga a régua de usado da unidade de disco;
+/// Full pinta a régua de laranja e mostra o aviso de quase cheia.
+/// </summary>
+public sealed record PartSection(string Title, IReadOnlyList<PartRow> Rows, double? Used = null, bool Full = false)
+{
+    public bool HasBar => Used is not null;
+    public const string FullWarning = "Quase cheia: o Windows e os jogos ficam lentos com menos de 10% livre.";
+    public string Warning => FullWarning;
+}
 
 /// <summary>O cartão de uma peça na aba Peças: nome, modelo e a ficha em partes.</summary>
 public sealed record PartCard(string Name, string Model, IReadOnlyList<PartSection> Sections);
@@ -205,7 +213,7 @@ public static class PartsSheet
                 new("Disco", string.IsNullOrWhiteSpace(d.Disk) ? NoReading : d.Disk),
                 new("Tipo", string.Join(", ", new[] { d.Kind, d.FileSystem, d.Removable ? "USB" : null }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } k ? k : NoReading),
                 new("Livre", d.Total > 0 ? $"{DriveCard.Fmt(d.Free)} de {DriveCard.Fmt(d.Total)}" : NoReading, hot.Contains(PartWarnings.DiskKey(d.Letter))),
-            ]));
+            ], d.Total > 0 ? d.UsedFraction : null, PartWarnings.IsAlmostFull(d)));
         }
         // A saúde é do disco físico (o Windows não liga a letra ao modelo de um jeito simples): uma linha por disco,
         // com o tipo, o tamanho e o que foi lido da saúde.

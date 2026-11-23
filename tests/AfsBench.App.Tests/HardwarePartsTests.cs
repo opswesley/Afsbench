@@ -82,7 +82,14 @@ public sealed class HardwarePartsTests : IDisposable
         Assert.Contains(new PartRow("Funcionando em", "PCIe x8", true), vm.GpuCard.Sections.Single(s => s.Title == "Ligação").Rows);
         Assert.Contains(new PartRow("Atualização agora", "60 Hz", true), vm.MonitorCard.Sections[0].Rows);
         Assert.Contains(new PartRow("Atualização agora", "60 Hz", false), vm.MonitorCard.Sections[1].Rows);
-        Assert.Contains(new PartRow("Livre", "31 GB de 465 GB", true), vm.DiskCard.Sections.Single(s => s.Title == "D: Externo").Rows);
+        var d = vm.DiskCard.Sections.Single(s => s.Title == "D: Externo");
+        Assert.Contains(new PartRow("Livre", "31 GB de 465 GB", true), d.Rows);
+        Assert.True(d.HasBar && d.Full);
+        Assert.Equal(1 - 31.0 / 465, d.Used!.Value, 3);
+        Assert.Equal("Quase cheia: o Windows e os jogos ficam lentos com menos de 10% livre.", d.Warning);
+        var c = vm.DiskCard.Sections.Single(s => s.Title == "C: sistema");
+        Assert.True(c.HasBar);
+        Assert.False(c.Full);
         Assert.Contains(new PartRow("Ligação", "cabo, 1 Gbps"), vm.NetCard.Sections[0].Rows);
         Assert.Contains(new PartRow("Chipset", "Intel X99"), vm.BoardCard.Sections[0].Rows);
     }
@@ -103,7 +110,7 @@ public sealed class HardwarePartsTests : IDisposable
         var vm = Vm(HomeSamples.Layout());
         await Ready(vm);
         string? copied = null;
-        vm.CopyText = t => { copied = t; return Task.CompletedTask; };
+        vm.CopyText = t => { copied = t; return Task.FromResult(true); };
         await vm.CopyFichaCommand.ExecuteAsync(null);
 
         Assert.NotNull(copied);
@@ -112,7 +119,36 @@ public sealed class HardwarePartsTests : IDisposable
             Assert.Contains(name, copied);
         Assert.Contains("    Rodando a: 2400 MT/s (vale olhar)", copied);
         Assert.DoesNotContain("—", copied);
-        Assert.Equal("Ficha copiada. É só colar onde quiser.", vm.StatusText);
+        Assert.Equal("Ficha copiada. É só colar onde quiser.", vm.CopyMessage);
+        Assert.Null(vm.StatusText); // a situação da leitura (e o aviso de hardware diferente) fica como estava
+    }
+
+    [Fact]
+    public async Task CopiarFicha_SemAreaDeTransferencia_AvisaQueNaoDeu()
+    {
+        var vm = Vm(HomeSamples.Layout());
+        await Ready(vm);
+        vm.CopyText = _ => Task.FromResult(false);
+        await vm.CopyFichaCommand.ExecuteAsync(null);
+        Assert.Equal("Não deu para copiar agora. Tente de novo.", vm.CopyMessage);
+        vm.CopyText = _ => throw new InvalidOperationException("sem janela");
+        await vm.CopyFichaCommand.ExecuteAsync(null);
+        Assert.Equal("Não deu para copiar agora. Tente de novo.", vm.CopyMessage);
+    }
+
+    [Fact]
+    public async Task CopiarFicha_MensagemSomeDepoisDe4Segundos()
+    {
+        var time = new FakeTimeProvider(HomeSamples.Now);
+        var vm = new HardwareViewModel(new FakeCollector(), new InventoryStore(temp.Paths), NullLogger<HardwareViewModel>.Instance) { Time = time };
+        vm.CopyText = _ => Task.FromResult(true);
+        await vm.CopyFichaCommand.ExecuteAsync(null);
+        Assert.NotNull(vm.CopyMessage);
+        time.Advance(TimeSpan.FromSeconds(3));
+        Assert.NotNull(vm.CopyMessage);
+        time.Advance(TimeSpan.FromSeconds(1));
+        await vm.CopyMessageClear.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Null(vm.CopyMessage);
     }
 
     // A tela inteira com o tema de verdade, na área da página de 1920 e de 1366 (sem a barra de título e o dock).
