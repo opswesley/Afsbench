@@ -27,6 +27,7 @@ public static class LhmMapping
         HardwareType.Memory => "Memória",
         HardwareType.Motherboard or HardwareType.SuperIO or HardwareType.EmbeddedController => "Placa-mãe",
         HardwareType.Storage => "Disco",
+        HardwareType.Network => "Rede",
         _ => "Outros",
     };
 

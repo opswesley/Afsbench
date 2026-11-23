@@ -24,6 +24,8 @@ public sealed class LhmSensorProvider : ISensorProvider
             IsMemoryEnabled = true,
             IsMotherboardEnabled = true,
             IsStorageEnabled = true,
+            // Rede: só lê a vazão e o total enviado e recebido de cada placa (aba Sensores, cartão Rede).
+            IsNetworkEnabled = true,
         };
         computer.Open();
     }

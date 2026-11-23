@@ -402,6 +402,93 @@ public class SensorsViewModelTests
         vm.Apply(Samples.Snapshot(Samples.Reading("load", 97.6, kind: SensorKind.Load, unit: "%")));
         Assert.Equal("98%", vm.Groups[0].Rows[0].ValueText);
     }
+
+    [Fact]
+    public void MinMax_AtualizaEZera()
+    {
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 40)));
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 50)));
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", null)));
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 45)));
+        var row = vm.Groups[0].Rows[0];
+        Assert.Equal(40, row.Min);
+        Assert.Equal(50, row.Max);
+        Assert.Equal(SensorDisplayKind.Temperatura, row.Kind);
+        Assert.Equal("40", row.MinText);
+        Assert.Equal("50", row.MaxText);
+
+        vm.ResetMinMaxCommand.Execute(null);
+        Assert.Equal(45, row.Min);
+        Assert.Equal(45, row.Max);
+
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 47)));
+        Assert.Equal(45, row.Min);
+        Assert.Equal(47, row.Max);
+    }
+
+    [Fact]
+    public void MinMax_SemLeituraAinda_Traco()
+    {
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/hotspot", null)));
+        var row = vm.Groups[0].Rows[0];
+        Assert.Null(row.Min);
+        Assert.Equal("-", row.MinText);
+        Assert.Equal("-", row.MaxText);
+        Assert.False(row.HasReading);
+    }
+
+    [Fact]
+    public void Pecas_CadaTipoNoSeuCartaoEAsLeiturasPorTipo()
+    {
+        vm.Apply(Samples.Snapshot(
+            new SensorReading("c/t", "/cpu", "Intel Xeon E5-2667 v4", "CPU", SensorKind.Temperature, "CPU Package", 46, "°C"),
+            new SensorReading("c/c", "/cpu", "Intel Xeon E5-2667 v4", "CPU", SensorKind.Clock, "CPU Core #1", 3400, "MHz"),
+            new SensorReading("c/l", "/cpu", "Intel Xeon E5-2667 v4", "CPU", SensorKind.Load, "CPU Total", 7, "%"),
+            new SensorReading("d0/t", "/hdd/0", "SSD Gigabyte", "Disco", SensorKind.Temperature, "Temperature", 38, "°C"),
+            new SensorReading("d1/t", "/hdd/1", "ST2000DM008", "Disco", SensorKind.Temperature, "Temperature", 34, "°C"),
+            new SensorReading("n/d", "/nic", "Ethernet", "Rede", SensorKind.Throughput, "Download Speed", 150_000, "B/s"),
+            new SensorReading("m/f", "/mb", "X99-H9S", "Placa-mãe", SensorKind.Fan, "Fan #1", 1120, "RPM")));
+
+        Assert.Equal(["Temperaturas", "Clocks", "Uso"], vm.Cpu.Sections.Select(s => s.Title));
+        Assert.Equal("Intel Xeon E5-2667 v4", vm.Cpu.Model);
+        Assert.Equal("CPU Package", vm.Cpu.Sections[0].Rows[0].DisplayName);
+        Assert.Equal("46", vm.Cpu.Sections[0].Rows[0].ValueNumber);
+        Assert.Equal("°C", vm.Cpu.Sections[0].Rows[0].UnitText);
+        Assert.Equal("3.400", vm.Cpu.Sections[1].Rows[0].ValueNumber);
+
+        // Dois discos no mesmo cartão: o nome do disco vai na frente da leitura.
+        Assert.Equal("2 discos", vm.Disks.Model);
+        Assert.Equal(["SSD Gigabyte: Temperature", "ST2000DM008: Temperature"], vm.Disks.Sections[0].Rows.Select(r => r.DisplayName));
+        Assert.Equal("ST2000DM008", vm.Disks.Sections[0].Rows[1].DeviceName);
+        Assert.Null(vm.Cpu.Sections[0].Rows[0].DeviceName);
+        Assert.Equal(SensorDisplayKind.Ventoinha, vm.Board.Sections.Single().Kind);
+        Assert.Equal(SensorDisplayKind.Uso, vm.Net.Sections.Single().Kind);
+        Assert.False(vm.Gpu.HasRows);
+        Assert.Equal("sem leitura", vm.Gpu.Model);
+    }
+
+    [Fact]
+    public void Procurar_DeixaSoAsLeiturasComOTexto()
+    {
+        vm.Apply(Samples.Snapshot(
+            new SensorReading("c/t", "/cpu", "Xeon", "CPU", SensorKind.Temperature, "CPU Package", 46, "°C"),
+            new SensorReading("c/c", "/cpu", "Xeon", "CPU", SensorKind.Clock, "CPU Core #1", 3400, "MHz"),
+            new SensorReading("g/t", "/gpu", "RTX 5060", "GPU", SensorKind.Temperature, "GPU Core", 44, "°C")));
+
+        vm.Search = "package";
+        Assert.True(vm.Cpu.Sections[0].IsVisible);
+        Assert.False(vm.Cpu.Sections[1].IsVisible);
+        Assert.False(vm.Gpu.HasVisibleRows);
+        Assert.True(vm.Gpu.HasRows);
+
+        // O nome da peça também vale: "vídeo" mostra tudo da placa de vídeo, com ou sem acento.
+        vm.Search = "video";
+        Assert.True(vm.Gpu.HasVisibleRows);
+        Assert.False(vm.Cpu.HasVisibleRows);
+
+        vm.Search = "";
+        Assert.True(vm.Cpu.Sections.All(s => s.IsVisible));
+    }
 }
 
 public sealed class PurgeSummaryTests
