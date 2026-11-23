@@ -173,6 +173,10 @@ public sealed partial class OverviewViewModel(
 
     [ObservableProperty] public partial IReadOnlyList<DiskRow> DiskRows { get; private set; } = [];
     [ObservableProperty] public partial string DiskTag { get; private set; } = "";
+    /// <summary>Soma de todas as unidades: "1,1 TB usados, 1,5 TB livres", o total e a régua.</summary>
+    [ObservableProperty] public partial string DiskTotalText { get; private set; } = "";
+    [ObservableProperty] public partial string DiskTotalSize { get; private set; } = "";
+    [ObservableProperty] public partial double DiskTotalFraction { get; private set; }
 
     [ObservableProperty] public partial IReadOnlyList<FactRow> SystemFacts { get; private set; } = [];
     [ObservableProperty] public partial string UptimeTag { get; private set; } = "";
@@ -377,6 +381,10 @@ public sealed partial class OverviewViewModel(
             d.AlmostFull ? "#ffb347" : d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? "#7c5cff" : "#5cc8e0"))];
         var total = drives.Sum(d => d.Total);
         DiskTag = drives.Count == 0 ? "" : $"{drives.Count} {(drives.Count == 1 ? "unidade" : "unidades")}, {DriveCard.Fmt(total)}";
+        var free = drives.Sum(d => d.Free);
+        DiskTotalText = drives.Count == 0 ? "" : $"{DriveCard.Fmt(total - free)} usados, {DriveCard.Fmt(free)} livres";
+        DiskTotalSize = drives.Count == 0 ? "" : DriveCard.Fmt(total);
+        DiskTotalFraction = total > 0 ? (double)(total - free) / total : 0;
     }
 
     private static string DiskName(DriveCard d) => !string.IsNullOrWhiteSpace(d.Disk) ? d.Disk : string.IsNullOrWhiteSpace(d.Label) ? d.Letter : d.Label;

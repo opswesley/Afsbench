@@ -63,6 +63,11 @@
     <Style Selector="ListBox.pills ListBoxItem:selected TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
     </Style>
+    <!-- Coluna de um cartão que estica: cada parte vai em cima, com 10 de espaço; o que tiver Dock="Bottom" fica
+         preso embaixo, para o cartão não ficar com um buraco no fim -->
+    <Style Selector="DockPanel.col > :is(Control)">
+      <Setter Property="DockPanel.Dock" Value="Top" /><Setter Property="Margin" Value="0,0,0,10" />
+    </Style>
     <Style Selector="TextBlock.mut">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
     </Style>
@@ -198,7 +203,7 @@
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <!-- A grade ocupa no mínimo a altura da janela (ver o código): a linha 2 estica e os cartões vão até embaixo -->
-    <Grid Name="Root" RowDefinitions="Auto,Auto,*" RowSpacing="12" Margin="0,0,0,8">
+    <Grid Name="Root" RowDefinitions="Auto,*,*" RowSpacing="12" Margin="0,0,0,8">
       <!-- Topo: título, selo e as redes -->
       <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="0,6,0,2">
         <TextBlock Text="Início" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
@@ -231,15 +236,16 @@
       <Grid Name="Row1" Grid.Row="1" ColumnDefinitions="1.2*,0.9*,*" ColumnSpacing="12" RowSpacing="12">
         <!-- Processador -->
         <Border Name="CpuCard" Classes="pc">
-          <StackPanel Spacing="10">
-            <DockPanel>
+          <!-- A linha do último minuto ocupa a altura que sobrar -->
+          <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
               <Path Classes="ic" Data="{StaticResource Icon.cpu}" Margin="0,0,8,0" />
               <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding CpuTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                 <TextBlock Text="{Binding CpuTag}" />
               </Border>
               <TextBlock Classes="chname" Text="{Binding CpuName}" />
             </DockPanel>
-            <Panel>
+            <Panel DockPanel.Dock="Top" Margin="0,0,0,10">
               <Rectangle Stroke="{DynamicResource Afs.Muted}" Opacity="0.5" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="14" RadiusY="14" />
               <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" Margin="14" RowSpacing="10" ColumnSpacing="10">
                 <ContentControl Content="{Binding CpuTempMetric}" ContentTemplate="{StaticResource BigMetric}" />
@@ -248,11 +254,7 @@
                 <ContentControl Grid.Row="1" Grid.Column="1" Content="{Binding CpuPowerMetric}" ContentTemplate="{StaticResource MidMetric}" />
               </Grid>
             </Panel>
-            <Panel Height="70">
-              <c:SparkLine Values="{Binding CpuLoadSpark}" Min="0" Max="100" Stroke="{DynamicResource Afs.Cpu}" Opacity="0.3" />
-              <c:SparkLine Values="{Binding CpuTempSpark}" Min="20" Max="100" Stroke="{DynamicResource Afs.Cpu}" />
-            </Panel>
-            <DockPanel>
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
               <TextBlock Classes="small" Text="60 s" DockPanel.Dock="Right" />
               <StackPanel Orientation="Horizontal" Spacing="14">
                 <StackPanel Orientation="Horizontal" Spacing="5">
@@ -265,7 +267,11 @@
                 </StackPanel>
               </StackPanel>
             </DockPanel>
-          </StackPanel>
+            <Panel MinHeight="70">
+              <c:SparkLine Values="{Binding CpuLoadSpark}" Min="0" Max="100" Stroke="{DynamicResource Afs.Cpu}" Opacity="0.3" />
+              <c:SparkLine Values="{Binding CpuTempSpark}" Min="20" Max="100" Stroke="{DynamicResource Afs.Cpu}" />
+            </Panel>
+          </DockPanel>
         </Border>
 
         <!-- Memória: um pente por slot e o simulador -->
@@ -337,7 +343,7 @@
 
         <!-- Placa de vídeo: temperatura e 6 quadros (3 na integrada) -->
         <Border Name="GpuCard" Grid.Column="2" Classes="pc">
-          <StackPanel Spacing="10">
+          <DockPanel Classes="col" LastChildFill="True">
             <DockPanel>
               <Path Classes="ic" Data="{StaticResource Icon.gpu}" Margin="0,0,8,0" />
               <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding GpuTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -345,14 +351,24 @@
               </Border>
               <TextBlock Classes="chname" Text="{Binding GpuName}" />
             </DockPanel>
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-              <ContentControl Content="{Binding GpuTempMetric}" ContentTemplate="{StaticResource BigMetric}" VerticalAlignment="Bottom" />
-              <Panel Grid.Column="1" Height="46" VerticalAlignment="Bottom">
-                <c:SparkLine Values="{Binding GpuLoadSpark}" Min="0" Max="100" Stroke="{DynamicResource Afs.Gpu}" Opacity="0.3" />
-                <c:SparkLine Values="{Binding GpuTempSpark}" Min="20" Max="100" Stroke="{DynamicResource Afs.Gpu}" />
-              </Panel>
-            </Grid>
-            <ItemsControl Name="GpuGrid" ItemsSource="{Binding GpuMetrics}" Margin="-4">
+            <ItemsControl ItemsSource="{Binding OtherGpus}" DockPanel.Dock="Bottom" Margin="0,6,0,0">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:FactRow">
+                  <Border Background="{DynamicResource Afs.Field}" CornerRadius="10" Padding="10,8" Margin="0,4,0,0">
+                    <DockPanel>
+                      <Ellipse Width="8" Height="8" Fill="{DynamicResource Afs.Muted}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                      <TextBlock Classes="small" DockPanel.Dock="Right" Text="em espera (o notebook troca sozinho)" VerticalAlignment="Center" />
+                      <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding Key}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Value}" Foreground="{DynamicResource Afs.Muted}" FontSize="11.5" />
+                      </TextBlock>
+                    </DockPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="small" TextWrapping="Wrap" IsVisible="{Binding GpuIntegrated}" DockPanel.Dock="Bottom" Margin="0,10,0,0"
+                       Text="Vídeo integrado no processador: usa parte da RAM como memória de vídeo." />
+            <ItemsControl Name="GpuGrid" ItemsSource="{Binding GpuMetrics}" Margin="-4,6,-4,-4" DockPanel.Dock="Bottom">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
@@ -372,31 +388,21 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Classes="small" TextWrapping="Wrap" IsVisible="{Binding GpuIntegrated}"
-                       Text="Vídeo integrado no processador: usa parte da RAM como memória de vídeo." />
-            <ItemsControl ItemsSource="{Binding OtherGpus}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:FactRow">
-                  <Border Background="{DynamicResource Afs.Field}" CornerRadius="10" Padding="10,8" Margin="0,4,0,0">
-                    <DockPanel>
-                      <Ellipse Width="8" Height="8" Fill="{DynamicResource Afs.Muted}" Margin="0,0,10,0" VerticalAlignment="Center" />
-                      <TextBlock Classes="small" DockPanel.Dock="Right" Text="em espera (o notebook troca sozinho)" VerticalAlignment="Center" />
-                      <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                        <Run Text="{Binding Key}" FontWeight="SemiBold" /><Run Text=" " /><Run Text="{Binding Value}" Foreground="{DynamicResource Afs.Muted}" FontSize="11.5" />
-                      </TextBlock>
-                    </DockPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0">
+              <ContentControl Content="{Binding GpuTempMetric}" ContentTemplate="{StaticResource BigMetric}" VerticalAlignment="Top" />
+              <Panel Grid.Column="1" MinHeight="46">
+                <c:SparkLine Values="{Binding GpuLoadSpark}" Min="0" Max="100" Stroke="{DynamicResource Afs.Gpu}" Opacity="0.3" />
+                <c:SparkLine Values="{Binding GpuTempSpark}" Min="20" Max="100" Stroke="{DynamicResource Afs.Gpu}" />
+              </Panel>
+            </Grid>
+          </DockPanel>
         </Border>
       </Grid>
 
       <!-- Linha 2: placa-mãe (ou notebook), monitores, discos e sistema -->
       <Grid Name="Row2" Grid.Row="2" ColumnDefinitions="2.4*,*,*,*" ColumnSpacing="12" RowSpacing="12">
         <Border Name="BoardCard" Classes="pc">
-          <StackPanel Spacing="10">
+          <DockPanel Classes="col" LastChildFill="True">
             <DockPanel>
               <Panel Margin="0,0,8,0">
                 <Path Classes="ic" Data="{StaticResource Icon.board}" IsVisible="{Binding !IsLaptop}" />
@@ -407,17 +413,16 @@
               </Border>
               <TextBlock Classes="chname" Text="{Binding BoardTitle}" />
             </DockPanel>
-            <!-- Desenho e, ao lado, a ficha (no máximo 560 de largura quando o cartão ocupa a linha toda) -->
-            <Grid ColumnSpacing="20">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" MaxWidth="560" />
-              </Grid.ColumnDefinitions>
-              <Panel VerticalAlignment="Top">
-                <art:MotherboardArt Width="440" Height="346" Spec="{Binding BoardSpec}" IsVisible="{Binding !IsLaptop}" />
-                <art:LaptopArt Width="420" Height="320" Spec="{Binding LaptopSpec}" IsVisible="{Binding IsLaptop}" />
+            <!-- Desenho e, ao lado, a ficha. O desenho cresce com o cartão; as colunas mudam com a largura
+                 (ver o código) -->
+            <Grid Name="BoardGrid" ColumnDefinitions="*,290" ColumnSpacing="20" Margin="0">
+              <!-- Sem tamanho fixo: o desenho usa a largura da coluna e a altura vem da proporção dele -->
+              <Panel Name="BoardArt" VerticalAlignment="Top" HorizontalAlignment="Left">
+                <art:MotherboardArt Spec="{Binding BoardSpec}" IsVisible="{Binding !IsLaptop}" VerticalAlignment="Top" />
+                <art:LaptopArt Spec="{Binding LaptopSpec}" IsVisible="{Binding IsLaptop}" VerticalAlignment="Top" />
               </Panel>
-              <StackPanel Grid.Column="1" Spacing="12">
+              <DockPanel Name="BoardFicha" Grid.Column="1" Classes="col" LastChildFill="False">
+                <ContentControl Content="{Binding ChannelHint}" DockPanel.Dock="Bottom" Margin="0" />
                 <ItemsControl ItemsSource="{Binding BoardFacts}" ItemTemplate="{StaticResource Fact}" />
                 <TextBlock Classes="small" Text="Conectado agora" />
                 <ItemsControl ItemsSource="{Binding Connected}">
@@ -451,15 +456,14 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <ContentControl Content="{Binding ChannelHint}" />
-              </StackPanel>
+              </DockPanel>
             </Grid>
-          </StackPanel>
+          </DockPanel>
         </Border>
 
         <!-- Monitores -->
         <Border Name="MonCard" Grid.Column="1" Classes="pc">
-          <StackPanel Spacing="10">
+          <DockPanel Classes="col" LastChildFill="False">
             <DockPanel>
               <Path Classes="ic" Data="{StaticResource Icon.monitor}" Margin="0,0,8,0" />
               <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding MonitorTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -488,7 +492,8 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <Grid ColumnDefinitions="*,*" Margin="-4,0">
+            <ContentControl Content="{Binding RefreshHint}" DockPanel.Dock="Bottom" Margin="0,10,0,0" />
+            <Grid ColumnDefinitions="*,*" Margin="-4,10,-4,0" DockPanel.Dock="Bottom">
               <Border Classes="q">
                 <StackPanel>
                   <TextBlock Classes="small" Text="Agora" FontSize="11" />
@@ -502,13 +507,12 @@
                 </StackPanel>
               </Border>
             </Grid>
-            <ContentControl Content="{Binding RefreshHint}" />
-          </StackPanel>
+          </DockPanel>
         </Border>
 
         <!-- Discos -->
         <Border Name="DiskCard" Grid.Column="2" Classes="pc">
-          <StackPanel Spacing="10">
+          <DockPanel Classes="col" LastChildFill="False">
             <DockPanel>
               <Path Classes="ic" Data="{StaticResource Icon.disk}" Margin="0,0,8,0" />
               <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding DiskTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -516,6 +520,17 @@
               </Border>
               <TextBlock Classes="chname" Text="Discos" />
             </DockPanel>
+            <!-- Soma de todas as unidades, presa embaixo -->
+            <Border Classes="q" DockPanel.Dock="Bottom" Margin="0,10,0,0" IsVisible="{Binding DiskRows.Count}">
+              <StackPanel Spacing="4">
+                <DockPanel>
+                  <TextBlock Classes="small" Text="{Binding DiskTotalSize}" DockPanel.Dock="Right" />
+                  <TextBlock Classes="small" Text="Somando tudo" FontSize="11" />
+                </DockPanel>
+                <TextBlock Text="{Binding DiskTotalText}" FontSize="15" FontWeight="SemiBold" />
+                <ProgressBar Classes="m" Value="{Binding DiskTotalFraction}" Foreground="{DynamicResource Afs.Disk}" />
+              </StackPanel>
+            </Border>
             <TextBlock Classes="noread" Text="sem leitura" IsVisible="{Binding !DiskRows.Count}" />
             <ItemsControl ItemsSource="{Binding DiskRows}">
               <ItemsControl.ItemTemplate>
@@ -535,12 +550,12 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </StackPanel>
+          </DockPanel>
         </Border>
 
         <!-- Sistema -->
         <Border Name="SysCard" Grid.Column="3" Classes="pc">
-          <StackPanel Spacing="10">
+          <DockPanel Classes="col" LastChildFill="False">
             <DockPanel>
               <Path Classes="ic" Data="{StaticResource Icon.windows}" Margin="0,0,8,0" />
               <Border Classes="tag" DockPanel.Dock="Right" IsVisible="{Binding UptimeTag, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
@@ -548,9 +563,9 @@
               </Border>
               <TextBlock Classes="chname" Text="Sistema" />
             </DockPanel>
+            <ContentControl Content="{Binding ErrorsHint}" DockPanel.Dock="Bottom" Margin="0,10,0,0" />
             <ItemsControl ItemsSource="{Binding SystemFacts}" ItemTemplate="{StaticResource Fact}" />
-            <ContentControl Content="{Binding ErrorsHint}" />
-          </StackPanel>
+          </DockPanel>
         </Border>
       </Grid>
     </Grid>

@@ -45,7 +45,11 @@ public partial class OverviewView : UserControl
         }
 
         Row1.ColumnDefinitions = mode == 0 ? new ColumnDefinitions("*,*") : new ColumnDefinitions("1.2*,0.9*,*");
-        Row1.RowDefinitions = mode == 0 ? new RowDefinitions("Auto,Auto") : new RowDefinitions("Auto");
+        Row1.RowDefinitions = mode == 0 ? new RowDefinitions("Auto,Auto") : new RowDefinitions("*");
+        // No largo as duas linhas dividem a altura da janela; nos outros a página rola e cada linha fica do tamanho dela.
+        var linha = mode == 2 ? GridLength.Star : GridLength.Auto;
+        Root.RowDefinitions[1].Height = linha;
+        Root.RowDefinitions[2].Height = linha;
         Put(CpuCard, 0, 0);
         Put(RamCard, 0, 1);
         if (mode == 0) Put(GpuCard, 1, 0, 2);
@@ -53,6 +57,28 @@ public partial class OverviewView : UserControl
         // Na largura toda, os 6 quadros da placa de vídeo ficam numa linha só.
         var columns = mode == 0 ? 6 : 3;
         GpuGrid.ItemsPanel = new FuncTemplate<Panel?>(() => new UniformGrid { Columns = columns });
+
+        // Placa-mãe: no largo, o desenho cresce com o cartão e a ficha fica com 290 ao lado; nos outros o cartão já
+        // ocupa a linha toda, então o desenho fica no tamanho do modelo e a ficha ganha até 560.
+        if (mode == 2)
+        {
+            // Troca só as larguras (trocar a lista inteira deixava a coluna Auto com largura zero).
+            BoardGrid.ColumnDefinitions[0].Width = GridLength.Star;
+            BoardGrid.ColumnDefinitions[1].Width = new GridLength(290);
+            BoardArt.Width = double.NaN;
+            BoardArt.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+            BoardFicha.MaxWidth = double.PositiveInfinity;
+        }
+        else
+        {
+            BoardGrid.ColumnDefinitions[0].Width = GridLength.Auto;
+            BoardGrid.ColumnDefinitions[1].Width = GridLength.Star;
+            BoardArt.Width = 440;
+            BoardArt.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+            BoardFicha.MaxWidth = 560;
+            BoardFicha.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left;
+        }
+        if (mode == 2) BoardFicha.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
 
         switch (mode)
         {

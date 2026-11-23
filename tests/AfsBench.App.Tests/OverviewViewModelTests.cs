@@ -124,6 +124,7 @@ public class OverviewViewModelTests
         Assert.Equal("warn", vm.RefreshHint!.Level);
 
         Assert.Equal("3 unidades, 2,6 TB", vm.DiskTag);
+        Assert.Equal("1,6 TB usados, 1,1 TB livres", vm.DiskTotalText);
         Assert.Equal("ligado há 3 h 14 min", vm.UptimeTag);
         Assert.Contains(new FactRow("Windows", "Windows 11 Pro, build 26200"), vm.SystemFacts);
         Assert.Contains(new FactRow("Plano de energia", "Equilibrado"), vm.SystemFacts);
