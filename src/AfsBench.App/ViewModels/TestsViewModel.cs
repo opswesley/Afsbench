@@ -191,6 +191,23 @@ public sealed partial class TestsViewModel : ObservableObject
 
     public const string UnreliableText = "não confiável";
 
+    /// <summary>A Estabilidade (Benchmarks) está usando o mesmo motor de estresse.</summary>
+    public const string StabilityRunningText = "A estabilidade está rodando em Benchmarks. Pare ela lá para usar os testes ao vivo.";
+
+    /// <summary>Um benchmark ou o teste da memória está rodando.</summary>
+    public const string BusyMessage = "Tem um benchmark ou um teste de memória rodando. Espere ele terminar para começar este teste.";
+
+    /// <summary>Benchmark, Estabilidade da memória ou teste da memória rodando (o App liga). O teste ao vivo espera.</summary>
+    public Func<bool>? BusyElsewhere { get; init; }
+
+    /// <summary>O motivo de não dar para começar agora (outro teste usa o PC), ou null.</summary>
+    public string? BusyText => IsRunning ? null
+        : runner.IsRunning ? StabilityRunningText
+        : BusyElsewhere?.Invoke() == true ? BusyMessage
+        : null;
+
+    private bool? lastBusy;
+
     public TestsViewModel(TestRunner runner, SettingsStore settings, Func<string?> gpuId, Action<Action> postToUi,
         Action<TestResult>? onFinished = null)
     {
@@ -207,7 +224,12 @@ public sealed partial class TestsViewModel : ObservableObject
             nivel = p.Level;
         }
         Selected = Profiles[0];
-        runner.Progress += p => postToUi(() => Apply(p));
+        // Andamento que não é de um teste desta tela (a Estabilidade de Benchmarks usa o mesmo motor) é ignorado.
+        runner.Progress += p => postToUi(() =>
+        {
+            if (running is not null)
+                Apply(p);
+        });
     }
 
     public IReadOnlyList<ProfileItem> Profiles { get; }
@@ -304,12 +326,18 @@ public sealed partial class TestsViewModel : ObservableObject
             Selected = item;
     }
 
-    private bool CanStart() => !IsRunning;
+    private bool CanStart() => !IsRunning && BusyText is null;
     private bool CanStop() => IsRunning;
 
     [RelayCommand(CanExecute = nameof(CanStart))]
     private async Task StartAsync()
     {
+        // Outro teste usando o PC (Estabilidade, benchmark ou memória): não começa e diz o porquê na faixa do limite.
+        if (IsRunning || BusyText is not null)
+        {
+            UpdateLimitText();
+            return;
+        }
         Result = null;
         ShowingResult = false;
         GuardText = null;
@@ -327,8 +355,18 @@ public sealed partial class TestsViewModel : ObservableObject
         cts = new CancellationTokenSource();
         try
         {
-            var result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected), cts.Token)
-                with { CpuPowerUnreliable = powerCheck.Unreliable };
+            TestResult result;
+            try
+            {
+                result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected), cts.Token)
+                    with { CpuPowerUnreliable = powerCheck.Unreliable };
+            }
+            catch (InvalidOperationException)
+            {
+                // A Estabilidade começou no mesmo instante: nada rodou.
+                StageText = "Parado";
+                return;
+            }
             try { onFinished?.Invoke(result); }
             catch (Exception) { /* salvar o resultado nunca derruba a tela */ }
             Result = ToView(result);
@@ -368,6 +406,10 @@ public sealed partial class TestsViewModel : ObservableObject
     {
         if (IsRunning)
             return;
+        RefreshBusy();
+        // Estabilidade usando o motor: os quadros ficam como estão (quem mostra o andamento é Benchmarks).
+        if (runner.IsRunning)
+            return;
         // Depois de um teste, o "máx." do teste continua na tela até o próximo começar.
         var keepMax = Result is not null;
         cpuLimit = ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null);
@@ -376,6 +418,17 @@ public sealed partial class TestsViewModel : ObservableObject
         GpuTemp.Update(SensorPicker.GpuTemp(s), keepMax ? gpuMax : null, gpuLimit);
         fromTest = false;
         Live(s, null);
+        UpdateLimitText();
+    }
+
+    /// <summary>Outro teste começou ou terminou: o Iniciar e a faixa do limite acompanham.</summary>
+    public void RefreshBusy()
+    {
+        var busy = BusyText is not null;
+        if (busy == lastBusy)
+            return;
+        lastBusy = busy;
+        StartCommand.NotifyCanExecuteChanged();
         UpdateLimitText();
     }
 
@@ -526,6 +579,12 @@ public sealed partial class TestsViewModel : ObservableObject
 
     private void UpdateLimitText()
     {
+        if (BusyText is { } ocupado)
+        {
+            GuardIsWarning = true;
+            LimitText = ocupado;
+            return;
+        }
         if (GuardText is { } aviso && fromTest)
         {
             GuardIsWarning = true;

@@ -89,13 +89,15 @@ public sealed class StabilityRunner(TestRunner runner, TimeProvider? time = null
     {
         var minutes = Math.Round(Math.Max(0, t.LoadTime.TotalMinutes), 1);
         var errors = t.CpuErrors + t.MemoryErrors + t.HardwareErrors;
-        var (outcome, reason) = t.Outcome switch
+        // Fechar a janela do teste de GPU (ou Esc nela) é o mesmo que apertar Parar: sem erro, conta o tempo rodado.
+        var outcomeIn = t.Outcome == TestOutcome.Abortado && t.Reason == SafetyGuard.GpuWindowClosedMessage ? TestOutcome.Interrompido : t.Outcome;
+        var (outcome, reason) = outcomeIn switch
         {
             // Parado ainda na preparação (a carga nem ligou): não é "0 min sem problema".
             TestOutcome.Interrompido when errors == 0 && t.LoadTime <= TimeSpan.Zero => (TestOutcome.Interrompido, "Parado por você antes de começar."),
             (TestOutcome.Interrompido or TestOutcome.Concluido) when errors == 0 => (TestOutcome.Concluido, (string?)null),
             TestOutcome.Interrompido or TestOutcome.Concluido => (TestOutcome.Abortado, ErrorsText(t)),
-            _ => (t.Outcome, t.Reason),
+            _ => (outcomeIn, t.Reason),
         };
         var details = new Dictionary<string, double>
         {

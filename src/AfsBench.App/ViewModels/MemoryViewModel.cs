@@ -148,10 +148,13 @@ public sealed partial class MemoryViewModel(
 
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
-    /// <summary>Um benchmark está rodando (Benchmarks): o teste e a medição da memória esperam ele terminar.</summary>
+    /// <summary>
+    /// Um benchmark, uma Estabilidade (Benchmarks) ou um teste de estresse (Testes ao vivo) está rodando: o teste e a
+    /// medição da memória esperam ele terminar.
+    /// </summary>
     public Func<bool>? BenchmarkRunning { get; init; }
 
-    public const string BusyMessage = "Tem um benchmark rodando. Espere ele terminar para testar a memória.";
+    public const string BusyMessage = "Tem um benchmark ou um teste de estresse rodando. Espere ele terminar para testar a memória.";
 
     public IReadOnlyList<PassOption> PassOptions { get; } = [new(1), new(3) { IsSelected = true }, new(5)];
 
@@ -357,11 +360,9 @@ public sealed partial class MemoryViewModel(
     [RelayCommand(CanExecute = nameof(CanMeasure))]
     private async Task MeasureAsync()
     {
+        // Recusa sem apagar a medição anterior.
         if (BenchmarkRunning?.Invoke() == true)
-        {
-            LatencyText = ReadText = WriteText = CopyText = "espere o benchmark";
             return;
-        }
         IsMeasuring = true;
         LatencyText = ReadText = WriteText = CopyText = "medindo…";
         try

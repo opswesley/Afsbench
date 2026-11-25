@@ -435,3 +435,38 @@ public sealed class BenchmarkHistoryCompatTests : IDisposable
         Assert.Equal(42, s.Details![StabilityRunner.MinutesKey]);
     }
 }
+
+/// <summary>Fechar a janela do teste de GPU durante a Estabilidade conta como Parar (não como problema da placa).</summary>
+public sealed class StabilityGpuWindowTests
+{
+    private static readonly DateTimeOffset T0 = new(2026, 11, 13, 20, 0, 0, TimeSpan.Zero);
+
+    private static TestResult Result(TestOutcome outcome, string? reason, int hwErrors = 0, double loadMinutes = 18) =>
+        new(StabilityRunner.ProfileFor(BenchmarkCatalog.GpuStability), outcome, reason, T0, T0.AddMinutes(loadMinutes),
+            new SessionStats(), 0, hwErrors, null, new GuardLimits(87, 83)) { LoadTime = TimeSpan.FromMinutes(loadMinutes) };
+
+    [Fact]
+    public void FecharAJanela_SemErro_ContaComoParar()
+    {
+        var r = StabilityRunner.FromTest(BenchmarkCatalog.GpuStability, Result(TestOutcome.Abortado, SafetyGuard.GpuWindowClosedMessage), (null, "RTX 5060"));
+        Assert.Equal("Concluido", r.Outcome);
+        Assert.Equal(18, r.Score);
+        Assert.Equal("18 min sem problema", StabilityMilestones.Summary(r));
+    }
+
+    [Fact]
+    public void FecharAJanela_ComErro_ContinuaComProblema()
+    {
+        var r = StabilityRunner.FromTest(BenchmarkCatalog.GpuStability, Result(TestOutcome.Abortado, SafetyGuard.GpuWindowClosedMessage, hwErrors: 1), (null, null));
+        Assert.Equal("Abortado", r.Outcome);
+        Assert.Null(r.Score);
+    }
+
+    [Fact]
+    public void OutraParadaDaGuarda_ContinuaAbortada()
+    {
+        var r = StabilityRunner.FromTest(BenchmarkCatalog.GpuStability, Result(TestOutcome.Abortado, "GPU chegou a 90 °C (limite 83 °C)."), (null, null));
+        Assert.Equal("Abortado", r.Outcome);
+        Assert.Equal("Parou aos 18 min: GPU chegou a 90 °C (limite 83 °C).", StabilityMilestones.Summary(r));
+    }
+}

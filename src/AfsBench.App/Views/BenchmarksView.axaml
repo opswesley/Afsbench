@@ -1,148 +1,464 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
+             xmlns:art="using:AfsBench.App.Controls.Art"
              x:Class="AfsBench.App.Views.BenchmarksView"
-             x:DataType="vm:BenchmarksViewModel">
+             x:DataType="vm:BenchmarksViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Benchmarks (docs/design-salvo/benchmarks/benchmarks-C.html). Em cima a faixa do que está rodando (ou a frase da
+       tela e o Rodar todos). À esquerda o desenho grande da peça, a ficha e as 4 miniaturas; à direita os testes da
+       peça, a Estabilidade com os marcos e o histórico do teste escolhido (anotações e apagar). A cor da peça vem do
+       recurso Bench.Accent, que o código da tela aponta para Afs.Cpu, Afs.Ram, Afs.Gpu ou Afs.Disk. -->
   <UserControl.Styles>
-    <!-- Cores da comparação: verde melhorou, vermelho piorou, cinza igual. -->
-    <Style Selector="TextBlock.change"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
-    <Style Selector="TextBlock.change.melhor"><Setter Property="Foreground" Value="#3DDC8A" /></Style>
-    <Style Selector="TextBlock.change.pior"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
-    <Style Selector="Border.bench"><Setter Property="Cursor" Value="Hand" /></Style>
-    <Style Selector="Border.bench.selected"><Setter Property="BorderBrush" Value="{StaticResource Afs.Accent}" /></Style>
-    <Style Selector="Border.seal">
-      <Setter Property="CornerRadius" Value="999" /><Setter Property="Padding" Value="8,2" /><Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="#3DDC8A" /><Setter Property="VerticalAlignment" Value="Center" />
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
     </Style>
-  </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Benchmarks" />
-        <TextBlock Classes="sub" TextWrapping="Wrap"
-                   Text="Notas para comparar o seu PC com ele mesmo: rode antes e depois de uma mudança (pasta térmica, driver, XMP, peça nova) e veja se melhorou ou piorou." />
-      </StackPanel>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Border.pc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.rprimary Path.ic, Button.rdanger Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /></Style>
+    <Style Selector="Button.rprimary TextBlock, Button.rdanger TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" /></Style>
+    <!-- Botão das linhas (.btn.s): 150 de largura, conteúdo no meio -->
+    <Style Selector="Button.run">
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Padding" Value="14,9" />
+    </Style>
+    <!-- Na linha (fundo Afs.Field) o botão fica no fundo do cartão para aparecer -->
+    <Style Selector="Button.soft.run /template/ ContentPresenter, Button.soft.run:pointerover /template/ ContentPresenter, Button.soft.run:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+    </Style>
+    <Style Selector="Button.soft.run.rdanger /template/ ContentPresenter, Button.soft.run.rdanger:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Bad}" />
+    </Style>
+    <Style Selector="Button.rdanger.run Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /></Style>
+    <Style Selector="Button.rdanger.run TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" /></Style>
 
-      <!-- Rodando agora -->
-      <Border Classes="card" IsVisible="{Binding IsRunning}" BorderBrush="{StaticResource Afs.Accent}">
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
-          <StackPanel Spacing="2">
-            <TextBlock Classes="label" Text="RODANDO" />
-            <TextBlock Text="{Binding RunningName}" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock Classes="muted" Text="{Binding StageText}" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8" Width="200">
-            <TextBlock Classes="mono" Text="{Binding TempText}" HorizontalAlignment="Right" />
-            <Button Classes="danger" Content="PARAR" Command="{Binding StopCommand}" HorizontalAlignment="Stretch" Padding="0,10" />
-          </StackPanel>
-          <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Classes="meter" Minimum="0" Maximum="1" Value="{Binding ProgressFraction}" Margin="0,14,0,0" />
-          <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding WarningText}" Foreground="{StaticResource Afs.Warning}" FontWeight="SemiBold"
-                     TextWrapping="Wrap" Margin="0,8,0,0" IsVisible="{Binding WarningText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <!-- Miniaturas (.th): o contorno na cor da peça escolhida -->
+    <Style Selector="Button.th">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="4,8" /><Setter Property="BorderThickness" Value="2" /><Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.th /template/ ContentPresenter, Button.th:pointerover /template/ ContentPresenter, Button.th:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.th.on /template/ ContentPresenter, Button.th.on:pointerover /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Bench.Accent}" />
+    </Style>
+    <Style Selector="Button.th TextBlock">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Linhas de teste (.row): fundo Afs.Field, canto 16, filete de 3 na cor da peça -->
+    <Style Selector="Border.row">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="20,12" /><Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Bench.Accent}" /><Setter Property="Cursor" Value="Hand" />
+      <Setter Property="MinHeight" Value="92" />
+    </Style>
+    <Style Selector="Border.row.selected"><Setter Property="BorderThickness" Value="3,0,0,0" /></Style>
+    <Style Selector="Border.row.selected > Panel > Border.mark"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Border.mark">
+      <Setter Property="IsVisible" Value="False" /><Setter Property="CornerRadius" Value="16" /><Setter Property="Margin" Value="-20,-12" />
+      <Setter Property="BorderThickness" Value="1.5" /><Setter Property="BorderBrush" Value="{DynamicResource Bench.Accent}" />
+      <Setter Property="Opacity" Value="0.5" /><Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+    <Style Selector="TextBlock.nm"><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="TextBlock.score">
+      <Setter Property="FontSize" Value="38" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="LineHeight" Value="40" />
+    </Style>
+    <Style Selector="TextBlock.unit">
+      <Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="Margin" Value="6,0,0,5" /><Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <!-- Variação: verde melhorou, vermelho piorou, cinza igual (na latência, cair é melhorar) -->
+    <Style Selector="TextBlock.change"><Setter Property="FontSize" Value="12.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+    <Style Selector="TextBlock.change.melhor"><Setter Property="Foreground" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="TextBlock.change.pior"><Setter Property="Foreground" Value="{DynamicResource Afs.Bad}" /></Style>
+    <Style Selector="TextBlock.note"><Setter Property="FontSize" Value="11.5" /><Setter Property="Opacity" Value="0.85" /></Style>
+    <!-- Selo da Estabilidade (.ok2) -->
+    <Style Selector="Border.ok2">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,8" /><Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.ok2 TextBlock">
+      <Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Border.ok2 Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /></Style>
+    <Style Selector="Border.ok2.ok"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Border.ok2.ok TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.ok2.ok Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.ok2.bad"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.ok2.bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Border.ok2.bad Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Border.tag.new"><Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /></Style>
+    <Style Selector="Border.tag.new > TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+
+    <!-- Escolha da unidade e do arquivo (.sel): pílulas pequenas -->
+    <Style Selector="ListBox.sel">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" />
+      <Setter Property="ItemsPanel">
+        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox.sel ListBoxItem">
+      <Setter Property="Padding" Value="10,4" /><Setter Property="CornerRadius" Value="999" /><Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="ListBox.sel ListBoxItem /template/ ContentPresenter, ListBox.sel ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="ListBox.sel ListBoxItem:selected /template/ ContentPresenter, ListBox.sel ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Text}" /><Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <!-- O TextBlock da pílula segue a cor dela (o estilo geral de TextBlock pintaria de Afs.Text) -->
+    <Style Selector="ListBox.sel ListBoxItem TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+    <Style Selector="ListBox.sel ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" /></Style>
+
+    <!-- Barra do que está rodando -->
+    <Style Selector="ProgressBar.bar">
+      <Setter Property="Height" Value="10" /><Setter Property="MinHeight" Value="10" /><Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" /><Setter Property="Foreground" Value="{DynamicResource Bench.Accent}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ProgressBar.bar /template/ Border#ProgressBarTrack">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="ProgressBar.bar /template/ Border#PART_Indicator"><Setter Property="CornerRadius" Value="5" /></Style>
+
+    <!-- Histórico -->
+    <Style Selector="Border.hist">
+      <Setter Property="CornerRadius" Value="16" /><Setter Property="Padding" Value="16,12" />
+      <Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="TextBox.noteBox">
+      <Setter Property="FontSize" Value="12.5" /><Setter Property="MinHeight" Value="30" /><Setter Property="Padding" Value="10,5" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.del">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="6" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="Button.del Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="Width" Value="14" /><Setter Property="Height" Value="14" /></Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <!-- A altura de Root vem do código da tela: em 1920x1040 é a altura visível e a página não rola; em 1366 a
+         página inteira rola. -->
+    <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8">
+      <!-- Faixa de cima: parado, a frase da tela (ou o último aviso) e Rodar todos; rodando, o teste, a etapa, a
+           temperatura, a barra e Parar. -->
+      <Border Name="TopBar" Classes="pc" Padding="18,8" MinHeight="54">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+          <Panel VerticalAlignment="Center">
+            <StackPanel IsVisible="{Binding !IsRunning}" VerticalAlignment="Center">
+              <TextBlock Name="Subtitle" Classes="small" FontSize="13" Text="{x:Static vm:BenchmarksViewModel.Subtitle}" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+              <TextBlock Name="MessageText" Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Message}"
+                         IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </StackPanel>
+            <Grid Name="RunInfo" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="18" IsVisible="{Binding IsRunning}">
+              <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="small" FontSize="13" Text="Rodando" VerticalAlignment="Center" />
+                <TextBlock Name="RunningName" Text="{Binding RunningName}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <TextBlock Name="Stage" Text="{Binding StageText}" VerticalAlignment="Center" />
+                <TextBlock Classes="small" FontSize="13" Text="{Binding QueueText}" VerticalAlignment="Center"
+                           IsVisible="{Binding QueueText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="small" FontSize="13" Text="{Binding TempText}" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="2" Name="Warning" Text="{Binding WarningText}" Foreground="{DynamicResource Afs.Warn}" FontWeight="SemiBold"
+                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding WarningText}"
+                         IsVisible="{Binding WarningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <ProgressBar Grid.Column="3" Classes="bar" Width="220" Value="{Binding ProgressFraction}" />
+            </Grid>
+          </Panel>
+          <Panel Grid.Column="1">
+            <Button Name="RunAll" Classes="rprimary" Command="{Binding RunAllCommand}" IsVisible="{Binding !IsRunning}"
+                    ToolTip.Tip="Roda os testes de nota de todas as peças, um depois do outro (sem as estabilidades)">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic" Data="{StaticResource Icon.play}" />
+                <TextBlock Text="Rodar todos" />
+              </StackPanel>
+            </Button>
+            <Button Name="StopButton" Classes="rdanger" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Path Classes="ic" Data="{StaticResource Icon.stop}" />
+                <TextBlock Text="Parar" />
+              </StackPanel>
+            </Button>
+          </Panel>
         </Grid>
       </Border>
 
-      <!-- Resultado ou aviso -->
-      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
-      </Border>
+      <Grid Grid.Row="1" Name="Main" ColumnDefinitions="600,*" ColumnSpacing="14">
+        <!-- Herói: a peça grande, a ficha e as miniaturas -->
+        <Panel Name="Hero" MinHeight="480">
+          <Border Name="Glow" CornerRadius="22" Background="{DynamicResource Afs.Card}" />
+          <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12" Margin="22,18">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Name="PartName" Text="{Binding SelectedPart.Name}" FontSize="21" FontWeight="Bold" VerticalAlignment="Bottom" />
+              <TextBlock Name="PartModel" Classes="small" FontSize="13.5" Text="{Binding SelectedPart.Model}" VerticalAlignment="Bottom"
+                         Margin="0,0,0,3" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Panel Grid.Row="1" Name="HeroArt" MinHeight="150">
+              <art:CpuArt Spec="{Binding CpuSpec}" Detail="{Binding CpuDetail}" Accent="{DynamicResource Afs.Cpu}" IsVisible="{Binding IsCpu}" />
+              <art:RamArt Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" IsVisible="{Binding IsRam}" />
+              <art:GpuArt Name="HeroGpu" Spec="{Binding GpuSpec}" Accent="{DynamicResource Afs.Gpu}" IsVisible="{Binding IsGpu}" Spinning="{Binding IsGpu}" />
+              <art:DiskArt Spec="{Binding DiskSpec}" SsdBrand="{Binding SsdBrand}" SsdDetail="{Binding SsdDetail}" SsdCaption="{Binding SsdCaption}"
+                           HddCaption="{Binding HddCaption}" Accent="{DynamicResource Afs.Disk}" IsVisible="{Binding IsDiskPart}" />
+            </Panel>
+            <ItemsControl Grid.Row="2" Name="Spec" ItemsSource="{Binding SelectedPart.Spec}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="7" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SpecRow">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <TextBlock Text="{Binding Key}" FontSize="13.5" Foreground="{DynamicResource Afs.Muted}" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13.5" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Value}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <UniformGrid Grid.Row="3" Name="Thumbs" Columns="4" ColumnSpacing="8">
+              <Button Classes="th" Classes.on="{Binding Parts[0].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[0]}">
+                <StackPanel Spacing="4">
+                  <art:CpuArt Height="64" Spec="{Binding CpuSpec}" Accent="{DynamicResource Afs.Cpu}" />
+                  <TextBlock Text="Processador" />
+                </StackPanel>
+              </Button>
+              <Button Classes="th" Classes.on="{Binding Parts[1].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[1]}">
+                <StackPanel Spacing="4">
+                  <art:RamArt Height="64" Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" />
+                  <TextBlock Text="Memória" />
+                </StackPanel>
+              </Button>
+              <Button Classes="th" Classes.on="{Binding Parts[2].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[2]}">
+                <StackPanel Spacing="4">
+                  <art:GpuArt Height="64" Spec="{Binding GpuSpec}" Accent="{DynamicResource Afs.Gpu}" />
+                  <TextBlock Text="Placa de vídeo" />
+                </StackPanel>
+              </Button>
+              <Button Classes="th" Classes.on="{Binding Parts[3].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[3]}">
+                <StackPanel Spacing="4">
+                  <art:DiskArt Height="64" Spec="{Binding DiskSpec}" Accent="{DynamicResource Afs.Disk}" />
+                  <TextBlock Text="Disco" />
+                </StackPanel>
+              </Button>
+            </UniformGrid>
+          </Grid>
+        </Panel>
 
-      <!-- Os testes -->
-      <ItemsControl ItemsSource="{Binding Rows}">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:BenchmarkRow">
-            <Border Classes="card bench" Classes.selected="{Binding IsSelected}" Margin="0,0,12,12">
-              <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
-                <Button Background="Transparent" BorderThickness="0" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                        Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"
-                        ToolTip.Tip="Ver o histórico deste teste">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" />
-                    <TextBlock Classes="muted" Text="{Binding Config}" FontSize="12" />
-                  </StackPanel>
-                </Button>
-                <TextBlock Grid.Row="1" Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,10" />
-                <!-- Disco e carregamento: a unidade escolhida aqui vale para os dois e muda a nota e o histórico mostrados -->
-                <StackPanel Grid.Row="2" Spacing="4" IsVisible="{Binding UsesDrive}" Margin="0,0,0,10" VerticalAlignment="Top">
-                  <TextBlock Classes="label" Text="UNIDADE" />
-                  <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).Drives}"
-                            SelectedItem="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).SelectedDrive}"
-                            IsEnabled="{Binding !$parent[UserControl].((vm:BenchmarksViewModel)DataContext).IsRunning}" HorizontalAlignment="Stretch"
-                            ToolTip.Tip="Rode no HD e depois no SSD para comparar. Cada unidade tem o seu próprio histórico (vale para disco e carregamento)." />
-                  <StackPanel IsVisible="{Binding IsDisk}" Spacing="4" Margin="0,6,0,0">
-                    <TextBlock Classes="label" Text="TAMANHO DO ARQUIVO" />
-                    <ComboBox ItemsSource="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).DiskSizes}"
-                              SelectedItem="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).DiskSize}"
-                              IsEnabled="{Binding !$parent[UserControl].((vm:BenchmarksViewModel)DataContext).IsRunning}" HorizontalAlignment="Stretch"
-                              ToolTip.Tip="4 GB passa do cache do SSD e mostra a velocidade de verdade em cópias grandes. Cada tamanho tem o seu histórico." />
-                  </StackPanel>
+        <!-- Os testes da peça -->
+        <Border Grid.Column="1" Name="PartCard" Classes="pc">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <Grid Name="PartHead" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
+              <TextBlock Text="{Binding SelectedPart.Name}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Bench.Accent}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Name="Summary" Classes="small" FontSize="13" Text="{Binding SelectedPart.SummaryText}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SelectedPart.SummaryText}" />
+              <StackPanel Grid.Column="2" Name="DiskPick" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" IsVisible="{Binding IsDiskPart}"
+                          IsEnabled="{Binding !IsRunning}">
+                <TextBlock Classes="small" Text="Unidade" VerticalAlignment="Center" />
+                <ListBox Name="DrivePick" Classes="sel" ItemsSource="{Binding Drives}" SelectedItem="{Binding SelectedDrive}"
+                         ToolTip.Tip="Rode no HD e depois no SSD para comparar. Cada unidade tem o seu próprio histórico (vale para disco e carregamento).">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DriveChoice"><TextBlock Text="{Binding Letter}" ToolTip.Tip="{Binding Label}" /></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Classes="small" Text="Arquivo" VerticalAlignment="Center" Margin="8,0,0,0" />
+                <ListBox Name="SizePick" Classes="sel" ItemsSource="{Binding DiskSizes}" SelectedItem="{Binding DiskSize}"
+                         ToolTip.Tip="4 GB passa do cache do SSD e mostra a velocidade de verdade em cópias grandes. Cada tamanho tem o seu histórico.">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DiskSizeChoice"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+              </StackPanel>
+              <Button Grid.Column="3" Name="RunPart" Classes="soft" Command="{Binding RunPartCommand}" IsEnabled="{Binding !IsRunning}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Path Classes="ic" Data="{StaticResource Icon.play}" />
+                  <TextBlock Text="{Binding SelectedPart.RunPartText}" />
                 </StackPanel>
-                <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="8">
-                  <TextBlock Classes="big" Text="{Binding ScoreText}" FontSize="32" />
-                  <TextBlock Classes="muted" Text="{Binding UnitText}" VerticalAlignment="Bottom" Margin="0,0,0,6" />
-                  <Border Classes="seal" IsVisible="{Binding Reliable}" ToolTip.Tip="As 3 passadas deram quase a mesma nota (menos de 3% de diferença)">
-                    <TextBlock Text="confiável" FontSize="11" Foreground="#3DDC8A" />
+              </Button>
+            </Grid>
+
+            <ItemsControl Grid.Row="1" Name="RowList" ItemsSource="{Binding SelectedPart.Rows}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:BenchmarkRow">
+                  <Border Classes="row" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding Description}">
+                    <Panel>
+                      <Border Classes="mark" />
+                      <!-- Teste de nota: nome, nota grande, histórico em linha, variação e Rodar -->
+                      <Grid Classes="scored" ColumnSpacing="18" IsVisible="{Binding IsScored}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.1*" MinWidth="185" /><ColumnDefinition Width="1.1*" />
+                          <ColumnDefinition Width="150" /><ColumnDefinition Width="140" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                          <DockPanel>
+                            <Border Classes="tag new" IsVisible="{Binding IsNew}" VerticalAlignment="Center" DockPanel.Dock="Right" Margin="8,0,0,0">
+                              <TextBlock Text="teste novo" />
+                            </Border>
+                            <TextBlock Classes="nm" Text="{Binding ShortName}" TextWrapping="Wrap" />
+                          </DockPanel>
+                          <TextBlock Classes="small" Text="{Binding Config}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <!-- A nota grande; ao lado a unidade e, embaixo dela, o selo "confiável" -->
+                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="8" VerticalAlignment="Center">
+                          <TextBlock Classes="score" Name="Score" Text="{Binding ScoreText}" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                            <TextBlock Classes="unit" Text="{Binding UnitText}" Margin="0" VerticalAlignment="Top" TextWrapping="Wrap" />
+                            <Border Classes="tag ok" IsVisible="{Binding Reliable}"
+                                    ToolTip.Tip="As 3 passadas deram quase a mesma nota (menos de 3% de diferença)">
+                              <TextBlock Text="confiável" />
+                            </Border>
+                          </StackPanel>
+                        </Grid>
+                        <c:HistorySpark Grid.Column="2" Height="56" Values="{Binding HistoryPoints}" Stroke="{DynamicResource Bench.Accent}" VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2" ToolTip.Tip="{Binding ChangeText}">
+                          <TextBlock Classes="change" Name="Change" Text="{Binding ShortChange}" TextWrapping="Wrap"
+                                     Classes.melhor="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Melhor}}"
+                                     Classes.pior="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Pior}}" />
+                          <TextBlock Classes="change" Text="{Binding CountText}" />
+                        </StackPanel>
+                        <Button Grid.Column="4" Classes="soft run" Classes.rdanger="{Binding IsRunningNow}" IsEnabled="{Binding CanPress}"
+                                Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).RunCommand}" CommandParameter="{Binding}">
+                          <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Path Classes="ic" Data="{StaticResource Icon.play}" IsVisible="{Binding !IsRunningNow}" />
+                            <Path Classes="ic" Data="{StaticResource Icon.stop}" IsVisible="{Binding IsRunningNow}" />
+                            <TextBlock Text="{Binding RunText}" />
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+
+                      <!-- Estabilidade sem limite: o tempo sem problema, os marcos e Iniciar -->
+                      <Grid Classes="open" ColumnDefinitions="1.3*,1*,1.6*,140" ColumnSpacing="18" IsVisible="{Binding IsOpen}">
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                          <WrapPanel>
+                            <TextBlock Classes="nm" Text="{Binding ShortName}" Margin="0,0,8,0" />
+                            <Border Classes="tag" VerticalAlignment="Center"><TextBlock Text="teste de estresse" /></Border>
+                          </WrapPanel>
+                          <TextBlock Classes="small" Text="{Binding Config}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="note" Text="{x:Static vm:BenchmarkRow.Note}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                          <Border Classes="ok2" Classes.ok="{Binding BadgeOk}" Classes.bad="{Binding BadgeBad}">
+                            <DockPanel>
+                              <Path Classes="ic" Data="{StaticResource Icon.check}" IsVisible="{Binding BadgeOk}" Margin="0,0,8,0" DockPanel.Dock="Left" />
+                              <TextBlock Name="Badge" Text="{Binding BadgeText}" TextWrapping="Wrap" />
+                            </DockPanel>
+                          </Border>
+                          <TextBlock Classes="small" Name="StabSub" Text="{Binding StabilitySub}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding StabilitySub}" />
+                        </StackPanel>
+                        <c:MilestoneBar Grid.Column="2" Name="Milestones" Minutes="{Binding Minutes}" VerticalAlignment="Center"
+                                        Accent="{DynamicResource Bench.Accent}" Done="{DynamicResource Afs.Ok}" Track="{DynamicResource Afs.Card}"
+                                        Idle="{DynamicResource Afs.Muted}" />
+                        <Button Grid.Column="3" Classes="soft run" Classes.rdanger="{Binding IsRunningNow}" IsEnabled="{Binding CanPress}"
+                                Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).RunCommand}" CommandParameter="{Binding}">
+                          <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Path Classes="ic" Data="{StaticResource Icon.play}" IsVisible="{Binding !IsRunningNow}" />
+                            <Path Classes="ic" Data="{StaticResource Icon.stop}" IsVisible="{Binding IsRunningNow}" />
+                            <TextBlock Text="{Binding RunText}" />
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+
+                      <!-- Estabilidade da memória: o teste completo, com duração -->
+                      <Grid Classes="memstab" ColumnSpacing="18" IsVisible="{Binding IsMemoryStability}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="1.5*" /><ColumnDefinition Width="1.1*" MinWidth="185" /><ColumnDefinition Width="1.1*" />
+                          <ColumnDefinition Width="150" /><ColumnDefinition Width="140" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                          <WrapPanel>
+                            <TextBlock Classes="nm" Text="{Binding ShortName}" Margin="0,0,8,0" />
+                            <Border Classes="tag" VerticalAlignment="Center"><TextBlock Text="teste de estresse" /></Border>
+                          </WrapPanel>
+                          <TextBlock Classes="small" Text="{Binding Config}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Classes="ok2" Classes.ok="{Binding BadgeOk}" Classes.bad="{Binding BadgeBad}" VerticalAlignment="Center">
+                          <DockPanel>
+                            <Path Classes="ic" Data="{StaticResource Icon.check}" IsVisible="{Binding BadgeOk}" Margin="0,0,8,0" DockPanel.Dock="Left" />
+                            <TextBlock Text="{Binding BadgeText}" TextWrapping="Wrap" />
+                          </DockPanel>
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="{Binding StabilityDetail}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="3" Classes="change" Text="{Binding StabilitySub}" VerticalAlignment="Center" TextWrapping="Wrap" MaxLines="3"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StabilitySub}" />
+                        <Button Grid.Column="4" Classes="soft run" Classes.rdanger="{Binding IsRunningNow}" IsEnabled="{Binding CanPress}"
+                                Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).RunCommand}" CommandParameter="{Binding}">
+                          <StackPanel Orientation="Horizontal" Spacing="7">
+                            <Path Classes="ic" Data="{StaticResource Icon.play}" IsVisible="{Binding !IsRunningNow}" />
+                            <Path Classes="ic" Data="{StaticResource Icon.stop}" IsVisible="{Binding IsRunningNow}" />
+                            <TextBlock Text="{Binding RunText}" />
+                          </StackPanel>
+                        </Button>
+                      </Grid>
+                    </Panel>
                   </Border>
-                </StackPanel>
-                <StackPanel Grid.Row="4" Spacing="10" Margin="0,4,0,0">
-                  <TextBlock Classes="change" Text="{Binding ChangeText}" TextWrapping="Wrap"
-                             Classes.melhor="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Melhor}}"
-                             Classes.pior="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Pior}}"
-                             IsVisible="{Binding ChangeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                  <Button Classes="primary" Content="RODAR" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                          Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).RunCommand}" CommandParameter="{Binding}"
-                          IsEnabled="{Binding !$parent[UserControl].((vm:BenchmarksViewModel)DataContext).IsRunning}" />
-                </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Histórico do teste escolhido: cada vez que rodou, com a anotação e o apagar -->
+            <Border Grid.Row="2" Name="HistoryCard" Classes="hist" MinHeight="120">
+              <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                  <TextBlock Name="HistoryTitle" FontSize="14" FontWeight="Bold">
+                    <Run Text="Histórico:" /><Run Text=" " /><Run Text="{Binding Selected.ShortName}" />
+                  </TextBlock>
+                  <TextBlock Grid.Column="1" Classes="small" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Text="Clique numa linha para ver o histórico dela. Escreva o que mudou no PC (ex.: troquei a pasta térmica) para lembrar depois." />
+                </Grid>
+                <ScrollViewer Grid.Row="1" Name="HistoryScroll" HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel>
+                    <TextBlock Classes="small" FontSize="13" Text="Este teste ainda não rodou." IsVisible="{Binding !History.Count}" />
+                    <ItemsControl Name="HistoryList" ItemsSource="{Binding History}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:BenchmarkHistoryRow">
+                          <Grid ColumnDefinitions="128,190,*,240,32" ColumnSpacing="12" Margin="0,3">
+                            <TextBlock Text="{Binding Date}" FontFeatures="tnum" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Muted}" />
+                            <TextBlock Grid.Column="1" Text="{Binding ScoreText}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"
+                                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ScoreText}" />
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                              <TextBlock Classes="change" Text="{Binding ChangeText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ChangeText}"
+                                         Classes.melhor="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Melhor}}"
+                                         Classes.pior="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Pior}}"
+                                         IsVisible="{Binding ChangeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                              <TextBlock Classes="small" Text="{Binding Details}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Config}" />
+                            </StackPanel>
+                            <TextBox Grid.Column="3" Classes="noteBox" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                     PlaceholderText="o que mudou? ex.: driver novo" MaxLength="200" />
+                            <Button Grid.Column="4" Classes="del" ToolTip.Tip="Apagar este resultado"
+                                    Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}">
+                              <Path Classes="ic" Data="{StaticResource Icon.x}" />
+                            </Button>
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </ScrollViewer>
               </Grid>
             </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-
-      <!-- Histórico do teste escolhido -->
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <StackPanel>
-            <TextBlock Classes="label" Text="HISTÓRICO" />
-            <TextBlock Text="{Binding Selected.Name}" FontSize="18" FontWeight="SemiBold" />
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                       Text="Cada linha é uma vez que o teste rodou. Escreva o que mudou no PC (ex.: troquei a pasta térmica) para lembrar depois." />
-          </StackPanel>
-          <StackPanel IsVisible="{Binding ChartPoints.Count}" Spacing="4">
-            <Border Background="{StaticResource Afs.Surface}" CornerRadius="10" Padding="16,12">
-              <Canvas Width="{x:Static vm:BenchmarksViewModel.ChartWidth}" Height="{x:Static vm:BenchmarksViewModel.ChartHeight}" HorizontalAlignment="Left">
-                <Polyline Points="{Binding ChartPoints}" Stroke="{StaticResource Afs.Accent}" StrokeThickness="3" StrokeJoin="Round" />
-              </Canvas>
-            </Border>
-            <TextBlock Classes="muted" FontSize="12" Text="{Binding ChartRange, StringFormat='Nota ao longo do tempo, {0}'}" />
-          </StackPanel>
-          <TextBlock Classes="muted" Text="Este teste ainda não rodou." IsVisible="{Binding !History.Count}" />
-          <ItemsControl ItemsSource="{Binding History}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:BenchmarkHistoryRow">
-                <Grid ColumnDefinitions="140,140,*,280,40" Margin="0,6">
-                  <TextBlock Classes="mono" Text="{Binding Date}" VerticalAlignment="Center" FontSize="13" />
-                  <TextBlock Grid.Column="1" Text="{Binding ScoreText}" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center" TextWrapping="Wrap" />
-                  <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <TextBlock Classes="change" Text="{Binding ChangeText}" TextWrapping="Wrap"
-                               Classes.melhor="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Melhor}}"
-                               Classes.pior="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Pior}}"
-                               IsVisible="{Binding ChangeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                    <TextBlock Classes="muted" Text="{Binding Details}" FontSize="12" TextWrapping="Wrap" />
-                    <TextBlock Classes="muted" Text="{Binding Config}" FontSize="11" TextWrapping="Wrap" Opacity="0.7" />
-                  </StackPanel>
-                  <TextBox Grid.Column="3" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="o que mudou? ex.: driver novo"
-                           MaxLength="200" VerticalAlignment="Center" />
-                  <Button Grid.Column="4" Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Apagar este resultado"
-                          Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-    </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
   </ScrollViewer>
 </UserControl>

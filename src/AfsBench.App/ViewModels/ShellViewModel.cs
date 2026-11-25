@@ -183,6 +183,7 @@ public sealed partial class ShellViewModel : ObservableObject
         (value.Page as EstimateViewModel)?.Refresh();
         (value.Page as GpuViewModel)?.Tuning?.Refresh();
         (value.Page as OcGuideViewModel)?.Refresh();
+        (value.Page as BenchmarksViewModel)?.RefreshParts();
         if (value.Page is DriversViewModel d)
             _ = d.LoadAsync();
     }

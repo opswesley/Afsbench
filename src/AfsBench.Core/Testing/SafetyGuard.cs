@@ -26,6 +26,9 @@ public sealed class SafetyGuard(TestLoads loads, GuardLimits limits)
 {
     public const int MaxMissingReadings = 2;
 
+    /// <summary>Motivo da parada quando a pessoa fecha a janela do teste de GPU (ou aperta Esc nela).</summary>
+    public const string GpuWindowClosedMessage = "A janela do teste de GPU foi fechada.";
+
     private int missingCpu;
     private int missingGpu;
 
@@ -41,7 +44,7 @@ public sealed class SafetyGuard(TestLoads loads, GuardLimits limits)
         if (r.HardwareErrors > 0)
             return Stop($"O Windows registrou {r.HardwareErrors} erro{(r.HardwareErrors > 1 ? "s" : "")} de hardware durante o teste.");
         if (loads.Gpu && r.GpuWindowClosed)
-            return Stop("A janela do teste de GPU foi fechada.");
+            return Stop(GpuWindowClosedMessage);
 
         var warnings = new List<string>();
         if (loads.HeatsCpu && Check("CPU", r.CpuTempC, limits.CpuC, ref missingCpu, warnings) is { } cpuStop)

@@ -131,7 +131,11 @@ public partial class App : Application
                 {
                     var file = results.Save(result);
                     testLog.LogInformation("Resultado: {Summary} (salvo em {File})", ResultStore.Summary(result), file);
-                });
+                })
+            {
+                // Benchmark (ou a Estabilidade da memória) e o teste da memória: o teste ao vivo espera.
+                BusyElsewhere = () => benchmarks?.IsRunning == true || memory?.IsChecking == true || memory?.IsMeasuring == true,
+            };
             var progressTick = 0;
             runner.Progress += p =>
             {
@@ -152,7 +156,8 @@ public partial class App : Application
                 LoadLast = memoryChecks.Load,
                 SaveLast = memoryChecks.Save,
                 // Benchmark e teste de memória juntos atrapalham os dois (a banda mede a memória que o teste ocupa).
-                BenchmarkRunning = () => benchmarks?.IsRunning == true,
+                // Também espera o teste de estresse (Testes ao vivo ou a Estabilidade de Benchmarks, que usa o mesmo motor).
+                BenchmarkRunning = () => benchmarks?.IsRunning == true || runner.IsRunning,
             };
             var settingsStore = new SettingsStore(paths);
             var gameStore = new GameStore(paths);
@@ -224,9 +229,27 @@ public partial class App : Application
                 : new DiskEngine(BenchDir(drive, "bench-disco"), diskMb);
             GuardLimits BenchLimits() => new(
                 ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
+            // Estabilidade: o mesmo TestRunner dos Testes ao vivo (o mesmo motor e a mesma guarda, já recebendo as leituras).
+            // O teste da memória é o mesmo da tela Memória RAM, e o resultado vale também como o último teste de lá.
+            var stabilityRunner = new StabilityRunner(runner);
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
-                () => tests.GpuProtected, () => runner.IsRunning || memory?.IsChecking == true || memory?.IsMeasuring == true, Post);
+                () => tests.GpuProtected, () => runner.IsRunning || memory?.IsChecking == true || memory?.IsMeasuring == true, Post)
+            {
+                Stability = stabilityRunner,
+                StabilityOptions = () => new RunOptions(GpuProtected: tests.GpuProtected),
+                MemoryCheck = (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct),
+                SaveMemoryCheck = memoryChecks.Save,
+                Inventory = () => hardware.Inventory,
+                Layout = () => machineLayout?.Current,
+                DriveCards = () => hardware.Drives,
+            };
             var benchmarksVm = benchmarks;
+            // A ficha e os desenhos de Benchmarks acompanham o inventário e as unidades quando chegam.
+            hardware.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(HardwareViewModel.Inventory) or nameof(HardwareViewModel.Drives))
+                    benchmarksVm.RefreshParts();
+            };
             var benchLog = loggerFactory.CreateLogger<BenchmarkRunner>();
             benchmarksVm.Finished += r => benchLog.LogInformation("Benchmark {Name}: {Outcome}, nota {Score}, variação {Var}%, CPU máx {Cpu}, GPU máx {Gpu}{Reason}",
                 r.Name, r.Outcome, r.Score?.ToString("0") ?? "-", r.VariationPct?.ToString("0.0") ?? "-", r.CpuMaxC?.ToString("0") ?? "-",
@@ -657,7 +680,8 @@ public partial class App : Application
         shutDown = true;
         // Teste rodando: desliga as cargas antes de qualquer outra coisa.
         tests?.StopNow();
-        benchmarks?.StopNow();
+        // A Estabilidade pode estar rodando há uma hora: para e grava o tempo antes de fechar (espera até 5 s).
+        benchmarks?.StopAndSave(TimeSpan.FromSeconds(5));
         // Modo jogo é temporário: fechar o AfsBench volta o Windows ao normal.
         if (optimization is { IsOn: true } session)
         {
