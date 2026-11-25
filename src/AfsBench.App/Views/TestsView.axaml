@@ -102,17 +102,20 @@
       <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /><Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" />
     </Style>
 
-    <!-- Barra por etapas (.stages): 12 de altura, canto 6, preenchida de azul a verde -->
-    <Style Selector="ProgressBar.stage">
-      <Setter Property="Height" Value="12" /><Setter Property="MinHeight" Value="12" /><Setter Property="MinWidth" Value="0" />
-      <Setter Property="CornerRadius" Value="6" /><Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" />
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
-      <Setter Property="Foreground">
-        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-          <GradientStop Color="#3ed6ff" Offset="0" />
-          <GradientStop Color="#5fe0a2" Offset="1" />
-        </LinearGradientBrush>
-      </Setter>
+    <!-- Barra por etapas (.stages): 12 de altura, canto 6, preenchida de azul a verde (cores do tema) -->
+    <Style Selector="c|StageFill">
+      <Setter Property="Height" Value="12" />
+      <Setter Property="Track" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="From" Value="{DynamicResource Afs.AccentA}" />
+      <Setter Property="To" Value="{DynamicResource Afs.Ok}" />
+    </Style>
+    <!-- Régua da temperatura: verde, amarelo e vermelho do tema, tracinho na cor do texto -->
+    <Style Selector="c|LimitRuler">
+      <Setter Property="Low" Value="{DynamicResource Afs.Ok}" />
+      <Setter Property="Mid" Value="{DynamicResource Afs.Warn}" />
+      <Setter Property="High" Value="{DynamicResource Afs.Bad}" />
+      <Setter Property="Marker" Value="{DynamicResource Afs.Text}" />
+      <Setter Property="Ring" Value="{DynamicResource Afs.Card}" />
     </Style>
     <Style Selector="TextBlock.stlab">
       <Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
@@ -143,16 +146,44 @@
       <Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" />
     </Style>
 
-    <!-- Quadros (.q do R2): número 52, linha de 60 lisa, sem área pintada -->
+    <!-- Quadros (.q do R2): número 52 e a linha lisa, sem área pintada. Aqui o quadro usa o mesmo modelo do Tile, mas
+         numa grade: a linha fica com a altura que sobra (no mínimo 30), então o quadro cresce e encolhe com a página sem
+         cortar a régua nem o rodapé. Os nomes PART_* são os mesmos, para os estilos do Tile continuarem valendo. -->
     <Style Selector="c|Tile.q">
       <Setter Property="VerticalAlignment" Value="Stretch" />
-    </Style>
-    <Style Selector="c|Tile.q /template/ c|SparkLine#PART_Spark">
-      <Setter Property="Height" Value="60" />
-    </Style>
-    <!-- Em tela estreita o título leva reticências antes de encostar no "último minuto" -->
-    <Style Selector="c|Tile.q /template/ TextBlock#PART_Label">
-      <Setter Property="Margin" Value="10,0,0,0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                  Padding="{TemplateBinding Padding}">
+            <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="6">
+              <Grid ColumnDefinitions="Auto,*,Auto">
+                <Path Grid.Column="0" Data="{TemplateBinding Icon}" Stroke="{TemplateBinding Accent}"
+                      StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
+                      Width="20" Height="20" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{TemplateBinding Title}" FontSize="14"
+                           Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Name="PART_Label" Text="último minuto" Classes="small"
+                           VerticalAlignment="Center" Margin="10,0,0,0" />
+              </Grid>
+              <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+                <TextBlock Name="PART_Value" Text="{TemplateBinding Value}" FontSize="52" FontWeight="Bold"
+                           FontFeatures="tnum" Foreground="{TemplateBinding Foreground}" />
+                <TextBlock Name="PART_Unit" Text="{TemplateBinding Unit}" FontSize="18"
+                           Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                <TextBlock Name="PART_NoRead" Text="sem leitura" FontSize="18" FontStyle="Italic"
+                           Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+              </StackPanel>
+              <TextBlock Grid.Row="2" Text="{TemplateBinding Sub}" Classes="small"
+                         IsVisible="{TemplateBinding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <c:SparkLine Grid.Row="3" Name="PART_Spark" MinHeight="30" MaxHeight="90"
+                           Values="{TemplateBinding Spark}" Min="{TemplateBinding SparkMin}"
+                           Max="{TemplateBinding SparkMax}" Stroke="{TemplateBinding Accent}" />
+              <ContentPresenter Grid.Row="4" Content="{TemplateBinding Footer}" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
     </Style>
     <Style Selector="c|Tile.q.alerta">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" />
@@ -169,7 +200,13 @@
       <Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
     </Style>
     <Style Selector="TextBlock.td">
-      <Setter Property="FontSize" Value="14" /><Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="FontSize" Value="17" /><Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <!-- Linha da tabela (.tr): fundo, canto 12, padding 16 -->
+    <Style Selector="Border.tr">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="16,6" /><Setter Property="Margin" Value="0,3" /><Setter Property="MinHeight" Value="34" />
     </Style>
   </UserControl.Styles>
 
@@ -243,9 +280,9 @@
               </StackPanel>
               <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8" ToolTip.Tip="{Binding StageRemainingText}">
                 <Grid Name="StageBars" ColumnDefinitions="*,*,*" ColumnSpacing="4">
-                  <ProgressBar Classes="stage" Value="{Binding Stages[0].Fill}" />
-                  <ProgressBar Grid.Column="1" Classes="stage" Value="{Binding Stages[1].Fill}" />
-                  <ProgressBar Grid.Column="2" Classes="stage" Value="{Binding Stages[2].Fill}" />
+                  <c:StageFill Value="{Binding Stages[0].Fill}" />
+                  <c:StageFill Grid.Column="1" Value="{Binding Stages[1].Fill}" />
+                  <c:StageFill Grid.Column="2" Value="{Binding Stages[2].Fill}" />
                 </Grid>
                 <Grid Name="StageLabels" ColumnDefinitions="*,*,*" ColumnSpacing="4">
                   <TextBlock Classes="stlab" Classes.on="{Binding Stages[0].IsCurrent}" Text="{Binding Stages[0].Label}" />
@@ -316,7 +353,7 @@
                   Classes.perigo="{Binding CpuTemp.Zone, Converter={x:Static vm:ZoneIs.Perigo}}">
             <c:Tile.Footer>
               <StackPanel Spacing="6">
-                <c:LimitRuler Fraction="{Binding CpuTemp.RulerFraction}" Ring="{DynamicResource Afs.Card}" />
+                <c:LimitRuler Fraction="{Binding CpuTemp.RulerFraction}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                   <TextBlock Classes="small" Text="{Binding CpuTemp.HeadroomText}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="1" Classes="small" Text="{Binding CpuTemp.MaxShort}" />
@@ -331,7 +368,7 @@
                   Classes.perigo="{Binding GpuTemp.Zone, Converter={x:Static vm:ZoneIs.Perigo}}">
             <c:Tile.Footer>
               <StackPanel Spacing="6">
-                <c:LimitRuler Fraction="{Binding GpuTemp.RulerFraction}" Ring="{DynamicResource Afs.Card}" />
+                <c:LimitRuler Fraction="{Binding GpuTemp.RulerFraction}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                   <TextBlock Classes="small" Text="{Binding GpuTemp.HeadroomText}" TextTrimming="CharacterEllipsis" />
                   <TextBlock Grid.Column="1" Classes="small" Text="{Binding GpuTemp.MaxShort}" />
@@ -394,26 +431,31 @@
             <TextBlock Grid.Row="1" Text="{Binding Result.Reason, FallbackValue=''}" FontSize="14" TextWrapping="Wrap"
                        IsVisible="{Binding Result.Reason, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
             <TextBlock Grid.Row="2" Classes="small" FontSize="13" Text="{Binding Result.Summary, FallbackValue=''}" TextWrapping="Wrap" />
-            <Grid Grid.Row="3" ColumnDefinitions="2*,*,*,*" ColumnSpacing="12" Margin="0,8,0,0">
+            <Grid Grid.Row="3" ColumnDefinitions="2*,*,*,*" ColumnSpacing="12" Margin="18,8,18,0">
               <TextBlock Classes="th" Text="Medição" />
               <TextBlock Grid.Column="1" Classes="th" Text="Mínimo" />
               <TextBlock Grid.Column="2" Classes="th" Text="Média" />
               <TextBlock Grid.Column="3" Classes="th" Text="Máximo" />
             </Grid>
-            <ScrollViewer Grid.Row="4" HorizontalScrollBarVisibility="Disabled">
-              <ItemsControl ItemsSource="{Binding Result.Rows, FallbackValue={x:Null}}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:StatRow">
-                    <Grid ColumnDefinitions="2*,*,*,*" ColumnSpacing="12" Margin="0,4">
+            <!-- As linhas dividem a altura do cartão (uma grade de 1 coluna); rolando a página (1366), cada uma fica
+                 com a altura dela -->
+            <ItemsControl Grid.Row="4" Name="ResultRows" ItemsSource="{Binding Result.Rows, FallbackValue={x:Null}}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:StatRow">
+                  <Border Classes="tr">
+                    <Grid ColumnDefinitions="2*,*,*,*" ColumnSpacing="12">
                       <TextBlock Classes="td" Text="{Binding Name}" Foreground="{DynamicResource Afs.Muted}" />
                       <TextBlock Grid.Column="1" Classes="td" Text="{Binding Min}" />
                       <TextBlock Grid.Column="2" Classes="td" Text="{Binding Avg}" />
                       <TextBlock Grid.Column="3" Classes="td" Text="{Binding Max}" />
                     </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </Grid>
         </Border>
       </Grid>

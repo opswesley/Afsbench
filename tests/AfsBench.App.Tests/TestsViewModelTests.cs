@@ -40,8 +40,8 @@ public class TempTileTests
     {
         var t = new TempTile("CPU");
         t.Update(60, 62, 85);
-        Assert.Equal(("60,0 °C", "máx. 62,0 °C", "limite 85 °C", Zone.Ok), (t.ValueText, t.MaxText, t.LimitText, t.Zone));
-        Assert.Equal(60 / 85.0, t.Fraction, 3);
+        Assert.Equal(("60", "máx. 62 °C", "25 °C até o limite de 85 °C", Zone.Ok), (t.Number, t.MaxShort, t.HeadroomText, t.Zone));
+        Assert.Equal((60 - 30) / (85.0 - 30), t.RulerFraction, 3);
     }
 
     [Fact] public void NearLimit_IsWarning() { var t = new TempTile("CPU"); t.Update(81, 81, 85); Assert.Equal(Zone.Alerta, t.Zone); }
@@ -52,7 +52,7 @@ public class TempTileTests
     {
         var t = new TempTile("CPU");
         t.Update(null, null, 85);
-        Assert.Equal(("sem leitura", 0.0), (t.ValueText, t.Fraction));
+        Assert.Equal(((string?)null, 0.0, "limite de 85 °C"), (t.Number, t.RulerFraction, t.HeadroomText));
     }
 }
 
@@ -86,9 +86,9 @@ public sealed class TestsViewModelTests : IDisposable
             new SensorReading("c", "/cpu", "Xeon", "CPU", SensorKind.Temperature, "CPU Package", 37, "°C"),
             new SensorReading("g", "/gpu", "RTX", "GPU", SensorKind.Temperature, "GPU Core", 41, "°C"),
         ]));
-        Assert.Equal("37,0 °C", vm.CpuTemp.ValueText);
-        Assert.Equal("41,0 °C", vm.GpuTemp.ValueText);
-        Assert.Equal("limite 85 °C", vm.CpuTemp.LimitText);
+        Assert.Equal("37", vm.CpuTemp.Number);
+        Assert.Equal("41", vm.GpuTemp.Number);
+        Assert.Equal("48 °C até o limite de 85 °C", vm.CpuTemp.HeadroomText);
     }
 
     [Fact]
@@ -278,5 +278,26 @@ public sealed class TestsViewModelTests : IDisposable
         Assert.False(vm.ShowResultCommand.CanExecute(null));
         vm.ShowLiveCommand.Execute(null);
         Assert.False(vm.ShowingResult);
+    }
+
+    // O FPS some no meio do teste (uma leitura sem quadro): a linha de baixo continua com o último minuto.
+    [Fact]
+    public void FpsSub_LeituraSemFps_MantemOMinuto()
+    {
+        var vm = Vm();
+        vm.Selected = vm.Profiles.Single(p => p.Profile.Id == "padrao-completo");
+        Assert.Equal("aparece quando a cena da placa de vídeo rodar", vm.FpsSub);
+        var t0 = DateTimeOffset.Now;
+        for (var i = 0; i < 10; i++)
+            vm.Apply(Progresso(Leitura(t0.AddSeconds(i), 60, 60), fps: 230 + i * 2));
+        Assert.Equal("mín. 230, média 239, máx. 248", vm.FpsSub);
+        vm.Apply(Progresso(Leitura(t0.AddSeconds(10), 60, 60), fps: null));
+        Assert.Null(vm.FpsValue);
+        Assert.Equal("mín. 230, média 239, máx. 248", vm.FpsSub);
+
+        var cpu = Vm();
+        cpu.Selected = cpu.Profiles.Single(p => p.Profile.Id == "rapido-cpu");
+        cpu.Apply(Progresso(Leitura(t0, 60, 40), fps: null));
+        Assert.Equal("só nos testes da placa de vídeo", cpu.FpsSub);
     }
 }

@@ -14,10 +14,12 @@ namespace AfsBench.App.Views;
 public partial class TestsView : UserControl
 {
     /// <summary>
-    /// Altura mínima para a página caber sem rolar: o topo, a faixa do limite e 3 linhas de quadros. Em 1920x1040 o
-    /// programa dá 843 à página (Shell: 44 da barra de título, 61 da faixa do título com as abas e 92 do dock).
+    /// Altura mínima para a página caber sem rolar: o topo, a faixa do limite e 3 linhas de quadros com a linha no mínimo
+    /// (30) e a régua inteira. Medida no headless: abaixo de uns 710 o rodapé dos quadros de temperatura começa a ser
+    /// cortado; 725 deixa uma folga. Em 1920x1040 o programa dá 843 à página (Shell: 44 da barra de título, 61 da faixa
+    /// do título com as abas e 92 do dock) e uns 790 com o aviso de administrador aberto: os dois cabem.
     /// </summary>
-    private const double FitFrom = 760;
+    private const double FitFrom = 725;
 
     private TestsViewModel? vm;
 

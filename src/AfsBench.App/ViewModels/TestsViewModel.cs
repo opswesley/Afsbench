@@ -35,10 +35,6 @@ public sealed partial class TempTile(string title) : ObservableObject
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
     public string Title { get; } = title;
-    [ObservableProperty] public partial string ValueText { get; private set; } = Units.NoReading;
-    [ObservableProperty] public partial string MaxText { get; private set; } = "máx. -";
-    [ObservableProperty] public partial string LimitText { get; private set; } = "";
-    [ObservableProperty] public partial double Fraction { get; private set; }
     [ObservableProperty] public partial Zone Zone { get; private set; }
 
     /// <summary>O número do quadro, sem casa decimal e sem unidade (null mostra "sem leitura").</summary>
@@ -55,11 +51,7 @@ public sealed partial class TempTile(string title) : ObservableObject
 
     public void Update(double? temp, double? max, double limit)
     {
-        ValueText = Units.Format(temp, "°C", 1);
-        MaxText = max is null ? "máx. -" : "máx. " + Units.Format(max, "°C", 1);
         MaxShort = max is { } m ? $"máx. {m.ToString("0", PtBr)} °C" : "";
-        LimitText = $"limite {limit:0} °C";
-        Fraction = temp is { } t ? Math.Clamp(t / limit, 0, 1) : 0;
         Number = temp is { } n ? n.ToString("0", PtBr) : null;
         RulerFraction = temp is { } r && limit > LiveScale.RulerFromC
             ? Math.Clamp((r - LiveScale.RulerFromC) / (limit - LiveScale.RulerFromC), 0, 1) : 0;
@@ -75,11 +67,8 @@ public sealed partial class TempTile(string title) : ObservableObject
 
     public void Reset()
     {
-        ValueText = Units.NoReading;
-        MaxText = "máx. -";
         MaxShort = "";
         Number = null;
-        Fraction = 0;
         RulerFraction = 0;
         Zone = Zone.Ok;
     }
@@ -243,15 +232,8 @@ public sealed partial class TestsViewModel : ObservableObject
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand))]
     public partial bool IsRunning { get; private set; }
     [ObservableProperty] public partial string StageText { get; private set; } = "Parado";
-    [ObservableProperty] public partial string RemainingText { get; private set; } = "00:00";
     [ObservableProperty] public partial string StageRemainingText { get; private set; } = "";
-    [ObservableProperty] public partial string CpuLoadText { get; private set; } = "-";
-    [ObservableProperty] public partial string GpuLoadText { get; private set; } = "-";
-    [ObservableProperty] public partial string CpuPowerText { get; private set; } = "-";
-    [ObservableProperty] public partial string GpuPowerText { get; private set; } = "-";
-    [ObservableProperty] public partial string FpsText { get; private set; } = "-";
     [ObservableProperty] public partial string? GuardText { get; private set; }
-    [ObservableProperty] public partial Zone GuardZone { get; private set; }
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ShowResultCommand))] [NotifyPropertyChangedFor(nameof(ResultHidden))]
     public partial TestResultView? Result { get; private set; }
 
@@ -312,6 +294,7 @@ public sealed partial class TestsViewModel : ObservableObject
         ResetStages(value.Profile);
         ClockSub = $"dura {Short(value.Profile.Total)}";
         UpdateLimitText();
+        UpdateFpsSub();
     }
 
     [RelayCommand]
@@ -333,7 +316,6 @@ public sealed partial class TestsViewModel : ObservableObject
         cpuMax = gpuMax = null;
         CpuTemp.Reset();
         GpuTemp.Reset();
-        FpsText = "-";
         FpsValue = null;
         running = Selected.Profile;
         ResetStages(running);
@@ -359,7 +341,6 @@ public sealed partial class TestsViewModel : ObservableObject
             running = null;
             fromTest = false;
             GuardText = null;
-            RemainingText = "00:00";
             StageRemainingText = "";
             ClockSub = $"dura {Short(Selected.Profile.Total)}";
             UpdateLimitText();
@@ -393,10 +374,6 @@ public sealed partial class TestsViewModel : ObservableObject
         gpuLimit = ThermalLimits.GpuLimit(null);
         CpuTemp.Update(SensorPicker.CpuTemp(s), keepMax ? cpuMax : null, cpuLimit);
         GpuTemp.Update(SensorPicker.GpuTemp(s), keepMax ? gpuMax : null, gpuLimit);
-        CpuLoadText = Units.Format(SensorPicker.CpuLoad(s), "%");
-        GpuLoadText = Units.Format(SensorPicker.GpuLoad(s), "%");
-        CpuPowerText = CpuPowerFormat(s);
-        GpuPowerText = Units.Format(SensorPicker.GpuPower(s), "W");
         fromTest = false;
         Live(s, null);
         UpdateLimitText();
@@ -412,7 +389,6 @@ public sealed partial class TestsViewModel : ObservableObject
             TestStage.Resfriando => "Resfriando",
             _ => "Finalizado",
         };
-        RemainingText = Clock(p.TotalRemaining);
         StageRemainingText = p.Stage is TestStage.Aquecendo or TestStage.Testando or TestStage.Resfriando
             ? $"etapa: {Clock(p.StageRemaining)}" : "";
         var profile = running ?? Selected.Profile;
@@ -429,14 +405,8 @@ public sealed partial class TestsViewModel : ObservableObject
         CpuTemp.Update(cpu, cpuMax, p.Limits.CpuC);
         GpuTemp.Update(gpu, gpuMax, p.Limits.GpuC);
 
-        CpuLoadText = Units.Format(SensorPicker.CpuLoad(p.Snapshot), "%");
-        GpuLoadText = Units.Format(SensorPicker.GpuLoad(p.Snapshot), "%");
-        CpuPowerText = CpuPowerFormat(p.Snapshot);
-        GpuPowerText = Units.Format(SensorPicker.GpuPower(p.Snapshot), "W");
-        FpsText = p.Fps is { } fps and > 0 ? fps.ToString("0", PtBr) : "-";
 
         GuardText = p.Guard.Message;
-        GuardZone = p.Guard.Level == GuardLevel.Ok ? Zone.Ok : Zone.Alerta;
         fromTest = true;
         Live(p.Snapshot, p.Fps is > 0 ? p.Fps : null);
         UpdateLimitText();
@@ -445,7 +415,8 @@ public sealed partial class TestsViewModel : ObservableObject
     /// <summary>Números dos 9 quadros e um ponto por segundo nas linhas. Sem lista nova: os anéis são os mesmos.</summary>
     private void Live(SensorSnapshot s, double? fps)
     {
-        var unreliable = powerCheck.Unreliable;
+        // Confere o consumo da CPU: depois de um valor impossível, ele fica "não confiável" até fechar o programa.
+        var unreliable = powerCheck.Observe(s);
         var cpuLoad = SensorPicker.CpuLoad(s);
         var gpuLoad = SensorPicker.GpuLoad(s);
         var gpuClock = SensorPicker.GpuClock(s);
@@ -476,13 +447,19 @@ public sealed partial class TestsViewModel : ObservableObject
         CpuClockValue = Num(cpuClock, 1);
         CpuLoadSub = MinAvgMax(CpuLoadSpark, 0);
         GpuLoadSub = MinAvgMax(GpuLoadSpark, 0);
-        FpsSub = fps is null && FpsSpark.Last is null
-            ? (running ?? Selected.Profile).Loads.Gpu ? "aparece quando a cena da placa de vídeo rodar" : "só nos testes da placa de vídeo"
-            : MinAvgMax(FpsSpark, 0);
+        UpdateFpsSub();
         GpuClockSub = MinAvgMax(GpuClockSpark, 0);
         CpuPowerSub = unreliable ? "não confiável: o sensor marcou um valor impossível" : MinAvgMax(CpuPowerSpark, 0);
         GpuPowerSub = MinAvgMax(GpuPowerSpark, 0);
         CpuClockSub = MinAvgMax(CpuClockSpark, 1);
+    }
+
+    /// <summary>"mín., média, máx." do FPS do último minuto; sem nenhum FPS no minuto, diz quando ele aparece.</summary>
+    private void UpdateFpsSub()
+    {
+        var minuto = MinAvgMax(FpsSpark, 0);
+        FpsSub = minuto.Length > 0 ? minuto
+            : (running ?? Selected.Profile).Loads.Gpu ? "aparece quando a cena da placa de vídeo rodar" : "só nos testes da placa de vídeo";
     }
 
     private static string? Num(double? v, int decimals) =>
@@ -565,10 +542,6 @@ public sealed partial class TestsViewModel : ObservableObject
     }
 
     partial void OnGuardTextChanged(string? value) => UpdateLimitText();
-
-    /// <summary>Consumo da CPU, ou "não confiável" quando o sensor já marcou um valor impossível.</summary>
-    private string CpuPowerFormat(SensorSnapshot s) =>
-        powerCheck.Observe(s) ? UnreliableText : Units.Format(SensorPicker.CpuPower(s), "W");
 
     private static string Clock(TimeSpan t) => $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
 

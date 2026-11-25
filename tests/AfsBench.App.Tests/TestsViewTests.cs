@@ -7,6 +7,7 @@ using AfsBench.Core.Storage;
 using AfsBench.Core.Testing;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Controls.Templates;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
@@ -89,13 +90,16 @@ public sealed class TestsViewTests
         return (vm, fila, rodando);
     }
 
-    private static (ShellView Janela, TestsView View, ContentControl Pagina) Shell(TestsViewModel vm, int w, int h, TempPaths temp)
+    /// <summary>Altura da página em 1920x1040 com o aviso de administrador aberto (a faixa amarela no topo).</summary>
+    private const double AlturaComAviso = 792;
+
+    private static (ShellView Janela, TestsView View, ContentControl Pagina) Shell(TestsViewModel vm, int w, int h, TempPaths temp, bool admin = true)
     {
         var hw = new HardwareViewModel(new FakeCollector(), new InventoryStore(temp.Paths), NullLogger<HardwareViewModel>.Instance);
         // A aba Memória RAM existe no programa: com ela as abas em pílula aparecem, como no programa de verdade.
         var memoria = new MemoryViewModel(() => null, _ => Task.FromResult(new MemorySpeedResult(0, 0, 0, 0)),
             (_, _, _) => Task.FromException<MemoryCheckResult>(new InvalidOperationException("não roda no teste")), a => a());
-        var shell = new ShellViewModel(() => true, hw, new SensorsViewModel(a => a()), tests: vm, memory: memoria);
+        var shell = new ShellViewModel(() => admin, hw, new SensorsViewModel(a => a()), tests: vm, memory: memoria);
         shell.SelectedArea = shell.Areas.First(a => a.Title == "Testes");
         shell.SelectedTab = shell.SelectedArea.Tabs.First(t => t.Title == "Ao vivo");
         var janela = new ShellView { Width = w, Height = h, DataContext = shell };
@@ -110,9 +114,9 @@ public sealed class TestsViewTests
 
     private static double Baixo(Control c, Visual janela) => c.TranslatePoint(new Point(0, c.Bounds.Height), janela)!.Value.Y;
 
-    private static void Tela(TestsViewModel vm, string nome, int w, int h, bool cabe, TempPaths temp)
+    private static void Tela(TestsViewModel vm, string nome, int w, int h, bool cabe, TempPaths temp, bool admin = true)
     {
-        var (janela, view, pagina) = Shell(vm, w, h, temp);
+        var (janela, view, pagina) = Shell(vm, w, h, temp, admin);
         var (bmp, pintados) = MachineArtTests.Renderizar(janela, w, h);
         Assert.True(pintados > w * h / 2, $"{nome}: só {pintados} pixels pintados");
 
@@ -145,25 +149,34 @@ public sealed class TestsViewTests
         var baixo = Baixo(pagina, janela);
         if (cabe)
         {
-            // Em 1920 a página enche a altura útil, não rola, e o Parar e os quadros ficam inteiros na tela.
-            Assert.Equal(GpuViewTests.AlturaUtil1920, pagina.Bounds.Height, 0.5);
+            // Em 1920 a página enche a altura útil (menos com o aviso aberto), não rola, e o Parar e os quadros ficam
+            // inteiros na tela.
+            Assert.Equal(h < 1040 ? h - 197 : admin ? GpuViewTests.AlturaUtil1920 : AlturaComAviso, pagina.Bounds.Height, 1);
             Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{nome}: a página rola ({scroll.Extent.Height} de {scroll.Viewport.Height})");
             Assert.True(Baixo(parar, janela) <= baixo, $"{nome}: o Parar sai da página");
             foreach (var t in tiles)
                 Assert.True(Baixo(t, janela) <= baixo + 0.5, $"{nome}: o quadro {t.Title} termina em {Baixo(t, janela)}, a página em {baixo}");
             // Sem faixa vazia: os quadros de baixo terminam no fim da página (só a margem de 8).
             Assert.True(tiles.Max(t => Baixo(t, janela)) >= baixo - 8 - 1, $"{nome}: sobra espaço embaixo dos quadros");
-            // Nenhum quadro corta o conteúdo: o rodapé cabe dentro dele.
-            foreach (var t in tiles)
-            {
-                var conteudo = t.GetVisualDescendants().OfType<StackPanel>().First();
-                Assert.True(conteudo.DesiredSize.Height <= t.Bounds.Height + 0.5, $"{nome}: o quadro {t.Title} corta o conteúdo");
-            }
         }
         else
         {
             Assert.True(scroll.Extent.Height > scroll.Viewport.Height, $"{nome}: a página deveria rolar");
         }
+
+        // Nenhum quadro corta o conteúdo: o rodapé (a régua e o "até o limite") termina dentro do quadro, e a linha
+        // nunca fica menor que o mínimo dela. Vale também rolando (1366).
+        foreach (var t in tiles)
+        {
+            var rodape = t.GetVisualDescendants().OfType<ContentPresenter>().Single(c => ReferenceEquals(c.Content, t.Footer));
+            var dentro = t.TranslatePoint(new Point(0, t.Bounds.Height - t.Padding.Bottom), janela)!.Value.Y;
+            Assert.True(rodape.Bounds.Height >= rodape.DesiredSize.Height - 0.5 && Baixo(rodape, janela) <= dentro + 0.5,
+                $"{nome}: o quadro {t.Title} corta o rodapé ({Baixo(rodape, janela)} de {dentro})");
+            var linha = t.GetVisualDescendants().OfType<SparkLine>().Single();
+            Assert.True(linha.Bounds.Height >= 30 - 0.5, $"{nome}: a linha do quadro {t.Title} tem {linha.Bounds.Height}");
+        }
+        // O Parar fica à vista sem rolar.
+        Assert.True(Baixo(parar, janela) <= Math.Min(baixo, h), $"{nome}: o Parar sai da tela");
 
         MachineArtTests.Salvar(bmp, nome);
         bmp.Dispose();
@@ -194,6 +207,9 @@ public sealed class TestsViewTests
             Assert.Equal("Tudo dentro do limite. O AfsBench para sozinho se o processador chegar a 85 °C ou a placa de vídeo a 83 °C.", vm.LimitText);
             Assert.Equal("Teste, agora (5:48)", vm.Stages[1].Label);
             Tela(vm, "testes-ao-vivo-1920", 1920, 1040, cabe: true, temp);
+            Tela(vm, "testes-ao-vivo-1920-aviso", 1920, 1040, cabe: true, temp, admin: false);
+            // A menor altura que ainda cabe sem rolar (página de 733): nada cortado, linha com 30 ou mais.
+            Tela(vm, "testes-ao-vivo-1920-minimo", 1920, 930, cabe: true, temp);
             Tela(vm, "testes-ao-vivo-1366", 1366, 768, cabe: false, temp);
 
             // Parar: o teste termina como interrompido, e o resultado fica no lugar dos quadros.
@@ -218,6 +234,11 @@ public sealed class TestsViewTests
             var cartao = view.FindControl<Border>("ResultCard")!;
             Assert.True(cartao.IsEffectivelyVisible && Baixo(cartao, janela) <= Baixo(pagina, janela) + 0.5);
             Assert.False(view.FindControl<Grid>("Tiles")!.IsVisible);
+            // As linhas da tabela dividem a altura do cartão: sem faixa vazia embaixo.
+            var linhas = view.FindControl<ItemsControl>("ResultRows")!;
+            var ultima = linhas.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("tr")).Last();
+            var fim = cartao.TranslatePoint(new Point(0, cartao.Bounds.Height - cartao.Padding.Bottom), janela)!.Value.Y;
+            Assert.True(Baixo(ultima, janela) >= fim - 24, $"resultado: a última linha termina em {Baixo(ultima, janela)}, o cartão em {fim}");
             MachineArtTests.Salvar(bmp, "testes-resultado-1920");
             bmp.Dispose();
 
