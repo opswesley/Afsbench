@@ -1,165 +1,422 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
              x:Class="AfsBench.App.Views.TestsView"
-             x:DataType="vm:TestsViewModel">
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Testes ao vivo" />
-        <TextBlock Classes="sub" Text="Escolha um teste e aperte INICIAR. O AfsBench corta sozinho antes de qualquer risco." />
-      </StackPanel>
+             x:DataType="vm:TestsViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Testes > Ao vivo (docs/design-salvo/testes/testes-ao-vivo-quadros.html, R2). À esquerda a lista de testes por
+       nível, com o ícone da peça e o tempo. À direita o topo (nível, nome, barra por etapas, o tempo que falta e
+       Parar), a faixa do limite e os 9 quadros com a linha do último minuto, em escala fixa. No fim do teste o
+       resultado fica no lugar dos quadros, e "Ver ao vivo" volta para eles. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <!-- Cartão (.pc): canto 18, padding 16,18 -->
+    <Style Selector="Border.pc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
 
-      <!-- Escolha do teste -->
-      <Border Classes="card">
-        <Grid ColumnDefinitions="*,Auto">
-          <StackPanel Spacing="12">
-            <TextBlock Classes="label" Text="TESTE" />
-            <ItemsControl ItemsSource="{Binding Profiles}" IsEnabled="{Binding !IsRunning}">
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
+    <!-- Cor de cada peça: processador, placa de vídeo, PC inteiro e memória -->
+    <Style Selector="Path.cpu"><Setter Property="Stroke" Value="{DynamicResource Afs.Cpu}" /></Style>
+    <Style Selector="Path.gpu"><Setter Property="Stroke" Value="{DynamicResource Afs.Gpu}" /></Style>
+    <Style Selector="Path.pc"><Setter Property="Stroke" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Path.ram"><Setter Property="Stroke" Value="{DynamicResource Afs.Ram}" /></Style>
+    <Style Selector="Border.pibg">
+      <Setter Property="CornerRadius" Value="10" /><Setter Property="Opacity" Value="0.18" />
+    </Style>
+    <Style Selector="Border.pibg.cpu"><Setter Property="Background" Value="{DynamicResource Afs.Cpu}" /></Style>
+    <Style Selector="Border.pibg.gpu"><Setter Property="Background" Value="{DynamicResource Afs.Gpu}" /></Style>
+    <Style Selector="Border.pibg.pc"><Setter Property="Background" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Border.pibg.ram"><Setter Property="Background" Value="{DynamicResource Afs.Ram}" /></Style>
+
+    <!-- Etiqueta do nível (.lv): Rápido verde, Padrão azul, Longo amarelo, Extremo vermelho -->
+    <Style Selector="Border.lv">
+      <Setter Property="CornerRadius" Value="999" /><Setter Property="Padding" Value="8,2" />
+      <Setter Property="VerticalAlignment" Value="Center" /><Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="Border.lv > TextBlock">
+      <Setter Property="FontSize" Value="11" /><Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+    <Style Selector="Border.lv.r"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Border.lv.r > TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.lv.l"><Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /></Style>
+    <Style Selector="Border.lv.l > TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Border.lv.x"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.lv.x > TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Border.lv.big > TextBlock"><Setter Property="FontSize" Value="13" /></Style>
+
+    <!-- Item da lista (.tl): ícone 32, nome 14 e o tempo; escolhido com fundo e borda azul -->
+    <Style Selector="Button.tl">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,8" /><Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}" Content="{TemplateBinding Content}"
+                            HorizontalContentAlignment="Stretch" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.tl:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="Button.tl.on">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+    <!-- Durante o teste a lista fica travada: os outros apagam, o que está rodando continua aceso -->
+    <Style Selector="Button.tl:disabled">
+      <Setter Property="Opacity" Value="0.5" /><Setter Property="Cursor" Value="No" />
+    </Style>
+    <Style Selector="Button.tl.on:disabled">
+      <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="TextBlock.lvh">
+      <Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="Margin" Value="4,8,4,2" />
+    </Style>
+
+    <!-- Botões grandes do topo (.btn: padding 18,11, fonte 14) -->
+    <Style Selector="Button.big">
+      <Setter Property="Padding" Value="18,11" /><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.rdanger Path.ic, Button.rprimary Path.ic">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /><Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" />
+    </Style>
+
+    <!-- Barra por etapas (.stages): 12 de altura, canto 6, preenchida de azul a verde -->
+    <Style Selector="ProgressBar.stage">
+      <Setter Property="Height" Value="12" /><Setter Property="MinHeight" Value="12" /><Setter Property="MinWidth" Value="0" />
+      <Setter Property="CornerRadius" Value="6" /><Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="Foreground">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Color="#3ed6ff" Offset="0" />
+          <GradientStop Color="#5fe0a2" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="TextBlock.stlab">
+      <Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.stlab.on">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" /><Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Faixa do limite (.guard): verde quando está tudo bem, amarela com o aviso do guarda de segurança -->
+    <Style Selector="Border.guard">
+      <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,9" />
+    </Style>
+    <Style Selector="Border.guard TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /><Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.guard Path.ic">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.OkInk}" />
+    </Style>
+    <Style Selector="Border.guard.warn">
+      <Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" />
+    </Style>
+    <Style Selector="Border.guard.warn TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" />
+    </Style>
+    <Style Selector="Border.guard.warn Path.ic">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" />
+    </Style>
+
+    <!-- Quadros (.q do R2): número 52, linha de 60 lisa, sem área pintada -->
+    <Style Selector="c|Tile.q">
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="c|Tile.q /template/ c|SparkLine#PART_Spark">
+      <Setter Property="Height" Value="60" />
+    </Style>
+    <!-- Em tela estreita o título leva reticências antes de encostar no "último minuto" -->
+    <Style Selector="c|Tile.q /template/ TextBlock#PART_Label">
+      <Setter Property="Margin" Value="10,0,0,0" />
+    </Style>
+    <Style Selector="c|Tile.q.alerta">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" />
+    </Style>
+    <Style Selector="c|Tile.q.perigo">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bad}" />
+    </Style>
+
+    <!-- Resultado -->
+    <Style Selector="TextBlock.ok"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="TextBlock.alerta"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="TextBlock.perigo"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="TextBlock.th">
+      <Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="TextBlock.td">
+      <Setter Property="FontSize" Value="14" /><Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <!-- A altura de Root vem do código da tela: em tela alta (1920x1040) é a altura visível, a página não rola, a lista
+         rola dentro do cartão dela e os quadros dividem o que sobra; em tela baixa (1366) é só o mínimo e a página
+         inteira rola. As larguras das etapas da barra também vêm do código (a duração de cada uma). -->
+    <Grid Name="Root" ColumnDefinitions="340,*" ColumnSpacing="14" Margin="0,0,12,8">
+      <!-- Esquerda: a lista de testes por nível -->
+      <Border Classes="pc" Padding="14,16">
+        <Grid RowDefinitions="Auto,*,Auto" RowSpacing="6">
+          <TextBlock Text="Escolha o teste" FontSize="16" FontWeight="Bold" Margin="4,0,4,0" />
+          <ScrollViewer Grid.Row="1" Name="ListScroll" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl Name="List" ItemsSource="{Binding Profiles}" Margin="0,0,4,0">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:ProfileItem">
-                  <Button Classes="chip" Classes.selected="{Binding IsSelected}" Margin="0,0,8,8"
-                          Command="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).SelectProfileCommand}"
-                          CommandParameter="{Binding}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="{Binding Name}" Foreground="{Binding $parent[Button].Foreground}" />
-                      <TextBlock Text="{Binding DurationText}" Opacity="0.6" Foreground="{Binding $parent[Button].Foreground}" />
-                    </StackPanel>
-                  </Button>
+                  <StackPanel Spacing="4" Margin="0,0,0,4">
+                    <TextBlock Classes="lvh" Text="{Binding GroupHeader}"
+                               IsVisible="{Binding GroupHeader, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Button Classes="tl" Classes.on="{Binding IsSelected}" ToolTip.Tip="{Binding Description}"
+                            IsEnabled="{Binding !$parent[UserControl].((vm:TestsViewModel)DataContext).IsRunning}"
+                            Command="{Binding $parent[UserControl].((vm:TestsViewModel)DataContext).SelectProfileCommand}"
+                            CommandParameter="{Binding}">
+                      <Grid ColumnDefinitions="32,*,Auto" ColumnSpacing="10">
+                        <Panel Width="32" Height="32" VerticalAlignment="Center">
+                          <Border Classes="pibg" Classes.cpu="{Binding IsCpu}" Classes.gpu="{Binding IsGpu}"
+                                  Classes.pc="{Binding IsPc}" Classes.ram="{Binding IsRam}" />
+                          <Path Classes="ic cpu" Data="{StaticResource Icon.cpu}" IsVisible="{Binding IsCpu}" />
+                          <Path Classes="ic gpu" Data="{StaticResource Icon.gpu}" IsVisible="{Binding IsGpu}" />
+                          <Path Classes="ic pc" Data="{StaticResource Icon.monitor}" IsVisible="{Binding IsPc}" />
+                          <Path Classes="ic ram" Data="{StaticResource Icon.memory}" IsVisible="{Binding IsRam}" />
+                        </Panel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding PartName}" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="small" Text="{Binding ShortDescription}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Classes="lv" Classes.r="{Binding IsQuick}" Classes.l="{Binding IsLong}"
+                                Classes.x="{Binding IsExtreme}">
+                          <TextBlock Text="{Binding DurationText}" />
+                        </Border>
+                      </Grid>
+                    </Button>
+                  </StackPanel>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Classes="muted" Text="{Binding Selected.Description}" FontSize="13" TextWrapping="Wrap" />
-            <CheckBox IsChecked="{Binding GpuProtected}" IsEnabled="{Binding !IsRunning}"
-                      Content="Placa de vídeo protegida (não roda teste de GPU nela)" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="24,0,0,0" Width="200" Spacing="10">
-            <Button Classes="primary" Content="INICIAR" Command="{Binding StartCommand}"
-                    IsVisible="{Binding !IsRunning}" HorizontalAlignment="Stretch" FontSize="15" Padding="0,14" />
-            <Button Classes="danger" Content="PARAR" Command="{Binding StopCommand}"
-                    IsVisible="{Binding IsRunning}" HorizontalAlignment="Stretch" FontSize="15" Padding="0,14" />
-          </StackPanel>
+          </ScrollViewer>
+          <CheckBox Grid.Row="2" Name="Protect" IsChecked="{Binding GpuProtected}" IsEnabled="{Binding !IsRunning}"
+                    Margin="4,4,4,0" FontSize="11.5" Foreground="{DynamicResource Afs.Muted}">
+            <TextBlock Classes="small" Text="Proteger a placa de vídeo (não roda teste nela)" TextWrapping="Wrap" />
+          </CheckBox>
         </Grid>
       </Border>
 
-      <!-- Aviso do guarda de segurança -->
-      <Border Classes="card" IsVisible="{Binding GuardText, Converter={x:Static ObjectConverters.IsNotNull}}"
-              BorderBrush="{StaticResource Afs.Warning}" Padding="16,10">
-        <TextBlock Text="{Binding GuardText}" Foreground="{StaticResource Afs.Warning}" FontWeight="SemiBold" TextWrapping="Wrap" />
-      </Border>
-
-      <!-- Números grandes -->
-      <UniformGrid Columns="4" Rows="1">
-        <Border Classes="tile" Margin="0,0,10,0">
-          <StackPanel>
-            <TextBlock Classes="label" Text="ETAPA" />
-            <TextBlock Classes="big" Text="{Binding StageText}" FontFamily="{x:Static FontFamily.Default}" FontWeight="SemiBold" />
-            <TextBlock Classes="muted" Text="{Binding StageRemainingText}" FontSize="12" Margin="0,6,0,0" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tile" Margin="0,0,10,0">
-          <StackPanel>
-            <TextBlock Classes="label" Text="TEMPO RESTANTE" />
-            <TextBlock Classes="big" Text="{Binding RemainingText}" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tile" Margin="0,0,10,0">
-          <StackPanel>
-            <TextBlock Classes="label" Text="USO CPU / GPU" />
-            <StackPanel Orientation="Horizontal" Spacing="14">
-              <TextBlock Classes="big" Text="{Binding CpuLoadText}" />
-              <TextBlock Classes="big muted" Text="{Binding GpuLoadText}" />
-            </StackPanel>
-          </StackPanel>
-        </Border>
-        <Border Classes="tile">
-          <StackPanel>
-            <TextBlock Classes="label" Text="FPS (GPU)" />
-            <TextBlock Classes="big" Text="{Binding FpsText}" />
-          </StackPanel>
-        </Border>
-      </UniformGrid>
-
-      <UniformGrid Columns="2" Rows="1">
-        <ContentControl Content="{Binding CpuTemp}" Margin="0,0,10,0" />
-        <ContentControl Content="{Binding GpuTemp}" />
-      </UniformGrid>
-
-      <UniformGrid Columns="2" Rows="1">
-        <Border Classes="tile" Margin="0,0,10,0">
-          <StackPanel>
-            <TextBlock Classes="label" Text="CONSUMO CPU" />
-            <TextBlock Classes="big" Text="{Binding CpuPowerText}" />
-          </StackPanel>
-        </Border>
-        <Border Classes="tile">
-          <StackPanel>
-            <TextBlock Classes="label" Text="CONSUMO GPU" />
-            <TextBlock Classes="big" Text="{Binding GpuPowerText}" />
-          </StackPanel>
-        </Border>
-      </UniformGrid>
-
-      <!-- Resultado -->
-      <Border Classes="card" IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="label" Text="RESULTADO" />
-          <TextBlock Text="{Binding Result.OutcomeText}" FontSize="28" FontWeight="Bold"
-                     Classes.ok="{Binding Result.Zone, Converter={x:Static vm:ZoneIs.Ok}}"
-                     Classes.alerta="{Binding Result.Zone, Converter={x:Static vm:ZoneIs.Alerta}}"
-                     Classes.perigo="{Binding Result.Zone, Converter={x:Static vm:ZoneIs.Perigo}}" />
-          <TextBlock Text="{Binding Result.Reason}" TextWrapping="Wrap" IsVisible="{Binding Result.Reason, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <TextBlock Classes="muted" Text="{Binding Result.Summary}" FontSize="13" />
-          <Grid ColumnDefinitions="220,140,140,140" Margin="0,8,0,4">
-            <TextBlock Classes="label" Text="MEDIÇÃO" />
-            <TextBlock Grid.Column="1" Classes="label" Text="MÍNIMO" />
-            <TextBlock Grid.Column="2" Classes="label" Text="MÉDIA" />
-            <TextBlock Grid.Column="3" Classes="label" Text="MÁXIMO" />
-          </Grid>
-          <ItemsControl ItemsSource="{Binding Result.Rows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:StatRow">
-                <Grid ColumnDefinitions="220,140,140,140" Margin="0,3">
-                  <TextBlock Classes="muted" Text="{Binding Name}" FontSize="13" />
-                  <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Min}" FontSize="13" />
-                  <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Avg}" FontSize="13" />
-                  <TextBlock Grid.Column="3" Classes="mono" Text="{Binding Max}" FontSize="13" />
+      <!-- Direita: topo, faixa do limite e os quadros (ou o resultado) -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <!-- Topo, com o teste rodando: nível e nome, barra por etapas, o tempo que falta e Parar -->
+        <Border Classes="pc" Padding="20,14" MinHeight="86">
+          <Panel>
+            <Grid Name="RunTop" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="24" IsVisible="{Binding IsRunning}">
+              <StackPanel VerticalAlignment="Center" MaxWidth="320" Spacing="2">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Classes="lv big" Classes.r="{Binding Selected.IsQuick}" Classes.l="{Binding Selected.IsLong}"
+                          Classes.x="{Binding Selected.IsExtreme}">
+                    <TextBlock Text="{Binding Selected.Level}" />
+                  </Border>
+                  <TextBlock Text="{Binding Selected.PartName}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Classes="small" Text="{Binding Selected.ShortDescription}" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Selected.Description}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8" ToolTip.Tip="{Binding StageRemainingText}">
+                <Grid Name="StageBars" ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                  <ProgressBar Classes="stage" Value="{Binding Stages[0].Fill}" />
+                  <ProgressBar Grid.Column="1" Classes="stage" Value="{Binding Stages[1].Fill}" />
+                  <ProgressBar Grid.Column="2" Classes="stage" Value="{Binding Stages[2].Fill}" />
                 </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-    </StackPanel>
-  </ScrollViewer>
+                <Grid Name="StageLabels" ColumnDefinitions="*,*,*" ColumnSpacing="4">
+                  <TextBlock Classes="stlab" Classes.on="{Binding Stages[0].IsCurrent}" Text="{Binding Stages[0].Label}" />
+                  <TextBlock Grid.Column="1" Classes="stlab" Classes.on="{Binding Stages[1].IsCurrent}" Text="{Binding Stages[1].Label}" />
+                  <TextBlock Grid.Column="2" Classes="stlab" Classes.on="{Binding Stages[2].IsCurrent}" Text="{Binding Stages[2].Label}" />
+                </Grid>
+              </StackPanel>
+              <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                <TextBlock Name="Clock" Classes="num" Text="{Binding ClockText}" FontSize="36" FontWeight="Bold"
+                           HorizontalAlignment="Right" LineHeight="38" />
+                <TextBlock Classes="small" Text="{Binding ClockSub}" HorizontalAlignment="Right" />
+              </StackPanel>
+              <Button Grid.Column="3" Name="StopButton" Classes="rdanger big" Command="{Binding StopCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic" Data="{StaticResource Icon.stop}" />
+                  <TextBlock Text="Parar" Foreground="{DynamicResource Afs.Bg}" />
+                </StackPanel>
+              </Button>
+            </Grid>
 
-  <UserControl.DataTemplates>
-    <!-- Medidor de temperatura: a barra enche até o limite de corte -->
-    <DataTemplate DataType="vm:TempTile">
-      <Border Classes="tile" Padding="20,16">
-        <StackPanel Spacing="6">
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="label" Text="{Binding Title}" />
-            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding LimitText}" FontSize="12" />
+            <!-- Topo, parado: o teste escolhido, quanto dura e Iniciar -->
+            <Grid Name="IdleTop" ColumnDefinitions="*,Auto" ColumnSpacing="24" IsVisible="{Binding !IsRunning}">
+              <StackPanel VerticalAlignment="Center" Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Border Classes="lv big" Classes.r="{Binding Selected.IsQuick}" Classes.l="{Binding Selected.IsLong}"
+                          Classes.x="{Binding Selected.IsExtreme}">
+                    <TextBlock Text="{Binding Selected.Level}" />
+                  </Border>
+                  <TextBlock Text="{Binding Selected.PartName}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
+                  <TextBlock Classes="small" Text="{Binding StageText}" VerticalAlignment="Center" Margin="6,0,0,0"
+                             IsVisible="{Binding Result, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <TextBlock FontSize="14" Foreground="{DynamicResource Afs.Muted}" TextWrapping="Wrap">
+                  <Run Text="{Binding Selected.Description}" />
+                  <Run Text="{Binding Selected.DurationText, StringFormat='Dura {0} ao todo.'}" />
+                </TextBlock>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Button Classes="soft big" Content="Ver resultado" Command="{Binding ShowResultCommand}"
+                        IsVisible="{Binding ResultHidden}" />
+                <Button Name="StartButton" Classes="rprimary big" Command="{Binding StartCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="ic" Data="{StaticResource Icon.play}" />
+                    <TextBlock Text="Iniciar" Foreground="{DynamicResource Afs.Bg}" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+          </Panel>
+        </Border>
+
+        <!-- Faixa do limite -->
+        <Border Grid.Row="1" Name="Guard" Classes="guard" Classes.warn="{Binding GuardIsWarning}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Path Classes="ic" Data="{StaticResource Icon.shield}" IsVisible="{Binding !GuardIsWarning}" />
+            <Path Classes="ic" Data="{StaticResource Icon.alert}" IsVisible="{Binding GuardIsWarning}" />
+            <TextBlock Text="{Binding LimitText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </StackPanel>
+        </Border>
+
+        <!-- Os 9 quadros: temperaturas e FPS, usos e clock da placa, consumos e clock do processador -->
+        <Grid Grid.Row="2" Name="Tiles" ColumnDefinitions="*,*,*" RowDefinitions="*,*,*" ColumnSpacing="12" RowSpacing="12"
+              IsVisible="{Binding !ShowingResult}">
+          <c:Tile Classes="q" IconKey="thermometer" Accent="{DynamicResource Afs.Cpu}" Title="Processador, temperatura"
+                  Value="{Binding CpuTemp.Number}" Unit="°C" Spark="{Binding CpuTempSpark}"
+                  SparkMin="{x:Static vm:LiveScale.TempMin}" SparkMax="{x:Static vm:LiveScale.TempMax}"
+                  Classes.alerta="{Binding CpuTemp.Zone, Converter={x:Static vm:ZoneIs.Alerta}}"
+                  Classes.perigo="{Binding CpuTemp.Zone, Converter={x:Static vm:ZoneIs.Perigo}}">
+            <c:Tile.Footer>
+              <StackPanel Spacing="6">
+                <c:LimitRuler Fraction="{Binding CpuTemp.RulerFraction}" Ring="{DynamicResource Afs.Card}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBlock Classes="small" Text="{Binding CpuTemp.HeadroomText}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="{Binding CpuTemp.MaxShort}" />
+                </Grid>
+              </StackPanel>
+            </c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Column="1" Classes="q" IconKey="thermometer" Accent="{DynamicResource Afs.Gpu}" Title="Placa de vídeo, temperatura"
+                  Value="{Binding GpuTemp.Number}" Unit="°C" Spark="{Binding GpuTempSpark}"
+                  SparkMin="{x:Static vm:LiveScale.TempMin}" SparkMax="{x:Static vm:LiveScale.TempMax}"
+                  Classes.alerta="{Binding GpuTemp.Zone, Converter={x:Static vm:ZoneIs.Alerta}}"
+                  Classes.perigo="{Binding GpuTemp.Zone, Converter={x:Static vm:ZoneIs.Perigo}}">
+            <c:Tile.Footer>
+              <StackPanel Spacing="6">
+                <c:LimitRuler Fraction="{Binding GpuTemp.RulerFraction}" Ring="{DynamicResource Afs.Card}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBlock Classes="small" Text="{Binding GpuTemp.HeadroomText}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="{Binding GpuTemp.MaxShort}" />
+                </Grid>
+              </StackPanel>
+            </c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Column="2" Classes="q" IconKey="gauge" Accent="{DynamicResource Afs.AccentA}" Title="FPS da cena"
+                  Value="{Binding FpsValue}" Unit="fps" Spark="{Binding FpsSpark}"
+                  SparkMin="{x:Static vm:LiveScale.FpsMin}" SparkMax="{x:Static vm:LiveScale.FpsMax}">
+            <c:Tile.Footer><TextBlock Classes="small" Text="{Binding FpsSub}" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+
+          <c:Tile Grid.Row="1" Classes="q" IconKey="gauge" Accent="{DynamicResource Afs.Cpu}" Title="Processador, uso"
+                  Value="{Binding CpuLoadValue}" Unit="%" Spark="{Binding CpuLoadSpark}"
+                  SparkMin="{x:Static vm:LiveScale.LoadMin}" SparkMax="{x:Static vm:LiveScale.LoadMax}">
+            <c:Tile.Footer><TextBlock Classes="small" Text="{Binding CpuLoadSub}" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Row="1" Grid.Column="1" Classes="q" IconKey="gauge" Accent="{DynamicResource Afs.Gpu}" Title="Placa de vídeo, uso"
+                  Value="{Binding GpuLoadValue}" Unit="%" Spark="{Binding GpuLoadSpark}"
+                  SparkMin="{x:Static vm:LiveScale.LoadMin}" SparkMax="{x:Static vm:LiveScale.LoadMax}">
+            <c:Tile.Footer><TextBlock Classes="small" Text="{Binding GpuLoadSub}" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Row="1" Grid.Column="2" Classes="q" IconKey="clock" Accent="{DynamicResource Afs.Gpu}" Title="Placa de vídeo, clock"
+                  Value="{Binding GpuClockValue}" Unit="MHz" Spark="{Binding GpuClockSpark}"
+                  SparkMin="{x:Static vm:LiveScale.GpuClockMin}" SparkMax="{x:Static vm:LiveScale.GpuClockMax}">
+            <c:Tile.Footer><TextBlock Classes="small" Text="{Binding GpuClockSub}" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+
+          <c:Tile Grid.Row="2" Classes="q" IconKey="bolt" Accent="{DynamicResource Afs.Cpu}" Title="Processador, consumo"
+                  Value="{Binding CpuPowerValue}" Unit="W" Spark="{Binding CpuPowerSpark}"
+                  SparkMin="{x:Static vm:LiveScale.PowerMin}" SparkMax="{x:Static vm:LiveScale.PowerMax}">
+            <c:Tile.Footer><TextBlock Classes="small" Text="{Binding CpuPowerSub}" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Row="2" Grid.Column="1" Classes="q" IconKey="bolt" Accent="{DynamicResource Afs.Gpu}" Title="Placa de vídeo, consumo"
+                  Value="{Binding GpuPowerValue}" Unit="W" Spark="{Binding GpuPowerSpark}"
+                  SparkMin="{x:Static vm:LiveScale.PowerMin}" SparkMax="{x:Static vm:LiveScale.PowerMax}">
+            <c:Tile.Footer><TextBlock Classes="small" Text="{Binding GpuPowerSub}" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Row="2" Grid.Column="2" Classes="q" IconKey="clock" Accent="{DynamicResource Afs.Cpu}" Title="Processador, clock"
+                  Value="{Binding CpuClockValue}" Unit="GHz" Spark="{Binding CpuClockSpark}"
+                  SparkMin="{x:Static vm:LiveScale.CpuClockMin}" SparkMax="{x:Static vm:LiveScale.CpuClockMax}">
+            <c:Tile.Footer><TextBlock Classes="small" Text="{Binding CpuClockSub}" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+        </Grid>
+
+        <!-- Resultado do último teste, no lugar dos quadros -->
+        <Border Grid.Row="2" Name="ResultCard" Classes="pc" Padding="22,18" IsVisible="{Binding ShowingResult}">
+          <Grid RowDefinitions="Auto,Auto,Auto,Auto,*" RowSpacing="8" x:DataType="vm:TestsViewModel">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+              <StackPanel Orientation="Horizontal" Spacing="14">
+                <TextBlock Text="Resultado" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Result.OutcomeText, FallbackValue=''}" FontSize="28" FontWeight="Bold"
+                           Classes.ok="{Binding Result.Zone, Converter={x:Static vm:ZoneIs.Ok}, FallbackValue=False}"
+                           Classes.alerta="{Binding Result.Zone, Converter={x:Static vm:ZoneIs.Alerta}, FallbackValue=False}"
+                           Classes.perigo="{Binding Result.Zone, Converter={x:Static vm:ZoneIs.Perigo}, FallbackValue=False}" />
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Content="Ver ao vivo" Command="{Binding ShowLiveCommand}" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Grid.Row="1" Text="{Binding Result.Reason, FallbackValue=''}" FontSize="14" TextWrapping="Wrap"
+                       IsVisible="{Binding Result.Reason, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}" />
+            <TextBlock Grid.Row="2" Classes="small" FontSize="13" Text="{Binding Result.Summary, FallbackValue=''}" TextWrapping="Wrap" />
+            <Grid Grid.Row="3" ColumnDefinitions="2*,*,*,*" ColumnSpacing="12" Margin="0,8,0,0">
+              <TextBlock Classes="th" Text="Medição" />
+              <TextBlock Grid.Column="1" Classes="th" Text="Mínimo" />
+              <TextBlock Grid.Column="2" Classes="th" Text="Média" />
+              <TextBlock Grid.Column="3" Classes="th" Text="Máximo" />
+            </Grid>
+            <ScrollViewer Grid.Row="4" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl ItemsSource="{Binding Result.Rows, FallbackValue={x:Null}}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StatRow">
+                    <Grid ColumnDefinitions="2*,*,*,*" ColumnSpacing="12" Margin="0,4">
+                      <TextBlock Classes="td" Text="{Binding Name}" Foreground="{DynamicResource Afs.Muted}" />
+                      <TextBlock Grid.Column="1" Classes="td" Text="{Binding Min}" />
+                      <TextBlock Grid.Column="2" Classes="td" Text="{Binding Avg}" />
+                      <TextBlock Grid.Column="3" Classes="td" Text="{Binding Max}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
           </Grid>
-          <TextBlock Classes="huge" Text="{Binding ValueText}"
-                     Classes.alerta="{Binding Zone, Converter={x:Static vm:ZoneIs.Alerta}}"
-                     Classes.perigo="{Binding Zone, Converter={x:Static vm:ZoneIs.Perigo}}" />
-          <ProgressBar Classes="meter" Minimum="0" Maximum="1" Value="{Binding Fraction}"
-                       Classes.alerta="{Binding Zone, Converter={x:Static vm:ZoneIs.Alerta}}"
-                       Classes.perigo="{Binding Zone, Converter={x:Static vm:ZoneIs.Perigo}}" />
-          <TextBlock Classes="muted" Text="{Binding MaxText}" FontSize="12" />
-        </StackPanel>
-      </Border>
-    </DataTemplate>
-  </UserControl.DataTemplates>
-
-  <UserControl.Styles>
-    <Style Selector="TextBlock.alerta"><Setter Property="Foreground" Value="{StaticResource Afs.Warning}" /></Style>
-    <Style Selector="TextBlock.perigo"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
-    <Style Selector="TextBlock.ok"><Setter Property="Foreground" Value="{StaticResource Afs.Accent}" /></Style>
-  </UserControl.Styles>
+        </Border>
+      </Grid>
+    </Grid>
+  </ScrollViewer>
 </UserControl>
