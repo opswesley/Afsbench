@@ -38,6 +38,8 @@ public sealed partial class MatrixCell : ObservableObject
     [ObservableProperty] public partial double Fraction { get; private set; }
     [ObservableProperty] public partial string Text { get; private set; } = "ainda vai rodar";
     [ObservableProperty] public partial string? Detail { get; private set; }
+    /// <summary>A forma curta, para célula estreita (5 passadas em tela pequena): "sem erro", "40%", "falta".</summary>
+    [ObservableProperty] public partial string Short { get; private set; } = "falta";
     internal long Errors { get; private set; }
 
     private void State(bool wait, bool running, bool done, bool stopped)
@@ -55,6 +57,7 @@ public sealed partial class MatrixCell : ObservableObject
         Errors = 0;
         Fraction = 0;
         Text = "ainda vai rodar";
+        Short = "falta";
         Detail = null;
     }
 
@@ -66,6 +69,7 @@ public sealed partial class MatrixCell : ObservableObject
         HasErrors = errors > 0;
         Text = errors > 0 ? Erros(errors) : "conferindo";
         Detail = $"{(int)Math.Floor(fraction * 100)}%";
+        Short = errors > 0 ? Text : Detail;
     }
 
     internal void Done(long errors, string tested)
@@ -75,12 +79,17 @@ public sealed partial class MatrixCell : ObservableObject
         Errors = errors;
         HasErrors = errors > 0;
         Text = errors > 0 ? Erros(errors) : "sem erro";
+        Short = Text;
         Detail = tested;
     }
 
-    internal void Stop()
+    /// <summary>O teste parou nesta célula; "errors" são os erros dela até a parada.</summary>
+    internal void Stop(long errors)
     {
         State(false, false, false, true);
+        Errors = errors;
+        HasErrors = errors > 0;
+        Short = HasErrors ? Erros(Errors) : $"parou {(int)Math.Floor(Fraction * 100)}%";
         Text = HasErrors ? $"{Erros(Errors)}, parou" : $"parou em {(int)Math.Floor(Fraction * 100)}%";
         Detail = null;
     }
@@ -221,6 +230,7 @@ public sealed partial class MemoryViewModel(
     [ObservableProperty] public partial IReadOnlyList<PatternRow> Matrix { get; private set; } = Grade(3);
     [ObservableProperty] public partial IReadOnlyList<string> MatrixColumns { get; private set; } = Colunas(3);
     private MatrixCell? runningCell;
+    private long? endErrors;
     private long errorsBefore;
 
     private static PatternRow[] Grade(int passes) =>
@@ -404,7 +414,8 @@ public sealed partial class MemoryViewModel(
             // Nada fica como "agora" depois do fim (terminou, parou ou deu erro).
             foreach (var s in PassSteps.Concat(PatternSteps))
                 s.IsCurrent = false;
-            runningCell?.Stop();
+            runningCell?.Stop(endErrors is { } e ? e - errorsBefore : runningCell.Errors);
+            endErrors = null;
             runningCell = null;
             IsChecking = false;
             CheckStatusText = "Parado";
@@ -560,6 +571,7 @@ public sealed partial class MemoryViewModel(
 
     private void ShowResult(MemoryCheckResult r)
     {
+        endErrors = r.Errors;
         var tested = Units.FormatBytes(r.TestedBytes);
         CheckErrorsText = r.Errors.ToString("N0", PtBr);
         HasErrors = r.Errors > 0;

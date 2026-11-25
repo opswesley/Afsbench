@@ -318,6 +318,42 @@ public class MemoryViewModelTests
         Assert.Equal(2, vm.PatternSteps.Count(s => s.IsDone));
     }
 
+    // Erros na passada 2: cada célula fica com os erros dela; ao parar com erros, a célula que rodava recebe os que
+    // apareceram depois do último aviso.
+    [Fact]
+    public void Grade_ErrosNaPassada2_EAoParar()
+    {
+        IProgress<MemoryCheckProgress>? aviso = null;
+        var gate = new TaskCompletionSource<MemoryCheckResult>();
+        var vm = Vm(check: (_, p, _) => { aviso = p; return gate.Task; });
+        _ = vm.StartCheckCommand.ExecuteAsync(null);
+        for (var pat = 1; pat <= 5; pat++)
+            aviso!.Report(Andamento(1, 3, pat, 1, 0, TimeSpan.FromSeconds(100 * pat)));
+        aviso!.Report(Andamento(2, 3, 1, 1, 2, TimeSpan.FromSeconds(600)));
+        aviso.Report(Andamento(2, 3, 2, 0.5, 2, TimeSpan.FromSeconds(650)));
+        Assert.All(vm.Matrix, r => Assert.Equal((true, false), (r.Cells[0].IsDone, r.Cells[0].HasErrors)));
+        Assert.Equal(("2 erros", "2 erros", true), (vm.Matrix[0].Cells[1].Text, vm.Matrix[0].Cells[1].Short, vm.Matrix[0].Cells[1].IsDone));
+        var agora = vm.Matrix[1].Cells[1];
+        Assert.Equal(("conferindo", "50%"), (agora.Text, agora.Short));
+
+        // Parou com 5 erros no total: 3 apareceram no padrão 2 depois do último aviso.
+        gate.SetResult(new MemoryCheckResult(20_000_000_000L, 1, 3, 5, [], true, TimeSpan.FromMinutes(11)));
+        Assert.Equal((true, true, "3 erros, parou", "3 erros"), (agora.IsStopped, agora.HasErrors, agora.Text, agora.Short));
+        Assert.Equal("falta", vm.Matrix[2].Cells[1].Short);
+    }
+
+    [Fact]
+    public void Grade_ParouSemErro_FormaCurta()
+    {
+        IProgress<MemoryCheckProgress>? aviso = null;
+        var gate = new TaskCompletionSource<MemoryCheckResult>();
+        var vm = Vm(check: (_, p, _) => { aviso = p; return gate.Task; });
+        _ = vm.StartCheckCommand.ExecuteAsync(null);
+        aviso!.Report(Andamento(1, 3, 1, 0.4, 0, TimeSpan.FromSeconds(40)));
+        gate.SetResult(new MemoryCheckResult(20_000_000_000L, 0, 3, 0, [], true, TimeSpan.FromMinutes(1)));
+        Assert.Equal(("parou em 40%", "parou 40%"), (vm.Matrix[0].Cells[0].Text, vm.Matrix[0].Cells[0].Short));
+    }
+
     // Trocar as passadas depois de um resultado limpa tudo junto: quadros, grade, veredito, selo e erros.
     [Fact]
     public async Task TrocarPassadas_DepoisDoResultado_LimpaTudo()

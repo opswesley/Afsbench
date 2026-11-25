@@ -21,6 +21,12 @@ public partial class MemoryView : UserControl
     private const double FitFrom = 760;
     private const double PerExtraSlot = 56;
 
+    /// <summary>
+    /// Abaixo desta largura a célula da grade mostra só a forma curta ("sem erro", "40%", "falta"): o ícone, o texto
+    /// longo, a barra e o tamanho precisam de uns 200.
+    /// </summary>
+    internal const double WideCell = 200;
+
     private MemoryViewModel? vm;
 
     public MemoryView()
@@ -31,6 +37,17 @@ public partial class MemoryView : UserControl
             if (e.Property == ScrollViewer.ViewportProperty)
                 Ajustar();
         };
+        MatrixRows.SizeChanged += (_, _) => Celulas();
+    }
+
+    /// <summary>As células da grade estão na forma curta. Existe para os testes.</summary>
+    internal bool NarrowCells => MatrixRows.Classes.Contains("narrow");
+
+    private void Celulas()
+    {
+        var passadas = vm?.Matrix.Count > 0 ? vm.Matrix[0].Cells.Count : 3;
+        var largura = MatrixRows.Bounds.Width / (1.3 + passadas) - 10;
+        MatrixRows.Classes.Set("narrow", largura > 0 && largura < WideCell);
     }
 
     /// <summary>A página tem a altura da janela (não rola). Existe para os testes.</summary>
@@ -67,12 +84,15 @@ public partial class MemoryView : UserControl
         if (vm is not null)
             vm.PropertyChanged += AoMudar;
         Ajustar();
+        Celulas();
     }
 
     private void AoMudar(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MemoryViewModel.Slots))
             Ajustar();
+        else if (e.PropertyName == nameof(MemoryViewModel.Matrix))
+            Celulas();
     }
 
     private void Ajustar()

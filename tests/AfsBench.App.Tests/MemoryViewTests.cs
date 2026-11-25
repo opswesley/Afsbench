@@ -45,7 +45,7 @@ public sealed class MemoryViewTests
         };
 
     /// <summary>Teste rodando: passada 1 de 3, padrões 1 e 2 feitos, o 3 com 40%. Com "erros", o padrão 2 achou erros.</summary>
-    private static (MemoryViewModel Vm, Task Rodando) TesteRodando(long erros = 0)
+    private static (MemoryViewModel Vm, Task Rodando) TesteRodando(long erros = 0, int passadas = 3)
     {
         IProgress<MemoryCheckProgress>? aviso = null;
         var fim = new TaskCompletionSource<MemoryCheckResult>();
@@ -56,11 +56,12 @@ public sealed class MemoryViewTests
             return fim.Task;
         });
         vm.RefreshSummary();
+        vm.SelectedPasses = passadas;
         var rodando = vm.StartCheckCommand.ExecuteAsync(null);
         Assert.True(vm.IsChecking);
-        aviso!.Report(MemoryViewModelTests.Andamento(1, 3, 1, 1, 0, TimeSpan.FromSeconds(115)));
-        aviso.Report(MemoryViewModelTests.Andamento(1, 3, 2, 1, erros, TimeSpan.FromSeconds(229)));
-        aviso.Report(MemoryViewModelTests.Andamento(1, 3, 3, 0.4, erros, TimeSpan.FromSeconds(343)));
+        aviso!.Report(MemoryViewModelTests.Andamento(1, passadas, 1, 1, 0, TimeSpan.FromSeconds(115)));
+        aviso.Report(MemoryViewModelTests.Andamento(1, passadas, 2, 1, erros, TimeSpan.FromSeconds(229)));
+        aviso.Report(MemoryViewModelTests.Andamento(1, passadas, 3, 0.4, erros, TimeSpan.FromSeconds(343)));
         return (vm, rodando);
     }
 
@@ -104,10 +105,30 @@ public sealed class MemoryViewTests
     /// <summary>
     /// Abre a tela, confere a altura e que nada é cortado, roda o que o caso quiser conferir, salva o PNG e fecha.
     /// </summary>
+    /// <summary>
+    /// Texto cortado: com reticências, mais largo ou mais alto que o espaço dele. Os textos da grade e dos quadros não
+    /// podem ficar assim em nenhum dos tamanhos testados.
+    /// </summary>
+    private static bool Cortado(TextBlock t)
+    {
+        if (!t.IsEffectivelyVisible || string.IsNullOrEmpty(t.Text))
+            return false;
+        var layout = t.TextLayout;
+        return layout.TextLines.Any(l => l.HasCollapsed)
+            || layout.WidthIncludingTrailingWhitespace > t.Bounds.Width - t.Padding.Left - t.Padding.Right + 0.5
+            || layout.Height > t.Bounds.Height + 0.5;
+    }
+
     private static void Tela(MemoryViewModel vm, string nome, int w, int h, bool cabe, TempPaths temp, bool admin = true,
-        Action<MemoryView, ShellView>? conferir = null)
+        Action<MemoryView, ShellView>? conferir = null, bool rolarAteGrade = false)
     {
         var (janela, view, pagina) = Shell(vm, w, h, temp, admin);
+        if (rolarAteGrade)
+        {
+            var rolagem = view.FindControl<ScrollViewer>("Scroll")!;
+            rolagem.Offset = new Vector(0, rolagem.Extent.Height - rolagem.Viewport.Height);
+            Dispatcher.UIThread.RunJobs();
+        }
         var (bmp, pintados) = MachineArtTests.Renderizar(janela, w, h);
         Assert.True(pintados > w * h / 2, $"{nome}: só {pintados} pixels pintados");
         Assert.True(view.Listening);
@@ -159,6 +180,10 @@ public sealed class MemoryViewTests
         Assert.Equal((TextWrapping.Wrap, TextTrimming.None), (selo.TextWrapping, selo.TextTrimming));
         Assert.True(selo.Bounds.Height >= selo.DesiredSize.Height - 0.5, $"{nome}: o selo é cortado");
         Assert.True(Baixo(celulas[^1], janela) <= Dentro(cartao, janela) + 0.5, $"{nome}: a grade corta a última linha");
+        // Nenhum texto da grade nem dos quadros é cortado (nem com reticências).
+        var textos = cartao.GetVisualDescendants().Concat(tiles.SelectMany(t => t.GetVisualDescendants())).OfType<TextBlock>().ToList();
+        var cortados = textos.Where(Cortado).Select(t => $"\"{t.Text}\" ({t.Bounds.Width:0} de largura)").ToList();
+        Assert.True(cortados.Count == 0, $"{nome}: textos cortados: {string.Join(", ", cortados)}");
         foreach (var pn in linhas.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("pn")))
             Assert.True(pn.Bounds.Height >= pn.DesiredSize.Height - 0.5, $"{nome}: o nome do padrão é cortado ({pn.Bounds.Height} de {pn.DesiredSize.Height})");
         var grade = (Grid)pentes.Child!;
@@ -202,7 +227,11 @@ public sealed class MemoryViewTests
         var celulas = view.FindControl<ItemsControl>("MatrixRows")!.GetVisualDescendants().OfType<Panel>().Where(p => p.Classes.Contains("cl")).ToList();
         Assert.Equal(2, celulas.Count(c => c.Classes.Contains("done")));
         var agora = Assert.Single(celulas, c => c.Classes.Contains("run"));
-        Assert.True(agora.GetVisualDescendants().OfType<ProgressBar>().Single().IsEffectivelyVisible);
+        // Larga: a barra do padrão; estreita (1366): só "40%".
+        if (view.NarrowCells)
+            Assert.Equal("40%", agora.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("short")).Text);
+        else
+            Assert.True(agora.GetVisualDescendants().OfType<ProgressBar>().Single().IsEffectivelyVisible);
         Assert.Equal(12, celulas.Count(c => c.GetVisualDescendants().OfType<Rectangle>().Any(r => r.Classes.Contains("cldash") && r.IsEffectivelyVisible)));
 
         // Os pentes: A1 vazio tracejado, B1, C1 e D1 com o "rodando a 2400" em laranja.
@@ -232,6 +261,19 @@ public sealed class MemoryViewTests
         using var temp = new TempPaths();
         try
         {
+            // A conferência de texto cortado acha reticências e texto maior que o espaço.
+            var comReticencias = new TextBlock { Text = "cada pedaço guarda o próprio endereço", Width = 60, TextTrimming = TextTrimming.CharacterEllipsis };
+            var semEspaco = new TextBlock { Text = "cada pedaço guarda o próprio endereço", Width = 60 };
+            var cabe = new TextBlock { Text = "ok", Width = 60 };
+            foreach (var t in new[] { comReticencias, semEspaco, cabe })
+            {
+                var janelaDeTeste = new Window { Content = t, Width = 200, Height = 100 };
+                janelaDeTeste.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(t != cabe, Cortado(t));
+                janelaDeTeste.Close();
+            }
+
             // Antes de qualquer teste: sem último teste, a grade toda esperando, sem vazio.
             var ocioso = NovoVm((_, _, _) => Task.FromException<MemoryCheckResult>(new InvalidOperationException("não roda")), comUltimo: false);
             ocioso.RefreshSummary();
@@ -278,6 +320,21 @@ public sealed class MemoryViewTests
             }
             Tela(comErro, "memoria-erro-1366", 1366, 768, cabe: false, temp, conferir: ComErro);
             Parar(comErro, rodandoComErro);
+            // 5 passadas em 1366: células estreitas, só a forma curta, nada cortado; o PNG mostra a grade.
+            var (cinco, rodandoCinco) = TesteRodando(passadas: 5);
+            Tela(cinco, "memoria-5passadas-1366", 1366, 768, cabe: false, temp, rolarAteGrade: true, conferir: (view, _) =>
+            {
+                Assert.True(view.NarrowCells);
+                Assert.Equal(["Padrão", "Passada 1", "Passada 2", "Passada 3", "Passada 4", "Passada 5"], cinco.MatrixColumns);
+                var curtos = view.FindControl<ItemsControl>("MatrixRows")!.GetVisualDescendants().OfType<TextBlock>()
+                    .Where(t => t.Classes.Contains("short") && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+                Assert.Equal(25, curtos.Count);
+                Assert.Equal(["sem erro", "falta", "falta", "falta", "falta", "sem erro", "falta"], curtos.Take(7));
+                Assert.Equal("40%", curtos[10]);
+            });
+            Tela(cinco, "memoria-5passadas-1920", 1920, 1040, cabe: true, temp, conferir: (view, _) => Assert.False(view.NarrowCells));
+            Parar(cinco, rodandoCinco);
+
             Tela(comErro, "memoria-erro-parado-1366", 1366, 768, cabe: false, temp,
                 conferir: (view, _) => Assert.Equal("Com erros", view.FindControl<TextBlock>("Verdict")!.Text));
         }

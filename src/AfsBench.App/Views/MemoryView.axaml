@@ -168,6 +168,9 @@
     <Style Selector="Panel.cl.wait TextBlock, Panel.cl.stop TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="FontWeight" Value="Normal" />
     </Style>
+    <Style Selector="Panel.cl TextBlock.short"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="ItemsControl.narrow Panel.cl TextBlock.short"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="ItemsControl.narrow Panel.cl Grid.wide"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="Panel.cl.done Border.clbg"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
     <Style Selector="Panel.cl.done TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
     <Style Selector="Panel.cl.run Border.clbg">
@@ -399,7 +402,7 @@
         <Border Grid.Row="2" Name="MatrixCard" Classes="pc" MinHeight="250">
           <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
             <ItemsControl Name="MatrixHead" ItemsSource="{Binding MatrixColumns}">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:WeightedRow /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="x:String">
                   <TextBlock Classes="small" FontSize="13" Text="{Binding}" Margin="11,0" TextTrimming="CharacterEllipsis" />
@@ -411,15 +414,13 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:PatternRow">
                   <ItemsControl ItemsSource="{Binding Items}" Margin="0,3">
-                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><c:WeightedRow /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.DataTemplates>
-                      <!-- O padrão: nome e o que faz, numa linha só (cabe também com o aviso de administrador aberto) -->
+                      <!-- O padrão: só o nome (o que ele faz fica na dica e no quadro Padrão) -->
                       <DataTemplate DataType="vm:PatternHeader">
-                        <Border Classes="pn">
-                          <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}">
-                            <Run Text="{Binding Name}" FontSize="15" FontWeight="Bold" />
-                            <Run Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource Afs.Muted}" />
-                          </TextBlock>
+                        <Border Classes="pn" ToolTip.Tip="{Binding Description}">
+                          <TextBlock Classes="pnt" Text="{Binding Name}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                                     TextTrimming="CharacterEllipsis" />
                         </Border>
                       </DataTemplate>
                       <!-- Uma passada desse padrão -->
@@ -428,12 +429,15 @@
                                Classes.wait="{Binding IsWait}" Classes.stop="{Binding IsStopped}" Classes.err="{Binding HasErrors}">
                           <Border Classes="clbg" />
                           <Rectangle Classes="cldash" />
-                          <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="14,6" VerticalAlignment="Center">
+                          <!-- Célula larga: ícone, texto, barra e tamanho; estreita: só a forma curta -->
+                          <Grid Classes="wide" ColumnDefinitions="Auto,Auto,*,Auto" Margin="14,6" VerticalAlignment="Center">
                             <Path Classes="clic" Data="{StaticResource Icon.check}" IsVisible="{Binding IsDone}" Margin="0,0,10,0" />
                             <TextBlock Grid.Column="1" Classes="clt" Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
                             <ProgressBar Grid.Column="2" Classes="mini" Value="{Binding Fraction}" IsVisible="{Binding IsRunning}" Margin="10,0" />
                             <TextBlock Grid.Column="3" Classes="cld" Text="{Binding Detail}" Margin="10,0,0,0" />
                           </Grid>
+                          <TextBlock Classes="clt short" Text="{Binding Short}" Margin="8,6" HorizontalAlignment="Center"
+                                     ToolTip.Tip="{Binding Text}" />
                         </Panel>
                       </DataTemplate>
                     </ItemsControl.DataTemplates>
