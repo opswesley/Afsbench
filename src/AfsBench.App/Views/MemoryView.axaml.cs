@@ -13,15 +13,13 @@ namespace AfsBench.App.Views;
 public partial class MemoryView : UserControl
 {
     /// <summary>
-    /// Altura da página em que tudo cabe com o desenho dos pentes no tamanho do modelo (230), com até 4 slots: o
-    /// cartão dos pentes inteiro (o desenho, os slots, o total, o último teste e a frase do fim). Cada slot a mais pede
-    /// mais 56. Com menos altura o desenho encolhe até 160; abaixo disso a página rola. Em 1920x1040 o programa dá 843 à
-    /// página (o desenho fica com 230) e uns 790 com o aviso de administrador aberto (o desenho encolhe um pouco).
+    /// Altura mínima da página para caber sem rolar, com até 4 slots. Manda o que precisar mais: o cartão dos pentes
+    /// (com o desenho no mínimo de 160) ou a direita (o topo, os 6 quadros e a grade padrões x passadas no mínimo dela).
+    /// Cada slot a mais pede mais 56. Em 1920x1040 o programa dá 843 à página e uns 790 com o aviso de administrador
+    /// aberto: os dois cabem. A sobra vai para o desenho dos pentes e para a grade.
     /// </summary>
-    private const double FullFrom = 800;
+    private const double FitFrom = 760;
     private const double PerExtraSlot = 56;
-    private const double ArtMax = 230;
-    private const double ArtMin = 160;
 
     private MemoryViewModel? vm;
 
@@ -80,12 +78,9 @@ public partial class MemoryView : UserControl
     private void Ajustar()
     {
         var slots = vm?.Slots.Count ?? 0;
-        var cheio = FullFrom + Math.Max(0, slots - 4) * PerExtraSlot;
+        var precisa = FitFrom + Math.Max(0, slots - 4) * PerExtraSlot;
         var altura = Math.Max(0, Scroll.Viewport.Height - Root.Margin.Top - Root.Margin.Bottom);
-        var cabe = altura >= cheio - (ArtMax - ArtMin);
-        var desenho = cabe ? Math.Clamp(ArtMax - (cheio - altura), ArtMin, ArtMax) : ArtMax;
-        if (Math.Abs(Art.Height - desenho) > 0.5)
-            Art.Height = desenho;
+        var cabe = altura >= precisa;
         if (cabe != FitsHeight || (cabe && Math.Abs(Root.Height - altura) > 0.5))
         {
             FitsHeight = cabe;

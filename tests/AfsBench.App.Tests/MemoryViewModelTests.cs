@@ -280,6 +280,63 @@ public class MemoryViewModelTests
         gate.SetResult(new MemoryCheckResult(1, 3, 3, 0, [], false, TimeSpan.Zero));
     }
 
+    // A grade padrões x passadas: 5 linhas, uma coluna por passada; feito, conferindo (com a barra) e falta.
+    [Fact]
+    public void Grade_PadroesPorPassadas()
+    {
+        IProgress<MemoryCheckProgress>? aviso = null;
+        var gate = new TaskCompletionSource<MemoryCheckResult>();
+        var vm = Vm(check: (_, p, _) => { aviso = p; return gate.Task; });
+        vm.RefreshSummary();
+        // Parado, antes de tudo: 5 x 3, tudo esperando.
+        Assert.Equal(["Padrão", "Passada 1", "Passada 2", "Passada 3"], vm.MatrixColumns);
+        Assert.Equal(5, vm.Matrix.Count);
+        Assert.Equal("1. Zeros e uns", vm.Matrix[0].Header.Name);
+        Assert.Equal("grava tudo 0 e depois tudo 1", vm.Matrix[0].Header.Description);
+        Assert.All(vm.Matrix, r => Assert.Equal(3, r.Cells.Count));
+        Assert.All(vm.Matrix.SelectMany(r => r.Cells), c => Assert.True(c.IsWait));
+        var grade = vm.Matrix;
+
+        _ = vm.StartCheckCommand.ExecuteAsync(null);
+        aviso!.Report(Andamento(1, 3, 1, 1, 0, TimeSpan.FromSeconds(100)));
+        aviso.Report(Andamento(1, 3, 2, 1, 2, TimeSpan.FromSeconds(200)));
+        aviso.Report(Andamento(1, 3, 3, 0.4, 2, TimeSpan.FromSeconds(243)));
+        Assert.Same(grade, vm.Matrix);
+        var c1 = vm.Matrix[0].Cells[0];
+        Assert.Equal((true, false, "sem erro", "18,6 GB"), (c1.IsDone, c1.HasErrors, c1.Text, c1.Detail));
+        var c2 = vm.Matrix[1].Cells[0];
+        Assert.Equal((true, true, "2 erros"), (c2.IsDone, c2.HasErrors, c2.Text));
+        var c3 = vm.Matrix[2].Cells[0];
+        Assert.Equal((true, 0.4, "conferindo", "40%"), (c3.IsRunning, c3.Fraction, c3.Text, c3.Detail));
+        Assert.True(vm.Matrix[3].Cells[0].IsWait);
+        Assert.True(vm.Matrix[0].Cells[1].IsWait);
+
+        // Parou: a célula de agora diz onde parou, e nenhum tracinho fica como "agora".
+        gate.SetResult(new MemoryCheckResult(20_000_000_000L, 0, 3, 2, [], true, TimeSpan.FromMinutes(4)));
+        Assert.Equal((false, true, "parou em 40%"), (c3.IsRunning, c3.IsStopped, c3.Text));
+        Assert.All(vm.PassSteps.Concat(vm.PatternSteps), s => Assert.False(s.IsCurrent));
+        Assert.Equal(2, vm.PatternSteps.Count(s => s.IsDone));
+    }
+
+    // Trocar as passadas depois de um resultado limpa tudo junto: quadros, grade, veredito, selo e erros.
+    [Fact]
+    public async Task TrocarPassadas_DepoisDoResultado_LimpaTudo()
+    {
+        var vm = Vm(check: (p, _, _) => Task.FromResult(new MemoryCheckResult(20L << 30, 1, p, 7,
+            [new MemoryErrorInfo(1, "Xadrez", 4096, 1, 3)], false, TimeSpan.FromMinutes(3))));
+        await vm.StartCheckCommand.ExecuteAsync(null);
+        Assert.Equal("Com erros", vm.CheckVerdict);
+        vm.SelectPassesCommand.Execute(vm.PassOptions[0]);
+        Assert.Null(vm.CheckVerdict);
+        Assert.Null(vm.CheckResultText);
+        Assert.Equal(("0", false), (vm.CheckErrorsText, vm.HasErrors));
+        Assert.Equal(("Aperte Iniciar para começar", false, false, false), (vm.ErrorsBadge, vm.BadgeOk, vm.BadgeWarn, vm.BadgeBad));
+        Assert.Equal("nenhum valor voltou diferente do que foi gravado", vm.ErrorsSub);
+        Assert.Equal(["Padrão", "Passada 1"], vm.MatrixColumns);
+        Assert.All(vm.Matrix, r => Assert.True(Assert.Single(r.Cells).IsWait));
+        Assert.Equal(0, vm.CheckProgress);
+    }
+
     // O último teste completo fica salvo; interrompido não conta.
     [Fact]
     public async Task UltimoTeste_MostraESalva()
@@ -287,11 +344,11 @@ public class MemoryViewModelTests
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 11, 20, 23, 0, 0, TimeSpan.Zero));
         time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("BRT", TimeSpan.FromHours(-3), "BRT", "BRT"));
         var salvos = new List<MemoryCheckRecord>();
-        var vm = Vm(loadLast: () => new MemoryCheckRecord(new DateTimeOffset(2026, 11, 15, 21, 30, 0, TimeSpan.FromHours(-3)), 2, 0, 18L << 30, TimeSpan.FromMinutes(41)),
+        var vm = Vm(loadLast: () => new MemoryCheckRecord(new DateTimeOffset(2026, 11, 15, 21, 30, 0, TimeSpan.FromHours(-3)), 3, 0, 18L << 30, TimeSpan.FromMinutes(41)),
             saveLast: salvos.Add, time: time);
         vm.RefreshSummary();
         Assert.True(vm.HasLast);
-        Assert.Equal(("2 passadas, 0 erros", "15/11/2026, levou 41 min"), (vm.LastTitle, vm.LastSub));
+        Assert.Equal(("3 passadas, 0 erros", "15/11/2026, levou 41 min"), (vm.LastTitle, vm.LastSub));
 
         await vm.StartCheckCommand.ExecuteAsync(null);
         var salvo = Assert.Single(salvos);

@@ -15,7 +15,10 @@ public sealed class MemoryCheckStore(AppPaths paths)
 {
     public string File => Path.Combine(paths.Root, "memoria-ultimo-teste.json");
 
-    public MemoryCheckRecord? Load() => JsonFileStore.TryLoad(File, MemoryCheckJsonContext.Default.MemoryCheckRecord);
+    /// <summary>O último teste salvo, ou null sem arquivo ou com valores impossíveis (arquivo mexido ou de outra versão).</summary>
+    public MemoryCheckRecord? Load() =>
+        JsonFileStore.TryLoad(File, MemoryCheckJsonContext.Default.MemoryCheckRecord) is { Passes: >= 1 and <= 5, Errors: >= 0 } r
+        && r.Duration >= TimeSpan.Zero && r.TestedBytes >= 0 ? r : null;
 
     public void Save(MemoryCheckRecord record) => JsonFileStore.Save(File, record, MemoryCheckJsonContext.Default.MemoryCheckRecord);
 }

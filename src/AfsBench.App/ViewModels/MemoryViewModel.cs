@@ -25,6 +25,81 @@ public sealed partial class StepItem : ObservableObject
 }
 
 /// <summary>
+/// Uma célula da grade padrões x passadas: falta (tracejada), conferindo (com a barra do padrão), feita (sem erro ou
+/// com os erros dela) ou parou (o teste parou nela).
+/// </summary>
+public sealed partial class MatrixCell : ObservableObject
+{
+    [ObservableProperty] public partial bool IsWait { get; private set; } = true;
+    [ObservableProperty] public partial bool IsRunning { get; private set; }
+    [ObservableProperty] public partial bool IsDone { get; private set; }
+    [ObservableProperty] public partial bool IsStopped { get; private set; }
+    [ObservableProperty] public partial bool HasErrors { get; private set; }
+    [ObservableProperty] public partial double Fraction { get; private set; }
+    [ObservableProperty] public partial string Text { get; private set; } = "ainda vai rodar";
+    [ObservableProperty] public partial string? Detail { get; private set; }
+    internal long Errors { get; private set; }
+
+    private void State(bool wait, bool running, bool done, bool stopped)
+    {
+        IsWait = wait;
+        IsRunning = running;
+        IsDone = done;
+        IsStopped = stopped;
+    }
+
+    internal void Wait()
+    {
+        State(true, false, false, false);
+        HasErrors = false;
+        Errors = 0;
+        Fraction = 0;
+        Text = "ainda vai rodar";
+        Detail = null;
+    }
+
+    internal void Run(double fraction, long errors)
+    {
+        State(false, true, false, false);
+        Fraction = fraction;
+        Errors = errors;
+        HasErrors = errors > 0;
+        Text = errors > 0 ? Erros(errors) : "conferindo";
+        Detail = $"{(int)Math.Floor(fraction * 100)}%";
+    }
+
+    internal void Done(long errors, string tested)
+    {
+        State(false, false, true, false);
+        Fraction = 1;
+        Errors = errors;
+        HasErrors = errors > 0;
+        Text = errors > 0 ? Erros(errors) : "sem erro";
+        Detail = tested;
+    }
+
+    internal void Stop()
+    {
+        State(false, false, false, true);
+        Text = HasErrors ? $"{Erros(Errors)}, parou" : $"parou em {(int)Math.Floor(Fraction * 100)}%";
+        Detail = null;
+    }
+
+    private static string Erros(long n) => $"{n.ToString("N0", CultureInfo.GetCultureInfo("pt-BR"))} erro{(n == 1 ? "" : "s")}";
+}
+
+/// <summary>O começo de uma linha da grade: "3. Bits andando" e o que o padrão faz.</summary>
+public sealed record PatternHeader(string Name, string Description);
+
+/// <summary>Uma linha da grade: o padrão e uma célula por passada. Items junta os dois para a linha da tela.</summary>
+public sealed class PatternRow(PatternHeader header, IReadOnlyList<MatrixCell> cells)
+{
+    public PatternHeader Header { get; } = header;
+    public IReadOnlyList<MatrixCell> Cells { get; } = cells;
+    public IReadOnlyList<object> Items { get; } = [header, .. cells];
+}
+
+/// <summary>
 /// Um slot da placa na lista "Seus pentes": "B1", "Team Group, 8 GB DDR4", "aceita 3200, " e "rodando a 2400" (laranja
 /// quando roda abaixo do que aceita) e o canal. Slot vazio só tem o rótulo.
 /// </summary>
@@ -96,8 +171,16 @@ public sealed partial class MemoryViewModel(
     {
         foreach (var o in PassOptions)
             o.IsSelected = o.Value == value;
-        if (!IsChecking)
-            ResetTiles(value);
+        if (IsChecking)
+            return;
+        // Outra escolha de passadas: o resultado anterior sai junto com os quadros.
+        ResetTiles(value);
+        CheckVerdict = null;
+        CheckResultText = null;
+        CheckProgress = 0;
+        CheckErrorsText = "0";
+        HasErrors = false;
+        Badge(IdleBadge, null);
     }
 
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(MeasureCommand), nameof(StartCheckCommand), nameof(StopCheckCommand))]
@@ -114,7 +197,8 @@ public sealed partial class MemoryViewModel(
 
     // Os 6 quadros
     [ObservableProperty] public partial string ErrorsSub { get; private set; } = "nenhum valor voltou diferente do que foi gravado";
-    [ObservableProperty] public partial string ErrorsBadge { get; private set; } = "O teste ainda não rodou";
+    [ObservableProperty] public partial string ErrorsBadge { get; private set; } = IdleBadge;
+    private const string IdleBadge = "Aperte Iniciar para começar";
     [ObservableProperty] public partial bool BadgeOk { get; private set; }
     [ObservableProperty] public partial bool BadgeWarn { get; private set; }
     [ObservableProperty] public partial bool BadgeBad { get; private set; }
@@ -132,6 +216,18 @@ public sealed partial class MemoryViewModel(
     [ObservableProperty] public partial string PatternSub { get; private set; } = "cada passada repete os 5 padrões";
     public IReadOnlyList<StepItem> PatternSteps { get; } = Steps(MemoryCheck.PatternNames.Count);
     [ObservableProperty] public partial string? RateValue { get; private set; }
+
+    // Grade padrões x passadas (refeita só quando muda o número de passadas)
+    [ObservableProperty] public partial IReadOnlyList<PatternRow> Matrix { get; private set; } = Grade(3);
+    [ObservableProperty] public partial IReadOnlyList<string> MatrixColumns { get; private set; } = Colunas(3);
+    private MatrixCell? runningCell;
+    private long errorsBefore;
+
+    private static PatternRow[] Grade(int passes) =>
+        [.. MemoryCheck.PatternNames.Select((n, i) => new PatternRow(new($"{i + 1}. {n}", MemoryCheck.PatternDescriptions[i]),
+            [.. Enumerable.Range(0, passes).Select(_ => new MatrixCell())]))];
+
+    private static string[] Colunas(int passes) => ["Padrão", .. Enumerable.Range(1, passes).Select(p => $"Passada {p}")];
 
     partial void OnFreeTextChanged(string value)
     {
@@ -305,6 +401,11 @@ public sealed partial class MemoryViewModel(
         }
         finally
         {
+            // Nada fica como "agora" depois do fim (terminou, parou ou deu erro).
+            foreach (var s in PassSteps.Concat(PatternSteps))
+                s.IsCurrent = false;
+            runningCell?.Stop();
+            runningCell = null;
             IsChecking = false;
             CheckStatusText = "Parado";
             checkCts.Dispose();
@@ -327,6 +428,16 @@ public sealed partial class MemoryViewModel(
     {
         if (PassSteps.Count != passes)
             PassSteps = Steps(passes);
+        if (Matrix[0].Cells.Count != passes)
+        {
+            Matrix = Grade(passes);
+            MatrixColumns = Colunas(passes);
+        }
+        foreach (var row in Matrix)
+            foreach (var c in row.Cells)
+                c.Wait();
+        runningCell = null;
+        errorsBefore = 0;
         foreach (var s in PassSteps.Concat(PatternSteps))
             s.IsDone = s.IsCurrent = false;
         PassValue = "0";
@@ -405,6 +516,31 @@ public sealed partial class MemoryViewModel(
             RemainingValue = "0";
             RemainingUnit = "min";
             RemainingText = "terminando";
+        }
+
+        // Grade: as células antes da de agora ficam feitas; a de agora mostra a barra e os erros dela.
+        var index = (p.Pass - 1) * PatternCount + pattern - 1;
+        var passes = Matrix[0].Cells.Count;
+        for (var i = 0; i < index && i < passes * PatternCount; i++)
+        {
+            var c = Matrix[i % PatternCount].Cells[i / PatternCount];
+            if (!c.IsDone)
+                c.Done(0, FreeText);
+        }
+        if (p.Pass - 1 < passes)
+        {
+            var cell = Matrix[pattern - 1].Cells[p.Pass - 1];
+            if (p.PatternFraction >= 1)
+            {
+                cell.Done(p.Errors - errorsBefore, FreeText);
+                errorsBefore = p.Errors;
+                runningCell = null;
+            }
+            else
+            {
+                cell.Run(p.PatternFraction, p.Errors - errorsBefore);
+                runningCell = cell;
+            }
         }
 
         if (p.Errors > 0)

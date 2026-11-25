@@ -145,6 +145,53 @@
     <Style Selector="Border.step.pass.now"><Setter Property="Background" Value="{DynamicResource Afs.Cpu}" /></Style>
     <Style Selector="Border.step.pat.now"><Setter Property="Background" Value="{DynamicResource Afs.Game}" /></Style>
 
+    <!-- Grade padrões x passadas (.pn e .cl do modelo): feito verde, conferindo com contorno, falta tracejado -->
+    <Style Selector="Border.pn">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="16,6" /><Setter Property="Margin" Value="5,0" /><Setter Property="MinHeight" Value="34" />
+    </Style>
+    <Style Selector="Panel.cl"><Setter Property="Margin" Value="5,0" /><Setter Property="MinHeight" Value="34" /></Style>
+    <Style Selector="Panel.cl Border.clbg">
+      <Setter Property="CornerRadius" Value="14" /><Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="2" /><Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Panel.cl Rectangle.cldash">
+      <Setter Property="IsVisible" Value="False" /><Setter Property="RadiusX" Value="14" /><Setter Property="RadiusY" Value="14" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="Opacity" Value="0.5" />
+      <Setter Property="StrokeThickness" Value="1.5" /><Setter Property="StrokeDashArray" Value="4,3" />
+    </Style>
+    <Style Selector="Panel.cl.wait Rectangle.cldash, Panel.cl.stop Rectangle.cldash"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Panel.cl TextBlock.clt">
+      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.cl TextBlock.cld"><Setter Property="FontSize" Value="12" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Panel.cl.wait TextBlock, Panel.cl.stop TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="FontWeight" Value="Normal" />
+    </Style>
+    <Style Selector="Panel.cl.done Border.clbg"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Panel.cl.done TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Panel.cl.run Border.clbg">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+    <Style Selector="Panel.cl.run TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Panel.cl.err Border.clbg"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Panel.cl.err TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Path.clic">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="2" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.OkInk}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.cl.err Path.clic"><Setter Property="Stroke" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="ProgressBar.mini">
+      <Setter Property="Height" Value="8" /><Setter Property="MinHeight" Value="8" /><Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /><Setter Property="MinWidth" Value="20" />
+    </Style>
+    <Style Selector="ProgressBar.mini /template/ Border#ProgressBarTrack">
+      <Setter Property="Background" Value="{DynamicResource Afs.Line}" /><Setter Property="CornerRadius" Value="4" />
+    </Style>
+    <Style Selector="ProgressBar.mini /template/ Border#PART_Indicator"><Setter Property="CornerRadius" Value="4" /></Style>
+
     <!-- Veredito -->
     <Style Selector="TextBlock.ok"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
     <Style Selector="TextBlock.alerta"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
@@ -157,9 +204,10 @@
     <Grid Name="Root" ColumnDefinitions="420,*" ColumnSpacing="14" Margin="0,0,12,8">
       <!-- Esquerda: seus pentes -->
       <Border Name="Sticks" Classes="pc">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="10">
+        <!-- O desenho fica com o que sobra (no mínimo 160), então o cartão enche a altura sem vão -->
+        <Grid RowDefinitions="Auto,*,Auto,Auto,Auto,Auto" RowSpacing="10">
           <TextBlock Text="Seus pentes" FontSize="16" FontWeight="Bold" />
-          <art:RamArt Grid.Row="1" Name="Art" Height="230" Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" />
+          <art:RamArt Grid.Row="1" Name="Art" MinHeight="160" Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" />
           <ItemsControl Grid.Row="2" Name="SlotList" ItemsSource="{Binding Slots}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
@@ -213,13 +261,13 @@
               <TextBlock Classes="small sub" Text="{Binding LastSub}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
-          <TextBlock Grid.Row="6" Classes="note" TextWrapping="Wrap" LineHeight="19"
+          <TextBlock Grid.Row="5" Classes="note" TextWrapping="Wrap" LineHeight="19"
                      Text="Use quando comprar memória nova ou usada. Deixa o PC lento enquanto roda e só confere a parte da RAM que o Windows deixa livre. Para conferir 100%, use o MemTest86 num pendrive." />
         </Grid>
       </Border>
 
       <!-- Direita: o topo do teste e os 6 quadros -->
-      <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="14">
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*" RowSpacing="14">
         <Border Classes="pc" Padding="20,14" MinHeight="86">
           <Panel>
             <!-- Rodando: o que está conferindo, a barra, os erros e Parar -->
@@ -295,14 +343,14 @@
           </Panel>
         </Border>
 
-        <!-- Os 6 quadros: erros, conferido, falta; passada, padrão, velocidade -->
-        <Grid Grid.Row="1" Name="Tiles" ColumnDefinitions="*,*,*" RowDefinitions="*,*" ColumnSpacing="12" RowSpacing="12">
+        <!-- Os 6 quadros com a altura deles: erros, conferido, falta; passada, padrão, velocidade -->
+        <Grid Grid.Row="1" Name="Tiles" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="12">
           <c:Tile Classes="q" IconKey="shield" Accent="{DynamicResource Afs.Ok}" Title="Erros encontrados"
                   Value="{Binding CheckErrorsText}" Sub="{Binding ErrorsSub}"
                   Classes.ok="{Binding !HasErrors}" Classes.bad="{Binding HasErrors}">
             <c:Tile.Footer>
               <Border Classes="badge" Classes.ok="{Binding BadgeOk}" Classes.warn="{Binding BadgeWarn}" Classes.bad="{Binding BadgeBad}">
-                <TextBlock Name="Badge" Text="{Binding ErrorsBadge}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ErrorsBadge}" />
+                <TextBlock Name="Badge" Text="{Binding ErrorsBadge}" TextWrapping="Wrap" />
               </Border>
             </c:Tile.Footer>
           </c:Tile>
@@ -346,6 +394,57 @@
             <c:Tile.Footer><TextBlock Classes="note" Text="o PC fica lento enquanto isso roda" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
           </c:Tile>
         </Grid>
+
+        <!-- Grade padrões x passadas: fica com o que sobra da altura; as linhas dividem o cartão -->
+        <Border Grid.Row="2" Name="MatrixCard" Classes="pc" MinHeight="250">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+            <ItemsControl Name="MatrixHead" ItemsSource="{Binding MatrixColumns}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Classes="small" FontSize="13" Text="{Binding}" Margin="11,0" TextTrimming="CharacterEllipsis" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ItemsControl Grid.Row="1" Name="MatrixRows" ItemsSource="{Binding Matrix}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PatternRow">
+                  <ItemsControl ItemsSource="{Binding Items}" Margin="0,3">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.DataTemplates>
+                      <!-- O padrão: nome e o que faz, numa linha só (cabe também com o aviso de administrador aberto) -->
+                      <DataTemplate DataType="vm:PatternHeader">
+                        <Border Classes="pn">
+                          <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}">
+                            <Run Text="{Binding Name}" FontSize="15" FontWeight="Bold" />
+                            <Run Text="{Binding Description}" FontSize="12" Foreground="{DynamicResource Afs.Muted}" />
+                          </TextBlock>
+                        </Border>
+                      </DataTemplate>
+                      <!-- Uma passada desse padrão -->
+                      <DataTemplate DataType="vm:MatrixCell">
+                        <Panel Classes="cl" Classes.done="{Binding IsDone}" Classes.run="{Binding IsRunning}"
+                               Classes.wait="{Binding IsWait}" Classes.stop="{Binding IsStopped}" Classes.err="{Binding HasErrors}">
+                          <Border Classes="clbg" />
+                          <Rectangle Classes="cldash" />
+                          <Grid ColumnDefinitions="Auto,Auto,*,Auto" Margin="14,6" VerticalAlignment="Center">
+                            <Path Classes="clic" Data="{StaticResource Icon.check}" IsVisible="{Binding IsDone}" Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="1" Classes="clt" Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
+                            <ProgressBar Grid.Column="2" Classes="mini" Value="{Binding Fraction}" IsVisible="{Binding IsRunning}" Margin="10,0" />
+                            <TextBlock Grid.Column="3" Classes="cld" Text="{Binding Detail}" Margin="10,0,0,0" />
+                          </Grid>
+                        </Panel>
+                      </DataTemplate>
+                    </ItemsControl.DataTemplates>
+                  </ItemsControl>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Grid.Row="2" Classes="small" FontSize="13" TextWrapping="Wrap"
+                       Text="Um erro em qualquer quadrado já indica problema na memória. Todas as passadas sem erro: memória boa para usar." />
+          </Grid>
+        </Border>
       </Grid>
     </Grid>
   </ScrollViewer>
