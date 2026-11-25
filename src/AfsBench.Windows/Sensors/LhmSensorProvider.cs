@@ -14,16 +14,14 @@ public sealed class LhmSensorProvider : ISensorProvider
     private readonly Computer computer;
     private readonly Lock gate = new();
     private readonly Dictionary<string, double?> tdpCache = [];
-    private readonly Func<IReadOnlyList<NicInfo>> readNics;
-    private string? nicListKey;
-    private IReadOnlyDictionary<Guid, string> keptNics = new Dictionary<Guid, string>();
+    private readonly NicFilter nics;
 
     public LhmSensorProvider() : this(NicFlags.Read) { }
 
     /// <param name="readNics">Lê as marcas das placas de rede (o WMI no programa; uma lista falsa nos testes).</param>
-    public LhmSensorProvider(Func<IReadOnlyList<NicInfo>> readNics)
+    public LhmSensorProvider(Func<IReadOnlyList<NicInfo>> readNics, TimeProvider? time = null)
     {
-        this.readNics = readNics;
+        nics = new NicFilter(readNics, time);
         computer = new Computer
         {
             IsCpuEnabled = true,
@@ -47,49 +45,33 @@ public sealed class LhmSensorProvider : ISensorProvider
     {
         var readings = new List<SensorReading>(128);
         lock (gate)
-        {
-            RefreshKeptNics(computer.Hardware);
-            foreach (var hardware in computer.Hardware)
-            {
-                if (hardware.HardwareType == HardwareType.Network)
-                {
-                    // Só a placa física e ligada; VPN, filtros do Windows e placas desligadas ficam de fora.
-                    if (NetworkAdapters.GuidOf(hardware.Identifier.ToString()) is not { } nic || !keptNics.TryGetValue(nic, out var nicName))
-                        continue;
-                    Collect(hardware, hardware.Identifier.ToString(), LhmMapping.ComponentType(hardware.HardwareType), nicName, readings);
-                    continue;
-                }
-                ReadHardware(hardware, readings);
-                if (hardware.HardwareType == HardwareType.Cpu)
-                    AddTdp(hardware, readings);
-            }
-        }
+            ReadAll(computer.Hardware, nics, readings, AddTdp);
         return readings;
     }
 
     /// <summary>
-    /// Lê as marcas das placas de rede só quando a lista de placas do LHM muda (o WMI é lento para cada leitura).
-    /// Se o WMI falhar, nenhuma placa entra (melhor vazio do que 20 placas de lixo).
+    /// Lê todos os dispositivos. Placa de rede só entra se o <see cref="NicFilter"/> disser que é física e ligada;
+    /// o filtro nunca espera o WMI, então uma leitura de rede travada não segura os outros sensores.
     /// </summary>
-    private void RefreshKeptNics(IEnumerable<IHardware> hardware)
+    public static void ReadAll(IEnumerable<IHardware> hardware, NicFilter nics, List<SensorReading> into,
+        Action<IHardware, List<SensorReading>>? afterCpu = null)
     {
-        var key = string.Join('|', hardware.Where(h => h.HardwareType == HardwareType.Network)
+        var all = hardware.ToList();
+        var key = string.Join('|', all.Where(h => h.HardwareType == HardwareType.Network)
             .Select(h => h.Identifier.ToString()).Order(StringComparer.Ordinal));
-        if (key == nicListKey)
-            return;
-        nicListKey = key;
-        if (key.Length == 0)
+        var kept = nics.Update(key);
+        foreach (var h in all)
         {
-            keptNics = new Dictionary<Guid, string>();
-            return;
-        }
-        try
-        {
-            keptNics = NetworkAdapters.Keep(readNics());
-        }
-        catch (Exception)
-        {
-            keptNics = new Dictionary<Guid, string>();
+            if (h.HardwareType == HardwareType.Network)
+            {
+                // Só a placa física e ligada; VPN, filtros do Windows e placas desligadas ficam de fora.
+                if (NetworkAdapters.GuidOf(h.Identifier.ToString()) is { } nic && kept.TryGetValue(nic, out var nicName))
+                    Collect(h, h.Identifier.ToString(), LhmMapping.ComponentType(h.HardwareType), nicName, into);
+                continue;
+            }
+            ReadHardware(h, into);
+            if (h.HardwareType == HardwareType.Cpu)
+                afterCpu?.Invoke(h, into);
         }
     }
 

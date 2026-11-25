@@ -8,6 +8,7 @@
     <ProjectReference Include="..\..\src\AfsBench.Windows\AfsBench.Windows.csproj" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="LibreHardwareMonitorLib" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
 
   </ItemGroup>
   <ItemGroup>

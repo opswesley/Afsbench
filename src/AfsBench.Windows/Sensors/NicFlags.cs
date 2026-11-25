@@ -15,7 +15,9 @@ public static class NicFlags
     {
         var list = new List<NicInfo>();
         var options = new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(5), ReturnImmediately = false };
-        using var searcher = new ManagementObjectSearcher(new ManagementScope(@"root\StandardCimv2"),
+        // Tempo limite também na conexão (o da enumeração não vale para ela). O NicFilter ainda corta em 8 s.
+        var scope = new ManagementScope(@"root\StandardCimv2", new ConnectionOptions { Timeout = TimeSpan.FromSeconds(5) });
+        using var searcher = new ManagementObjectSearcher(scope,
             new ObjectQuery("SELECT InterfaceGuid, InterfaceDescription, HardwareInterface, ConnectorPresent, InterfaceOperationalStatus FROM MSFT_NetAdapter"),
             options);
         foreach (var a in searcher.Get().Cast<ManagementBaseObject>())
