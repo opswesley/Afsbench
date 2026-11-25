@@ -2,83 +2,346 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              xmlns:p="using:AfsBench.App.Presentation"
+             xmlns:c="using:AfsBench.App.Controls"
+             xmlns:art="using:AfsBench.App.Controls.Art"
              x:Class="AfsBench.App.Views.GpuView"
-             x:DataType="vm:GpuViewModel">
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="{Binding Title}" />
-        <TextBlock Classes="sub" Text="{Binding Subtitle}" />
-      </StackPanel>
-      <!-- Ao vivo -->
-      <UniformGrid Columns="7" Rows="1">
-        <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="USO" /><TextBlock Classes="big" Text="{Binding Load}" /></StackPanel></Border>
-        <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="TEMPERATURA" /><TextBlock Classes="big" Text="{Binding Temp}" /></StackPanel></Border>
-        <Border Classes="tile" Margin="0,0,10,0" ToolTip.Tip="{Binding HotspotTip}"><StackPanel><TextBlock Classes="label" Text="{Binding HotspotLabel}" /><TextBlock Classes="big" Text="{Binding Hotspot}" /></StackPanel></Border>
-        <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="CLOCK" /><TextBlock Classes="big" Text="{Binding Clock}" /></StackPanel></Border>
-        <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="CONSUMO" /><TextBlock Classes="big" Text="{Binding Power}" /></StackPanel></Border>
-        <Border Classes="tile" Margin="0,0,10,0"><StackPanel><TextBlock Classes="label" Text="VENTOINHA" /><TextBlock Classes="big" Text="{Binding Fan}" /></StackPanel></Border>
-        <Border Classes="tile"><StackPanel><TextBlock Classes="label" Text="VRAM EM USO" /><TextBlock Classes="big" Text="{Binding Vram}" FontSize="20" TextWrapping="Wrap" /></StackPanel></Border>
-      </UniformGrid>
-      <!-- Perfis da placa (NVIDIA, lógica do ResetExplode) -->
-      <Border Classes="card" DataContext="{Binding Tuning}" IsVisible="{Binding $parent[UserControl].((vm:GpuViewModel)DataContext).Tuning, Converter={x:Static ObjectConverters.IsNotNull}}">
-        <StackPanel Spacing="10" x:DataType="vm:GpuTuningViewModel">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="label" Text="PERFIS DA PLACA" />
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                       Text="Limite de energia e teto de clock pelo driver da NVIDIA, sempre dentro do que ele aceita. Não mexe em voltagem. Volta ao padrão quando você fecha o AfsBench ou reinicia o PC. Depois de trocar, rode um benchmark de placa para conferir." />
-            <TextBlock Text="{Binding State}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
-          </StackPanel>
-          <UniformGrid Columns="4" IsVisible="{Binding Available}">
-            <Button Margin="0,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Economico">
-              <StackPanel><TextBlock Text="ECONÔMICO" FontWeight="SemiBold" /><TextBlock Text="{Binding EconomicoText}" FontSize="11" /><TextBlock Text="menos calor e barulho" FontSize="11" Opacity="0.7" /></StackPanel>
-            </Button>
-            <Button Margin="0,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Equilibrado">
-              <StackPanel><TextBlock Text="EQUILIBRADO" FontWeight="SemiBold" /><TextBlock Text="{Binding EquilibradoText}" FontSize="11" /><TextBlock Text="quase o mesmo FPS, mais fria" FontSize="11" Opacity="0.7" /></StackPanel>
-            </Button>
-            <Button Margin="0,0,8,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Padrao">
-              <StackPanel><TextBlock Text="PADRÃO" FontWeight="SemiBold" /><TextBlock Text="{Binding PadraoText}" FontSize="11" /><TextBlock Text="como veio de fábrica" FontSize="11" Opacity="0.7" /></StackPanel>
-            </Button>
-            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Command="{Binding ApplyCommand}" CommandParameter="Parrudo">
-              <StackPanel><TextBlock Text="PARRUDO" FontWeight="SemiBold" /><TextBlock Text="{Binding ParrudoText}" FontSize="11" /><TextBlock Text="mais FPS, mais calor" FontSize="11" Opacity="0.7" /></StackPanel>
-            </Button>
-          </UniformGrid>
-          <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        </StackPanel>
-      </Border>
-      <ItemsControl ItemsSource="{Binding Sections}" Margin="0,0,0,20">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="p:InfoSection">
-            <StackPanel Width="400" Margin="0,0,14,10">
-              <TextBlock Classes="label" Text="{Binding Title, Converter={x:Static vm:UpperConverter.Instance}}" Margin="2,6,0,10" />
-              <ItemsControl ItemsSource="{Binding Cards}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="p:InfoCard">
-                    <Border Classes="card" Margin="0,0,0,12">
-                      <StackPanel Spacing="4">
-                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="15" TextWrapping="Wrap" Margin="0,0,0,8" />
-                        <ItemsControl ItemsSource="{Binding Rows}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="p:InfoRow">
-                              <Grid ColumnDefinitions="185,*" Margin="0,3">
-                                <TextBlock Classes="muted" Text="{Binding Label}" FontSize="13" />
-                                <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" />
-                              </Grid>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </StackPanel>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+             x:DataType="vm:GpuViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Hardware > Placa de vídeo (docs/design-salvo/placa-video/placa-video-deslizante.html). À esquerda o desenho da
+       placa girando e a ficha; à direita os 6 quadros ao vivo e os perfis num seletor deslizante, com os 4 quadros do
+       efeito, o gráfico do consumo dos últimos 2 minutos (com a linha do limite do perfil) e os botões. Escolher uma
+       parada não mexe na placa: só o botão Aplicar mexe. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <!-- Cartão (.pc): canto 18, padding 16,18 -->
+    <Style Selector="Border.pc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <!-- Ficha (.kv): chave apagada à esquerda, valor à direita -->
+    <Style Selector="TextBlock.sec">
+      <Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="Margin" Value="0,8,0,2" />
+    </Style>
+    <Style Selector="TextBlock.k">
+      <Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="MaxWidth" Value="190" /><Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.v">
+      <Setter Property="FontSize" Value="13" /><Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="TextWrapping" Value="Wrap" /><Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <!-- Quadros ao vivo (.lv): o Tile menor, número 28, linha de 34 -->
+    <Style Selector="c|Tile.lv">
+      <Setter Property="Padding" Value="14,12" /><Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Accent" Value="{DynamicResource Afs.Gpu}" />
+    </Style>
+    <Style Selector="c|Tile.lv /template/ TextBlock#PART_Value">
+      <Setter Property="FontSize" Value="28" /><Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="c|Tile.lv /template/ TextBlock#PART_Unit">
+      <Setter Property="FontSize" Value="12" /><Setter Property="Margin" Value="0,0,0,5" />
+    </Style>
+    <Style Selector="c|Tile.lv /template/ TextBlock#PART_NoRead">
+      <Setter Property="FontSize" Value="14" /><Setter Property="Margin" Value="0,0,0,5" />
+    </Style>
+    <Style Selector="c|Tile.lv /template/ c|SparkLine#PART_Spark">
+      <Setter Property="Height" Value="34" />
+    </Style>
+    <Style Selector="c|Tile.lv:comspark /template/ TextBlock#PART_Label">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Parada do seletor (.stop): bolinha de 44 com o ícone, nome em 16 e o limite embaixo -->
+    <Style Selector="Button.stop">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="200" /><Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.stop:disabled">
+      <Setter Property="Opacity" Value="0.45" /><Setter Property="Cursor" Value="No" />
+    </Style>
+    <Style Selector="Border.dot">
+      <Setter Property="Width" Value="44" /><Setter Property="Height" Value="44" /><Setter Property="CornerRadius" Value="22" />
+      <Setter Property="BorderThickness" Value="4" /><Setter Property="BorderBrush" Value="#3a4a7a" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" /><Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.dot Path">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.stop:pointerover Border.dot">
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Border.dot.on, Button.stop:pointerover Border.dot.on">
+      <Setter Property="BorderBrush" Value="White" /><Setter Property="Background" Value="{DynamicResource Afs.Text}" />
+      <Setter Property="BoxShadow" Value="0 0 0 6 #22FFFFFF" />
+    </Style>
+    <Style Selector="Border.dot.on Path">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <!-- Quadro do efeito (.ef) -->
+    <Style Selector="Border.ef">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+    <Style Selector="TextBlock.efv">
+      <Setter Property="FontSize" Value="24" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <Style Selector="TextBlock.eft">
+      <Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <!-- Root.MinHeight segue a altura visível (no código da tela), para o gráfico esticar até embaixo sem faixa vazia.
+         A largura da coluna da esquerda e o número de quadros por linha também vêm do código (1366 fica mais estreito). -->
+    <Grid Name="Root" ColumnDefinitions="600,*" ColumnSpacing="14" Margin="0,0,12,8">
+      <!-- Esquerda: o desenho da placa e a ficha -->
+      <Border Name="Hero" CornerRadius="22" Background="{DynamicResource Afs.Card}" ClipToBounds="True">
+        <Panel>
+          <Border CornerRadius="22">
+            <Border.Background>
+              <RadialGradientBrush Center="50%,30%" GradientOrigin="50%,30%" RadiusX="65%" RadiusY="65%">
+                <GradientStop Color="#38FF9A52" Offset="0" />
+                <GradientStop Color="#00FF9A52" Offset="1" />
+              </RadialGradientBrush>
+            </Border.Background>
+          </Border>
+          <StackPanel Spacing="12" Margin="22,18">
+            <StackPanel Orientation="Horizontal" Spacing="10" ToolTip.Tip="{Binding Title}">
+              <TextBlock Text="{Binding ShortName}" FontSize="21" FontWeight="Bold" VerticalAlignment="Bottom" />
+              <TextBlock Classes="small" FontSize="13.5" Text="{Binding Brand}" VerticalAlignment="Bottom" Margin="0,0,0,2"
+                         IsVisible="{Binding Brand, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+            <art:GpuArt Name="Art" Height="290" Spec="{Binding Spec}" Accent="{DynamicResource Afs.Gpu}" Spinning="True" />
+            <!-- Sem ficha ainda: "Lendo a placa..." ou "Nenhuma placa de vídeo encontrada." -->
+            <TextBlock Classes="small" FontSize="13" Text="{Binding Subtitle}" TextWrapping="Wrap"
+                       IsVisible="{Binding !Sections.Count}" />
+            <ItemsControl ItemsSource="{Binding Sections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="p:InfoSection">
+                  <ItemsControl ItemsSource="{Binding Cards}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="p:InfoCard">
+                        <StackPanel>
+                          <!-- O título da parte; de onde veio (lido do driver, banco de dados) fica na dica -->
+                          <TextBlock Classes="sec" Text="{Binding $parent[ItemsControl].((p:InfoSection)DataContext).Title}"
+                                     ToolTip.Tip="{Binding Title}" />
+                          <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="p:InfoRow">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,3">
+                                  <TextBlock Classes="k" Text="{Binding Label}" VerticalAlignment="Top" />
+                                  <TextBlock Grid.Column="1" Classes="v" Text="{Binding Value}" />
+                                </Grid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Panel>
+      </Border>
+
+      <!-- Direita: ao vivo em cima e os perfis embaixo -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="14">
+        <Grid Name="Live" ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="10" RowSpacing="10">
+          <c:Tile Classes="lv" IconKey="gauge" Title="Uso" Value="{Binding LoadValue}" Unit="%" Sub="{Binding VramSub}"
+                  Spark="{Binding LoadSpark}" SparkMin="0" SparkMax="100" />
+          <c:Tile Grid.Column="1" Classes="lv" IconKey="thermometer" Title="Temperatura" Value="{Binding TempValue}" Unit="°C"
+                  Spark="{Binding TempSpark}" SparkMin="20" SparkMax="100" />
+          <c:Tile Grid.Column="2" Classes="lv" IconKey="memory" Title="{Binding HotspotLabel}" Value="{Binding HotspotValue}" Unit="°C"
+                  Spark="{Binding HotspotSpark}" SparkMin="20" SparkMax="110" ToolTip.Tip="{Binding HotspotTip}" />
+          <c:Tile Grid.Column="3" Classes="lv" IconKey="clock" Title="Clock" Value="{Binding ClockValue}" Unit="MHz"
+                  Spark="{Binding ClockSpark}" SparkMin="0" SparkMax="3200" />
+          <c:Tile Grid.Column="4" Classes="lv" IconKey="bolt" Title="Consumo" Value="{Binding PowerValue}" Unit="W"
+                  Spark="{Binding PowerSpark}" SparkMin="0" SparkMax="{Binding Tuning.ChartMax, FallbackValue=160}" />
+          <c:Tile Grid.Column="5" Classes="lv" IconKey="fan" Title="Ventoinha" Value="{Binding FanValue}" Unit="{Binding FanUnit}"
+                  Spark="{Binding FanSpark}" SparkMin="0" SparkMax="{Binding FanSparkMax}" />
+        </Grid>
+
+        <!-- Perfis da placa (NVIDIA, lógica do ResetExplode) -->
+        <Border Grid.Row="1" Name="Perfis" Classes="pc" DataContext="{Binding Tuning}"
+                IsVisible="{Binding $parent[UserControl].((vm:GpuViewModel)DataContext).Tuning, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <Grid x:DataType="vm:GpuTuningViewModel" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto" RowSpacing="14">
+            <!-- Título, a etiqueta e o perfil em uso -->
+            <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="12">
+              <TextBlock Text="Perfis da placa" FontSize="18" FontWeight="Bold" VerticalAlignment="Center" />
+              <Border Grid.Column="1" Classes="tag" VerticalAlignment="Center"><TextBlock Text="só NVIDIA" /></Border>
+              <Border Grid.Column="2" HorizontalAlignment="Right" Background="{DynamicResource Afs.OkSoft}" CornerRadius="12" Padding="12,8"
+                      ToolTip.Tip="{Binding State}" IsVisible="{Binding Available}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic" Data="{StaticResource Icon.check}" Stroke="{DynamicResource Afs.OkInk}" />
+                  <TextBlock Text="{Binding InUseText}" FontWeight="SemiBold" Foreground="{DynamicResource Afs.OkInk}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <!-- O aviso de sempre e a leitura do driver (sem NVIDIA, o motivo de não ter perfis) -->
+            <StackPanel Grid.Row="1" Spacing="4">
+              <TextBlock Classes="small" FontSize="12.5" TextWrapping="Wrap"
+                         Text="Mexe só no limite de energia e no teto de clock, sempre dentro do que o driver da NVIDIA aceita. Não mexe em voltagem. Volta ao padrão quando você fecha o AfsBench ou reinicia o PC. Depois de trocar, rode um benchmark de placa para conferir." />
+              <TextBlock Classes="small" FontSize="12.5" TextWrapping="Wrap" Text="{Binding State}" />
+            </StackPanel>
+
+            <!-- O seletor: linha do mais frio (verde) ao mais forte (vermelho), com as 4 paradas -->
+            <Panel Grid.Row="2" Height="112" Margin="40,0" IsVisible="{Binding Available}">
+              <Border Height="10" CornerRadius="5" VerticalAlignment="Top" Margin="0,17,0,0">
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                    <GradientStop Color="#5fe0a2" Offset="0" />
+                    <GradientStop Color="#3ed6ff" Offset="0.45" />
+                    <GradientStop Color="#ff9a52" Offset="0.8" />
+                    <GradientStop Color="#ff5c7a" Offset="1" />
+                  </LinearGradientBrush>
+                </Border.Background>
+              </Border>
+              <c:StopsPanel>
+                <Border c:StopsPanel.At="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).Stops[0].Position}" DataContext="{Binding Stops[0]}">
+                  <Button x:DataType="vm:GpuProfileStop" Classes="stop" IsEnabled="{Binding IsEnabled}"
+                          Command="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True">
+                    <StackPanel Spacing="8">
+                      <Border Classes="dot" Classes.on="{Binding IsSelected}">
+                        <Path Classes="ic" Data="{StaticResource Icon.leaf}" />
+                      </Border>
+                      <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                      <TextBlock Classes="small" Text="{Binding Hint}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </Border>
+                <Border c:StopsPanel.At="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).Stops[1].Position}" DataContext="{Binding Stops[1]}">
+                  <Button x:DataType="vm:GpuProfileStop" Classes="stop" IsEnabled="{Binding IsEnabled}"
+                          Command="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True">
+                    <StackPanel Spacing="8">
+                      <Border Classes="dot" Classes.on="{Binding IsSelected}">
+                        <Path Classes="ic" Data="{StaticResource Icon.scale}" />
+                      </Border>
+                      <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                      <TextBlock Classes="small" Text="{Binding Hint}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </Border>
+                <Border c:StopsPanel.At="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).Stops[2].Position}" DataContext="{Binding Stops[2]}">
+                  <Button x:DataType="vm:GpuProfileStop" Classes="stop" IsEnabled="{Binding IsEnabled}"
+                          Command="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True">
+                    <StackPanel Spacing="8">
+                      <Border Classes="dot" Classes.on="{Binding IsSelected}">
+                        <Path Classes="ic" Data="{StaticResource Icon.target}" />
+                      </Border>
+                      <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                      <TextBlock Classes="small" Text="{Binding Hint}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </Border>
+                <Border c:StopsPanel.At="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).Stops[3].Position}" DataContext="{Binding Stops[3]}">
+                  <Button x:DataType="vm:GpuProfileStop" Classes="stop" IsEnabled="{Binding IsEnabled}"
+                          Command="{Binding #Perfis.((vm:GpuTuningViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="{Binding Tip}" ToolTip.ShowOnDisabled="True">
+                    <StackPanel Spacing="8">
+                      <Border Classes="dot" Classes.on="{Binding IsSelected}">
+                        <Path Classes="ic" Data="{StaticResource Icon.flame}" />
+                      </Border>
+                      <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Bold" HorizontalAlignment="Center" />
+                      <TextBlock Classes="small" Text="{Binding Hint}" HorizontalAlignment="Center" />
+                    </StackPanel>
+                  </Button>
+                </Border>
+              </c:StopsPanel>
+            </Panel>
+
+            <!-- O que muda com a parada escolhida -->
+            <Grid Grid.Row="3" ColumnDefinitions="*,*,*,*" ColumnSpacing="10" IsVisible="{Binding Available}">
+              <Border Classes="ef">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Limite de energia" />
+                  <TextBlock Classes="efv" Text="{Binding LimitText}" />
+                  <TextBlock Classes="small" Text="{Binding LimitSub}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="ef">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Teto de clock" />
+                  <TextBlock Classes="efv" Text="{Binding ClockText}" />
+                  <TextBlock Classes="small" Text="{Binding ClockSub}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="2" Classes="ef">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Nos jogos" />
+                  <TextBlock Classes="eft" Text="{Binding FpsText}" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="3" Classes="ef">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Temperatura" />
+                  <TextBlock Classes="eft" Text="{Binding TempText}" />
+                </StackPanel>
+              </Border>
+            </Grid>
+
+            <!-- Consumo dos últimos 2 minutos, com a linha tracejada do limite da parada escolhida -->
+            <Border Grid.Row="4" Background="{DynamicResource Afs.Field}" CornerRadius="14" Padding="16,12" MinHeight="190">
+              <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="16">
+                  <TextBlock Text="Consumo da placa nos últimos 2 minutos" FontWeight="Bold" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Line StartPoint="0,0" EndPoint="16,0" Stroke="{DynamicResource Afs.Gpu}" StrokeThickness="2.5" VerticalAlignment="Center" />
+                    <TextBlock Classes="small" Text="consumo" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" IsVisible="{Binding Available}">
+                    <Line StartPoint="0,0" EndPoint="16,0" Stroke="{DynamicResource Afs.Text}" StrokeThickness="2" StrokeDashArray="2,2" VerticalAlignment="Center" />
+                    <TextBlock Classes="small" Text="{Binding LimitLegend}" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="3" Classes="small" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             Text="quando o jogo pesa, a linha encosta no limite e não passa dele" />
+                </Grid>
+                <c:PowerChart Grid.Row="1" Name="Chart" MinHeight="140"
+                              Values="{Binding $parent[UserControl].((vm:GpuViewModel)DataContext).PowerHistory}"
+                              Slots="{x:Static vm:GpuViewModel.PowerPoints}"
+                              Max="{Binding ChartMax}" Limit="{Binding LimitWatts}"
+                              Stroke="{DynamicResource Afs.Gpu}" LimitBrush="{DynamicResource Afs.Text}" />
+              </Grid>
+            </Border>
+
+            <!-- Aplicar a parada escolhida e voltar ao padrão; o resultado (ou o aviso da placa protegida) ao lado -->
+            <Grid Grid.Row="5" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="10" IsVisible="{Binding Available}">
+              <Button Classes="rprimary" Command="{Binding ApplySelectedCommand}" ToolTip.Tip="{Binding Selected.Tip}">
+                <StackPanel Orientation="Horizontal" Spacing="7">
+                  <Path Classes="ic" Data="{StaticResource Icon.check}" Stroke="{DynamicResource Afs.Bg}" />
+                  <TextBlock Text="{Binding ApplyText}" Foreground="{DynamicResource Afs.Bg}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Grid.Column="1" Classes="soft" Command="{Binding ApplyCommand}" CommandParameter="Padrao"
+                      ToolTip.Tip="{Binding PadraoText}">
+                <TextBlock Text="Voltar ao padrão" />
+              </Button>
+              <TextBlock Grid.Column="2" Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" VerticalAlignment="Center"
+                         IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </Grid>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
   </ScrollViewer>
 </UserControl>

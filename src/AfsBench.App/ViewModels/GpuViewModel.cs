@@ -2,6 +2,7 @@ using System.Globalization;
 using AfsBench.App.Presentation;
 using AfsBench.Core.Formatting;
 using AfsBench.Core.Hardware;
+using AfsBench.Core.Presentation;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Testing;
 using AfsBench.Windows.Inventory;
@@ -11,9 +12,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 namespace AfsBench.App.ViewModels;
 
 /// <summary>
-/// Aba da placa de vídeo, no estilo do GPU-Z: ao vivo (sensores) no topo, e a ficha embaixo: o que a placa e o
-/// driver informam (DirectX, PCIe, limite de energia, VBIOS) e os dados de fábrica do chip (banco do ResetExplode),
-/// marcados como tal. A ficha é lida uma vez, em segundo plano, quando o inventário fica pronto.
+/// Aba da placa de vídeo: o desenho e a ficha à esquerda (o que a placa e o driver informam: DirectX, PCIe, limite de
+/// energia, VBIOS, e os dados de fábrica do chip do banco do ResetExplode, marcados como tal), os quadros ao vivo em
+/// cima e os perfis embaixo. A ficha é lida uma vez, em segundo plano, quando o inventário fica pronto. As linhas dos
+/// quadros e o gráfico do consumo são anéis de tamanho fixo (RollingSeries): nenhuma lista nova por leitura.
 /// </summary>
 public sealed partial class GpuViewModel(
     Func<HardwareInventory?> inventory, Func<string?, GpuCapabilities?> caps, Func<NvmlDetails?> nvml, Action<Action> post) : ObservableObject
@@ -38,28 +40,84 @@ public sealed partial class GpuViewModel(
     [ObservableProperty] public partial string Vram { get; private set; } = "-";
     [ObservableProperty] public partial IReadOnlyList<InfoSection> Sections { get; private set; } = [];
 
+    /// <summary>Pontos das linhas dos quadros (o último minuto, uma leitura por segundo).</summary>
+    public const int SparkPoints = 60;
+
+    /// <summary>Pontos do gráfico do consumo (os últimos 2 minutos).</summary>
+    public const int PowerPoints = 120;
+
+    // Os números dos 6 quadros ao vivo (null = sem leitura) e as linhas de cada um.
+    [ObservableProperty] public partial string? LoadValue { get; private set; }
+    [ObservableProperty] public partial string? TempValue { get; private set; }
+    [ObservableProperty] public partial string? HotspotValue { get; private set; }
+    [ObservableProperty] public partial string? ClockValue { get; private set; }
+    [ObservableProperty] public partial string? PowerValue { get; private set; }
+    [ObservableProperty] public partial string? FanValue { get; private set; }
+    [ObservableProperty] public partial string FanUnit { get; private set; } = "RPM";
+    [ObservableProperty] public partial double FanSparkMax { get; private set; } = 3000;
+    /// <summary>"VRAM em uso 1,9 de 8 GB", embaixo do uso.</summary>
+    [ObservableProperty] public partial string? VramSub { get; private set; }
+    public RollingSeries LoadSpark { get; } = new(SparkPoints);
+    public RollingSeries TempSpark { get; } = new(SparkPoints);
+    public RollingSeries HotspotSpark { get; } = new(SparkPoints);
+    public RollingSeries ClockSpark { get; } = new(SparkPoints);
+    public RollingSeries PowerSpark { get; } = new(SparkPoints);
+    public RollingSeries FanSpark { get; } = new(SparkPoints);
+    public RollingSeries PowerHistory { get; } = new(PowerPoints);
+
+    /// <summary>O desenho da placa; o nome curto ("RTX 5060") e a marca com a memória ("NVIDIA GeForce, 8 GB").</summary>
+    [ObservableProperty] public partial GpuArtSpec Spec { get; private set; } = PartArtSpec.Gpu(null, null);
+    [ObservableProperty] public partial string ShortName { get; private set; } = "Placa de vídeo";
+    [ObservableProperty] public partial string? Brand { get; private set; }
+
     public void Add(SensorSnapshot s)
     {
-        Load = Units.Format(SensorPicker.GpuLoad(s), "%");
-        Temp = Units.Format(SensorPicker.GpuTemp(s), "°C");
+        var load = SensorPicker.GpuLoad(s);
+        var temp = SensorPicker.GpuTemp(s);
+        Load = Units.Format(load, "%");
+        Temp = Units.Format(temp, "°C");
+        double? hotOrMem;
         if (SensorPicker.GpuHotSpot(s) is { } hot)
         {
+            hotOrMem = hot;
             Hotspot = Units.Format(hot, "°C");
-            HotspotLabel = "HOTSPOT";
+            HotspotLabel = "Hotspot";
             HotspotTip = "Ponto mais quente do chip da placa.";
         }
         else
         {
-            Hotspot = Units.Format(SensorPicker.GpuMemoryTemp(s), "°C");
-            HotspotLabel = "MEMÓRIA (VRAM)";
+            hotOrMem = SensorPicker.GpuMemoryTemp(s);
+            Hotspot = Units.Format(hotOrMem, "°C");
+            HotspotLabel = "Memória";
             HotspotTip = "Temperatura da memória de vídeo. Esta placa não informa hotspot (a NVIDIA tirou esse sensor das RTX 50; GPU-Z e HWiNFO também não mostram). Memória até uns 95 °C é normal.";
         }
-        Clock = Units.Format(SensorPicker.GpuClock(s), "MHz");
-        Power = Units.Format(SensorPicker.GpuPower(s), "W");
-        Fan = SensorPicker.GpuFanRpm(s) is { } rpm ? Units.Format(rpm, "RPM") : Units.Format(SensorPicker.GpuFanPercent(s), "%");
+        var clock = SensorPicker.GpuClock(s);
+        var power = SensorPicker.GpuPower(s);
+        Clock = Units.Format(clock, "MHz");
+        Power = Units.Format(power, "W");
+        var rpm = SensorPicker.GpuFanRpm(s);
+        var fan = rpm ?? SensorPicker.GpuFanPercent(s);
+        Fan = rpm is { } r ? Units.Format(r, "RPM") : Units.Format(fan, "%");
+        FanUnit = rpm is null && fan is not null ? "%" : "RPM";
+        FanSparkMax = FanUnit == "%" ? 100 : 3000;
         Vram = SensorPicker.VramUsedMb(s) is { } used && SensorPicker.VramTotalMb(s) is { } total
             ? $"{(used / 1024).ToString("0.0", PtBr)} / {(total / 1024).ToString("0", PtBr)} GB"
             : "-";
+        VramSub = Vram == "-" ? null : "VRAM em uso " + Vram.Replace(" / ", " de ", StringComparison.Ordinal);
+
+        LoadValue = Num(load);
+        TempValue = Num(temp);
+        HotspotValue = Num(hotOrMem);
+        ClockValue = Num(clock);
+        PowerValue = Num(power);
+        FanValue = Num(fan);
+        LoadSpark.Push(load);
+        TempSpark.Push(temp);
+        HotspotSpark.Push(hotOrMem);
+        ClockSpark.Push(clock);
+        PowerSpark.Push(power);
+        FanSpark.Push(fan);
+        PowerHistory.Push(power);
         // A ficha só uma vez, quando o inventário já existe (a leitura do DirectX leva alguns décimos de segundo).
         if (inventory() is { } inv && Interlocked.CompareExchange(ref loading, 1, 0) == 0)
             _ = Task.Run(() =>
@@ -70,13 +128,40 @@ public sealed partial class GpuViewModel(
                 try { n = gpu?.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) == true ? nvml() : null; }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { }
                 var sections = Build(gpu, c, n);
+                var vramBytes = c?.DedicatedVramBytes is > 0 ? c.DedicatedVramBytes : gpu?.VramBytes;
+                var (shortName, brand) = SplitName(gpu?.Name, vramBytes);
+                var spec = PartArtSpec.Gpu(gpu?.Name, vramBytes);
                 post(() =>
                 {
                     Title = gpu?.Name ?? "Placa de vídeo";
+                    ShortName = shortName;
+                    Brand = brand;
+                    Spec = spec;
                     Subtitle = gpu is null ? "Nenhuma placa de vídeo encontrada." : "Ao vivo e a ficha completa, no estilo do GPU-Z.";
                     Sections = sections;
                 });
             });
+    }
+
+    // Número inteiro com ponto no milhar ("2.610"); null quando não há leitura.
+    private static string? Num(double? v) => v is { } x && double.IsFinite(x) ? x.ToString("N0", PtBr) : null;
+
+    private static readonly string[] BrandWords = ["NVIDIA", "GeForce", "AMD", "Radeon", "Intel"];
+
+    /// <summary>"NVIDIA GeForce RTX 5060" e 8 GB viram ("RTX 5060", "NVIDIA GeForce, 8 GB").</summary>
+    public static (string ShortName, string? Brand) SplitName(string? name, long? vramBytes)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return ("Placa de vídeo", null);
+        var words = name.Replace("(R)", "", StringComparison.OrdinalIgnoreCase).Replace("(TM)", "", StringComparison.OrdinalIgnoreCase)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var brand = words.Where(w => BrandWords.Contains(w, StringComparer.OrdinalIgnoreCase)).ToList();
+        var rest = string.Join(' ', words.Where(w => !BrandWords.Contains(w, StringComparer.OrdinalIgnoreCase)));
+        if (rest.Length == 0)
+            (rest, brand) = (string.Join(' ', words), []);
+        var mem = vramBytes is > 0 ? $"{Math.Round(vramBytes.Value / (double)(1L << 30)):0} GB" : null;
+        var line = string.Join(", ", new[] { brand.Count > 0 ? string.Join(' ', brand) : null, mem }.Where(x => x is not null));
+        return (rest, line.Length > 0 ? line : null);
     }
 
     public static IReadOnlyList<InfoSection> Build(GpuInfo? gpu, GpuCapabilities? c, NvmlDetails? n)

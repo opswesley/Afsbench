@@ -11,6 +11,7 @@ public class ResourceTests
         "memory", "gpu", "disk", "network", "monitor",
         "play", "stop", "save", "download", "refresh", "search", "check", "x", "alert", "shield", "power", "swap",
         "chevron-down", "external", "list", "layers", "repeat", "bolt", "fan", "clock", "hourglass",
+        "leaf", "scale", "target", "flame",
         "twitch", "youtube", "tiktok"
     ];
 

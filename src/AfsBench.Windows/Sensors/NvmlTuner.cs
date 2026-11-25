@@ -9,7 +9,7 @@ namespace AfsBench.Windows.Sensors;
 /// Limite de energia e teto de clock da placa NVIDIA pelo driver (NVML). Tudo dentro do que o driver aceita, e o
 /// próprio driver volta ao padrão ao reiniciar o PC. Precisa de administrador.
 /// </summary>
-public sealed unsafe class NvmlTuner(NvmlReader reader)
+public sealed unsafe class NvmlTuner(NvmlReader reader) : IGpuTuner
 {
     private nint Dev => reader.FirstDevice;
 

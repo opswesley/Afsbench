@@ -30,10 +30,10 @@ public sealed class GpuViewModelTests
             new("g/" + name, "g", "RTX 5060", "GPU", AfsBench.Core.Sensors.SensorKind.Temperature, name, v, "°C");
         var vm = new GpuViewModel(() => null, _ => null, () => null, a => a());
         vm.Add(new(DateTimeOffset.Now, [Temp("GPU Core", 49), Temp("GPU Memory Junction", 60)]));
-        Assert.Equal("MEMÓRIA (VRAM)", vm.HotspotLabel);
+        Assert.Equal("Memória", vm.HotspotLabel);
         Assert.StartsWith("60", vm.Hotspot);
         vm.Add(new(DateTimeOffset.Now, [Temp("GPU Core", 49), Temp("GPU Hot Spot", 62)]));
-        Assert.Equal("HOTSPOT", vm.HotspotLabel);
+        Assert.Equal("Hotspot", vm.HotspotLabel);
     }
 
     [Fact]
