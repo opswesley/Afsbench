@@ -1,111 +1,352 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-                  x:Class="AfsBench.App.Views.MemoryView"
-             x:DataType="vm:MemoryViewModel">
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Memória RAM" />
-        <TextBlock Classes="sub" Text="Velocidade para mostrar na live e teste completo para conferir memória nova ou usada." />
-      </StackPanel>
+             xmlns:c="using:AfsBench.App.Controls"
+             xmlns:art="using:AfsBench.App.Controls.Art"
+             x:Class="AfsBench.App.Views.MemoryView"
+             x:DataType="vm:MemoryViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Testes > Memória RAM (docs/design-salvo/testes/memoria-quadros.html). À esquerda os pentes, slot por slot, o
+       total, o livre para o teste e o último teste completo. À direita o topo do teste (andamento, erros e Parar, ou
+       as passadas e Iniciar) e os 6 quadros. A velocidade da RAM não aparece aqui: foi para Benchmarks. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <!-- Cartão (.pc): canto 18, padding 16,18 -->
+    <Style Selector="Border.pc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
 
-      <!-- Resumo -->
-      <UniformGrid Columns="4" Rows="1">
-        <Border Classes="tile" Margin="0,0,10,0">
-          <StackPanel><TextBlock Classes="label" Text="TOTAL" /><TextBlock Classes="big" Text="{Binding TotalText}" /></StackPanel>
-        </Border>
-        <Border Classes="tile" Margin="0,0,10,0">
-          <StackPanel><TextBlock Classes="label" Text="PENTES" /><TextBlock Classes="big" Text="{Binding ModulesText}" FontSize="20" /></StackPanel>
-        </Border>
-        <Border Classes="tile" Margin="0,0,10,0">
-          <StackPanel><TextBlock Classes="label" Text="VELOCIDADE EM USO" /><TextBlock Classes="big" Text="{Binding ConfiguredSpeedText}" FontSize="20" /></StackPanel>
-        </Border>
-        <Border Classes="tile">
-          <StackPanel><TextBlock Classes="label" Text="MARCA" /><TextBlock Text="{Binding BrandsText}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" /></StackPanel>
-        </Border>
-      </UniformGrid>
+    <!-- Slot (.slot): rótulo 44x36, nome e velocidade, canal; vazio tracejado -->
+    <Style Selector="Border.slot">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,10" />
+    </Style>
+    <Style Selector="Border.sn">
+      <Setter Property="Width" Value="44" /><Setter Property="Height" Value="36" /><Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="Border.sn > TextBlock">
+      <Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="ExtraBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Ram}" />
+      <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.sn.empty > TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="Rectangle.dash">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="Opacity" Value="0.5" />
+      <Setter Property="StrokeThickness" Value="1.5" /><Setter Property="StrokeDashArray" Value="4,3" />
+      <Setter Property="RadiusX" Value="12" /><Setter Property="RadiusY" Value="12" />
+    </Style>
+    <Style Selector="Run.slow"><Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" /></Style>
 
-      <!-- Velocidade -->
-      <Border Classes="card">
-        <StackPanel Spacing="14">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel>
-              <TextBlock Classes="label" Text="VELOCIDADE DA RAM" />
-              <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap"
-                         Text="Latência: tempo de ir até a memória (menor é melhor). Leitura, escrita e cópia: quanto passa por segundo com todos os núcleos (maior é melhor). Leva uns 10 segundos." />
+    <!-- Caixinhas da esquerda: total e livre; último teste (verde ou vermelho) -->
+    <Style Selector="Border.box">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+    <Style Selector="Border.box.ok"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Border.box.bad"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.box.ok TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.box.bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Border.box TextBlock.sub"><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+
+    <!-- Botões grandes do topo (.btn: padding 18,11, fonte 14) -->
+    <Style Selector="Button.big">
+      <Setter Property="Padding" Value="18,11" /><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Escolha das passadas, como as abas em pílula do modelo -->
+    <Style Selector="Button.pass">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="CornerRadius" Value="9" /><Setter Property="Padding" Value="14,7" /><Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="MinWidth" Value="42" /><Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pass /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Button.pass.on /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Text}" /><Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+
+    <!-- Barra (.bar): 12 de altura, canto 6 -->
+    <Style Selector="ProgressBar.bar">
+      <Setter Property="Height" Value="12" /><Setter Property="MinHeight" Value="12" /><Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Line}" /><Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="1" />
+    </Style>
+    <Style Selector="ProgressBar.bar /template/ Border#ProgressBarTrack">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ProgressBar.bar /template/ Border#PART_Indicator">
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ProgressBar.ram"><Setter Property="Foreground" Value="{DynamicResource Afs.Ram}" /></Style>
+    <Style Selector="ProgressBar.accent"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+
+    <!-- Caixa de erros do topo (.errbox) -->
+    <Style Selector="Border.errbox">
+      <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="18,10" />
+    </Style>
+    <Style Selector="Border.errbox TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.errbox.bad"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.errbox.bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+
+    <!-- Quadros (.qt): número 60, unidade 22 -->
+    <Style Selector="c|Tile.q">
+      <Setter Property="Padding" Value="20,18" />
+    </Style>
+    <Style Selector="c|Tile.q /template/ TextBlock#PART_Value">
+      <Setter Property="FontSize" Value="60" /><Setter Property="LineHeight" Value="62" />
+    </Style>
+    <Style Selector="c|Tile.q /template/ TextBlock#PART_Unit">
+      <Setter Property="FontSize" Value="22" />
+    </Style>
+    <Style Selector="c|Tile.q /template/ TextBlock.small">
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="c|Tile.ok"><Setter Property="Foreground" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="c|Tile.bad"><Setter Property="Foreground" Value="{DynamicResource Afs.Bad}" /></Style>
+    <Style Selector="TextBlock.note"><Setter Property="FontSize" Value="12.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+
+    <!-- Selo do quadro de erros -->
+    <Style Selector="Border.badge">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+      <Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Border.badge.ok"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Border.badge.ok TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.badge.warn"><Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /></Style>
+    <Style Selector="Border.badge.warn TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Border.badge.bad"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.badge.bad TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+
+    <!-- Tracinhos de passadas e padrões: feito verde, o de agora na cor do quadro, falta apagado -->
+    <Style Selector="Border.step">
+      <Setter Property="Height" Value="10" /><Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="Border.step.done"><Setter Property="Background" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="Border.step.pass.now"><Setter Property="Background" Value="{DynamicResource Afs.Cpu}" /></Style>
+    <Style Selector="Border.step.pat.now"><Setter Property="Background" Value="{DynamicResource Afs.Game}" /></Style>
+
+    <!-- Veredito -->
+    <Style Selector="TextBlock.ok"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="TextBlock.alerta"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="TextBlock.perigo"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+  </UserControl.Styles>
+
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <!-- A altura de Root vem do código da tela: em tela alta (1920x1040) é a altura visível e a página não rola; em
+         tela baixa (1366) é só o mínimo e a página inteira rola. -->
+    <Grid Name="Root" ColumnDefinitions="420,*" ColumnSpacing="14" Margin="0,0,12,8">
+      <!-- Esquerda: seus pentes -->
+      <Border Name="Sticks" Classes="pc">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" RowSpacing="10">
+          <TextBlock Text="Seus pentes" FontSize="16" FontWeight="Bold" />
+          <art:RamArt Grid.Row="1" Name="Art" Height="230" Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" />
+          <ItemsControl Grid.Row="2" Name="SlotList" ItemsSource="{Binding Slots}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MemorySlotRow">
+                <Panel>
+                  <!-- Pente no slot -->
+                  <Border Classes="slot" IsVisible="{Binding Used}">
+                    <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="12">
+                      <Border Classes="sn"><TextBlock Text="{Binding Label}" /></Border>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Title}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="small" TextTrimming="CharacterEllipsis">
+                          <Run Text="{Binding Accepts}" /><Run Text="{Binding Running}" Classes.slow="{Binding Slow}" />
+                        </TextBlock>
+                      </StackPanel>
+                      <Border Grid.Column="2" Classes="tag" VerticalAlignment="Center" IsVisible="{Binding HasChannel}">
+                        <TextBlock Text="{Binding Channel}" />
+                      </Border>
+                    </Grid>
+                  </Border>
+                  <!-- Slot vazio, tracejado -->
+                  <Panel IsVisible="{Binding !Used}">
+                    <Rectangle Classes="dash" />
+                    <Grid ColumnDefinitions="44,*" ColumnSpacing="12" Margin="12,10">
+                      <Border Classes="sn empty" Background="Transparent"><TextBlock Text="{Binding Label}" /></Border>
+                      <TextBlock Grid.Column="1" Classes="small" FontSize="13" Text="vazio" VerticalAlignment="Center" />
+                    </Grid>
+                  </Panel>
+                </Panel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Grid.Row="3" Classes="box" ToolTip.Tip="{Binding ModulesText}">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+              <StackPanel>
+                <TextBlock Classes="small" Text="Total" />
+                <TextBlock Text="{Binding TotalText}" FontSize="20" FontWeight="Bold" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" ToolTip.Tip="A memória que o Windows deixa livre agora, menos 2 GB para ele não travar.">
+                <TextBlock Classes="small" Text="Livre para o teste" />
+                <TextBlock Name="Free" Text="{Binding FreeText}" FontSize="20" FontWeight="Bold" />
+              </StackPanel>
+            </Grid>
+          </Border>
+          <Border Grid.Row="4" Name="Last" Classes="box" Classes.ok="{Binding HasLast}" Classes.bad="{Binding LastHasErrors}">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="small" Text="Último teste completo" />
+              <TextBlock Text="{Binding LastTitle}" FontSize="16" FontWeight="Bold" />
+              <TextBlock Classes="small sub" Text="{Binding LastSub}" TextWrapping="Wrap" />
             </StackPanel>
-            <Button Grid.Column="1" Classes="primary" Content="MEDIR" Command="{Binding MeasureCommand}" VerticalAlignment="Center" Margin="20,0,0,0" />
-          </Grid>
-          <UniformGrid Columns="4" Rows="1">
-            <Border Classes="tile" Margin="0,0,10,0">
-              <StackPanel><TextBlock Classes="label" Text="LATÊNCIA" /><TextBlock Classes="huge" Text="{Binding LatencyText}" FontSize="30" /></StackPanel>
-            </Border>
-            <Border Classes="tile" Margin="0,0,10,0">
-              <StackPanel><TextBlock Classes="label" Text="LEITURA" /><TextBlock Classes="huge" Text="{Binding ReadText}" FontSize="30" /></StackPanel>
-            </Border>
-            <Border Classes="tile" Margin="0,0,10,0">
-              <StackPanel><TextBlock Classes="label" Text="ESCRITA" /><TextBlock Classes="huge" Text="{Binding WriteText}" FontSize="30" /></StackPanel>
-            </Border>
-            <Border Classes="tile">
-              <StackPanel><TextBlock Classes="label" Text="CÓPIA" /><TextBlock Classes="huge" Text="{Binding CopyText}" FontSize="30" /></StackPanel>
-            </Border>
-          </UniformGrid>
-        </StackPanel>
+          </Border>
+          <TextBlock Grid.Row="6" Classes="note" TextWrapping="Wrap" LineHeight="19"
+                     Text="Use quando comprar memória nova ou usada. Deixa o PC lento enquanto roda e só confere a parte da RAM que o Windows deixa livre. Para conferir 100%, use o MemTest86 num pendrive." />
+        </Grid>
       </Border>
 
-      <!-- Teste completo -->
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="6">
-              <TextBlock Classes="label" Text="TESTE COMPLETO DE MEMÓRIA (NÃO É PARA LIVE)" />
-              <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap"
-                         Text="Grava 5 padrões em quase toda a RAM livre e confere cada valor. Use quando comprar memória nova ou usada. Demora de 10 a 40 minutos por passada e deixa o PC lento. Só testa a memória que o Windows deixa livre; para testar 100%, use o MemTest86 num pendrive." />
-              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0" IsEnabled="{Binding !IsChecking}">
-                <TextBlock Classes="muted" Text="Passadas:" VerticalAlignment="Center" FontSize="13" />
-                <ItemsControl ItemsSource="{Binding PassOptions}">
-                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <!-- Direita: o topo do teste e os 6 quadros -->
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="14">
+        <Border Classes="pc" Padding="20,14" MinHeight="86">
+          <Panel>
+            <!-- Rodando: o que está conferindo, a barra, os erros e Parar -->
+            <Grid Name="RunTop" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="24" IsVisible="{Binding IsChecking}">
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="Teste completo da memória" FontSize="20" FontWeight="Bold" />
+                <TextBlock Name="Status" Classes="small" FontSize="13" Text="{Binding CheckStatusText}" />
+              </StackPanel>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                <ProgressBar Classes="bar ram" Value="{Binding CheckProgress}" />
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="small" Text="{Binding ProgressPercentText}" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="{Binding RemainingText}" />
+                </Grid>
+              </StackPanel>
+              <Border Grid.Column="2" Classes="errbox" Classes.bad="{Binding HasErrors}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <TextBlock Name="ErrCount" Text="{Binding CheckErrorsText}" FontSize="40" FontWeight="ExtraBold" FontFeatures="tnum"
+                             LineHeight="40" VerticalAlignment="Center" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="erros" FontWeight="SemiBold" />
+                    <TextBlock Classes="small" Text="até agora" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+              <Button Grid.Column="3" Name="StopButton" Classes="rdanger big" Command="{Binding StopCheckCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic" Data="{StaticResource Icon.stop}" />
+                  <TextBlock Text="Parar" Foreground="{DynamicResource Afs.Bg}" />
+                </StackPanel>
+              </Button>
+            </Grid>
+
+            <!-- Parado: o que o teste faz (ou o resultado), quantas passadas e Iniciar -->
+            <Grid Name="IdleTop" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="24" IsVisible="{Binding !IsChecking}">
+              <StackPanel VerticalAlignment="Center" Spacing="2">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <TextBlock Text="Teste completo da memória" FontSize="20" FontWeight="Bold" />
+                  <TextBlock Name="Verdict" Text="{Binding CheckVerdict}" FontSize="20" FontWeight="Bold"
+                             IsVisible="{Binding CheckVerdict, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             Classes.ok="{Binding CheckZone, Converter={x:Static vm:ZoneIs.Ok}}"
+                             Classes.alerta="{Binding CheckZone, Converter={x:Static vm:ZoneIs.Alerta}}"
+                             Classes.perigo="{Binding CheckZone, Converter={x:Static vm:ZoneIs.Perigo}}" />
+                </StackPanel>
+                <TextBlock Name="ResultText" Classes="small" FontSize="13" Text="{Binding CheckResultText}" TextWrapping="Wrap"
+                           IsVisible="{Binding CheckResultText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
+                           IsVisible="{Binding CheckResultText, Converter={x:Static StringConverters.IsNullOrEmpty}}"
+                           Text="Grava 5 padrões em quase toda a RAM livre e confere cada valor. Cada passada leva de 10 a 40 minutos." />
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="small" FontSize="13" Text="Passadas" VerticalAlignment="Center" Margin="0,0,4,0" />
+                <ItemsControl Name="Passes" ItemsSource="{Binding PassOptions}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:PassOption">
-                      <Button Classes="chip" Content="{Binding Value}" Classes.selected="{Binding IsSelected}"
+                      <Button Classes="pass" Classes.on="{Binding IsSelected}" Content="{Binding Value}"
                               Command="{Binding $parent[UserControl].((vm:MemoryViewModel)DataContext).SelectPassesCommand}"
                               CommandParameter="{Binding}" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
               </StackPanel>
-            </StackPanel>
-            <StackPanel Grid.Column="1" Width="200" Margin="20,0,0,0" VerticalAlignment="Center">
-              <Button Classes="primary" Content="INICIAR" Command="{Binding StartCheckCommand}" IsVisible="{Binding !IsChecking}" HorizontalAlignment="Stretch" />
-              <Button Classes="danger" Content="PARAR" Command="{Binding StopCheckCommand}" IsVisible="{Binding IsChecking}" HorizontalAlignment="Stretch" />
-            </StackPanel>
-          </Grid>
+              <Button Grid.Column="2" Name="StartButton" Classes="rprimary big" Command="{Binding StartCheckCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic" Data="{StaticResource Icon.play}" />
+                  <TextBlock Text="Iniciar" Foreground="{DynamicResource Afs.Bg}" />
+                </StackPanel>
+              </Button>
+            </Grid>
+          </Panel>
+        </Border>
 
-          <ProgressBar Classes="meter" Minimum="0" Maximum="1" Value="{Binding CheckProgress}" />
-          <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="muted mono" Text="{Binding CheckStatusText}" FontSize="12" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="label" Text="ERROS" Margin="0" VerticalAlignment="Center" />
-              <TextBlock Classes="big" Text="{Binding CheckErrorsText}" />
-            </StackPanel>
-          </Grid>
+        <!-- Os 6 quadros: erros, conferido, falta; passada, padrão, velocidade -->
+        <Grid Grid.Row="1" Name="Tiles" ColumnDefinitions="*,*,*" RowDefinitions="*,*" ColumnSpacing="12" RowSpacing="12">
+          <c:Tile Classes="q" IconKey="shield" Accent="{DynamicResource Afs.Ok}" Title="Erros encontrados"
+                  Value="{Binding CheckErrorsText}" Sub="{Binding ErrorsSub}"
+                  Classes.ok="{Binding !HasErrors}" Classes.bad="{Binding HasErrors}">
+            <c:Tile.Footer>
+              <Border Classes="badge" Classes.ok="{Binding BadgeOk}" Classes.warn="{Binding BadgeWarn}" Classes.bad="{Binding BadgeBad}">
+                <TextBlock Name="Badge" Text="{Binding ErrorsBadge}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ErrorsBadge}" />
+              </Border>
+            </c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Column="1" Classes="q" IconKey="memory" Accent="{DynamicResource Afs.Ram}" Title="Conferido neste padrão"
+                  Value="{Binding CheckedValue}" Unit="GB" Sub="{Binding CheckedSub}">
+            <c:Tile.Footer><ProgressBar Classes="bar ram" Height="10" MinHeight="10" Value="{Binding PatternProgress}" /></c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Column="2" Classes="q" IconKey="hourglass" Accent="{DynamicResource Afs.AccentA}" Title="Falta"
+                  Value="{Binding RemainingValue}" Unit="{Binding RemainingUnit}" Sub="{Binding RemainingSub}">
+            <c:Tile.Footer><ProgressBar Classes="bar accent" Height="10" MinHeight="10" Value="{Binding CheckProgress}" /></c:Tile.Footer>
+          </c:Tile>
 
-          <StackPanel IsVisible="{Binding CheckVerdict, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="4">
-            <TextBlock Text="{Binding CheckVerdict}" FontSize="26" FontWeight="Bold"
-                       Classes.ok="{Binding CheckZone, Converter={x:Static vm:ZoneIs.Ok}}"
-                       Classes.alerta="{Binding CheckZone, Converter={x:Static vm:ZoneIs.Alerta}}"
-                       Classes.perigo="{Binding CheckZone, Converter={x:Static vm:ZoneIs.Perigo}}" />
-            <TextBlock Text="{Binding CheckResultText}" TextWrapping="Wrap" />
-          </StackPanel>
-        </StackPanel>
-      </Border>
-    </StackPanel>
+          <c:Tile Grid.Row="1" Classes="q" IconKey="repeat" Accent="{DynamicResource Afs.Cpu}" Title="Passada"
+                  Value="{Binding PassValue}" Unit="{Binding PassUnit}" Sub="cada passada repete os 5 padrões">
+            <c:Tile.Footer>
+              <ItemsControl Name="PassSteps" ItemsSource="{Binding PassSteps}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StepItem">
+                    <Border Classes="step pass" Classes.done="{Binding IsDone}" Classes.now="{Binding IsCurrent}" Margin="3,0" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Row="1" Grid.Column="1" Classes="q" IconKey="layers" Accent="{DynamicResource Afs.Game}" Title="Padrão"
+                  Value="{Binding PatternValue}" Unit="{Binding PatternUnit}" Sub="{Binding PatternSub}">
+            <c:Tile.Footer>
+              <ItemsControl Name="PatternSteps" ItemsSource="{Binding PatternSteps}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:StepItem">
+                    <Border Classes="step pat" Classes.done="{Binding IsDone}" Classes.now="{Binding IsCurrent}" Margin="3,0" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </c:Tile.Footer>
+          </c:Tile>
+          <c:Tile Grid.Row="1" Grid.Column="2" Classes="q" IconKey="bolt" Accent="{DynamicResource Afs.Gpu}" Title="Velocidade da conferência"
+                  Value="{Binding RateValue}" Unit="GB/s" Sub="quanto da RAM é gravado e conferido por segundo">
+            <c:Tile.Footer><TextBlock Classes="note" Text="o PC fica lento enquanto isso roda" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
+          </c:Tile>
+        </Grid>
+      </Grid>
+    </Grid>
   </ScrollViewer>
-
-  <UserControl.Styles>
-    <Style Selector="TextBlock.alerta"><Setter Property="Foreground" Value="{StaticResource Afs.Warning}" /></Style>
-    <Style Selector="TextBlock.perigo"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
-    <Style Selector="TextBlock.ok"><Setter Property="Foreground" Value="{StaticResource Afs.Accent}" /></Style>
-  </UserControl.Styles>
 </UserControl>

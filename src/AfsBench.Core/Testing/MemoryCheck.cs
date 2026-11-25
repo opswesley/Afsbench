@@ -1,6 +1,21 @@
+using System.Diagnostics;
+
 namespace AfsBench.Core.Testing;
 
-public sealed record MemoryCheckProgress(int Pass, int TotalPasses, string PatternName, double Fraction, long Errors, long TestedBytes);
+public sealed record MemoryCheckProgress(int Pass, int TotalPasses, string PatternName, double Fraction, long Errors, long TestedBytes)
+{
+    /// <summary>Número do padrão de agora, de 1 a 5.</summary>
+    public int Pattern { get; init; }
+
+    /// <summary>Quanto do padrão de agora já foi gravado e relido, de 0 a 1.</summary>
+    public double PatternFraction { get; init; } = 1;
+
+    /// <summary>Bytes já gravados e relidos desde o começo (todos os padrões e passadas somados).</summary>
+    public long CheckedBytes { get; init; }
+
+    /// <summary>Tempo desde que a memória foi reservada (sem contar a reserva).</summary>
+    public TimeSpan Elapsed { get; init; }
+}
 
 public sealed record MemoryErrorInfo(int Pass, string Pattern, long Offset, long Expected, long Actual);
 
@@ -20,6 +35,19 @@ public sealed class MemoryCheck(Func<long> availableMemoryBytes)
 
     public static readonly IReadOnlyList<string> PatternNames =
         ["Zeros e uns", "Xadrez", "Bits andando", "Endereço", "Aleatório"];
+
+    /// <summary>O que cada padrão faz, em palavras simples (na mesma ordem de <see cref="PatternNames"/>).</summary>
+    public static readonly IReadOnlyList<string> PatternDescriptions =
+    [
+        "grava tudo 0 e depois tudo 1",
+        "bits alternados, vizinhos diferentes",
+        "um 1 que passa por cada posição",
+        "cada pedaço guarda o próprio endereço",
+        "números sorteados e conferidos",
+    ];
+
+    /// <summary>De quanto em quanto tempo avisa o andamento dentro de um padrão (o fim de cada padrão sempre avisa).</summary>
+    public TimeSpan ReportEvery { get; init; } = TimeSpan.FromMilliseconds(500);
 
     /// <summary>Tamanho de cada bloco testado (menor nos testes automáticos).</summary>
     public long ChunkBytes { get; init; } = 64L << 20;
@@ -54,13 +82,42 @@ public sealed class MemoryCheck(Func<long> availableMemoryBytes)
                 // Testa o que conseguiu alocar.
             }
             var tested = chunks.Count * ChunkBytes;
+            var clock = Stopwatch.StartNew();
+            var every = (long)ReportEvery.TotalMilliseconds;
+            long lastReport = 0;
+            long steps = 0; // blocos gravados + blocos relidos, desde o começo
+            var stepsPerPattern = Math.Max(1, 2L * chunks.Count);
+            var total = passes * PatternNames.Count;
+            MemoryCheckProgress Progress(int pass, int p, long done) => new(pass, passes, PatternNames[p],
+                ((pass - 1) * PatternNames.Count + p + done / (double)stepsPerPattern) / total, Interlocked.Read(ref errors), tested)
+            {
+                Pattern = p + 1,
+                PatternFraction = done / (double)stepsPerPattern,
+                CheckedBytes = Interlocked.Read(ref steps) * ChunkBytes / 2,
+                Elapsed = clock.Elapsed,
+            };
+            progress?.Report(Progress(1, 0, 0));
 
             for (var pass = 1; pass <= passes && !ct.IsCancellationRequested; pass++)
             {
                 for (var p = 0; p < PatternNames.Count && !ct.IsCancellationRequested; p++)
                 {
                     var pattern = p;
+                    var currentPass = pass;
                     var salt = (ulong)pass * 0x9E3779B97F4A7C15UL;
+                    long patternSteps = 0;
+                    // Aviso no meio do padrão, no máximo um a cada ReportEvery (só uma das threads ganha a vez).
+                    void Step()
+                    {
+                        Interlocked.Increment(ref steps);
+                        var done = Interlocked.Increment(ref patternSteps);
+                        if (progress is null || done >= stepsPerPattern)
+                            return;
+                        var now = clock.ElapsedMilliseconds;
+                        var last = Interlocked.Read(ref lastReport);
+                        if (now - last >= every && Interlocked.CompareExchange(ref lastReport, now, last) == last)
+                            progress.Report(Progress(currentPass, pattern, done));
+                    }
 
                     Parallel.For(0, chunks.Count, new ParallelOptions { CancellationToken = CancellationToken.None }, (c, state) =>
                     {
@@ -69,6 +126,7 @@ public sealed class MemoryCheck(Func<long> availableMemoryBytes)
                         for (var i = 0; i < chunk.Length; i++)
                             chunk[i] = Value(pattern, salt, c, i, chunk.Length);
                         AfterWrite?.Invoke(chunk, pattern);
+                        Step();
                     });
 
                     Parallel.For(0, chunks.Count, new ParallelOptions { CancellationToken = CancellationToken.None }, (c, state) =>
@@ -88,10 +146,11 @@ public sealed class MemoryCheck(Func<long> availableMemoryBytes)
                         }
                         if (local > 0)
                             Interlocked.Add(ref errors, local);
+                        Step();
                     });
 
-                    var fraction = ((pass - 1) * PatternNames.Count + p + 1) / (double)(passes * PatternNames.Count);
-                    progress?.Report(new MemoryCheckProgress(pass, passes, PatternNames[pattern], fraction, Interlocked.Read(ref errors), tested));
+                    if (!ct.IsCancellationRequested)
+                        progress?.Report(Progress(pass, pattern, stepsPerPattern));
                 }
                 if (!ct.IsCancellationRequested)
                     passesDone = pass;

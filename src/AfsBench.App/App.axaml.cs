@@ -144,8 +144,14 @@ public partial class App : Application
                         Units.Format(SensorPicker.GpuTemp(p.Snapshot), "°C", 1), p.Fps?.ToString("0") ?? "-",
                         p.Guard.Message is { } m ? " | " + m : "");
             };
+            var memoryChecks = new MemoryCheckStore(paths);
             memory = new MemoryViewModel(() => hardware.Inventory, MemorySpeed.MeasureAsync,
-                (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post);
+                (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post)
+            {
+                AvailableBytes = MemoryStatus.AvailablePhysicalBytes,
+                LoadLast = memoryChecks.Load,
+                SaveLast = memoryChecks.Save,
+            };
             var settingsStore = new SettingsStore(paths);
             var gameStore = new GameStore(paths);
             // Nome da placa: a que está trabalhando agora (integrada + dedicada), senão a primeira do inventário.
@@ -292,6 +298,12 @@ public partial class App : Application
             hardware.Layout = () => layoutService.Current;
             hardware.Chipset = overview.Chipset;
             machineLayout.Changed += _ => Dispatcher.UIThread.Post(hardware.Refresh);
+            // Testes > Memória RAM: os slots vazios e o pente de notebook vêm do layout.
+            if (memory is { } memoryVm)
+            {
+                memoryVm.Layout = () => layoutService.Current;
+                machineLayout.Changed += _ => Dispatcher.UIThread.Post(memoryVm.RefreshSummary);
+            }
             // Compatibilidade de overclock na BIOS para o relatório completo.
             OcGuideResult OcReport()
             {

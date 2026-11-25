@@ -46,6 +46,39 @@ public class MemoryCheckTests
         Assert.True(r.PassesDone < 5);
     }
 
+    // Durante o padrão também chega aviso (a tela mostra quanto já conferiu e a velocidade), e o fim de cada padrão
+    // fecha com o padrão inteiro.
+    [Fact]
+    public async Task Progress_InsideEachPattern()
+    {
+        var progress = new List<MemoryCheckProgress>();
+        var check = new MemoryCheck(() => 0) { ChunkBytes = 4L << 20, ReportEvery = TimeSpan.Zero };
+        await check.RunAsync(1, new SyncProgress<MemoryCheckProgress>(p => { lock (progress) progress.Add(p); }), TestContext.Current.CancellationToken, Small);
+
+        // O primeiro aviso vem logo depois de reservar a memória: padrão 1, nada conferido ainda.
+        Assert.Equal((1, 0.0, 0.0, Small), (progress[0].Pattern, progress[0].Fraction, progress[0].PatternFraction, progress[0].TestedBytes));
+        Assert.Equal([1, 2, 3, 4, 5], progress.Select(p => p.Pattern).Distinct());
+        Assert.All(progress, p => Assert.Equal(MemoryCheck.PatternNames[p.Pattern - 1], p.PatternName));
+        // Dentro do padrão 3 o quanto conferiu vai de 0 a 1, e o total sobe junto.
+        var p3 = progress.Where(p => p.Pattern == 3).ToList();
+        Assert.True(p3.Count > 2, $"só {p3.Count} avisos no padrão 3");
+        Assert.Contains(p3, p => p.PatternFraction is > 0 and < 1);
+        Assert.Equal(1.0, p3[^1].PatternFraction);
+        Assert.Equal(3 / 5.0, p3[^1].Fraction, 6);
+        Assert.All(p3, p => Assert.Equal((2 + p.PatternFraction) / 5, p.Fraction, 6));
+        // Conferido: cada bloco gravado e relido. No fim, 5 padrões sobre os 16 MB.
+        Assert.Equal(5 * Small, progress[^1].CheckedBytes);
+        Assert.True(progress[^1].Elapsed > TimeSpan.Zero);
+        Assert.Equal(1.0, progress[^1].Fraction);
+    }
+
+    [Fact]
+    public void PatternDescriptions_OnePerPattern()
+    {
+        Assert.Equal(MemoryCheck.PatternNames.Count, MemoryCheck.PatternDescriptions.Count);
+        Assert.Equal("cada pedaço guarda o próprio endereço", MemoryCheck.PatternDescriptions[3]);
+    }
+
     private sealed class SyncProgress<T>(Action<T> report) : IProgress<T>
     {
         public void Report(T value) => report(value);
