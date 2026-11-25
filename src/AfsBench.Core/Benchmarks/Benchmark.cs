@@ -1,15 +1,17 @@
 namespace AfsBench.Core.Benchmarks;
 
-public enum BenchmarkPart { Cpu, Gpu, Disco }
+public enum BenchmarkPart { Cpu, Gpu, Disco, Memoria }
 
 /// <summary>
 /// Um benchmark com configuração fixa. O <see cref="Id"/> leva a versão do teste: se a carga mudar, o id muda e o
 /// histórico antigo fica separado (nota de versões diferentes não se compara).
 /// </summary>
 /// <param name="Unit">Como a nota é lida ("pontos", "FPS").</param>
+/// <param name="Open">Sem limite de tempo: roda até a pessoa parar (Estabilidade). Não passa pelo <see cref="BenchmarkRunner"/>,
+/// e sim pelo <see cref="StabilityRunner"/>, com o motor e a guarda dos testes de estresse.</param>
 public sealed record BenchmarkDefinition(
     string Id, string Name, string Config, string Description, BenchmarkPart Part, string Unit,
-    TimeSpan Warmup, TimeSpan Pass, int Passes = 3, bool LowerIsBetter = false)
+    TimeSpan Warmup, TimeSpan Pass, int Passes = 3, bool LowerIsBetter = false, bool Open = false)
 {
     /// <summary>Testes de disco rodam na unidade escolhida (HD, SSD, externo); a comparação só junta a mesma unidade.</summary>
     public bool UsesDrive => Part == BenchmarkPart.Disco;
@@ -17,11 +19,17 @@ public sealed record BenchmarkDefinition(
     public bool UsesGpu => Part == BenchmarkPart.Gpu;
     public bool HeatsCpu => Part == BenchmarkPart.Cpu;
 
+    /// <summary>Esquenta processador ou placa: sem leitura dos sensores por 4 s, o teste para. Disco e memória são leves e curtos.</summary>
+    public bool NeedsSensors => Part is BenchmarkPart.Cpu or BenchmarkPart.Gpu;
+
     /// <summary>Tempo aproximado do teste inteiro (aquecimento + passadas).</summary>
     public TimeSpan Estimated => Warmup + Pass * Passes;
 }
 
-/// <summary>Os seis testes, sempre na mesma configuração (desenho: docs/superpowers/specs/2026-11-15-benchmarks-design.md).</summary>
+/// <summary>
+/// Os testes de nota, sempre na mesma configuração (desenho: docs/superpowers/specs/2026-11-15-benchmarks-design.md),
+/// e as Estabilidades (<see cref="Stability"/>), que gravam no mesmo histórico mas não dão nota de comparar.
+/// </summary>
 public static class BenchmarkCatalog
 {
     private static readonly TimeSpan Warm = TimeSpan.FromSeconds(10);
@@ -56,9 +64,42 @@ public static class BenchmarkCatalog
         "Quanto tempo uma tela de carregamento leva neste disco: um pacote grande e mil arquivos pequenos (texturas, sons). Menos é melhor.",
         BenchmarkPart.Disco, "s", TimeSpan.Zero, TimeSpan.FromSeconds(20), LowerIsBetter: true);
 
-    public static IReadOnlyList<BenchmarkDefinition> All { get; } = [CpuMulti, CpuSingle, CpuGame, GpuScene, GpuRt, Disk, MapLoad];
+    // Memória: a mesma medição de velocidade de Testes > Memória RAM (MemorySpeed), agora com nota e histórico.
+    public static readonly BenchmarkDefinition RamBandwidth = new("ram-banda-v1", "Memória: banda",
+        "Blocos de 1 GB, todos os núcleos",
+        "Quantos GB por segundo o processador consegue ler da memória. A nota é a leitura; escrita e cópia aparecem junto.",
+        BenchmarkPart.Memoria, "GB/s", TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
 
-    public static BenchmarkDefinition? Find(string id) => All.FirstOrDefault(d => d.Id == id);
+    public static readonly BenchmarkDefinition RamLatency = new("ram-latencia-v1", "Memória: latência",
+        "Bloco de 256 MB, saltos aleatórios", "Quanto tempo o processador espera cada ida até a memória. Menos é melhor.",
+        BenchmarkPart.Memoria, "ns", TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2), LowerIsBetter: true);
+
+    public static IReadOnlyList<BenchmarkDefinition> All { get; } =
+        [CpuMulti, CpuSingle, CpuGame, RamBandwidth, RamLatency, GpuScene, GpuRt, Disk, MapLoad];
+
+    // Estabilidade: a nota é o tempo sem problema (min). Processador e placa rodam sem limite de tempo.
+    public static readonly BenchmarkDefinition CpuStability = new("cpu-estabilidade-v1", "Processador: estabilidade",
+        "Sem limite de tempo, carga AVX2 conferindo as contas",
+        "Deixa o processador no máximo até você parar, conferindo se as contas dão certo. Para sozinho se esquentar demais.",
+        BenchmarkPart.Cpu, "min", TimeSpan.Zero, TimeSpan.Zero, Passes: 0, Open: true);
+
+    public static readonly BenchmarkDefinition RamStability = new("ram-estabilidade-v1", "Memória: estabilidade",
+        "Teste completo da memória, 3 passadas",
+        "O mesmo teste completo de Testes > Memória RAM: grava e confere padrões na memória livre, procurando erros.",
+        BenchmarkPart.Memoria, "min", TimeSpan.Zero, TimeSpan.FromMinutes(12), Passes: 1);
+
+    public static readonly BenchmarkDefinition GpuStability = new("gpu-estabilidade-v1", "Placa de vídeo: estabilidade",
+        "Sem limite de tempo, intensidade máxima",
+        "Deixa a placa de vídeo no máximo até você parar, de olho em travamentos do driver. Para sozinho se esquentar demais.",
+        BenchmarkPart.Gpu, "min", TimeSpan.Zero, TimeSpan.Zero, Passes: 0, Open: true);
+
+    /// <summary>Uma por peça (processador, memória, placa), na ordem da tela.</summary>
+    public static IReadOnlyList<BenchmarkDefinition> Stability { get; } = [CpuStability, RamStability, GpuStability];
+
+    /// <summary>Procura nos testes de nota e nas Estabilidades (o histórico guarda os dois).</summary>
+    public static BenchmarkDefinition? Find(string id) => All.FirstOrDefault(d => d.Id == id) ?? Stability.FirstOrDefault(d => d.Id == id);
+
+    public static bool IsStability(string id) => Stability.Any(d => d.Id == id);
 }
 
 /// <summary>Resultado de uma passada: a nota e números extras para mostrar (ex.: "Leitura sequencial (MB/s)").</summary>

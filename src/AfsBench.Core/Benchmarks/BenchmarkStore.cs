@@ -82,10 +82,11 @@ public sealed record BenchmarkComparison(BenchmarkResult Previous, double Change
     /// <summary>
     /// Resultado anterior com nota do mesmo teste e da mesma configuração (nos testes de disco, a mesma unidade).
     /// Ruído: 3% ou a variação medida, o que for maior. Em testes de tempo (menos é melhor), cair o tempo é melhorar.
+    /// Estabilidade não compara: o tempo é o que a pessoa deixou rodar, não a força da peça.
     /// </summary>
     public static BenchmarkComparison? Of(BenchmarkResult current, IEnumerable<BenchmarkResult> history)
     {
-        if (current.Score is not { } now || now <= 0)
+        if (current.Score is not { } now || now <= 0 || BenchmarkCatalog.IsStability(current.TestId))
             return null;
         var previous = history
             .Where(h => h.TestId == current.TestId && h.Config == current.Config && h.Id != current.Id && h.Score is > 0

@@ -25,6 +25,9 @@ public sealed record TestResult(
 {
     /// <summary>O sensor de consumo da CPU marcou um valor impossível (ver <see cref="CpuPowerCheck"/>).</summary>
     public bool CpuPowerUnreliable { get; init; }
+
+    /// <summary>Tempo com a carga ligada, pela hora das leituras: da primeira até a última processada.</summary>
+    public TimeSpan LoadTime { get; init; }
 }
 
 /// <summary>
@@ -79,9 +82,13 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
         var loadsOn = false;
         var tick = 0;
         Task<int>? hwCheck = null;
+        DateTimeOffset? lastAt = null;
 
         TestResult Finish(TestOutcome outcome, string? reason) =>
-            new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits, cpuRam.CpuErrors);
+            new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits, cpuRam.CpuErrors)
+            {
+                LoadTime = loadStart is { } s && lastAt is { } e && e > s ? e - s : TimeSpan.Zero,
+            };
 
         try
         {
@@ -105,6 +112,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                 {
                     if (ct.IsCancellationRequested)
                         return Finish(TestOutcome.Interrompido, "Teste parado pelo usuário.");
+                    lastAt = snap.At;
 
                     // ---- Preparação (primeira leitura) ----
                     if (loadStart is null)
@@ -127,7 +135,9 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                     }
 
                     var elapsed = snap.At - loadStart.Value;
-                    var stage = elapsed < profile.Warmup ? TestStage.Aquecendo
+                    // Sem limite de tempo: só para no Parar ou na guarda.
+                    var stage = profile.Open ? TestStage.Testando
+                        : elapsed < profile.Warmup ? TestStage.Aquecendo
                         : elapsed < profile.Warmup + profile.Run ? TestStage.Testando
                         : elapsed < profile.Total ? TestStage.Resfriando
                         : TestStage.Finalizado;

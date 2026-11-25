@@ -33,8 +33,9 @@ public static class MemorySpeed
     /// <summary>
     /// Percorre uma lista encadeada em ordem aleatória (um único ciclo). Cada leitura depende da anterior,
     /// então o processador não consegue adiantar: mede o tempo de ir até a RAM.
+    /// Pública para o benchmark de latência (Benchmarks) medir só ela.
     /// </summary>
-    private static double MeasureLatencyNs(CancellationToken ct, long bytes, int steps)
+    public static double MeasureLatencyNs(CancellationToken ct, long bytes = DefaultLatencyBytes, int steps = 20_000_000)
     {
         var n = (int)(bytes / sizeof(long));
         var next = new long[n];
@@ -66,7 +67,8 @@ public static class MemorySpeed
         return sw.Elapsed.TotalMilliseconds * 1e6 / Math.Max(1, done);
     }
 
-    private static (double Read, double Write, double Copy) MeasureBandwidth(CancellationToken ct, long bytes, int repeats)
+    /// <summary>Banda com todos os núcleos (a melhor de <paramref name="repeats"/>). Pública para o benchmark de banda.</summary>
+    public static (double Read, double Write, double Copy) MeasureBandwidth(CancellationToken ct, long bytes = DefaultBandwidthBytes, int repeats = 3)
     {
         var threads = Environment.ProcessorCount;
         var n = (int)(bytes / sizeof(long));

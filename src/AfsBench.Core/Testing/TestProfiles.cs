@@ -3,10 +3,12 @@ namespace AfsBench.Core.Testing;
 public enum GpuIntensity { Normal, Alta, Extrema }
 
 /// <summary>Um teste pronto: o que carrega e quanto tempo cada etapa dura.</summary>
+/// <param name="Open">Sem limite de tempo (Estabilidade em Benchmarks): fica em "Testando" até a pessoa parar ou a guarda
+/// parar. Os tempos de etapa não valem.</param>
 public sealed record TestProfile(
     string Id, string Name, string Description, TestLoads Loads,
     TimeSpan Warmup, TimeSpan Run, TimeSpan Cooldown, GpuIntensity Intensity = GpuIntensity.Normal,
-    CpuMode CpuMode = CpuMode.Normal)
+    CpuMode CpuMode = CpuMode.Normal, bool Open = false)
 {
     public TimeSpan Total => Warmup + Run + Cooldown;
 }

@@ -70,6 +70,8 @@ public sealed class BenchmarkRunner(TimeProvider time)
     public async Task<BenchmarkResult> RunAsync(BenchmarkDefinition def, IBenchmarkEngine engine, GuardLimits limits,
         (string? Cpu, string? Gpu) parts, CancellationToken ct)
     {
+        if (def.Open)
+            throw new ArgumentException("Teste sem limite de tempo roda pelo StabilityRunner.", nameof(def));
         if (IsRunning)
             throw new InvalidOperationException("Já tem um benchmark rodando.");
         IsRunning = true;
@@ -106,7 +108,7 @@ public sealed class BenchmarkRunner(TimeProvider time)
         // Relógio de 1 s: progresso na tela e vigia dos sensores (teste que esquenta peça precisa de leitura).
         using var watchdog = time.CreateTimer(_ =>
         {
-            if (def.Part != BenchmarkPart.Disco && time.GetElapsedTime(Volatile.Read(ref lastFeedTicks)) > SensorTimeout)
+            if (def.NeedsSensors && time.GetElapsedTime(Volatile.Read(ref lastFeedTicks)) > SensorTimeout)
                 lock (gate)
                     StopForSafety("Sem leitura dos sensores. Teste parado por segurança.");
             Report();

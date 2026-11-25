@@ -217,6 +217,8 @@ public partial class App : Application
                 : d == BenchmarkCatalog.GpuScene ? new GpuChildEngine(GpuChild.Scene, Environment.ProcessPath!)
                 : d == BenchmarkCatalog.GpuRt ? new GpuChildEngine(GpuChild.Raytrace, Environment.ProcessPath!)
                 : d == BenchmarkCatalog.MapLoad ? new MapLoadEngine(BenchDir(drive, "bench-carregamento"))
+                : d == BenchmarkCatalog.RamBandwidth ? MemorySpeedEngine.Bandwidth()
+                : d == BenchmarkCatalog.RamLatency ? MemorySpeedEngine.Latency()
                 : new DiskEngine(BenchDir(drive, "bench-disco"), diskMb);
             GuardLimits BenchLimits() => new(
                 ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
