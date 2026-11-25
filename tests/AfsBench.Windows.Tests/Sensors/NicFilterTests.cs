@@ -61,13 +61,16 @@ public class NicFilterTests
     {
         var time = new FakeTimeProvider();
         using var release = new ManualResetEventSlim();
+        using var started = new ManualResetEventSlim();
         var calls = 0;
-        var f = new NicFilter(() => { Interlocked.Increment(ref calls); release.Wait(TimeSpan.FromSeconds(10)); return PcDoLucas(); }, time);
+        var f = new NicFilter(() => { Interlocked.Increment(ref calls); started.Set(); release.Wait(TimeSpan.FromSeconds(60)); return PcDoLucas(); }, time);
 
-        var watch = Stopwatch.StartNew();
+        // A leitura fica bloqueada até o release: se Update esperasse por ela, o teste travaria aqui (sem relógio de parede).
         Assert.Empty(f.Update(Key));
         Assert.Empty(f.Update(Key));
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"esperou {watch.Elapsed}");
+        Assert.NotNull(f.PendingRead);
+        // Task.Run só enfileira: com a máquina carregada a leitura pode demorar a começar. Espera ela começar de verdade.
+        Assert.True(started.Wait(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken), "a leitura nunca começou");
 
         time.Advance(NicFilter.ReadTimeout);
         Assert.Empty(f.Update(Key)); // estourou: conta como falha
@@ -76,7 +79,9 @@ public class NicFilterTests
         Assert.Equal(1, Volatile.Read(ref calls));
 
         release.Set();
-        await Settle(f);
+        var pending = f.PendingRead;
+        Assert.NotNull(pending);
+        await pending.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
         Assert.Equal("Realtek PCIe GbE", f.Update(Key)[Realtek]);
         Assert.Equal(1, Volatile.Read(ref calls));
     }
