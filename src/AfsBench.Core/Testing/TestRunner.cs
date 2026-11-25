@@ -45,6 +45,9 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
 
     private const int HardwareErrorCheckEvery = 5;
 
+    /// <summary>Ao Parar, quanto espera a última consulta de erros de hardware (para não perder um erro dos últimos segundos).</summary>
+    public static readonly TimeSpan StopHardwareWait = TimeSpan.FromSeconds(2);
+
     private readonly Channel<SensorSnapshot> snapshots = Channel.CreateUnbounded<SensorSnapshot>(new() { SingleReader = true });
     private int pending;
 
@@ -90,6 +93,21 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                 LoadTime = loadStart is { } s && lastAt is { } e && e > s ? e - s : TimeSpan.Zero,
             };
 
+        // Parado pelo usuário: desliga a carga e confere os erros de hardware uma última vez (a consulta que já estava
+        // rodando, ou uma nova), esperando no máximo StopHardwareWait.
+        async Task<TestResult> Stopped()
+        {
+            if (loadStart is not null)
+            {
+                StopLoads();
+                loadsOn = false;
+                var check = hwCheck ?? Task.Run(() => hardwareErrors.CountSince(startedAt), CancellationToken.None);
+                try { hwErrors = Math.Max(hwErrors, await check.WaitAsync(StopHardwareWait, time, CancellationToken.None).ConfigureAwait(false)); }
+                catch (Exception) { /* sem resposta a tempo: fica o que já tinha */ }
+            }
+            return Finish(TestOutcome.Interrompido, "Teste parado pelo usuário.");
+        }
+
         try
         {
             while (true)
@@ -101,7 +119,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
-                    return Finish(loadsOn ? TestOutcome.Interrompido : TestOutcome.Interrompido, "Teste parado pelo usuário.");
+                    return await Stopped().ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -111,7 +129,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                 try
                 {
                     if (ct.IsCancellationRequested)
-                        return Finish(TestOutcome.Interrompido, "Teste parado pelo usuário.");
+                        return await Stopped().ConfigureAwait(false);
                     lastAt = snap.At;
 
                     // ---- Preparação (primeira leitura) ----

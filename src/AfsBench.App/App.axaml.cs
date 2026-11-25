@@ -151,6 +151,8 @@ public partial class App : Application
                 AvailableBytes = MemoryStatus.AvailablePhysicalBytes,
                 LoadLast = memoryChecks.Load,
                 SaveLast = memoryChecks.Save,
+                // Benchmark e teste de memória juntos atrapalham os dois (a banda mede a memória que o teste ocupa).
+                BenchmarkRunning = () => benchmarks?.IsRunning == true,
             };
             var settingsStore = new SettingsStore(paths);
             var gameStore = new GameStore(paths);
@@ -223,7 +225,7 @@ public partial class App : Application
             GuardLimits BenchLimits() => new(
                 ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
-                () => tests.GpuProtected, () => runner.IsRunning, Post);
+                () => tests.GpuProtected, () => runner.IsRunning || memory?.IsChecking == true || memory?.IsMeasuring == true, Post);
             var benchmarksVm = benchmarks;
             var benchLog = loggerFactory.CreateLogger<BenchmarkRunner>();
             benchmarksVm.Finished += r => benchLog.LogInformation("Benchmark {Name}: {Outcome}, nota {Score}, variação {Var}%, CPU máx {Cpu}, GPU máx {Gpu}{Reason}",

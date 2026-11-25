@@ -87,11 +87,12 @@ public sealed class StabilityRunner(TestRunner runner, TimeProvider? time = null
     /// </summary>
     public static BenchmarkResult FromTest(BenchmarkDefinition def, TestResult t, (string? Cpu, string? Gpu) parts)
     {
-        var ran = t.LoadTime > TimeSpan.Zero ? t.LoadTime : t.EndedAt - t.StartedAt;
-        var minutes = Math.Round(Math.Max(0, ran.TotalMinutes), 1);
+        var minutes = Math.Round(Math.Max(0, t.LoadTime.TotalMinutes), 1);
         var errors = t.CpuErrors + t.MemoryErrors + t.HardwareErrors;
         var (outcome, reason) = t.Outcome switch
         {
+            // Parado ainda na preparação (a carga nem ligou): não é "0 min sem problema".
+            TestOutcome.Interrompido when errors == 0 && t.LoadTime <= TimeSpan.Zero => (TestOutcome.Interrompido, "Parado por você antes de começar."),
             (TestOutcome.Interrompido or TestOutcome.Concluido) when errors == 0 => (TestOutcome.Concluido, (string?)null),
             TestOutcome.Interrompido or TestOutcome.Concluido => (TestOutcome.Abortado, ErrorsText(t)),
             _ => (t.Outcome, t.Reason),

@@ -201,6 +201,9 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         FillHistory();
     }
 
+    /// <summary>Teste de estresse (Testes ao vivo) ou teste/medição da memória (Testes > Memória RAM) rodando.</summary>
+    public const string BusyMessage = "Tem um teste de estresse ou de memória rodando. Pare ele antes de rodar um benchmark.";
+
     [RelayCommand]
     private async Task RunAsync(BenchmarkRow row)
     {
@@ -209,7 +212,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         Select(row);
         if (busyElsewhere())
         {
-            Message = "Tem um teste de estresse rodando. Pare ele antes de rodar um benchmark.";
+            Message = BusyMessage;
             return;
         }
         if (row.Test.UsesGpu && gpuProtected())

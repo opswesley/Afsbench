@@ -44,6 +44,21 @@ internal sealed class FakeErrors : IHardwareErrorSource
     public int CountSince(DateTimeOffset since) => Count;
 }
 
+/// <summary>Registro de eventos lento: a consulta só responde quando <see cref="Gate"/> abre.</summary>
+internal sealed class SlowErrors : IHardwareErrorSource
+{
+    public ManualResetEventSlim Gate { get; } = new();
+    public ManualResetEventSlim Asked { get; } = new();
+    public int Count { get; set; }
+
+    public int CountSince(DateTimeOffset since)
+    {
+        Asked.Set();
+        Gate.Wait(TimeSpan.FromSeconds(10));
+        return Count;
+    }
+}
+
 public class TestRunnerTests
 {
     private readonly FakeCpuRam cpuRam = new();
@@ -277,5 +292,81 @@ public class TestRunnerTests
         ]));
         Assert.Equal(102, result.CpuTjMax);
         Assert.Equal(87, result.Limits.CpuC);
+    }
+
+    // Perfil longo o bastante para Parar no meio do "Testando".
+    private static TestProfile LongProfile() =>
+        new("t", "Teste", "teste", new TestLoads(true, false, false), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(60), TimeSpan.FromSeconds(2));
+
+    private async Task FeedSome(TestRunner runner, Task run, int count)
+    {
+        for (var i = 0; i < count && !run.IsCompleted; i++)
+        {
+            runner.Feed(Snap());
+            await WaitIdle(runner, run);
+            time.Advance(TimeSpan.FromSeconds(1));
+        }
+    }
+
+    [Fact]
+    public async Task Parar_ConfereOsErrosDeHardwareUmaUltimaVez()
+    {
+        var runner = Runner();
+        using var cts = new CancellationTokenSource();
+        var run = Start(runner, LongProfile(), ct: cts.Token);
+        await FeedSome(runner, run, 3); // menos de 5 leituras: nenhuma consulta feita ainda
+        errors.Count = 1; // erro nos últimos segundos
+        cts.Cancel();
+        var result = await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(TestOutcome.Interrompido, result.Outcome);
+        Assert.Equal(1, result.HardwareErrors);
+        Assert.False(cpuRam.Running);
+    }
+
+    [Fact]
+    public async Task Parar_EsperaAConsultaQueJaEstavaRodando()
+    {
+        var slow = new SlowErrors();
+        var runner = new TestRunner(cpuRam, gpu, slow, time);
+        using var cts = new CancellationTokenSource();
+        var run = Start(runner, LongProfile(), ct: cts.Token);
+        await FeedSome(runner, run, 6); // a 5ª leitura com carga dispara a consulta, que fica presa
+        Assert.True(slow.Asked.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        cts.Cancel();
+        await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.False(run.IsCompleted); // esperando a consulta (o relógio falso não andou)
+        slow.Count = 2;
+        slow.Gate.Set();
+        var result = await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.Equal(2, result.HardwareErrors);
+        Assert.False(cpuRam.Running);
+    }
+
+    [Fact]
+    public async Task Parar_ConsultaQueNaoResponde_EsperaSo2s()
+    {
+        var slow = new SlowErrors();
+        var runner = new TestRunner(cpuRam, gpu, slow, time);
+        using var cts = new CancellationTokenSource();
+        var run = Start(runner, LongProfile(), ct: cts.Token);
+        try
+        {
+            await FeedSome(runner, run, 2);
+            cts.Cancel();
+            Assert.True(slow.Asked.Wait(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.False(cpuRam.Running); // a carga já desligou enquanto espera
+            for (var i = 0; i < 100 && !run.IsCompleted; i++)
+            {
+                await Task.Delay(5, TestContext.Current.CancellationToken);
+                time.Advance(TimeSpan.FromMilliseconds(500));
+            }
+            var result = await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+            Assert.Equal(TestOutcome.Interrompido, result.Outcome);
+            Assert.Equal(0, result.HardwareErrors);
+        }
+        finally
+        {
+            slow.Gate.Set();
+        }
     }
 }

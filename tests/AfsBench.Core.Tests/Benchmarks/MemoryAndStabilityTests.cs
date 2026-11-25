@@ -257,7 +257,7 @@ public sealed class StabilityTests
     {
         var at = time.GetUtcNow();
         var test = new TestResult(StabilityRunner.ProfileFor(BenchmarkCatalog.CpuStability), TestOutcome.Interrompido, "Teste parado pelo usuário.",
-            at, at.AddMinutes(20), new SessionStats(), 0, 1, null, new GuardLimits(85, 83));
+            at, at.AddMinutes(20), new SessionStats(), 0, 1, null, new GuardLimits(85, 83)) { LoadTime = TimeSpan.FromMinutes(20) };
         var r = StabilityRunner.FromTest(BenchmarkCatalog.CpuStability, test, (null, null));
         Assert.Equal("Abortado", r.Outcome);
         Assert.Null(r.Score);
@@ -265,11 +265,70 @@ public sealed class StabilityTests
     }
 
     [Fact]
-    public async Task NaoRodaDuasVezes_NemBenchmarkDeNota()
+    public async Task SoAceitaEstabilidadeSemLimite()
     {
         var runner = new TestRunner(cpuRam, gpu, errors, time);
         await Assert.ThrowsAsync<ArgumentException>(() =>
             new StabilityRunner(runner).RunAsync(BenchmarkCatalog.CpuMulti, new RunOptions(), (null, null), CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task DuasEstabilidades_AoMesmoTempo_ASegundaERecusada()
+    {
+        var runner = new TestRunner(cpuRam, gpu, errors, time);
+        var stability = new StabilityRunner(runner);
+        using var cts = new CancellationTokenSource();
+        var first = stability.RunAsync(BenchmarkCatalog.CpuStability, new RunOptions(), (null, null), cts.Token);
+        Assert.True(stability.IsRunning);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            stability.RunAsync(BenchmarkCatalog.GpuStability, new RunOptions(), (null, null), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            new StabilityRunner(runner).RunAsync(BenchmarkCatalog.GpuStability, new RunOptions(), (null, null), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            stability.RunMemoryAsync((_, _, _) => throw new InvalidOperationException("não deveria rodar"), null, (null, null), CancellationToken.None));
+
+        cts.Cancel();
+        await first.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        Assert.False(stability.IsRunning);
+    }
+
+    [Fact]
+    public async Task BenchmarkRunner_RecusaDefinicaoSemLimite() =>
+        await Assert.ThrowsAsync<ArgumentException>(() => new BenchmarkRunner(new FakeTimeProvider())
+            .RunAsync(BenchmarkCatalog.CpuStability, MemorySpeedEngine.Latency(_ => 1), new GuardLimits(87, 83), (null, null), CancellationToken.None));
+
+    [Fact]
+    public async Task Open_PerdeALeituraDosSensores_Para()
+    {
+        var runner = new TestRunner(cpuRam, gpu, errors, time);
+        var run = new StabilityRunner(runner).RunAsync(BenchmarkCatalog.CpuStability, new RunOptions(), (null, null), CancellationToken.None);
+        await Feed(runner, run, 5);
+        Assert.False(run.IsCompleted);
+        time.Advance(TestRunner.SensorTimeout + TimeSpan.FromSeconds(1)); // sem nenhuma leitura nova
+        var r = await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.False(cpuRam.Running);
+        Assert.Equal("Abortado", r.Outcome);
+        Assert.Equal("As leituras dos sensores pararam. Teste parado por segurança.", r.Reason);
+        Assert.Null(r.Score);
+        Assert.Equal(4, r.Details![StabilityRunner.MinutesKey], 1);
+    }
+
+    [Fact]
+    public async Task ParadoNaPreparacao_ViraInterrompidoSemNota()
+    {
+        var runner = new TestRunner(cpuRam, gpu, errors, time);
+        using var cts = new CancellationTokenSource();
+        var run = new StabilityRunner(runner).RunAsync(BenchmarkCatalog.CpuStability, new RunOptions(), (null, null), cts.Token);
+        cts.Cancel(); // antes da primeira leitura: a carga nem ligou
+        var r = await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Null(cpuRam.Started);
+        Assert.Equal("Interrompido", r.Outcome);
+        Assert.Null(r.Score);
+        Assert.Equal("Parado por você antes de começar.", r.Reason);
+        Assert.NotEqual("0 min sem problema", StabilityMilestones.Summary(r));
     }
 
     [Fact]
@@ -365,7 +424,7 @@ public sealed class BenchmarkHistoryCompatTests : IDisposable
             """);
         var at = new DateTimeOffset(2026, 11, 20, 10, 0, 0, TimeSpan.Zero);
         var test = new TestResult(StabilityRunner.ProfileFor(BenchmarkCatalog.CpuStability), TestOutcome.Interrompido, "Teste parado pelo usuário.",
-            at, at.AddMinutes(42), new SessionStats(), 0, 0, null, new GuardLimits(85, 83));
+            at, at.AddMinutes(42), new SessionStats(), 0, 0, null, new GuardLimits(85, 83)) { LoadTime = TimeSpan.FromMinutes(42) };
         store.Save(StabilityRunner.FromTest(BenchmarkCatalog.CpuStability, test, ("Xeon", null)));
 
         var all = store.LoadAll();

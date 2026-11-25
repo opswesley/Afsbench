@@ -1,7 +1,7 @@
 using System.Globalization;
-using AfsBench.Core.Benchmarks;
+using AfsBench.Core.Testing;
 
-namespace AfsBench.Core.Testing;
+namespace AfsBench.Core.Benchmarks;
 
 /// <summary>
 /// Marcos da Estabilidade sem limite de tempo (Benchmarks): quanto tempo a peça aguentou sem nenhum problema
