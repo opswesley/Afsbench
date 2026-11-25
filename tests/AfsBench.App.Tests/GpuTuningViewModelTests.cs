@@ -142,12 +142,58 @@ public sealed class GpuTuningViewModelTests
     }
 
     [Fact]
+    public void Perfil_EmUso_DoisComOMesmoLimite_ValeOUltimoAplicado()
+    {
+        // O driver não deixa descer de 140 W: Econômico (116) e Equilibrado (130,5) caem os dois em 140 W.
+        var apertada = new GpuLimits(140_000, 145_000, 145_000, 3090);
+        Assert.Equal(GpuProfileKind.Economico, GpuTuningViewModel.KindFor(140_000, apertada));
+        Assert.Equal(GpuProfileKind.Equilibrado, GpuTuningViewModel.KindFor(140_000, apertada, GpuProfileKind.Equilibrado));
+        // O preferido só vale se bater com o limite.
+        Assert.Equal(GpuProfileKind.Padrao, GpuTuningViewModel.KindFor(145_000, apertada, GpuProfileKind.Equilibrado));
+
+        var vm = Vm(new FakeGpuTuner(apertada));
+        vm.SelectCommand.Execute(vm.Stops[1]);
+        vm.ApplySelectedCommand.Execute(null);
+        Assert.Equal(GpuProfileKind.Equilibrado, vm.Active);
+        Assert.Equal(GpuProfileKind.Equilibrado, vm.Selected.Kind);
+        Assert.True(vm.Stops[1].IsActive);
+        Assert.False(vm.Stops[0].IsActive);
+        vm.Refresh();
+        Assert.Equal(GpuProfileKind.Equilibrado, vm.Active);
+    }
+
+    [Fact]
+    public void Aplicar_NaParadaEmUso_DizAplicarDeNovo_EContinuaAtivo()
+    {
+        var vm = Vm(new FakeGpuTuner(Rtx5060));
+        Assert.Equal(GpuProfileKind.Padrao, vm.Active);
+        Assert.Equal("Aplicar de novo", vm.ApplyText);
+        Assert.True(vm.ApplySelectedCommand.CanExecute(null));
+        vm.SelectCommand.Execute(vm.Stops[0]);
+        Assert.Equal("Aplicar Econômico", vm.ApplyText);
+        vm.ApplySelectedCommand.Execute(null);
+        Assert.Equal("Aplicar de novo", vm.ApplyText);
+    }
+
+    [Fact]
+    public void Parrudo_NaPlacaProtegida_FicaApagado()
+    {
+        var vm = Vm(new FakeGpuTuner(Rtx5060 with { MaxPowerMw = 160_000 }), protegida: true);
+        var parrudo = vm.Stops[3];
+        Assert.False(parrudo.IsEnabled);
+        Assert.Equal("placa protegida", parrudo.Hint);
+        Assert.Contains("protegida", parrudo.Tip);
+        vm.SelectCommand.Execute(parrudo);
+        Assert.Equal(GpuProfileKind.Padrao, vm.Selected.Kind);
+    }
+
+    [Fact]
     public void Parrudo_NaPlacaProtegida_NaoAplica()
     {
         var placa = new FakeGpuTuner(Rtx5060 with { MaxPowerMw = 160_000 });
         var vm = Vm(placa, protegida: true);
-        vm.SelectCommand.Execute(vm.Stops[3]);
-        vm.ApplySelectedCommand.Execute(null);
+        // A parada está apagada; o bloqueio do comando continua valendo mesmo assim.
+        vm.ApplyCommand.Execute("Parrudo");
         Assert.Empty(placa.Applied);
         Assert.Contains("protegida", vm.Message);
     }

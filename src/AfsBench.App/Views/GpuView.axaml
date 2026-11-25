@@ -107,8 +107,9 @@
   </UserControl.Styles>
 
   <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
-    <!-- Root.MinHeight segue a altura visível (no código da tela), para o gráfico esticar até embaixo sem faixa vazia.
-         A largura da coluna da esquerda e o número de quadros por linha também vêm do código (1366 fica mais estreito). -->
+    <!-- A altura de Root vem do código da tela: em tela larga é a altura visível (a página não rola, a ficha rola dentro
+         do cartão e o gráfico fica com o que sobra, com os botões sempre à vista); em tela estreita é só o mínimo, e a
+         página inteira rola. A largura da coluna da esquerda e os quadros por linha também vêm do código. -->
     <Grid Name="Root" ColumnDefinitions="600,*" ColumnSpacing="14" Margin="0,0,12,8">
       <!-- Esquerda: o desenho da placa e a ficha -->
       <Border Name="Hero" CornerRadius="22" Background="{DynamicResource Afs.Card}" ClipToBounds="True">
@@ -121,44 +122,51 @@
               </RadialGradientBrush>
             </Border.Background>
           </Border>
-          <StackPanel Spacing="12" Margin="22,18">
-            <StackPanel Orientation="Horizontal" Spacing="10" ToolTip.Tip="{Binding Title}">
+          <!-- Em tela larga a página tem a altura da janela: a ficha rola dentro do cartão (FichaScroll), e o desenho
+               fica com 220 para sobrar lugar para ela. Em tela estreita a página inteira rola. -->
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" Margin="22,18,10,18">
+            <StackPanel Orientation="Horizontal" Spacing="10" ToolTip.Tip="{Binding Title}" Margin="0,0,12,0">
               <TextBlock Text="{Binding ShortName}" FontSize="21" FontWeight="Bold" VerticalAlignment="Bottom" />
               <TextBlock Classes="small" FontSize="13.5" Text="{Binding Brand}" VerticalAlignment="Bottom" Margin="0,0,0,2"
                          IsVisible="{Binding Brand, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             </StackPanel>
-            <art:GpuArt Name="Art" Height="290" Spec="{Binding Spec}" Accent="{DynamicResource Afs.Gpu}" Spinning="True" />
-            <!-- Sem ficha ainda: "Lendo a placa..." ou "Nenhuma placa de vídeo encontrada." -->
-            <TextBlock Classes="small" FontSize="13" Text="{Binding Subtitle}" TextWrapping="Wrap"
-                       IsVisible="{Binding !Sections.Count}" />
-            <ItemsControl ItemsSource="{Binding Sections}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="p:InfoSection">
-                  <ItemsControl ItemsSource="{Binding Cards}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="p:InfoCard">
-                        <StackPanel>
-                          <!-- O título da parte; de onde veio (lido do driver, banco de dados) fica na dica -->
-                          <TextBlock Classes="sec" Text="{Binding $parent[ItemsControl].((p:InfoSection)DataContext).Title}"
-                                     ToolTip.Tip="{Binding Title}" />
-                          <ItemsControl ItemsSource="{Binding Rows}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="p:InfoRow">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,3">
-                                  <TextBlock Classes="k" Text="{Binding Label}" VerticalAlignment="Top" />
-                                  <TextBlock Grid.Column="1" Classes="v" Text="{Binding Value}" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </StackPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
+            <art:GpuArt Grid.Row="1" Name="Art" Height="220" Spec="{Binding Spec}" Accent="{DynamicResource Afs.Gpu}" Spinning="True"
+                        Margin="0,0,12,0" />
+            <ScrollViewer Grid.Row="2" Name="FichaScroll" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="0,0,12,0">
+                <!-- Sem ficha ainda: "Lendo a placa..." ou "Nenhuma placa de vídeo encontrada." -->
+                <TextBlock Classes="small" FontSize="13" Text="{Binding Subtitle}" TextWrapping="Wrap"
+                           IsVisible="{Binding !Sections.Count}" />
+                <ItemsControl ItemsSource="{Binding Sections}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="p:InfoSection">
+                      <ItemsControl ItemsSource="{Binding Cards}">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="p:InfoCard">
+                            <StackPanel>
+                              <!-- O título da parte; de onde veio (lido do driver, banco de dados) fica na dica -->
+                              <TextBlock Classes="sec" Text="{Binding $parent[ItemsControl].((p:InfoSection)DataContext).Title}"
+                                         ToolTip.Tip="{Binding Title}" />
+                              <ItemsControl ItemsSource="{Binding Rows}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="p:InfoRow">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,3">
+                                      <TextBlock Classes="k" Text="{Binding Label}" VerticalAlignment="Top" />
+                                      <TextBlock Grid.Column="1" Classes="v" Text="{Binding Value}" />
+                                    </Grid>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+          </Grid>
         </Panel>
       </Border>
 

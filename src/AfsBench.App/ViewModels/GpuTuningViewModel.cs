@@ -42,6 +42,8 @@ public sealed partial class GpuTuningViewModel : ObservableObject
     private readonly Func<bool> isProtected;
     private readonly Action<bool> journal;
     private GpuLimits? limits;
+    // O último perfil aplicado com sucesso: desempata quando dois perfis dão o mesmo limite de energia.
+    private GpuProfileKind? lastApplied;
 
     public GpuTuningViewModel(Func<IGpuTuner?> tuner, Func<bool> isProtected, Action<bool> journal)
     {
@@ -62,8 +64,6 @@ public sealed partial class GpuTuningViewModel : ObservableObject
     [ObservableProperty] public partial string State { get; private set; } = "Lendo a placa...";
     [ObservableProperty] public partial string? Message { get; private set; }
     [ObservableProperty] public partial bool Available { get; private set; }
-    [ObservableProperty] public partial string EconomicoText { get; private set; } = "";
-    [ObservableProperty] public partial string EquilibradoText { get; private set; } = "";
     [ObservableProperty] public partial string PadraoText { get; private set; } = "";
     [ObservableProperty] public partial string ParrudoText { get; private set; } = "";
 
@@ -103,13 +103,17 @@ public sealed partial class GpuTuningViewModel : ObservableObject
     };
 
     /// <summary>
-    /// Qual perfil bate com o limite de energia de agora (com 1 W de folga). Quando o Parrudo dá o mesmo limite do
-    /// padrão, vale o Padrão. O teto de clock não entra: o driver não informa.
+    /// Qual perfil bate com o limite de energia de agora (com 1 W de folga). Quando dois perfis dão o mesmo limite, vale
+    /// o preferido (o último aplicado com sucesso), se ele bater; senão o Padrão vem primeiro (o Parrudo de uma placa que
+    /// não deixa subir é igual ao Padrão). O teto de clock não entra: o driver não informa.
     /// </summary>
-    public static GpuProfileKind? KindFor(uint powerMw, GpuLimits l)
+    public static GpuProfileKind? KindFor(uint powerMw, GpuLimits l, GpuProfileKind? preferred = null)
     {
+        bool Bate(GpuProfileKind k) => Math.Abs((double)GpuProfiles.Plan(k, l).PowerMw - powerMw) <= 1000;
+        if (preferred is { } p && Bate(p))
+            return p;
         foreach (var kind in new[] { GpuProfileKind.Padrao, GpuProfileKind.Economico, GpuProfileKind.Equilibrado, GpuProfileKind.Parrudo })
-            if (Math.Abs((double)GpuProfiles.Plan(kind, l).PowerMw - powerMw) <= 1000)
+            if (Bate(kind))
                 return kind;
         return null;
     }
@@ -138,8 +142,6 @@ public sealed partial class GpuTuningViewModel : ObservableObject
         }
         limits = l;
         Available = true;
-        EconomicoText = GpuProfiles.Describe(GpuProfiles.Plan(GpuProfileKind.Economico, l));
-        EquilibradoText = GpuProfiles.Describe(GpuProfiles.Plan(GpuProfileKind.Equilibrado, l));
         PadraoText = GpuProfiles.Describe(GpuProfiles.Plan(GpuProfileKind.Padrao, l));
         ParrudoText = ParrudoAvailable(l)
             ? GpuProfiles.Describe(GpuProfiles.Plan(GpuProfileKind.Parrudo, l))
@@ -147,18 +149,23 @@ public sealed partial class GpuTuningViewModel : ObservableObject
         ChartMax = Math.Max(l.MaxPowerMw, l.DefaultPowerMw) / 1000.0 * 1.1;
 
         var now = tuner()?.PowerLimitMw();
-        Active = now is { } mw ? KindFor(mw, l) : null;
+        Active = now is { } mw ? KindFor(mw, l, lastApplied) : null;
+        var protegida = isProtected();
         InUseText = now is not { } w ? "Em uso: sem leitura"
             : Active is { } a ? $"Em uso: {GpuProfiles.Name(a)}, {Watts(w)}"
             : $"Em uso: {Watts(w)}, fora dos perfis";
         foreach (var s in Stops)
         {
             var plan = GpuProfiles.Plan(s.Kind, l);
-            var off = s.Kind == GpuProfileKind.Parrudo && !ParrudoAvailable(l);
-            s.IsEnabled = !off;
+            // O Parrudo apaga quando a placa não deixa subir a energia ou quando está protegida (aba Testes ao vivo).
+            var semParrudo = s.Kind == GpuProfileKind.Parrudo && !ParrudoAvailable(l);
+            var travado = s.Kind == GpuProfileKind.Parrudo && !semParrudo && protegida;
+            s.IsEnabled = !semParrudo && !travado;
             s.IsActive = s.Kind == Active;
-            s.Hint = off ? "não disponível nesta placa" : Watts(plan.PowerMw);
-            s.Tip = off ? $"{ParrudoText}." : $"{GpuProfiles.Describe(plan)}: {Effect(s.Kind, l)}.";
+            s.Hint = semParrudo ? "não disponível nesta placa" : travado ? "placa protegida" : Watts(plan.PowerMw);
+            s.Tip = semParrudo ? $"{ParrudoText}."
+                : travado ? "A placa está marcada como protegida (aba Testes ao vivo): o Parrudo não roda nela."
+                : $"{GpuProfiles.Describe(plan)}: {Effect(s.Kind, l)}.";
         }
         State = $"Energia agora: {(now is { } p ? Watts(p) : "-")} (padrão {Watts(l.DefaultPowerMw)}, o driver aceita de {Watts(l.MinPowerMw)} a {Watts(l.MaxPowerMw)}), clock máximo {l.MaxClockMhz.ToString("N0", PtBr)} MHz";
         Select(Active ?? GpuProfileKind.Padrao);
@@ -181,7 +188,8 @@ public sealed partial class GpuTuningViewModel : ObservableObject
         Selected = stop;
         foreach (var s in Stops)
             s.IsSelected = ReferenceEquals(s, stop);
-        ApplyText = $"Aplicar {stop.Name}";
+        // Reaplicar a parada em uso continua possível (corrige o teto de clock, que o driver não informa).
+        ApplyText = kind == Active ? "Aplicar de novo" : $"Aplicar {stop.Name}";
         if (limits is not { } l)
         {
             LimitWatts = null;
@@ -234,6 +242,8 @@ public sealed partial class GpuTuningViewModel : ObservableObject
         var plan = GpuProfiles.Plan(kind, l);
         var problems = t.Apply(plan);
         journal(kind != GpuProfileKind.Padrao);
+        if (problems.Count == 0)
+            lastApplied = kind;
         Message = problems.Count == 0
             ? $"{GpuProfiles.Name(kind)} aplicado: {GpuProfiles.Describe(plan)}." +
               (kind == GpuProfileKind.Padrao ? " A placa está como veio de fábrica." : " Volta ao padrão quando você fechar o AfsBench ou reiniciar o PC.")

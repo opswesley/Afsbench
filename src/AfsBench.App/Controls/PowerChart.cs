@@ -18,6 +18,15 @@ public class PowerChart : Control
 {
     private const double Topo = 24, Base = 4;
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly DashStyle Tracejado = new([4, 4], 0);
+
+    // Pincéis e canetas guardados: só são refeitos quando Stroke ou LimitBrush mudam (o texto, quando o limite muda).
+    private Pen? _caneta;
+    private IBrush? _area;
+    private Color _corDaArea;
+    private Pen? _canetaLimite;
+    private FormattedText? _textoLimite;
+    private double _textoDoLimite = double.NaN;
 
     public static readonly StyledProperty<IReadOnlyList<double?>?> ValuesProperty =
         AvaloniaProperty.Register<PowerChart, IReadOnlyList<double?>?>(nameof(Values));
@@ -31,6 +40,8 @@ public class PowerChart : Control
     {
         AffectsRender<PowerChart>(ValuesProperty, MaxProperty, LimitProperty, SlotsProperty, StrokeProperty, LimitBrushProperty);
         ValuesProperty.Changed.AddClassHandler<PowerChart>((c, _) => c.TrocarLista());
+        StrokeProperty.Changed.AddClassHandler<PowerChart>((c, _) => (c._caneta, c._area) = (null, null));
+        LimitBrushProperty.Changed.AddClassHandler<PowerChart>((c, _) => (c._canetaLimite, c._textoLimite) = (null, null));
     }
 
     public IReadOnlyList<double?>? Values { get => GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
@@ -44,6 +55,9 @@ public class PowerChart : Control
 
     /// <summary>Quantas listas este controle está escutando agora (0 ou 1). Existe para os testes.</summary>
     internal int AssinaturasAtivas => _assinada is null ? 0 : 1;
+
+    /// <summary>A caneta da linha guardada agora. Existe para os testes (não recriar a cada leitura).</summary>
+    internal Pen? CanetaAtual => _caneta;
 
     private void TrocarLista()
     {
@@ -103,8 +117,15 @@ public class PowerChart : Control
             var slots = Math.Max(Slots, valores.Count);
             var passo = slots > 1 ? w / (slots - 1) : 0;
             var inicio = slots - valores.Count;
-            var area = stroke is ISolidColorBrush sc ? new SolidColorBrush(sc.Color, 0.14) : null;
-            var pen = new Pen(stroke, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            _caneta ??= new Pen(stroke, 2.5, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+            // A troca de ambiente muda a cor do mesmo pincel: a área (cópia da cor) acompanha.
+            if (_area is null || (stroke is ISolidColorBrush sc && sc.Color != _corDaArea))
+            {
+                _corDaArea = (stroke as ISolidColorBrush)?.Color ?? default;
+                _area = stroke is ISolidColorBrush ? new SolidColorBrush(_corDaArea, 0.14) : Brushes.Transparent;
+            }
+            var pen = _caneta;
+            var area = _area;
             Point P(int k) => new((inicio + k) * passo, Y(valores[k]!.Value, Max, h));
             var i = 0;
             while (i < valores.Count)
@@ -117,7 +138,6 @@ public class PowerChart : Control
                     context.DrawEllipse(stroke, null, P(i), 1.5, 1.5);
                 else
                 {
-                    if (area is not null)
                     {
                         var fundo = new StreamGeometry();
                         using (var g = fundo.Open())
@@ -145,9 +165,15 @@ public class PowerChart : Control
         if (Limit is { } limite && LimitBrush is { } cor)
         {
             var y = Y(limite, Max, h);
-            context.DrawLine(new Pen(cor, 2, new DashStyle([4, 4], 0)), new Point(0, y), new Point(w, y));
-            var texto = new FormattedText($"{limite.ToString("0", PtBr)} W", PtBr, FlowDirection.LeftToRight,
-                new Typeface(TextElement.GetFontFamily(this)), 14, cor);
+            _canetaLimite ??= new Pen(cor, 2, Tracejado);
+            context.DrawLine(_canetaLimite, new Point(0, y), new Point(w, y));
+            if (_textoLimite is null || _textoDoLimite != limite)
+            {
+                _textoLimite = new FormattedText($"{limite.ToString("0", PtBr)} W", PtBr, FlowDirection.LeftToRight,
+                    new Typeface(TextElement.GetFontFamily(this)), 14, cor);
+                _textoDoLimite = limite;
+            }
+            var texto = _textoLimite;
             context.DrawText(texto, new Point(w - 6 - texto.Width, y - 4 - texto.Height));
         }
     }

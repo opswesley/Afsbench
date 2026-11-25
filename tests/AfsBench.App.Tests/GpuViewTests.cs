@@ -5,15 +5,18 @@ using AfsBench.App.ViewModels;
 using AfsBench.App.Views;
 using AfsBench.Core.Hardware;
 using AfsBench.Core.Sensors;
+using AfsBench.Core.Storage;
 using AfsBench.Windows.Inventory;
 using AfsBench.Windows.Sensors;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AfsBench.App.Tests;
 
@@ -108,27 +111,59 @@ public sealed class GpuViewTests
     public void NomeCurto_EMarca(string? nome, long? vram, string curto, string? marca) =>
         Assert.Equal((curto, marca), GpuViewModel.SplitName(nome, vram));
 
-    private static void Tela(GpuViewModel vm, string nome, int w, int h, int colunas)
+    /// <summary>Altura útil da página no programa em 1920x1040: 1040 - 44 (barra de título) - 61 (título e abas) - 92 (dock).</summary>
+    internal const int AlturaUtil1920 = 843;
+
+    /// <summary>
+    /// Monta o programa de verdade (ShellView) na aba Hardware > Placa de vídeo, com o tema, os ícones e os estilos no
+    /// nível do aplicativo como no App.axaml, e devolve a janela já desenhada.
+    /// </summary>
+    private static (ShellView Janela, GpuView View, ContentControl Pagina) Shell(GpuViewModel vm, int w, int h, TempPaths temp)
     {
-        var janela = new Window { Width = w, Height = h };
-        janela.Bind(Window.BackgroundProperty, janela.GetResourceObservable("Afs.Bg"));
-        janela.Styles.Add(new FluentTheme());
-        janela.Styles.Add(new StyleInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Rework.axaml") });
-        janela.Resources.MergedDictionaries.Add(new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Icons.axaml") });
+        var hw = new HardwareViewModel(new FakeCollector(), new InventoryStore(temp.Paths), NullLogger<HardwareViewModel>.Instance);
+        var shell = new ShellViewModel(() => true, hw, new SensorsViewModel(a => a()), gpu: vm);
+        shell.SelectedArea = shell.Areas.First(a => a.Title == "Hardware");
+        shell.SelectedTab = shell.SelectedArea.Tabs.First(t => t.Title == "Placa de vídeo");
+        var janela = new ShellView { Width = w, Height = h, DataContext = shell };
         janela.Resources["Afs.Font"] = new FontFamily("avares://AfsBench/Assets/Fonts#Onest");
-        janela.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Dark;
-        var view = new GpuView { DataContext = vm };
-        // As margens da página no programa (28 à esquerda, 22 à direita).
-        janela.Content = new Border { Padding = new Thickness(28, 0, 22, 0), Child = view };
+        janela.DataTemplates.Add(new FuncDataTemplate<GpuViewModel>((_, _) => new GpuView()));
         janela.Show();
         Dispatcher.UIThread.RunJobs();
+        var view = janela.GetVisualDescendants().OfType<GpuView>().Single();
+        var pagina = janela.GetVisualDescendants().OfType<ContentControl>().First(c => c.Content is GpuViewModel);
+        return (janela, view, pagina);
+    }
+
+    private static void Tela(GpuViewModel vm, string nome, int w, int h, int colunas, bool cabe, TempPaths temp)
+    {
+        var (janela, view, pagina) = Shell(vm, w, h, temp);
         var (bmp, pintados) = MachineArtTests.Renderizar(janela, w, h);
         Assert.True(pintados > w * h / 2, $"{nome}: só {pintados} pixels pintados");
 
-        // A página enche a altura e os quadros se arrumam pela largura.
+        // A página enche a altura útil e os quadros se arrumam pela largura.
+        var scroll = view.FindControl<ScrollViewer>("Scroll")!;
         var root = view.FindControl<Grid>("Root")!;
-        Assert.True(root.Bounds.Height >= h - 8 - 1, $"{nome}: a página tem {root.Bounds.Height} de {h}");
+        Assert.True(root.Bounds.Height >= scroll.Viewport.Height - 8 - 1, $"{nome}: a página tem {root.Bounds.Height} de {scroll.Viewport.Height}");
         Assert.Equal(colunas, view.LiveColumns);
+        Assert.Equal(cabe, view.FitsHeight);
+
+        // Em 1920 a página não rola e o Aplicar e o Voltar ao padrão ficam dentro da área visível.
+        var baixo = pagina.TranslatePoint(new Point(0, pagina.Bounds.Height), janela)!.Value.Y;
+        var aplicar = view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("rprimary"));
+        var voltar = view.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("soft"));
+        if (cabe)
+        {
+            Assert.Equal(AlturaUtil1920, pagina.Bounds.Height, 0.5);
+            Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{nome}: a página rola ({scroll.Extent.Height} de {scroll.Viewport.Height})");
+            foreach (var b in new[] { aplicar, voltar })
+            {
+                var y = b.TranslatePoint(new Point(0, b.Bounds.Height), janela)!.Value.Y;
+                Assert.True(b.IsEffectivelyVisible && y <= baixo, $"{nome}: botão termina em {y}, a página em {baixo}");
+            }
+            // A ficha rola dentro do cartão dela.
+            var ficha = view.FindControl<ScrollViewer>("FichaScroll")!;
+            Assert.True(ficha.Extent.Height > ficha.Viewport.Height, $"{nome}: a ficha coube sem rolar?");
+        }
 
         // Os quadros ao vivo usam o número menor do modelo (28), não o de 52 do Tile.
         var tiles = view.GetVisualDescendants().OfType<Tile>().ToList();
@@ -155,6 +190,12 @@ public sealed class GpuViewTests
         var art = view.GetVisualDescendants().OfType<GpuArt>().Single();
         Assert.True(art.Girando);
 
+        // A caneta do gráfico é guardada: uma leitura nova redesenha sem criar outra.
+        var caneta = grafico.CanetaAtual;
+        Assert.NotNull(caneta);
+        MachineArtTests.Renderizar(janela, w, h).Bmp.Dispose();
+        Assert.Same(caneta, grafico.CanetaAtual);
+
         MachineArtTests.Salvar(bmp, nome);
         bmp.Dispose();
         janela.Close();
@@ -168,11 +209,29 @@ public sealed class GpuViewTests
     }
 
     [Fact]
-    public Task PlacaDeVideo_RenderizaNasDuasLarguras() => TileTests.Sessao.Dispatch(() => MachineArtTests.ComTemaDeVerdade(() =>
+    public Task PlacaDeVideo_DentroDoPrograma_NasDuasLarguras() => TileTests.Sessao.Dispatch(() => MachineArtTests.ComTemaDeVerdade(() =>
     {
-        var (vm, placa) = Vm();
-        Tela(vm, "placa-video-1920", 1920, 1040, 6);
-        Tela(vm, "placa-video-1366", 1366, 768, 3);
-        Assert.Empty(placa.Applied);
+        // Como no App.axaml: ícones, Fluent e o Rework no nível do aplicativo (a janela do programa os usa ao montar).
+        var app = Application.Current!;
+        var icones = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Icons.axaml") };
+        var fluent = new FluentTheme();
+        var rework = new StyleInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Rework.axaml") };
+        app.Resources.MergedDictionaries.Add(icones);
+        app.Styles.Add(fluent);
+        app.Styles.Add(rework);
+        using var temp = new TempPaths();
+        try
+        {
+            var (vm, placa) = Vm();
+            Tela(vm, "placa-video-1920", 1920, 1040, 6, cabe: true, temp);
+            Tela(vm, "placa-video-1366", 1366, 768, 3, cabe: false, temp);
+            Assert.Empty(placa.Applied);
+        }
+        finally
+        {
+            app.Styles.Remove(rework);
+            app.Styles.Remove(fluent);
+            app.Resources.MergedDictionaries.Remove(icones);
+        }
     }), TestContext.Current.CancellationToken);
 }
