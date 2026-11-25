@@ -98,7 +98,7 @@
     <!-- O miolo do cartão: a régua "agora, mín., máx." e as leituras separadas por tipo -->
     <DataTemplate DataType="vm:SensorPart">
       <StackPanel>
-        <Grid ColumnDefinitions="*,92,62,62" ColumnSpacing="8" Margin="6,0,6,0" IsVisible="{Binding HasVisibleRows}">
+        <Grid ColumnDefinitions="*,92,72,72" ColumnSpacing="8" Margin="6,0,6,0" IsVisible="{Binding HasVisibleRows}">
           <TextBlock Grid.Column="1" Classes="small" Text="agora" TextAlignment="Right" />
           <TextBlock Grid.Column="2" Classes="small" Text="mín." TextAlignment="Right" />
           <TextBlock Grid.Column="3" Classes="small" Text="máx." TextAlignment="Right" />
@@ -112,10 +112,10 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SensorRowViewModel">
                       <Border Classes="r" IsVisible="{Binding IsVisible}">
-                        <Grid ColumnDefinitions="*,92,62,62" ColumnSpacing="8">
+                        <Grid ColumnDefinitions="*,92,72,72" ColumnSpacing="8">
                           <!-- Cartão com mais de um dispositivo (dois discos): o nome dele vai pequeno embaixo da leitura -->
                           <StackPanel VerticalAlignment="Center" ToolTip.Tip="{Binding DisplayName}">
-                            <TextBlock Classes="name" Text="{Binding Name}" />
+                            <TextBlock Classes="name" Text="{Binding Label}" />
                             <TextBlock Classes="small name" Text="{Binding DeviceName}"
                                        IsVisible="{Binding DeviceName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                           </StackPanel>
@@ -141,7 +141,8 @@
 
   <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
     <!-- Root.MinHeight segue a altura visível (no código da tela), para os cartões encherem a página sem faixa vazia -->
-    <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,0,8">
+    <!-- Margem à direita para a barra de rolagem (em 1366) não ficar por cima do cartão da coluna 3 -->
+    <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8">
       <!-- Topo: o que a tela mostra, a caixa de procurar e o botão de zerar -->
       <DockPanel Margin="0,2,0,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">

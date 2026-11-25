@@ -15,8 +15,10 @@ public sealed partial class SensorRowViewModel(string id, string name) : Observa
 
     /// <summary>Grupo da leitura dentro do cartão (temperatura, clock, uso...).</summary>
     [ObservableProperty] public partial SensorDisplayKind Kind { get; set; }
-    /// <summary>Nome na tela: com o nome da peça na frente quando o cartão junta mais de uma (dois discos, por exemplo).</summary>
-    [ObservableProperty] public partial string DisplayName { get; set; } = name;
+    /// <summary>O nome em português (SensorNames.Pt): "CPU Package" vira "Pacote". <see cref="Name"/> fica o original.</summary>
+    public string Label { get; init; } = SensorNames.Pt(name);
+    /// <summary>Nome completo (dica e busca): com o nome da peça na frente quando o cartão junta mais de uma (dois discos).</summary>
+    [ObservableProperty] public partial string DisplayName { get; set; } = SensorNames.Pt(name);
     /// <summary>O dispositivo, pequeno embaixo do nome, só quando o cartão junta mais de um. Null nos outros casos.</summary>
     [ObservableProperty] public partial string? DeviceName { get; set; }
     [ObservableProperty] public partial double? Value { get; set; }
@@ -34,6 +36,8 @@ public sealed partial class SensorRowViewModel(string id, string name) : Observa
 
     internal string Unit { get; set; } = "";
     internal SensorKind SourceKind { get; set; }
+    /// <summary>Total que só cresce (recebido desde que ligou): sem mínimo e máximo.</summary>
+    internal bool IsRunningTotal { get; } = SensorNames.IsRunningTotal(name);
 }
 
 /// <summary>Um dispositivo (como antes): as leituras dele, na ordem em que o hardware informa.</summary>
@@ -41,6 +45,8 @@ public sealed class SensorGroup(string componentId, string componentName, string
 {
     public string ComponentId { get; } = componentId;
     public string ComponentName { get; } = componentName;
+    /// <summary>O nome na tela ("Total Memory" vira "Memória física").</summary>
+    public string DisplayComponentName { get; } = SensorNames.Device(componentName);
     public string ComponentType { get; } = componentType;
     public string Title { get; } = $"{componentType} · {componentName}";
     public ObservableCollection<SensorRowViewModel> Rows { get; } = [];
@@ -157,11 +163,18 @@ public sealed partial class SensorsViewModel(Action<Action> postToUi) : Observab
             var row = group.Rows.FirstOrDefault(r => r.Id == reading.Id);
             if (row is null)
             {
+                var kind = SensorKinds.Of(reading.Unit, reading.Name);
+                var label = SensorNames.Pt(reading.Name);
+                // A placa de vídeo dá "GPU Fan" duas vezes: em RPM e em % (a força pedida à ventoinha).
+                if (kind == SensorDisplayKind.Ventoinha && reading.Unit == "%")
+                    label += " (força)";
                 row = new SensorRowViewModel(reading.Id, reading.Name)
                 {
+                    Label = label,
+                    DisplayName = label,
                     Unit = reading.Unit,
                     SourceKind = reading.Kind,
-                    Kind = SensorKinds.Of(reading.Unit, reading.Name),
+                    Kind = kind,
                 };
                 group.Rows.Add(row);
             }
@@ -198,13 +211,18 @@ public sealed partial class SensorsViewModel(Action<Action> postToUi) : Observab
         row.MaxText = MinMaxText(row, row.Max);
     }
 
-    // Mínimo e máximo saem só com o número; a vazão muda de unidade (KB/s, MB/s), então vai com ela.
+    // Mínimo e máximo saem só com o número. A vazão sai sempre em MB/s (cabe na coluna e dá para comparar);
+    // total que só cresce não tem mínimo nem máximo.
     private static string MinMaxText(SensorRowViewModel row, double? value)
     {
-        if (value is not { } v)
+        if (value is not { } v || row.IsRunningTotal)
             return "-";
-        var (number, unit) = Split(row, v);
-        return row.SourceKind == SensorKind.Throughput ? $"{number} {unit}" : number;
+        if (row.SourceKind == SensorKind.Throughput)
+        {
+            var mb = v / (1024 * 1024);
+            return mb >= 1000 ? (mb / 1024).ToString("N1", PtBr) + " GB/s" : mb.ToString("N1", PtBr) + " MB/s";
+        }
+        return Split(row, v).Number;
     }
 
     private static (string Number, string Unit) Split(SensorRowViewModel row, double v)
@@ -234,7 +252,7 @@ public sealed partial class SensorsViewModel(Action<Action> postToUi) : Observab
         SensorKind.Temperature => Units.Format(r.Value, r.Unit, 1),
         SensorKind.Power or SensorKind.Data => Units.Format(r.Value, r.Unit, 1),
         SensorKind.Voltage => Units.Format(r.Value, r.Unit, 3),
-        SensorKind.Throughput => r.Value is { } v ? Units.FormatBytes((long)v) + "/s" : Units.NoReading,
+        SensorKind.Throughput => r.Value is { } v && double.IsFinite(v) ? Units.FormatBytes((long)Math.Max(0, v)) + "/s" : Units.NoReading,
         _ => Units.Format(r.Value, r.Unit),
     };
 
@@ -254,8 +272,8 @@ public sealed partial class SensorsViewModel(Action<Action> postToUi) : Observab
             foreach (var g in groups)
                 foreach (var row in g.Rows)
                 {
-                    row.DisplayName = several ? $"{g.ComponentName}: {row.Name}" : row.Name;
-                    row.DeviceName = several ? g.ComponentName : null;
+                    row.DisplayName = several ? $"{g.DisplayComponentName}: {row.Label}" : row.Label;
+                    row.DeviceName = several ? g.DisplayComponentName : null;
                 }
 
             var wanted = groups.SelectMany(g => g.Rows).GroupBy(r => r.Kind).OrderBy(k => k.Key).ToList();
@@ -276,13 +294,17 @@ public sealed partial class SensorsViewModel(Action<Action> postToUi) : Observab
                 }
             }
 
+            // Os nomes juntos quando são curtos ("Memória física e Memória virtual"); se não, a conta ("3 discos").
+            var names = groups.Select(g => g.DisplayComponentName).ToList();
+            var joined = string.Join(" e ", names);
             part.Model = groups.Count switch
             {
                 0 => Units.NoReading,
-                1 => groups[0].ComponentName,
+                1 => names[0],
+                2 when joined.Length <= 36 => joined,
                 _ => $"{groups.Count} {part.Plural}",
             };
-            part.SearchText = string.Join(' ', groups.Select(g => g.ComponentName).Prepend(part.Title));
+            part.SearchText = string.Join(' ', groups.SelectMany(g => new[] { g.ComponentName, g.DisplayComponentName }).Prepend(part.Title));
             part.HasRows = groups.Any(g => g.Rows.Count > 0);
         }
         ApplyFilter();
@@ -296,8 +318,11 @@ public sealed partial class SensorsViewModel(Action<Action> postToUi) : Observab
             var partMatches = query.Length > 0 && Contains(part.SearchText, query);
             foreach (var section in part.Sections)
             {
+                // Vale o nome da peça, o título do grupo ("temperatura", "ventoinha"), o nome em português e o original.
+                var sectionMatches = query.Length > 0 && Contains(section.Title, query);
                 foreach (var row in section.Rows)
-                    row.IsVisible = query.Length == 0 || partMatches || Contains(row.DisplayName, query);
+                    row.IsVisible = query.Length == 0 || partMatches || sectionMatches
+                                    || Contains(row.DisplayName, query) || Contains(row.Name, query);
                 section.IsVisible = section.Rows.Any(r => r.IsVisible);
             }
             part.HasVisibleRows = part.Sections.Any(s => s.IsVisible);

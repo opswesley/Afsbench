@@ -451,14 +451,15 @@ public class SensorsViewModelTests
 
         Assert.Equal(["Temperaturas", "Clocks", "Uso"], vm.Cpu.Sections.Select(s => s.Title));
         Assert.Equal("Intel Xeon E5-2667 v4", vm.Cpu.Model);
-        Assert.Equal("CPU Package", vm.Cpu.Sections[0].Rows[0].DisplayName);
+        Assert.Equal("Pacote", vm.Cpu.Sections[0].Rows[0].DisplayName); // o nome do LHM em português
+        Assert.Equal("CPU Package", vm.Cpu.Sections[0].Rows[0].Name);
         Assert.Equal("46", vm.Cpu.Sections[0].Rows[0].ValueNumber);
         Assert.Equal("°C", vm.Cpu.Sections[0].Rows[0].UnitText);
         Assert.Equal("3.400", vm.Cpu.Sections[1].Rows[0].ValueNumber);
 
         // Dois discos no mesmo cartão: o nome do disco vai na frente da leitura.
-        Assert.Equal("2 discos", vm.Disks.Model);
-        Assert.Equal(["SSD Gigabyte: Temperature", "ST2000DM008: Temperature"], vm.Disks.Sections[0].Rows.Select(r => r.DisplayName));
+        Assert.Equal("SSD Gigabyte e ST2000DM008", vm.Disks.Model); // nomes curtos vão juntos
+        Assert.Equal(["SSD Gigabyte: Temperatura", "ST2000DM008: Temperatura"], vm.Disks.Sections[0].Rows.Select(r => r.DisplayName));
         Assert.Equal("ST2000DM008", vm.Disks.Sections[0].Rows[1].DeviceName);
         Assert.Null(vm.Cpu.Sections[0].Rows[0].DeviceName);
         Assert.Equal(SensorDisplayKind.Ventoinha, vm.Board.Sections.Single().Kind);
@@ -486,8 +487,71 @@ public class SensorsViewModelTests
         Assert.True(vm.Gpu.HasVisibleRows);
         Assert.False(vm.Cpu.HasVisibleRows);
 
+        // O título do grupo também vale: "temperatura" mostra as temperaturas de todas as peças.
+        vm.Search = "temperatura";
+        Assert.True(vm.Cpu.Sections[0].IsVisible);
+        Assert.False(vm.Cpu.Sections[1].IsVisible);
+        Assert.True(vm.Gpu.HasVisibleRows);
+
         vm.Search = "";
         Assert.True(vm.Cpu.Sections.All(s => s.IsVisible));
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void NaNOuInfinito_ViraSemLeitura(double valor)
+    {
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 50)));
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", valor)));
+        var row = vm.Groups[0].Rows[0];
+        Assert.Equal("sem leitura", row.ValueText);
+        Assert.Equal("sem leitura", row.ValueNumber);
+        Assert.False(row.HasReading);
+        Assert.Equal(50, row.Max);
+
+        vm.Apply(Samples.Snapshot(Samples.Reading("net/down", valor, kind: SensorKind.Throughput, unit: "B/s")));
+        Assert.Equal("sem leitura", vm.Groups[0].Rows[0].ValueText);
+        Assert.Equal("-", vm.Groups[0].Rows[0].MaxText);
+    }
+
+    [Fact]
+    public void Zerar_SemValorAgora_VoltaParaTraco()
+    {
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 40)));
+        vm.Apply(Samples.Snapshot(Samples.Reading("gpu/temp", 50)));
+        vm.MarkNoReading();
+        vm.ResetMinMaxCommand.Execute(null);
+        var row = vm.Groups[0].Rows[0];
+        Assert.Null(row.Min);
+        Assert.Null(row.Max);
+        Assert.Equal("-", row.MinText);
+        Assert.Equal("-", row.MaxText);
+    }
+
+    [Fact]
+    public void Velocidade_MinMaxSempreEmMBs()
+    {
+        vm.Apply(Samples.Snapshot(Samples.Reading("down", 1_048_000, kind: SensorKind.Throughput, unit: "B/s")));
+        vm.Apply(Samples.Snapshot(Samples.Reading("down", 51_500_000, kind: SensorKind.Throughput, unit: "B/s")));
+        vm.Apply(Samples.Snapshot(Samples.Reading("down", 150_000, kind: SensorKind.Throughput, unit: "B/s")));
+        var row = vm.Groups[0].Rows[0];
+        Assert.Equal(("146,5", "KB/s"), (row.ValueNumber, row.UnitText));
+        Assert.Equal("0,1 MB/s", row.MinText);
+        Assert.Equal("49,1 MB/s", row.MaxText);
+    }
+
+    [Fact]
+    public void TotalAcumulado_SemMinMax()
+    {
+        vm.Apply(Samples.Snapshot(Samples.Reading("Data Downloaded", 3.1, kind: SensorKind.Data, unit: "GB")));
+        vm.Apply(Samples.Snapshot(Samples.Reading("Data Downloaded", 3.4, kind: SensorKind.Data, unit: "GB")));
+        var row = vm.Groups[0].Rows[0];
+        Assert.Equal("Recebido desde que ligou", row.Label);
+        Assert.Equal("3,4", row.ValueNumber);
+        Assert.Equal("-", row.MinText);
+        Assert.Equal("-", row.MaxText);
     }
 }
 

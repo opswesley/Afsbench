@@ -14,9 +14,16 @@ public sealed class LhmSensorProvider : ISensorProvider
     private readonly Computer computer;
     private readonly Lock gate = new();
     private readonly Dictionary<string, double?> tdpCache = [];
+    private readonly Func<IReadOnlyList<NicInfo>> readNics;
+    private string? nicListKey;
+    private IReadOnlyDictionary<Guid, string> keptNics = new Dictionary<Guid, string>();
 
-    public LhmSensorProvider()
+    public LhmSensorProvider() : this(NicFlags.Read) { }
+
+    /// <param name="readNics">Lê as marcas das placas de rede (o WMI no programa; uma lista falsa nos testes).</param>
+    public LhmSensorProvider(Func<IReadOnlyList<NicInfo>> readNics)
     {
+        this.readNics = readNics;
         computer = new Computer
         {
             IsCpuEnabled = true,
@@ -41,14 +48,49 @@ public sealed class LhmSensorProvider : ISensorProvider
         var readings = new List<SensorReading>(128);
         lock (gate)
         {
+            RefreshKeptNics(computer.Hardware);
             foreach (var hardware in computer.Hardware)
             {
+                if (hardware.HardwareType == HardwareType.Network)
+                {
+                    // Só a placa física e ligada; VPN, filtros do Windows e placas desligadas ficam de fora.
+                    if (NetworkAdapters.GuidOf(hardware.Identifier.ToString()) is not { } nic || !keptNics.TryGetValue(nic, out var nicName))
+                        continue;
+                    Collect(hardware, hardware.Identifier.ToString(), LhmMapping.ComponentType(hardware.HardwareType), nicName, readings);
+                    continue;
+                }
                 ReadHardware(hardware, readings);
                 if (hardware.HardwareType == HardwareType.Cpu)
                     AddTdp(hardware, readings);
             }
         }
         return readings;
+    }
+
+    /// <summary>
+    /// Lê as marcas das placas de rede só quando a lista de placas do LHM muda (o WMI é lento para cada leitura).
+    /// Se o WMI falhar, nenhuma placa entra (melhor vazio do que 20 placas de lixo).
+    /// </summary>
+    private void RefreshKeptNics(IEnumerable<IHardware> hardware)
+    {
+        var key = string.Join('|', hardware.Where(h => h.HardwareType == HardwareType.Network)
+            .Select(h => h.Identifier.ToString()).Order(StringComparer.Ordinal));
+        if (key == nicListKey)
+            return;
+        nicListKey = key;
+        if (key.Length == 0)
+        {
+            keptNics = new Dictionary<Guid, string>();
+            return;
+        }
+        try
+        {
+            keptNics = NetworkAdapters.Keep(readNics());
+        }
+        catch (Exception)
+        {
+            keptNics = new Dictionary<Guid, string>();
+        }
     }
 
     /// <summary>TDP do processador como mais um sensor (lido uma vez só; serve para conferir o consumo).</summary>

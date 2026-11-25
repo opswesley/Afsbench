@@ -1,0 +1,85 @@
+using AfsBench.Core.Sensors;
+
+namespace AfsBench.Core.Tests.Sensors;
+
+/// <summary>Os nomes que o LibreHardwareMonitor 0.9.6 entrega, em português simples.</summary>
+public class SensorNamesTests
+{
+    [Theory]
+    [InlineData("CPU Package", "Pacote")]
+    [InlineData("CPU Core #1", "Núcleo 1")]
+    [InlineData("CPU Core #12", "Núcleo 12")]
+    [InlineData("Core #3", "Núcleo 3")]
+    [InlineData("P-Core #2", "Núcleo P 2")]
+    [InlineData("E-Core #4", "Núcleo E 4")]
+    [InlineData("CPU Core #1 Thread #2", "Núcleo 1, thread 2")]
+    [InlineData("CPU Core #5 Distance to TjMax", "Núcleo 5: margem até o limite")]
+    [InlineData("Core #5 Distance to TjMax", "Núcleo 5: margem até o limite")]
+    [InlineData("Core Max", "Núcleo mais quente")]
+    [InlineData("Core Average", "Média dos núcleos")]
+    [InlineData("CPU Core Max", "Núcleo mais usado")]
+    [InlineData("Bus Speed", "Clock do barramento")]
+    [InlineData("CPU Total", "Uso total")]
+    [InlineData("CPU Cores", "Núcleos")]
+    [InlineData("Core (Tctl/Tdie)", "Núcleo (Tctl/Tdie)")]
+    [InlineData("GPU Core", "Chip")]
+    [InlineData("GPU Hot Spot", "Ponto mais quente")]
+    [InlineData("GPU Memory", "Memória")]
+    [InlineData("GPU Memory Junction", "Junção da memória")]
+    [InlineData("GPU Memory Used", "Memória de vídeo usada")]
+    [InlineData("GPU Memory Total", "Memória de vídeo total")]
+    [InlineData("GPU Package", "Consumo")]
+    [InlineData("GPU Fan", "Ventoinha")]
+    [InlineData("GPU Fan 2", "Ventoinha 2")]
+    [InlineData("GPU Video Engine", "Codificador de vídeo")]
+    [InlineData("D3D 3D", "3D")]
+    [InlineData("Fan #1", "Ventoinha 1")]
+    [InlineData("Fan 3", "Ventoinha 3")]
+    [InlineData("CPU Fan", "Ventoinha do processador")]
+    [InlineData("Chassis Fan #2", "Ventoinha do gabinete 2")]
+    [InlineData("Fan Control #1", "Controle da ventoinha 1")]
+    [InlineData("Temperature", "Temperatura")]
+    [InlineData("Temperature #2", "Temperatura 2")]
+    [InlineData("Composite Temperature", "Temperatura geral")]
+    [InlineData("Used Space", "Espaço usado")]
+    [InlineData("Total Activity", "Atividade")]
+    [InlineData("Read Rate", "Leitura")]
+    [InlineData("Write Rate", "Escrita")]
+    [InlineData("Data Written", "Total gravado")]
+    [InlineData("Memory Used", "Em uso")]
+    [InlineData("Memory Available", "Livre")]
+    [InlineData("Memory", "Uso")]
+    [InlineData("Virtual Memory Used", "Virtual em uso")]
+    [InlineData("Upload Speed", "Enviando")]
+    [InlineData("Download Speed", "Baixando")]
+    [InlineData("Data Uploaded", "Enviado desde que ligou")]
+    [InlineData("Data Downloaded", "Recebido desde que ligou")]
+    [InlineData("Network Utilization", "Uso da placa")]
+    [InlineData("CPU TDP", "TDP")]
+    [InlineData("GPU Video", "Vídeo")]
+    public void Pt_NomesComunsDoLhm(string lhm, string esperado) => Assert.Equal(esperado, SensorNames.Pt(lhm));
+
+    [Theory]
+    [InlineData("Vcore")]
+    [InlineData("+12V")]
+    [InlineData("Algo novo do LHM")]
+    [InlineData("")]
+    public void Pt_NomeDesconhecido_FicaComoVeio(string nome) => Assert.Equal(nome, SensorNames.Pt(nome));
+
+    [Theory]
+    [InlineData("Total Memory", "Memória física")]
+    [InlineData("Virtual Memory", "Memória virtual")]
+    [InlineData("NVIDIA GeForce RTX 5060", "NVIDIA GeForce RTX 5060")]
+    public void Device_NomesGenericosDoLhm(string lhm, string esperado) => Assert.Equal(esperado, SensorNames.Device(lhm));
+
+    [Theory]
+    [InlineData("Data Uploaded", true)]
+    [InlineData("Data Downloaded", true)]
+    [InlineData("Data Read", true)]
+    [InlineData("Data Written", true)]
+    [InlineData("Power On Hours", true)]
+    [InlineData("Memory Used", false)]
+    [InlineData("Upload Speed", false)]
+    public void IsRunningTotal_SoOsTotaisAcumulados(string nome, bool esperado) =>
+        Assert.Equal(esperado, SensorNames.IsRunningTotal(nome));
+}
