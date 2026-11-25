@@ -206,7 +206,9 @@ public sealed partial class TestsViewModel : ObservableObject
         : BusyElsewhere?.Invoke() == true ? BusyMessage
         : null;
 
-    private bool? lastBusy;
+    // O último motivo avisado (null = livre); começa "não avisado" para a primeira chamada sempre atualizar.
+    private string? lastBusy;
+    private bool busyKnown;
 
     public TestsViewModel(TestRunner runner, SettingsStore settings, Func<string?> gpuId, Action<Action> postToUi,
         Action<TestResult>? onFinished = null)
@@ -424,9 +426,11 @@ public sealed partial class TestsViewModel : ObservableObject
     /// <summary>Outro teste começou ou terminou: o Iniciar e a faixa do limite acompanham.</summary>
     public void RefreshBusy()
     {
-        var busy = BusyText is not null;
-        if (busy == lastBusy)
+        // Atualiza quando fica ocupado ou livre e também quando o motivo muda (benchmark virou Estabilidade, por exemplo).
+        var busy = BusyText;
+        if (busyKnown && busy == lastBusy)
             return;
+        busyKnown = true;
         lastBusy = busy;
         StartCommand.NotifyCanExecuteChanged();
         UpdateLimitText();

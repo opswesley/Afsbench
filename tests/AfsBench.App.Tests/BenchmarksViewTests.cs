@@ -8,6 +8,7 @@ using AfsBench.Core.Storage;
 using AfsBench.Core.Testing;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
@@ -88,6 +89,22 @@ public sealed class BenchmarksViewTests
             var dentro = cartao.TranslatePoint(new Point(0, cartao.Bounds.Height - cartao.Padding.Bottom), janela)!.Value.Y;
             Assert.True(Math.Abs(Baixo(historico, janela) - dentro) <= 1, $"{nome}: o histórico termina em {Baixo(historico, janela)}, o cartão em {dentro}");
             Assert.True(historico.Bounds.Height >= 120 - 0.5, $"{nome}: histórico com {historico.Bounds.Height}");
+            // Herói: a ficha encosta no desenho, e a sobra embaixo da ficha é pequena.
+            var arte = view.FindControl<Panel>("HeroArt")!;
+            var ficha = view.FindControl<ItemsControl>("Spec")!;
+            var vaoFicha = ficha.TranslatePoint(new Point(0, 0), janela)!.Value.Y - Baixo(arte, janela);
+            Assert.True(vaoFicha <= 12.5, $"{nome}: {vaoFicha:0} entre o desenho e a ficha");
+            var vaoMiniaturas = view.FindControl<UniformGrid>("Thumbs")!.TranslatePoint(new Point(0, 0), janela)!.Value.Y - Baixo(ficha, janela);
+            Assert.True(vaoMiniaturas <= 110, $"{nome}: {vaoMiniaturas:0} vazios embaixo da ficha");
+            // Histórico sem vazio grande: o gráfico fica com a sobra; sem lugar para ele, a lista enche o cartão.
+            var grade = view.FindControl<Grid>("HistoryGrid")!;
+            var ultimo = view.ShowsChart ? view.FindControl<Border>("ChartBox")! : (Visual)view.FindControl<ScrollViewer>("HistoryScroll")!;
+            var sobra = Baixo(grade, janela) - Baixo(ultimo, janela);
+            // (sem gráfico, a sobra foi para as linhas dos testes, que crescem até o máximo do modelo)
+            Assert.True(sobra <= (view.ShowsChart ? 1 : 16), $"{nome}: {sobra:0} vazios no histórico (linhas +{view.RowExtra:0})");
+            if (view.ShowsChart)
+                Assert.True(view.FindControl<Border>("ChartBox")!.Bounds.Height >= BenchmarksView.ChartMin - 0.5,
+                    $"{nome}: gráfico com {view.FindControl<Border>("ChartBox")!.Bounds.Height:0}, linhas +{view.RowExtra:0}");
             // O botão principal da peça e o Rodar todos (ou o Parar) ficam na tela.
             foreach (var nomeBotao in new[] { "RunPart", vm.IsRunning ? "StopButton" : "RunAll" })
             {
@@ -195,6 +212,9 @@ public sealed class BenchmarksViewTests
                 // Latência caiu: "-13%" em verde.
                 var lat = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "-13% desde a última");
                 Assert.Equal(((ISolidColorBrush)Application.Current!.FindResource("Afs.Ok")!).Color, ((ISolidColorBrush)lat.Foreground!).Color);
+                // Poucas vezes no histórico: o gráfico da evolução fica com a sobra.
+                Assert.True(view.ShowsChart);
+                Assert.Equal(2, view.FindControl<HistorySpark>("Chart")!.Values!.Count);
             });
             vm.SelectPartCommand.Execute(vm.Parts[2]);
             Tela(vm, "benchmarks-placa-1920", 1920, 1040, cabe: true, temp, conferir: (view, _) =>

@@ -323,6 +323,22 @@ public class TestRunnerTests
         Assert.False(cpuRam.Running);
     }
 
+    // Fechar a janela da GPU agora conta como Parar: também passa pela última conferência dos erros de hardware.
+    [Fact]
+    public async Task FecharAJanelaDaGpu_ConfereOsErrosDeHardwareUmaUltimaVez()
+    {
+        var runner = Runner();
+        var run = Start(runner, LongProfile() with { Loads = new TestLoads(false, false, true) });
+        await FeedSome(runner, run, 3); // menos de 5 leituras: nenhuma consulta feita ainda
+        errors.Count = 1; // erro nos últimos segundos
+        gpu.ClosedByUser = true;
+        var result = await Drive(runner, run, max: 3);
+        Assert.Equal(TestOutcome.Abortado, result.Outcome);
+        Assert.Equal(SafetyGuard.GpuWindowClosedMessage, result.Reason);
+        Assert.Equal(1, result.HardwareErrors);
+        Assert.False(gpu.Running);
+    }
+
     [Fact]
     public async Task Parar_EsperaAConsultaQueJaEstavaRodando()
     {

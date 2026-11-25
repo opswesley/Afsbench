@@ -104,40 +104,55 @@ public class MilestoneBar : Control
 
 /// <summary>
 /// Histórico em linha de um teste (o "spark" das linhas de Benchmarks): a nota de cada vez, da mais antiga à mais
-/// nova, ligadas por uma linha com uma bolinha em cada vez (a última maior). A escala vai da menor à maior nota.
+/// nova, ligadas por uma linha com uma bolinha em cada vez (a última maior). A escala vai da menor à maior nota, mas
+/// nunca fica menor que 5% da média (uma diferença pequena, dentro da variação normal, não vira uma queda forte). Com
+/// <see cref="LowerIsBetter"/> (latência, carregamento) o eixo fica de ponta-cabeça: melhorar sempre sobe.
 /// </summary>
 public class HistorySpark : Control
 {
     public static readonly StyledProperty<IReadOnlyList<double>?> ValuesProperty =
         AvaloniaProperty.Register<HistorySpark, IReadOnlyList<double>?>(nameof(Values));
     public static readonly StyledProperty<IBrush?> StrokeProperty = AvaloniaProperty.Register<HistorySpark, IBrush?>(nameof(Stroke));
+    public static readonly StyledProperty<bool> LowerIsBetterProperty =
+        AvaloniaProperty.Register<HistorySpark, bool>(nameof(LowerIsBetter));
+
+    /// <summary>Faixa mínima da escala, em fração da média.</summary>
+    public const double MinSpan = 0.05;
 
     private IPen? caneta;
     private IBrush? corDaCaneta;
 
     static HistorySpark()
     {
-        AffectsRender<HistorySpark>(ValuesProperty, StrokeProperty);
+        AffectsRender<HistorySpark>(ValuesProperty, StrokeProperty, LowerIsBetterProperty);
     }
 
     public IReadOnlyList<double>? Values { get => GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
     public IBrush? Stroke { get => GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
+    public bool LowerIsBetter { get => GetValue(LowerIsBetterProperty); set => SetValue(LowerIsBetterProperty, value); }
 
     /// <summary>Os pontos no tamanho dado (margem de 5 nas pontas e em cima e embaixo).</summary>
-    public static IReadOnlyList<Point> Points(IReadOnlyList<double> values, Size size)
+    public static IReadOnlyList<Point> Points(IReadOnlyList<double> values, Size size, bool lowerIsBetter = false)
     {
         if (values.Count < 2)
             return [];
         double lo = values.Min(), hi = values.Max();
-        var pad = Math.Max((hi - lo) * 0.15, Math.Max(Math.Abs(hi) * 0.01, 1e-9));
-        lo -= pad;
-        hi += pad;
+        // Faixa no mínimo de 5% da média, em volta do meio das notas, mais 15% de folga em cima e embaixo.
+        var span = Math.Max(hi - lo, Math.Max(Math.Abs(values.Average()) * MinSpan, 1e-9));
+        var mid = (hi + lo) / 2;
+        lo = mid - span * 0.65;
+        hi = mid + span * 0.65;
         const double m = 5;
         var w = Math.Max(0, size.Width - 2 * m);
         var h = Math.Max(0, size.Height - 2 * m);
         var pts = new Point[values.Count];
         for (var i = 0; i < values.Count; i++)
-            pts[i] = new Point(m + i * w / (values.Count - 1), m + (1 - (values[i] - lo) / (hi - lo)) * h);
+        {
+            var f = (values[i] - lo) / (hi - lo);
+            if (lowerIsBetter)
+                f = 1 - f;
+            pts[i] = new Point(m + i * w / (values.Count - 1), m + (1 - f) * h);
+        }
         return pts;
     }
 
@@ -150,7 +165,7 @@ public class HistorySpark : Control
             corDaCaneta = cor;
             caneta = new Pen(cor, 2.4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
         }
-        var pts = Points(valores, Bounds.Size);
+        var pts = Points(valores, Bounds.Size, LowerIsBetter);
         var geo = new StreamGeometry();
         using (var ctx = geo.Open())
         {

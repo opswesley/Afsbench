@@ -92,6 +92,9 @@ public sealed partial class BenchmarkRow : ObservableObject
     public bool UsesDrive => Test.UsesDrive;
     public bool IsDisk => Test == BenchmarkCatalog.Disk;
     public bool IsStability => BenchmarkCatalog.IsStability(Test.Id);
+
+    /// <summary>Menos é melhor (latência, carregamento): no histórico em linha, melhorar sobe.</summary>
+    public bool LowerIsBetter => Test.LowerIsBetter;
     public bool IsScored => !IsStability;
 
     /// <summary>Estabilidade sem limite de tempo (processador e placa): roda até Parar.</summary>
@@ -255,6 +258,11 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     private Task<BenchmarkResult>? stabilityTask;
     private BenchmarkRow? stabilityRow;
     private string? savedId;
+    private DateTimeOffset stabilityStartedAt;
+    // O fechamento do programa já gravou esta Estabilidade (inteira ou só o tempo até ali): o fim atrasado não grava de novo.
+    private bool stabilityClosed;
+    private BenchmarkResult? deleted;
+    private ITimer? undoTimer;
 
     /// <summary>Cada resultado terminado (para o log).</summary>
     public event Action<BenchmarkResult>? Finished;
@@ -320,6 +328,12 @@ public sealed partial class BenchmarksViewModel : ObservableObject
 
     /// <summary>Onde salvar o "último teste completo" da tela de memória.</summary>
     public Action<MemoryCheckRecord>? SaveMemoryCheck { get; init; }
+
+    /// <summary>Relógio (o "Desfazer" do apagar e o início da Estabilidade).</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>Log do programa: o que deu errado na Estabilidade e no fechamento.</summary>
+    public Action<string, Exception?>? Log { get; init; }
 
     // ---- O que a ficha e os desenhos leem ----
     public Func<HardwareInventory?>? Inventory { get; init; }
@@ -445,6 +459,30 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     [ObservableProperty] public partial string ChartRange { get; private set; } = "";
 
     public const double ChartWidth = 560, ChartHeight = 120;
+
+    /// <summary>As notas do teste escolhido, da mais antiga à mais nova (o gráfico grande do histórico).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasChart))]
+    public partial IReadOnlyList<double> ChartValues { get; private set; } = [];
+
+    /// <summary>O teste escolhido é de "menos é melhor": o gráfico sobe quando melhora.</summary>
+    [ObservableProperty] public partial bool ChartLowerIsBetter { get; private set; }
+
+    public bool HasChart => ChartValues.Count >= 2;
+
+    /// <summary>Depois de apagar um resultado: o "Desfazer" fica na faixa de cima por <see cref="UndoFor"/>.</summary>
+    [ObservableProperty] public partial bool CanUndo { get; private set; }
+
+    public static readonly TimeSpan UndoFor = TimeSpan.FromSeconds(6);
+
+    /// <summary>A faixa de cima mostra o aviso (Message) normal; com o "Desfazer" na tela, mostra ele no lugar.</summary>
+    public bool ShowMessage => !string.IsNullOrEmpty(Message) && !CanUndo;
+
+    partial void OnMessageChanged(string? value) => OnPropertyChanged(nameof(ShowMessage));
+    partial void OnCanUndoChanged(bool value) => OnPropertyChanged(nameof(ShowMessage));
+    public const string DeletedMessage = "Apagado.";
+
+    /// <summary>Motivo gravado quando o programa fecha antes de a Estabilidade terminar de parar.</summary>
+    public const string ClosedEarlyReason = "Fechado antes de terminar: o AfsBench fechou com a estabilidade rodando.";
 
     public const string Subtitle = "Compare o PC com ele mesmo, antes e depois de uma mudança (pasta térmica, driver, XMP, peça nova).";
 
@@ -611,6 +649,8 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         row.BadgeOk = true;
         row.BadgeBad = false;
         row.StabilitySub = "começando";
+        stabilityStartedAt = Time.GetUtcNow();
+        stabilityClosed = false;
         cts = new CancellationTokenSource();
         try
         {
@@ -619,16 +659,18 @@ public sealed partial class BenchmarksViewModel : ObservableObject
                     cts.Token, SaveMemoryCheck)
                 : stability.RunAsync(row.Test, StabilityOptions?.Invoke() ?? new RunOptions(GpuProtected: gpuProtected()), parts(), cts.Token);
             var result = await stabilityTask;
-            SaveResult(result);
+            if (!stabilityClosed)
+                SaveResult(result);
             Message ??= StabilityMilestones.Summary(result) + ".";
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException) when (busyElsewhere())
         {
             // Outro teste começou no mesmo instante (o motor recusa dois).
             Message = BusyMessage;
         }
         catch (Exception ex)
         {
+            Log?.Invoke("A estabilidade parou com um erro", ex);
             Message = "A estabilidade parou com um erro: " + ex.Message;
         }
         finally
@@ -681,9 +723,46 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     [RelayCommand]
     private void Delete(BenchmarkHistoryRow row)
     {
-        try { store.Delete(row.Result.Id); }
+        EndUndo();
+        try
+        {
+            store.Delete(row.Result.Id);
+            // "Apagado. Desfazer" na faixa de cima por alguns segundos.
+            deleted = row.Result with { Note = row.Note };
+            Message = DeletedMessage;
+            CanUndo = true;
+            undoTimer = Time.CreateTimer(_ => post(EndUndo), null, UndoFor, Timeout.InfiniteTimeSpan);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não foi possível apagar: " + ex.Message; }
         Reload();
+    }
+
+    /// <summary>Põe de volta o último resultado apagado (enquanto o "Desfazer" está na tela).</summary>
+    [RelayCommand]
+    private void UndoDelete()
+    {
+        if (deleted is not { } r)
+            return;
+        EndUndo();
+        try
+        {
+            store.Save(r);
+            Message = "Resultado de volta no histórico.";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não foi possível pôr de volta: " + ex.Message; }
+        Reload();
+    }
+
+    private void EndUndo()
+    {
+        undoTimer?.Dispose();
+        undoTimer = null;
+        deleted = null;
+        if (!CanUndo)
+            return;
+        CanUndo = false;
+        if (Message == DeletedMessage)
+            Message = null;
     }
 
     private void SaveResult(BenchmarkResult result, bool once = true)
@@ -757,6 +836,8 @@ public sealed partial class BenchmarksViewModel : ObservableObject
             if (!row.IsRunningNow)
                 FillStability(row);
         FillHistory();
+        // A ficha mostra a melhor nota: muda depois de rodar ou apagar.
+        RefreshParts();
     }
 
     /// <summary>O selo e a linha de baixo da Estabilidade pelo último resultado.</summary>
@@ -774,7 +855,6 @@ public sealed partial class BenchmarksViewModel : ObservableObject
             row.Minutes = 0;
             row.StabilitySub = row.IsOpen ? "aperte Iniciar e deixe rodar até um dos marcos" : "leva uns 12 minutos, o PC fica lento enquanto roda";
             row.StabilityDetail = "";
-            row.HistoryPoints = [];
             return;
         }
         var minutes = Detail(last, StabilityRunner.MinutesKey);
@@ -786,7 +866,6 @@ public sealed partial class BenchmarksViewModel : ObservableObject
             row.BadgeText = row.BadgeOk ? "Aguentou" : row.BadgeBad ? "Achou erro" : "Não terminou";
             row.StabilityDetail = $"{totalErrors.ToString("N0", PtBr)} erro{(totalErrors == 1 ? "" : "s")} em {row.CountText}";
             row.StabilitySub = StabilityMilestones.Summary(last);
-            row.HistoryPoints = [];
             return;
         }
         var max = row.Test.Part == BenchmarkPart.Gpu ? last.GpuMaxC : last.CpuMaxC;
@@ -796,9 +875,8 @@ public sealed partial class BenchmarksViewModel : ObservableObject
             : row.BadgeBad ? (whole >= 1 ? $"Parou aos {whole} min" : "Parou")
             : "Não terminou";
         row.StabilitySub = row.BadgeBad ? $"última vez: {last.Reason}"
+            : last.Reason == ClosedEarlyReason ? $"última vez: fechado antes de terminar, aos {whole} min"
             : $"última vez: {StabilityMilestones.Level(TimeSpan.FromMinutes(minutes)).Label}{maxText}, {errors.ToString("N0", PtBr)} erro{(errors == 1 ? "" : "s")}";
-        row.HistoryPoints = [.. mine.TakeLast(HistoryPointsMax).Select(r => (row.Test.Part == BenchmarkPart.Gpu ? r.GpuMaxC : r.CpuMaxC) ?? double.NaN)
-            .Where(double.IsFinite)];
     }
 
     private void FillHistory()
@@ -809,6 +887,8 @@ public sealed partial class BenchmarksViewModel : ObservableObject
             History.Add(new BenchmarkHistoryRow(r, BenchmarkComparison.Of(r, mine), SaveNote));
 
         var scored = mine.Where(h => h.Score is not null).OrderBy(h => h.StartedAt).Select(h => h.Score!.Value).ToList();
+        ChartLowerIsBetter = Selected.Test.LowerIsBetter;
+        ChartValues = scored;
         if (scored.Count < 2)
         {
             ChartPoints = [];
@@ -970,14 +1050,41 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     public void StopAndSave(TimeSpan wait)
     {
         cts?.Cancel();
-        if (stabilityTask is not { } task)
+        if (stabilityTask is not { } task || stabilityRow is not { } row)
             return;
+        stabilityClosed = true;
         try
         {
             if (task.Wait(wait))
+            {
                 SaveResult(task.Result);
+                return;
+            }
         }
-        catch (AggregateException) { /* parou com erro: não tem tempo para gravar */ }
+        catch (AggregateException ex)
+        {
+            Log?.Invoke("A estabilidade parou com erro ao fechar o AfsBench", ex.InnerException ?? ex);
+        }
+        // Não parou a tempo (a placa e o processador levam alguns segundos para desligar): grava o tempo até ali,
+        // sem nota de sucesso, para a Estabilidade não sumir do histórico.
+        var partial = ClosedEarly(row);
+        Log?.Invoke($"A estabilidade não parou em {wait.TotalSeconds:0} s ao fechar o AfsBench: gravado o tempo até ali "
+            + $"({partial.Details![StabilityRunner.MinutesKey].ToString("0.#", PtBr)} min)", null);
+        SaveResult(partial);
+    }
+
+    /// <summary>A Estabilidade que estava rodando, fechada antes de terminar: os minutos do último andamento.</summary>
+    private BenchmarkResult ClosedEarly(BenchmarkRow row)
+    {
+        var now = Time.GetUtcNow();
+        var minutes = row.IsOpen ? row.Minutes : (now - stabilityStartedAt).TotalMinutes;
+        minutes = Math.Round(Math.Max(0, double.IsFinite(minutes) ? minutes : 0), 1);
+        (string? Cpu, string? Gpu) names;
+        try { names = parts(); }
+        catch (Exception) { names = (null, null); }
+        return new BenchmarkResult($"{stabilityStartedAt.ToLocalTime():yyyy-MM-dd_HHmmss}_{row.Test.Id}", row.Test.Id, row.Test.Name,
+            row.Test.Config, stabilityStartedAt, now, nameof(TestOutcome.Interrompido), ClosedEarlyReason, [], null, null, null, null,
+            new Dictionary<string, double> { [StabilityRunner.MinutesKey] = minutes }, names.Cpu, names.Gpu);
     }
 
     /// <summary>Andamento que vai direto para a tela (sem depender do contexto de quem criou).</summary>

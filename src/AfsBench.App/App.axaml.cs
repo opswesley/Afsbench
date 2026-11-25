@@ -232,6 +232,7 @@ public partial class App : Application
             // Estabilidade: o mesmo TestRunner dos Testes ao vivo (o mesmo motor e a mesma guarda, já recebendo as leituras).
             // O teste da memória é o mesmo da tela Memória RAM, e o resultado vale também como o último teste de lá.
             var stabilityRunner = new StabilityRunner(runner);
+            var stabilityLog = loggerFactory.CreateLogger("Estabilidade");
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
                 () => tests.GpuProtected, () => runner.IsRunning || memory?.IsChecking == true || memory?.IsMeasuring == true, Post)
             {
@@ -242,6 +243,13 @@ public partial class App : Application
                 Inventory = () => hardware.Inventory,
                 Layout = () => machineLayout?.Current,
                 DriveCards = () => hardware.Drives,
+                Log = (text, ex) =>
+                {
+                    if (ex is null)
+                        stabilityLog.LogWarning("{Text}", text);
+                    else
+                        stabilityLog.LogError(ex, "{Text}", text);
+                },
             };
             var benchmarksVm = benchmarks;
             // A ficha e os desenhos de Benchmarks acompanham o inventário e as unidades quando chegam.

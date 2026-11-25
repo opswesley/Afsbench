@@ -6,6 +6,7 @@ using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
 using AfsBench.Core.Testing;
+using Avalonia;
 using Microsoft.Extensions.Time.Testing;
 
 namespace AfsBench.App.Tests;
@@ -101,7 +102,7 @@ public sealed class BenchmarksViewModelTests : IDisposable
 
     private BenchmarksViewModel Vm(BenchmarkRunner? runner = null, StabilityRunner? stability = null,
         Func<int, IProgress<MemoryCheckProgress>, CancellationToken, Task<MemoryCheckResult>>? memoryCheck = null,
-        Action<MemoryCheckRecord>? saveMemory = null) =>
+        Action<MemoryCheckRecord>? saveMemory = null, TimeProvider? clock = null, Action<string, Exception?>? log = null) =>
         new(runner ?? new BenchmarkRunner(new FakeTimeProvider()), store,
             (d, drive, mb) =>
             {
@@ -116,6 +117,8 @@ public sealed class BenchmarksViewModelTests : IDisposable
             Inventory = BenchSamples.Inventory,
             Layout = () => MemoryViewModelTests.Layout4,
             DriveCards = BenchSamples.Cards,
+            Time = clock ?? TimeProvider.System,
+            Log = log,
         };
 
     [Fact]
@@ -425,6 +428,161 @@ public sealed class BenchmarksViewModelTests : IDisposable
         ao.RefreshBusy();
         Assert.True(ao.StartCommand.CanExecute(null));
         Assert.DoesNotContain("benchmark", ao.LimitText);
+    }
+
+    /// <summary>Carga que demora para desligar: o Stop só volta quando <see cref="Gate"/> abre.</summary>
+    private sealed class SlowStopCpuRam : ICpuRamLoad
+    {
+        public ManualResetEventSlim Gate { get; } = new();
+        public bool Running { get; private set; }
+        public long CpuErrors => 0;
+        public long MemoryErrors => 0;
+        public long MemoryPasses => 0;
+        public long MemoryAllocatedBytes => 0;
+        public void Start(bool cpu, bool ram, CpuMode mode = CpuMode.Normal) => Running = true;
+
+        public void Stop()
+        {
+            if (Running)
+                Gate.Wait(TimeSpan.FromSeconds(10));
+            Running = false;
+        }
+    }
+
+    [Fact]
+    public async Task Fechamento_EstabilidadeQueDemoraParaParar_GravaOTempoAteAli_UmaVezSo()
+    {
+        var carga = new SlowStopCpuRam();
+        var runner = new TestRunner(carga, new FakeGpuLoad(), new NoErrors(), time);
+        var logs = new List<string>();
+        var vm = Vm(stability: new StabilityRunner(runner), clock: time, log: (t, _) => { lock (logs) logs.Add(t); });
+        var salvos = 0;
+        vm.Finished += _ => salvos++;
+        var linha = vm.StabilityRows[0];
+        var run = vm.RunCommand.ExecuteAsync(linha);
+        await Alimentar(runner, run, 12);
+        await Esperar(() => linha.Minutes >= 12);
+
+        // O processador não desliga em 200 ms: grava "fechado antes de terminar" com os 12 minutos, sem nota.
+        vm.StopAndSave(TimeSpan.FromMilliseconds(200));
+        var r = Assert.Single(store.LoadAll());
+        Assert.Equal(("cpu-estabilidade-v1", "Interrompido", BenchmarksViewModel.ClosedEarlyReason), (r.TestId, r.Outcome, r.Reason));
+        Assert.Null(r.Score);
+        Assert.Equal(12, r.Details![StabilityRunner.MinutesKey]);
+        Assert.Contains(logs, l => l.Contains("não parou") && l.Contains("12 min"));
+
+        // A carga desliga depois: o fim atrasado não grava de novo.
+        carga.Gate.Set();
+        await run.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Single(store.LoadAll());
+        Assert.Equal(1, salvos);
+        Assert.Equal("Não terminou", linha.BadgeText);
+        Assert.Equal("última vez: fechado antes de terminar, aos 12 min", linha.StabilitySub);
+    }
+
+    [Fact]
+    public async Task Estabilidade_ErroQueNaoEDeOcupado_VaiParaOLogComOMotivo()
+    {
+        var runner = new TestRunner(new NullCpuRam(), new FakeGpuLoad(), new NoErrors(), time);
+        var logs = new List<(string Text, Exception? Ex)>();
+        var vm = Vm(stability: new StabilityRunner(runner, time), clock: time, log: (t, e) => logs.Add((t, e)),
+            memoryCheck: (_, _, _) => Task.FromException<MemoryCheckResult>(new InvalidOperationException("memória bloqueada pelo Windows")));
+
+        await vm.RunCommand.ExecuteAsync(vm.StabilityRows[1]);
+
+        Assert.Equal("A estabilidade parou com um erro: memória bloqueada pelo Windows", vm.Message);
+        Assert.NotEqual(BenchmarksViewModel.BusyMessage, vm.Message);
+        var (_, ex) = Assert.Single(logs);
+        Assert.IsType<InvalidOperationException>(ex);
+        Assert.False(vm.IsRunning);
+    }
+
+    [Fact]
+    public void Apagar_MostraDesfazer_PoeDeVolta_ESomeDepoisDe6s()
+    {
+        BenchSamples.Seed(store);
+        var vm = Vm(clock: time);
+        vm.RefreshParts();
+        var total = store.LoadAll().Count;
+        string Melhor() => vm.Parts[0].Spec.Single(x => x.Key == "Melhor nota").Value;
+        Assert.Equal("2.558 pontos", Melhor());
+
+        // Apaga a melhor nota: a ficha acompanha e a faixa de cima mostra "Apagado." com o Desfazer.
+        var maisNovo = vm.History[0];
+        maisNovo.Note = "pasta térmica nova";
+        vm.DeleteCommand.Execute(maisNovo);
+        Assert.Equal(total - 1, store.LoadAll().Count);
+        Assert.True(vm.CanUndo);
+        Assert.Equal(BenchmarksViewModel.DeletedMessage, vm.Message);
+        Assert.False(vm.ShowMessage);
+        Assert.Equal("2.490 pontos", Melhor());
+
+        vm.UndoDeleteCommand.Execute(null);
+        Assert.Equal(total, store.LoadAll().Count);
+        Assert.False(vm.CanUndo);
+        Assert.Equal("2.558 pontos", Melhor());
+        Assert.Equal("pasta térmica nova", vm.History[0].Note);
+
+        // Sem clicar: o Desfazer some depois de 6 s e o apagado fica apagado.
+        vm.DeleteCommand.Execute(vm.History[0]);
+        time.Advance(TimeSpan.FromSeconds(5));
+        Assert.True(vm.CanUndo);
+        time.Advance(TimeSpan.FromSeconds(1.5));
+        Assert.False(vm.CanUndo);
+        Assert.Null(vm.Message);
+        vm.UndoDeleteCommand.Execute(null);
+        Assert.Equal(total - 1, store.LoadAll().Count);
+    }
+
+    [Fact]
+    public void Historico_GraficoDoTesteEscolhido_ComLatenciaInvertida()
+    {
+        BenchSamples.Seed(store);
+        var vm = Vm();
+        Assert.Equal([2410.0, 2490, 2470, 2558], vm.ChartValues);
+        Assert.True(vm.HasChart);
+        Assert.False(vm.ChartLowerIsBetter);
+        vm.SelectPartCommand.Execute(vm.Parts[1]);
+        vm.SelectCommand.Execute(vm.Rows.Single(r => r.Test == BenchmarkCatalog.RamLatency));
+        Assert.Equal([91.0, 78.9], vm.ChartValues);
+        Assert.True(vm.ChartLowerIsBetter);
+        // As Estabilidades não têm histórico em linha (era a temperatura, que não é nota).
+        Assert.All(vm.StabilityRows, r => Assert.Empty(r.HistoryPoints));
+    }
+
+    [Fact]
+    public void HistoricoEmLinha_VariacaoPequenaNaoViraQueda_ELatenciaMelhorSobe()
+    {
+        var tam = new Size(300, 56);
+        // 100 para 101 (1%): dentro da variação normal, a linha quase não sobe (antes ia de baixo até em cima).
+        var pts = HistorySpark.Points([100, 101], tam);
+        Assert.True(Math.Abs(pts[0].Y - pts[1].Y) < 0.25 * (tam.Height - 10), $"subiu {Math.Abs(pts[0].Y - pts[1].Y)}");
+        Assert.True(pts[1].Y < pts[0].Y);
+        // Diferença grande continua usando a altura toda.
+        var grande = HistorySpark.Points([2410, 2558], tam);
+        Assert.True(Math.Abs(grande[0].Y - grande[1].Y) > 0.6 * (tam.Height - 10));
+        // Latência caindo de 91 para 78,9 ns é melhorar: a linha sobe.
+        var lat = HistorySpark.Points([91, 78.9], tam, lowerIsBetter: true);
+        Assert.True(lat[1].Y < lat[0].Y);
+        Assert.True(HistorySpark.Points([91, 78.9], tam)[1].Y > HistorySpark.Points([91, 78.9], tam)[0].Y);
+    }
+
+    [Fact]
+    public async Task TestesAoVivo_AvisoAcompanhaQuandoOMotivoMuda()
+    {
+        var runner = new TestRunner(new NullCpuRam(), new FakeGpuLoad(), new NoErrors(), time);
+        var ao = new TestsViewModel(runner, new SettingsStore(temp.Paths), () => null, a => a()) { BusyElsewhere = () => true };
+        ao.RefreshBusy();
+        Assert.Equal(TestsViewModel.BusyMessage, ao.LimitText);
+
+        // Continua ocupado, mas agora é a Estabilidade (o motor dos testes rodando): a faixa troca o motivo.
+        using var cts = new CancellationTokenSource();
+        var estresse = runner.RunAsync(StabilityRunner.ProfileFor(BenchmarkCatalog.CpuStability), new RunOptions(), cts.Token);
+        Assert.True(runner.IsRunning);
+        ao.RefreshBusy();
+        Assert.Equal(TestsViewModel.StabilityRunningText, ao.LimitText);
+        cts.Cancel();
+        await estresse.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     [Fact]

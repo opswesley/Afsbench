@@ -49,6 +49,7 @@
       <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
       <Setter Property="Padding" Value="4,8" /><Setter Property="BorderThickness" Value="2" /><Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Stretch" />
     </Style>
     <Style Selector="Button.th /template/ ContentPresenter, Button.th:pointerover /template/ ContentPresenter, Button.th:pressed /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderBrush" Value="Transparent" />
@@ -152,6 +153,11 @@
       <Setter Property="HorizontalAlignment" Value="Right" />
     </Style>
     <Style Selector="Button.del Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="Width" Value="14" /><Setter Property="Height" Value="14" /></Style>
+    <!-- Gráfico da evolução do teste escolhido (fica com a sobra do cartão do histórico) -->
+    <Style Selector="Border.chart">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
   </UserControl.Styles>
 
   <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
@@ -167,8 +173,17 @@
               <TextBlock Name="Subtitle" Classes="small" FontSize="13" Text="{x:Static vm:BenchmarksViewModel.Subtitle}" TextTrimming="CharacterEllipsis"
                          IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
               <TextBlock Name="MessageText" Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
-                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Message}"
-                         IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Message}" IsVisible="{Binding ShowMessage}" />
+              <!-- Logo depois de apagar do histórico: "Apagado." e Desfazer por alguns segundos -->
+              <StackPanel Name="UndoPanel" Orientation="Horizontal" Spacing="12" IsVisible="{Binding CanUndo}">
+                <TextBlock Text="{x:Static vm:BenchmarksViewModel.DeletedMessage}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Name="UndoButton" Classes="soft" Padding="12,5" Command="{Binding UndoDeleteCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="ic" Data="{StaticResource Icon.refresh}" Width="14" Height="14" />
+                    <TextBlock Text="Desfazer" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
             </StackPanel>
             <Grid Name="RunInfo" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="18" IsVisible="{Binding IsRunning}">
               <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -209,13 +224,15 @@
         <!-- Herói: a peça grande, a ficha e as miniaturas -->
         <Panel Name="Hero" MinHeight="480">
           <Border Name="Glow" CornerRadius="22" Background="{DynamicResource Afs.Card}" />
-          <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="12" Margin="22,18">
+          <Grid Name="HeroGrid" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12" Margin="22,18">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <TextBlock Name="PartName" Text="{Binding SelectedPart.Name}" FontSize="21" FontWeight="Bold" VerticalAlignment="Bottom" />
               <TextBlock Name="PartModel" Classes="small" FontSize="13.5" Text="{Binding SelectedPart.Model}" VerticalAlignment="Bottom"
                          Margin="0,0,0,3" TextTrimming="CharacterEllipsis" />
             </StackPanel>
-            <Panel Grid.Row="1" Name="HeroArt" MinHeight="150">
+            <!-- O desenho tem a altura da proporção dele (2:3 da largura, um pouco mais largo que o cartão) e a ficha
+                 vem logo embaixo, sem vão. -->
+            <Panel Grid.Row="1" Name="HeroArt" Margin="-12,0">
               <art:CpuArt Spec="{Binding CpuSpec}" Detail="{Binding CpuDetail}" Accent="{DynamicResource Afs.Cpu}" IsVisible="{Binding IsCpu}" />
               <art:RamArt Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" IsVisible="{Binding IsRam}" />
               <art:GpuArt Name="HeroGpu" Spec="{Binding GpuSpec}" Accent="{DynamicResource Afs.Gpu}" IsVisible="{Binding IsGpu}" Spinning="{Binding IsGpu}" />
@@ -234,30 +251,31 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <UniformGrid Grid.Row="3" Name="Thumbs" Columns="4" ColumnSpacing="8">
+            <!-- As miniaturas crescem com a sobra da altura (até MaxHeight), para não ficar vão embaixo da ficha -->
+            <UniformGrid Grid.Row="3" Grid.RowSpan="2" Name="Thumbs" Columns="4" ColumnSpacing="8" VerticalAlignment="Bottom" MaxHeight="150">
               <Button Classes="th" Classes.on="{Binding Parts[0].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[0]}">
-                <StackPanel Spacing="4">
-                  <art:CpuArt Height="64" Spec="{Binding CpuSpec}" Accent="{DynamicResource Afs.Cpu}" />
-                  <TextBlock Text="Processador" />
-                </StackPanel>
+                <Grid RowDefinitions="*,Auto" RowSpacing="4">
+                  <art:CpuArt MinHeight="64" Spec="{Binding CpuSpec}" Accent="{DynamicResource Afs.Cpu}" />
+                  <TextBlock Grid.Row="1" Text="Processador" />
+                </Grid>
               </Button>
               <Button Classes="th" Classes.on="{Binding Parts[1].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[1]}">
-                <StackPanel Spacing="4">
-                  <art:RamArt Height="64" Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" />
-                  <TextBlock Text="Memória" />
-                </StackPanel>
+                <Grid RowDefinitions="*,Auto" RowSpacing="4">
+                  <art:RamArt MinHeight="64" Spec="{Binding RamSpec}" Accent="{DynamicResource Afs.Ram}" />
+                  <TextBlock Grid.Row="1" Text="Memória" />
+                </Grid>
               </Button>
               <Button Classes="th" Classes.on="{Binding Parts[2].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[2]}">
-                <StackPanel Spacing="4">
-                  <art:GpuArt Height="64" Spec="{Binding GpuSpec}" Accent="{DynamicResource Afs.Gpu}" />
-                  <TextBlock Text="Placa de vídeo" />
-                </StackPanel>
+                <Grid RowDefinitions="*,Auto" RowSpacing="4">
+                  <art:GpuArt MinHeight="64" Spec="{Binding GpuSpec}" Accent="{DynamicResource Afs.Gpu}" />
+                  <TextBlock Grid.Row="1" Text="Placa de vídeo" />
+                </Grid>
               </Button>
               <Button Classes="th" Classes.on="{Binding Parts[3].IsSelected}" Command="{Binding SelectPartCommand}" CommandParameter="{Binding Parts[3]}">
-                <StackPanel Spacing="4">
-                  <art:DiskArt Height="64" Spec="{Binding DiskSpec}" Accent="{DynamicResource Afs.Disk}" />
-                  <TextBlock Text="Disco" />
-                </StackPanel>
+                <Grid RowDefinitions="*,Auto" RowSpacing="4">
+                  <art:DiskArt MinHeight="64" Spec="{Binding DiskSpec}" Accent="{DynamicResource Afs.Disk}" />
+                  <TextBlock Grid.Row="1" Text="Disco" />
+                </Grid>
               </Button>
             </UniformGrid>
           </Grid>
@@ -328,7 +346,8 @@
                             </Border>
                           </StackPanel>
                         </Grid>
-                        <c:HistorySpark Grid.Column="2" Height="56" Values="{Binding HistoryPoints}" Stroke="{DynamicResource Bench.Accent}" VerticalAlignment="Center" />
+                        <c:HistorySpark Grid.Column="2" Height="56" Values="{Binding HistoryPoints}" LowerIsBetter="{Binding LowerIsBetter}"
+                                        Stroke="{DynamicResource Bench.Accent}" VerticalAlignment="Center" />
                         <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="2" ToolTip.Tip="{Binding ChangeText}">
                           <TextBlock Classes="change" Name="Change" Text="{Binding ShortChange}" TextWrapping="Wrap"
                                      Classes.melhor="{Binding ChangeKind, Converter={x:Static vm:ChangeIs.Melhor}}"
@@ -417,8 +436,8 @@
 
             <!-- Histórico do teste escolhido: cada vez que rodou, com a anotação e o apagar -->
             <Border Grid.Row="2" Name="HistoryCard" Classes="hist" MinHeight="120">
-              <Grid RowDefinitions="Auto,*" RowSpacing="8">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <Grid Name="HistoryGrid" RowDefinitions="Auto,Auto,*" RowSpacing="8">
+                <Grid Name="HistoryHead" ColumnDefinitions="Auto,*" ColumnSpacing="12">
                   <TextBlock Name="HistoryTitle" FontSize="14" FontWeight="Bold">
                     <Run Text="Histórico:" /><Run Text=" " /><Run Text="{Binding Selected.ShortName}" />
                   </TextBlock>
@@ -426,7 +445,7 @@
                              Text="Clique numa linha para ver o histórico dela. Escreva o que mudou no PC (ex.: troquei a pasta térmica) para lembrar depois." />
                 </Grid>
                 <ScrollViewer Grid.Row="1" Name="HistoryScroll" HorizontalScrollBarVisibility="Disabled">
-                  <StackPanel>
+                  <StackPanel Name="HistoryContent" VerticalAlignment="Top">
                     <TextBlock Classes="small" FontSize="13" Text="Este teste ainda não rodou." IsVisible="{Binding !History.Count}" />
                     <ItemsControl Name="HistoryList" ItemsSource="{Binding History}">
                       <ItemsControl.ItemTemplate>
@@ -454,6 +473,19 @@
                     </ItemsControl>
                   </StackPanel>
                 </ScrollViewer>
+                <!-- A evolução do teste escolhido: cresce com a sobra do cartão e some quando a lista precisa do espaço -->
+                <Border Grid.Row="2" Name="ChartBox" Classes="chart">
+                  <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                    <TextBlock Classes="small" FontSize="12.5" IsVisible="{Binding HasChart}">
+                      <Run Text="Nota ao longo do tempo, " /><Run Text="{Binding ChartRange}" />
+                    </TextBlock>
+                    <c:HistorySpark Grid.Row="1" Name="Chart" Values="{Binding ChartValues}" LowerIsBetter="{Binding ChartLowerIsBetter}"
+                                    Stroke="{DynamicResource Bench.Accent}" IsVisible="{Binding HasChart}" />
+                    <TextBlock Grid.RowSpan="2" Classes="small" FontSize="13" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextAlignment="Center" IsVisible="{Binding !HasChart}"
+                               Text="O gráfico da evolução aparece aqui depois que o teste rodar duas vezes." />
+                  </Grid>
+                </Border>
               </Grid>
             </Border>
           </Grid>

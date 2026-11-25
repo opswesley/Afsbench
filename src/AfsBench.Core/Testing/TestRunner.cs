@@ -93,9 +93,9 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                 LoadTime = loadStart is { } s && lastAt is { } e && e > s ? e - s : TimeSpan.Zero,
             };
 
-        // Parado pelo usuário: desliga a carga e confere os erros de hardware uma última vez (a consulta que já estava
-        // rodando, ou uma nova), esperando no máximo StopHardwareWait.
-        async Task<TestResult> Stopped()
+        // Parado pelo usuário (no Parar ou fechando a janela da GPU): desliga a carga e confere os erros de hardware uma
+        // última vez (a consulta que já estava rodando, ou uma nova), esperando no máximo StopHardwareWait.
+        async Task<TestResult> Stopped(TestOutcome outcome = TestOutcome.Interrompido, string? reason = "Teste parado pelo usuário.")
         {
             if (loadStart is not null)
             {
@@ -105,7 +105,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                 try { hwErrors = Math.Max(hwErrors, await check.WaitAsync(StopHardwareWait, time, CancellationToken.None).ConfigureAwait(false)); }
                 catch (Exception) { /* sem resposta a tempo: fica o que já tinha */ }
             }
-            return Finish(TestOutcome.Interrompido, "Teste parado pelo usuário.");
+            return Finish(outcome, reason);
         }
 
         try
@@ -187,7 +187,9 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                         decision = guard!.Evaluate(new GuardReadings(
                             SensorPicker.CpuTemp(snap), SensorPicker.GpuTemp(snap), cpuRam.MemoryErrors, hwErrors, gpu.ClosedByUser, cpuRam.CpuErrors));
                         if (decision.Level == GuardLevel.Stop)
-                            return Finish(TestOutcome.Abortado, decision.Message);
+                            return decision.Message == SafetyGuard.GpuWindowClosedMessage
+                                ? await Stopped(TestOutcome.Abortado, decision.Message).ConfigureAwait(false)
+                                : Finish(TestOutcome.Abortado, decision.Message);
 
                         if (loads.Gpu)
                         {
