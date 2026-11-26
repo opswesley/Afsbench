@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
              xmlns:o="using:AfsBench.App.Overlay"
              xmlns:r="using:AfsBench.Core.Reports"
              x:Class="AfsBench.App.Views.GamesView"
@@ -20,123 +21,264 @@
     </Style>
     <Style Selector="Border.q:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Afs.Accent}" /></Style>
     <Style Selector="ToolTip"><Setter Property="MaxWidth" Value="320" /></Style>
+
+    <!-- Jogos > Agora (visual novo): cartão .pc, ícones, faixa do gargalo (.bott), "ao vivo", campos (.in) e os
+         números das temperaturas no tamanho dos quadros. Presos em NowRoot para não mudar Overlay e Histórico. -->
+    <Style Selector="Grid#NowRoot TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Grid#NowRoot TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Grid#NowRoot Border.pc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="Grid#NowRoot Path.ic">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid#NowRoot Path.rec">
+      <Setter Property="Width" Value="14" /><Setter Property="Height" Value="14" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="Fill" Value="{DynamicResource Afs.Bg}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid#NowRoot Button.rdanger Path.ic">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /><Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" />
+    </Style>
+    <Style Selector="Grid#NowRoot Button.big">
+      <Setter Property="Padding" Value="18,11" /><Setter Property="FontSize" Value="14" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Ellipse.live"><Setter Property="Fill" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Ellipse.live.rec"><Setter Property="Fill" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Grid#NowRoot TextBlock.live">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /><Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="13" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid#NowRoot TextBlock.live.rec"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Grid#NowRoot Border.bott">
+      <Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="16,12" />
+    </Style>
+    <Style Selector="Grid#NowRoot Border.bott TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Grid#NowRoot Border.bott Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="StackPanel.set"><Setter Property="Spacing" Value="6" /></Style>
+    <Style Selector="StackPanel.set:disabled"><Setter Property="Opacity" Value="0.5" /></Style>
+    <Style Selector="Grid#NowRoot TextBlock.lb">
+      <Setter Property="FontSize" Value="12.5" /><Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Grid#NowRoot Border.in">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="40" />
+    </Style>
+    <Style Selector="TextBox.rin">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="40" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.rin:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="TextBox.rin:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+    <Style Selector="Grid#NowRoot Button.soft"><Setter Property="MinHeight" Value="40" /></Style>
+    <!-- FPS agora: número maior (72) e a linha do último minuto com a altura que sobra no quadro -->
+    <Style Selector="c|Tile.q.fps /template/ TextBlock#PART_Value">
+      <Setter Property="FontSize" Value="72" /><Setter Property="LineHeight" Value="76" />
+    </Style>
+    <Style Selector="c|Tile.q.fps /template/ c|SparkLine#PART_Spark">
+      <Setter Property="MaxHeight" Value="400" />
+    </Style>
+    <Style Selector="Grid#NowRoot TextBlock.tv">
+      <Setter Property="FontSize" Value="52" /><Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Grid#NowRoot TextBlock.tu">
+      <Setter Property="FontSize" Value="18" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="VerticalAlignment" Value="Bottom" /><Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
   </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <Panel>
+      <!-- Aba Agora (docs/design-salvo/jogos/agora-quadros.html, versão 2). Em cima a faixa do jogo: a capa, o nome, o
+           tempo e Gravar. Embaixo, à esquerda, o aviso de gargalo e os quadros (FPS agora com a linha do último minuto,
+           médio, 1% mais baixo, mínimo, máximo, thread mais usada, uso da placa e temperaturas); à direita os ajustes
+           do jogo. A altura de NowRoot vem do código da tela: em 1920x1040 é a altura visível (não rola); em 1366 a
+           página inteira rola. -->
+      <Grid Name="NowRoot" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8" IsVisible="{Binding IsNowTab}"
+            TextElement.FontFamily="{DynamicResource Afs.Font}">
+        <!-- Faixa do jogo -->
+        <Border Name="GameStrip" Classes="pc" Padding="16,12">
+          <Grid ColumnDefinitions="180,Auto,Auto,*,Auto,Auto" ColumnSpacing="18">
+            <Border Width="180" Height="84" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Afs.Field}">
+              <Panel>
+                <Image Name="Cover" Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="12" IsVisible="{Binding HasIcon}" />
+                <Path Classes="ic" Data="{StaticResource Icon.gamepad}" Width="34" Height="34" Stroke="{DynamicResource Afs.Muted}"
+                      HorizontalAlignment="Center" IsVisible="{Binding NoArt}" />
+              </Panel>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MaxWidth="560">
+              <TextBlock Name="GameTitle" Text="{Binding GameName}" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="small" FontSize="13" Text="{Binding GameDetail}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="6,0,0,0"
+                        IsVisible="{Binding PlayingText, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Ellipse Classes="live" Classes.rec="{Binding IsRecording}" Width="8" Height="8" />
+              <TextBlock Classes="live num" Classes.rec="{Binding IsRecording}" Text="{Binding PlayingText}" />
+            </StackPanel>
+            <Border Grid.Column="3" Classes="tag" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <TextBlock Text="{Binding Hint}" FontSize="12" TextWrapping="Wrap" />
+            </Border>
+            <Button Grid.Column="4" Name="RecordButton" Classes="rdanger big" Command="{Binding ToggleCaptureCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path Classes="rec" Data="{StaticResource Icon.record}" IsVisible="{Binding !IsRecording}" />
+                <Path Classes="ic" Data="{StaticResource Icon.stop}" IsVisible="{Binding IsRecording}" />
+                <TextBlock Text="{Binding RecordButtonText}" Foreground="{DynamicResource Afs.Bg}" FontWeight="Bold" />
+              </StackPanel>
+            </Button>
+            <TextBlock Grid.Column="5" Classes="small" VerticalAlignment="Center" Text="{Binding KeyName, StringFormat='ou {0} no jogo'}" />
+          </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Name="NowBody" ColumnDefinitions="*,460" ColumnSpacing="14">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12">
+            <!-- Aviso de gargalo -->
+            <Border Name="Bottleneck" Classes="bott" IsVisible="{Binding BottleneckTitle, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Path Classes="ic" Data="{StaticResource Icon.alert}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding BottleneckTitle}" FontSize="15" FontWeight="Bold" />
+                  <TextBlock Text="{Binding BottleneckAdvice}" FontSize="13.5" TextWrapping="Wrap"
+                             IsVisible="{Binding BottleneckAdvice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <!-- Tela cheia exclusiva: o overlay não aparece -->
+            <Border Grid.Row="1" Classes="bott" IsVisible="{Binding FullscreenWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <Path Classes="ic" Data="{StaticResource Icon.monitor}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                <TextBlock Grid.Column="1" Text="{Binding FullscreenWarning}" FontSize="13" TextWrapping="Wrap" />
+              </Grid>
+            </Border>
+
+            <!-- Quadros -->
+            <Grid Grid.Row="2" Name="Tiles" ColumnDefinitions="*,*,*" RowDefinitions="1.3*,*,*" ColumnSpacing="12" RowSpacing="12">
+              <c:Tile Grid.ColumnSpan="2" Name="FpsTile" Classes="q fps" IconKey="chart-line" Accent="{DynamicResource Afs.AccentA}"
+                      Foreground="{DynamicResource Afs.AccentA}" Title="FPS agora" Value="{Binding CurrentFps}" Unit="fps"
+                      Spark="{Binding FpsSpark}" SparkMin="{Binding FpsSparkMin}" SparkMax="{Binding FpsSparkMax}" />
+              <c:Tile Grid.Column="2" Classes="q" IconKey="gauge" Accent="{DynamicResource Afs.AccentA}" Title="Médio da partida"
+                      Value="{Binding SessionAvg}" Unit="fps" />
+
+              <c:Tile Grid.Row="1" Classes="q" IconKey="trending-down" Accent="{DynamicResource Afs.Game}" Title="1% mais baixo"
+                      Value="{Binding SessionLow}" Unit="fps" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}" />
+              <c:Tile Grid.Row="1" Grid.Column="1" Classes="q" IconKey="arrow-down" Accent="{DynamicResource Afs.Bad}" Title="Mínimo"
+                      Value="{Binding SessionMin}" Unit="fps" ToolTip.Tip="{x:Static r:Terms.MinMax}" />
+              <c:Tile Grid.Row="1" Grid.Column="2" Classes="q" IconKey="arrow-up" Accent="{DynamicResource Afs.OkInk}" Title="Máximo"
+                      Value="{Binding SessionMax}" Unit="fps" ToolTip.Tip="{x:Static r:Terms.MinMax}" />
+
+              <c:Tile Grid.Row="2" Classes="q" IconKey="cpu" Accent="{DynamicResource Afs.Cpu}" Title="Thread mais usada"
+                      Value="{Binding ThreadValue}" Unit="%" Sub="{Binding ThreadSub}" />
+              <c:Tile Grid.Row="2" Grid.Column="1" Classes="q" IconKey="gpu" Accent="{DynamicResource Afs.Gpu}" Title="Uso da placa de vídeo"
+                      Value="{Binding GpuLoadValue}" Unit="%" />
+              <Border Grid.Row="2" Grid.Column="2" Name="TempTile" Classes="pc">
+                <StackPanel Spacing="6">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="ic" Data="{StaticResource Icon.thermometer}" Width="20" Height="20" />
+                    <TextBlock Text="Temperaturas" FontSize="14" Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <WrapPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,18,0">
+                      <TextBlock Classes="tv num" Text="{Binding CpuTempValue}" />
+                      <TextBlock Classes="tu" Text="°C proc." />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <TextBlock Classes="tv num" Text="{Binding GpuTempValue}" />
+                      <TextBlock Classes="tu" Text="°C placa" />
+                    </StackPanel>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Grid>
+
+          <!-- Ajustes deste jogo -->
+          <Border Grid.Column="1" Name="Settings" Classes="pc" Padding="20,18">
+            <StackPanel Spacing="16">
+              <TextBlock Text="Ajustes deste jogo" FontSize="16" FontWeight="Bold" />
+
+              <StackPanel Classes="set" IsEnabled="{Binding HasGame}">
+                <TextBlock Classes="lb" Text="Configuração gráfica (o AfsBench não lê de dentro do jogo)" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBox Classes="rin" Text="{Binding GraphicsNote}" MaxLength="200" PlaceholderText="ex.: Baixo, sem MSAA, 1920x1080" />
+                  <Button Grid.Column="1" Classes="soft" Content="Salvar" Command="{Binding SaveGraphicsNoteCommand}" />
+                </Grid>
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="Vai junto nas gravações deste jogo (dá para mudar em cada uma no Histórico)." />
+              </StackPanel>
+
+              <StackPanel Classes="set">
+                <TextBlock Classes="lb" Text="Overlay na tela do jogo" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <Border Classes="in">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                      <ToggleSwitch Classes="rtoggle" IsChecked="{Binding OverlayEnabled}" OnContent="" OffContent="" MinWidth="0" />
+                      <TextBlock Grid.Column="1" Text="{Binding SelectedStyleName, StringFormat='Mostrar, modelo {0}'}" VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                  </Border>
+                  <Button Grid.Column="1" Classes="soft" Content="Trocar modelo" Command="{Binding ShowTabCommand}" CommandParameter="overlay" />
+                </Grid>
+              </StackPanel>
+
+              <StackPanel Classes="set">
+                <TextBlock Classes="lb" Text="Quanto o overlay custa de FPS" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <Border Classes="in">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                      <Path Classes="ic" Data="{StaticResource Icon.timer}" VerticalAlignment="Top" />
+                      <TextBlock Grid.Column="1" Name="CostLine" Text="{Binding CostText, TargetNullValue='Ainda não medido neste PC.'}"
+                                 TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </Grid>
+                  </Border>
+                  <Button Grid.Column="1" Classes="soft" Content="{Binding CostButtonText}" Command="{Binding MeasureCostCommand}"
+                          VerticalAlignment="Top" />
+                </Grid>
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="Com o jogo aberto, fique parado num lugar e aperte Medir. São 4 minutos: o AfsBench liga e desliga o overlay sozinho a cada minuto e compara o FPS." />
+              </StackPanel>
+
+              <StackPanel Classes="set" IsEnabled="{Binding HasGame}">
+                <TextBlock Classes="lb" Text="Nome do jogo" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBox Classes="rin" Text="{Binding RenameText}" PlaceholderText="{Binding GameName}" />
+                  <Button Grid.Column="1" Classes="soft" Content="Salvar" Command="{Binding RenameGameCommand}" />
+                  <Button Grid.Column="2" Classes="soft" Command="{Binding NotAGameCommand}"
+                          ToolTip.Tip="Este programa não é um jogo (player de vídeo, editor...): para de medir e não reconhece mais">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Path Classes="ic" Data="{StaticResource Icon.ban}" Width="16" Height="16" />
+                      <TextBlock Text="Não é jogo" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+                <TextBlock Classes="small" TextWrapping="Wrap" Text="O nome aparece no Histórico e no overlay a partir da próxima vez que o jogo abrir." />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+
+      <StackPanel Spacing="14" Margin="0,0,0,20" IsVisible="{Binding !IsNowTab}">
       <StackPanel>
         <TextBlock Classes="h1" Text="Jogos" />
         <TextBlock Classes="sub" Text="O FPS é medido sozinho quando um jogo abre. Use a tecla para gravar um benchmark." />
       </StackPanel>
 
       <!-- As abas (Agora, Overlay, Histórico) e o relatório de jogos ficam no topo e no dock da janela. -->
-      <!-- Aba Agora -->
-      <StackPanel Spacing="14" IsVisible="{Binding IsNowTab}">
-        <!-- Agora -->
-        <Border Classes="card">
-          <Grid ColumnDefinitions="Auto,*,Auto">
-            <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
-              <TextBlock Classes="label" Text="FPS AGORA" />
-              <TextBlock Classes="huge" Text="{Binding CurrentFps}" FontSize="56" Foreground="{StaticResource Afs.Accent}"
-                         FontFeatures="tnum" MinWidth="120" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
-              <TextBlock Text="{Binding Status}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
-              <TextBlock Classes="mono" Text="{Binding SessionLine}" FontSize="16" FontFeatures="tnum" />
-              <TextBlock Text="{Binding BottleneckLine}" FontSize="14" FontWeight="SemiBold" Foreground="#FFD27A"
-                         IsVisible="{Binding BottleneckLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              <TextBlock Classes="muted" Text="{Binding BottleneckAdvice}" FontSize="13" TextWrapping="Wrap" MaxWidth="760" HorizontalAlignment="Left"                       IsVisible="{Binding BottleneckAdvice, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              <TextBlock Classes="muted" Text="{Binding Hint}" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              <Border Background="#33FFB020" BorderBrush="#FFB020" BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,4,0,0"
-                      IsVisible="{Binding FullscreenWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <TextBlock Text="{Binding FullscreenWarning}" TextWrapping="Wrap" FontSize="13" Foreground="#FFD27A" />
-              </Border>
-            </StackPanel>
-            <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="8" Margin="20,0,0,0">
-              <Button Classes="primary" Command="{Binding ToggleCaptureCommand}" HorizontalAlignment="Stretch"
-                      Content="{Binding RecordButtonText}" />
-              <TextBlock Classes="muted" FontSize="12" HorizontalAlignment="Center" Text="{Binding KeyName, StringFormat='ou aperte {0} no jogo'}" />
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <!-- Mínimo, médio e máximo do jogo aberto -->
-        <UniformGrid Columns="4">
-          <Border Classes="card" Margin="0,0,10,0">
-            <StackPanel>
-              <TextBlock Classes="label" Text="MÍNIMO" />
-              <TextBlock Classes="big" Text="{Binding SessionMin}" FontSize="32" FontFeatures="tnum" />
-            </StackPanel>
-          </Border>
-          <Border Classes="card" Margin="0,0,10,0">
-            <StackPanel>
-              <TextBlock Classes="label" Text="MÉDIO" />
-              <TextBlock Classes="big" Text="{Binding SessionAvg}" FontSize="32" FontFeatures="tnum" Foreground="{StaticResource Afs.Accent}" />
-            </StackPanel>
-          </Border>
-          <Border Classes="card" Margin="0,0,10,0">
-            <StackPanel>
-              <TextBlock Classes="label" Text="MÁXIMO" />
-              <TextBlock Classes="big" Text="{Binding SessionMax}" FontSize="32" FontFeatures="tnum" />
-            </StackPanel>
-          </Border>
-          <Border Classes="card">
-            <StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="6">
-                <TextBlock Classes="label" Text="1% LOW" VerticalAlignment="Center" />
-                <Border Classes="q" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}"><TextBlock Text="?" /></Border>
-              </StackPanel>
-              <TextBlock Classes="big" Text="{Binding SessionLow}" FontSize="32" FontFeatures="tnum" />
-            </StackPanel>
-          </Border>
-        </UniformGrid>
-
-        <!-- Configuração gráfica do jogo aberto (anotação à mão) -->
-        <Border Classes="card" IsVisible="{Binding CurrentGameExe, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
-            <TextBlock Classes="label" Text="CONFIGURAÇÃO GRÁFICA" VerticalAlignment="Center" Margin="0,0,14,0" />
-            <TextBox Grid.Column="1" Text="{Binding GraphicsNote}" MaxLength="200" PlaceholderText="ex.: Ultra, DLSS Qualidade, ray tracing desligado" />
-            <Button Grid.Column="2" Content="SALVAR" Command="{Binding SaveGraphicsNoteCommand}" Margin="10,0,0,0" />
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Classes="muted" FontSize="12" Margin="0,6,0,0" TextWrapping="Wrap"
-                       Text="O AfsBench não lê as opções de dentro do jogo: anote aqui como está. Vai junto nas gravações deste jogo (dá para mudar em cada uma no Histórico)." />
-          </Grid>
-        </Border>
-
-        <!-- Overlay escolhido -->
-        <Border Classes="card">
-          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-            <TextBlock Classes="label" Text="OVERLAY" VerticalAlignment="Center" Margin="0,0,14,0" />
-            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding SelectedStyleName, StringFormat='Modelo: {0}'}" />
-            <CheckBox Grid.Column="2" IsChecked="{Binding OverlayEnabled}" Content="Mostrar na tela" VerticalAlignment="Center" Margin="0,0,14,0" />
-            <Button Grid.Column="3" Content="TROCAR MODELO" Command="{Binding ShowTabCommand}" CommandParameter="overlay" />
-          </Grid>
-        </Border>
-
-        <!-- Quanto o overlay custa em FPS -->
-        <Border Classes="card">
-          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-            <StackPanel Spacing="2">
-              <TextBlock Classes="label" Text="CUSTO DO OVERLAY" />
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                         Text="Com o jogo aberto, fique parado num lugar e aperte o botão. São 4 minutos: o AfsBench liga e desliga o overlay sozinho a cada minuto e compara o FPS." />
-            </StackPanel>
-            <Button Grid.Column="1" Content="{Binding CostButtonText}" Command="{Binding MeasureCostCommand}" VerticalAlignment="Center" Margin="16,0,0,0" />
-            <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding CostText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,10,0,0"
-                       IsVisible="{Binding CostText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          </Grid>
-        </Border>
-
-        <!-- Renomear o jogo atual -->
-        <Border Classes="card" IsVisible="{Binding CurrentGameExe, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-            <TextBlock Classes="label" Text="NOME DO JOGO" VerticalAlignment="Center" Margin="0,0,14,0" />
-            <TextBox Grid.Column="1" Text="{Binding RenameText}" PlaceholderText="Nome que aparece na tabela e no overlay" />
-            <Button Grid.Column="2" Content="SALVAR" Command="{Binding RenameGameCommand}" Margin="10,0,0,0" />
-            <Button Grid.Column="3" Content="NÃO É JOGO" Command="{Binding NotAGameCommand}" Margin="10,0,0,0"
-                    ToolTip.Tip="Este programa não é um jogo (player de vídeo, editor...): para de medir e não reconhece mais" />
-          </Grid>
-        </Border>
-
-      </StackPanel>
 
       <!-- Aba Overlay -->
       <StackPanel Spacing="14" IsVisible="{Binding IsOverlayTab}">
@@ -321,6 +463,7 @@
           </StackPanel>
         </Border>
       </StackPanel>
-    </StackPanel>
+      </StackPanel>
+    </Panel>
   </ScrollViewer>
 </UserControl>

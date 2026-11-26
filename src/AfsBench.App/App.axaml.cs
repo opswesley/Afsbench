@@ -423,6 +423,8 @@ public partial class App : Application
                 },
             };
             _ = library.RefreshAsync();
+            // Jogos > Agora: a capa do jogo aberto é a mesma da Biblioteca (já carregada, nada é lido de novo).
+            games.FindArt = g => library.ArtFor(g.Name);
             var fpsDb = new FpsDatabase(paths);
             async Task<string?> PickBundle()
             {
@@ -624,6 +626,7 @@ public partial class App : Application
                     overview.Add(snapshot);
                     gpuVm.Add(snapshot);
                     tests.Preview(snapshot);
+                    games.OnSensors(snapshot);
                     memory.Preview(snapshot);
                 });
             }));

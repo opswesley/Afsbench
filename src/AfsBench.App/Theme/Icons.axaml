@@ -45,6 +45,13 @@
   <StreamGeometry x:Key="Icon.fan">M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618l1.45-5.412ZM12 12v.01</StreamGeometry>
   <StreamGeometry x:Key="Icon.clock">M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0zM12 6L12 12L16 14</StreamGeometry>
   <StreamGeometry x:Key="Icon.hourglass">M5 22h14M5 2h14M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2</StreamGeometry>
+  <!-- Jogos > Agora: FPS (linha), 1% mais baixo (descendo), anotar (lápis), medir (cronômetro), "não é jogo" e gravar -->
+  <StreamGeometry x:Key="Icon.chart-line">M3 3v18h18M19 9l-5 5-4-4-3 3</StreamGeometry>
+  <StreamGeometry x:Key="Icon.trending-down">M22 17 13.5 8.5 8.5 13.5 2 7M16 17h6v-6</StreamGeometry>
+  <StreamGeometry x:Key="Icon.pencil">M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.timer">M4 13a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM12 9v4l2 2M10 2h4</StreamGeometry>
+  <StreamGeometry x:Key="Icon.ban">M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0zM4.9 4.9l14.2 14.2</StreamGeometry>
+  <StreamGeometry x:Key="Icon.record">M6 12a6 6 0 1 0 12 0a6 6 0 1 0 -12 0z</StreamGeometry>
   <!-- Perfis da placa de vídeo: folha (Econômico), balança (Equilibrado), alvo (Padrão) e chama (Parrudo) -->
   <StreamGeometry x:Key="Icon.leaf">M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10ZM2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12</StreamGeometry>
   <StreamGeometry x:Key="Icon.scale">M12 3v18M5 7h14M7 7l-3 7a3 3 0 0 0 6 0zM17 7l-3 7a3 3 0 0 0 6 0z</StreamGeometry>

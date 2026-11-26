@@ -1,0 +1,168 @@
+using System.Globalization;
+using AfsBench.App.Presentation;
+using AfsBench.Core.Games;
+using AfsBench.Core.Sensors;
+using AfsBench.Core.Testing;
+using CommunityToolkit.Mvvm.ComponentModel;
+
+namespace AfsBench.App.ViewModels;
+
+/// <summary>
+/// Jogos > Agora com quadros (docs/design-salvo/jogos/agora-quadros.html, versão 2): a faixa com a capa, o nome e o
+/// tempo, o aviso de gargalo, os quadros do FPS (com a linha do último minuto) e os das peças.
+/// </summary>
+public sealed partial class GamesViewModel
+{
+    /// <summary>Escala da linha do FPS no modelo aprovado; um jogo fora dela usa a faixa dele.</summary>
+    public const double FpsScaleMin = 150, FpsScaleMax = 400;
+
+    /// <summary>Um ponto por segundo: 60 pontos são o último minuto.</summary>
+    public const int LastMinutePoints = 60;
+
+    private static readonly TimeSpan PointEvery = TimeSpan.FromSeconds(1);
+    private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+
+    private GameInfo? nowGame;
+    private DateTimeOffset nowStarted;
+    private DateTimeOffset? lastPoint;
+    private string? artExe;
+
+    /// <summary>FPS do último minuto (o mesmo anel o tempo todo; null corta a linha).</summary>
+    public RollingSeries FpsSpark { get; } = new(LastMinutePoints);
+
+    [ObservableProperty] public partial double FpsSparkMin { get; private set; } = FpsScaleMin;
+    [ObservableProperty] public partial double FpsSparkMax { get; private set; } = FpsScaleMax;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(GameName), nameof(GameDetail))]
+    public partial bool HasGame { get; private set; }
+
+    public string GameName => nowGame?.Name ?? "Nenhum jogo aberto";
+
+    /// <summary>Processo, resolução e Hz do jogo; sem jogo, a situação (inclusive a medição indisponível).</summary>
+    public string GameDetail => nowGame is { } g
+        ? string.Join(", ", new[] { g.ExeName, ResolutionText(g), g.RefreshHz is { } hz ? $"{hz} Hz" : "" }.Where(p => p.Length > 0))
+        : Status;
+
+    partial void OnStatusChanged(string value) => OnPropertyChanged(nameof(GameDetail));
+
+    /// <summary>"jogando há 34:12" ou "gravando 00:42"; null sem jogo.</summary>
+    [ObservableProperty] public partial string? PlayingText { get; private set; }
+
+    /// <summary>Título do aviso de gargalo em frase simples (o do overlay vem em caixa alta).</summary>
+    [ObservableProperty] public partial string? BottleneckTitle { get; private set; }
+
+    // ---- Quadros das peças (dos sensores) ----
+    [ObservableProperty] public partial string? ThreadValue { get; private set; }
+    [ObservableProperty] public partial string? ThreadSub { get; private set; }
+    [ObservableProperty] public partial string? GpuLoadValue { get; private set; }
+    [ObservableProperty] public partial string CpuTempValue { get; private set; } = "-";
+    [ObservableProperty] public partial string GpuTempValue { get; private set; } = "-";
+
+    // ---- Capa do jogo aberto ----
+
+    /// <summary>Imagem do jogo aberto (a da Biblioteca); null = ainda não tem. Montado no App.</summary>
+    public Func<GameInfo, GameArtImage?>? FindArt { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasIcon), nameof(NoArt))]
+    public partial GameArtImage? Art { get; private set; }
+
+    public Avalonia.Media.IImage? CoverImage => Art is { IsCover: true } a ? a.Image : null;
+    public Avalonia.Media.IImage? IconImage => Art is { IsCover: false } a ? a.Image : null;
+    public bool HasCover => Art is { IsCover: true };
+    public bool HasIcon => Art is { IsCover: false };
+    public bool NoArt => Art is null;
+
+    /// <summary>Frase do título do aviso de gargalo.</summary>
+    public static string BottleneckHeadline(Bottleneck kind) => kind switch
+    {
+        Bottleneck.TermicoGpu => "A placa de vídeo está esquentando",
+        Bottleneck.TermicoCpu => "O processador está esquentando",
+        Bottleneck.Vram => "A memória da placa de vídeo encheu",
+        Bottleneck.Gpu => "A placa de vídeo está segurando o FPS",
+        Bottleneck.Cpu => "O processador está segurando o FPS",
+        Bottleneck.Ram => "A memória RAM está quase cheia",
+        Bottleneck.FpsTravado => "O FPS está preso num limite",
+        _ => "O jogo faz mais FPS do que a tela mostra",
+    };
+
+    /// <summary>
+    /// Escala da linha do FPS: 150 a 400 enquanto tudo cabe nela; senão a faixa do próprio jogo, com uma folga e em
+    /// dezenas redondas (um jogo travado em 60 fica no meio da linha, não colado no chão).
+    /// </summary>
+    public static (double Min, double Max) FpsScale(IEnumerable<double?> values)
+    {
+        var v = values.Where(x => x is { } d && double.IsFinite(d)).Select(x => x!.Value).ToList();
+        if (v.Count == 0)
+            return (FpsScaleMin, FpsScaleMax);
+        double lo = v.Min(), hi = v.Max();
+        if (lo >= FpsScaleMin && hi <= FpsScaleMax)
+            return (FpsScaleMin, FpsScaleMax);
+        var pad = Math.Max((hi - lo) * 0.15, 5);
+        return (Math.Max(0, Math.Floor((lo - pad) / 10) * 10), Math.Ceiling((hi + pad) / 10) * 10);
+    }
+
+    /// <summary>Leitura dos sensores (na thread da interface): os quadros da thread, da placa e das temperaturas.</summary>
+    public void OnSensors(SensorSnapshot s)
+    {
+        ThreadValue = SensorPicker.CpuMaxCoreLoad(s) is { } t ? Whole(t) : null;
+        ThreadSub = SensorPicker.CpuBusiestCore(s)?.ToLower(PtBr);
+        GpuLoadValue = SensorPicker.GpuLoad(s) is { } g ? Whole(g) : null;
+        CpuTempValue = SensorPicker.CpuTemp(s) is { } ct ? Whole(ct) : "-";
+        GpuTempValue = SensorPicker.GpuTemp(s) is { } gt ? Whole(gt) : "-";
+    }
+
+    private void ApplyNow(LiveGameState live)
+    {
+        var now = Now();
+        if (live.Game?.ExeName != nowGame?.ExeName)
+        {
+            nowStarted = now;
+            FpsSpark.Clear();
+            lastPoint = null;
+        }
+        nowGame = live.Game;
+        HasGame = live.Game is not null;
+        OnPropertyChanged(nameof(GameName));
+        OnPropertyChanged(nameof(GameDetail));
+        PlayingText = live switch
+        {
+            { Game: null } => null,
+            { CaptureElapsed: { } rec } => "gravando " + Clock(rec),
+            _ => "jogando há " + Clock(now - nowStarted),
+        };
+        BottleneckTitle = live.Warning is { } w ? BottleneckHeadline(w.Kind) : null;
+
+        if (lastPoint is not { } last || now - last >= PointEvery || now < last)
+        {
+            lastPoint = now;
+            FpsSpark.Push(live.Game is null ? null : live.CurrentFps);
+            (FpsSparkMin, FpsSparkMax) = FpsScale(FpsSpark);
+        }
+
+        if (live.Game is not { } game)
+        {
+            artExe = null;
+            Art = null;
+            return;
+        }
+        if (!string.Equals(artExe, game.ExeName, StringComparison.OrdinalIgnoreCase))
+        {
+            artExe = game.ExeName;
+            Art = null;
+        }
+        // Até achar (a Biblioteca pode carregar depois), procura de novo; achou, não procura mais.
+        if (Art is null && FindArt is not null)
+            Art = FindArt(game);
+    }
+
+    private static string Clock(TimeSpan t)
+    {
+        if (t < TimeSpan.Zero)
+            t = TimeSpan.Zero;
+        return t.TotalHours >= 1
+            ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}"
+            : $"{(int)t.TotalMinutes:00}:{t.Seconds:00}";
+    }
+}

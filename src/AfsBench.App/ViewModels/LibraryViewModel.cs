@@ -283,6 +283,10 @@ public sealed partial class LibraryViewModel : ObservableObject
         Message = $"{row.Name} saiu da Biblioteca (o jogo continua no PC).";
     }
 
+    /// <summary>Imagem já carregada do jogo com este nome (para a faixa de Jogos > Agora); null se não tem.</summary>
+    public GameArtImage? ArtFor(string gameName) =>
+        all.FirstOrDefault(r => r.Art is not null && string.Equals(r.Name, gameName, StringComparison.CurrentCultureIgnoreCase))?.Art;
+
     private GameArtImage? SafeArt(LibraryGame g)
     {
         try { return LoadArt!(g); }

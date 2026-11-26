@@ -2,7 +2,42 @@ using Avalonia.Controls;
 
 namespace AfsBench.App.Views;
 
+/// <summary>
+/// Jogos (Agora, Overlay e Histórico). Na aba Agora, em tela alta (1920x1040), a página tem exatamente a altura
+/// visível: não rola e os quadros dividem o que sobra embaixo da faixa do jogo. Em tela baixa (1366) a página
+/// inteira rola. As outras abas sempre rolam.
+/// </summary>
 public partial class GamesView : UserControl
 {
-    public GamesView() => InitializeComponent();
+    /// <summary>
+    /// Altura mínima para a aba Agora caber sem rolar: a faixa do jogo, o aviso de gargalo e as 3 linhas de quadros
+    /// (o de FPS com a linha no mínimo), e a coluna dos ajustes inteira. Medida no headless; em 1920x1040 o programa
+    /// dá 843 à página (uns 790 com o aviso de administrador aberto): os dois cabem.
+    /// </summary>
+    internal const double FitFrom = 700;
+
+    public GamesView()
+    {
+        InitializeComponent();
+        Scroll.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ScrollViewer.ViewportProperty)
+                Ajustar();
+        };
+    }
+
+    /// <summary>A aba Agora tem a altura da janela (não rola). Existe para os testes.</summary>
+    internal bool FitsHeight { get; private set; }
+
+    private void Ajustar()
+    {
+        var altura = Math.Max(0, Scroll.Viewport.Height - NowRoot.Margin.Top - NowRoot.Margin.Bottom);
+        var cabe = altura >= FitFrom;
+        if (cabe != FitsHeight || (cabe && Math.Abs(NowRoot.Height - altura) > 0.5))
+        {
+            FitsHeight = cabe;
+            NowRoot.Height = cabe ? altura : double.NaN;
+        }
+        NowRoot.MinHeight = cabe ? 0 : altura;
+    }
 }

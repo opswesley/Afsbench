@@ -44,6 +44,14 @@ public sealed class RollingSeries(int capacity) : IReadOnlyList<double?>, INotif
         CollectionChanged?.Invoke(this, Changed);
     }
 
+    /// <summary>Esvazia a lista (outro jogo, outra linha).</summary>
+    public void Clear()
+    {
+        start = 0;
+        Count = 0;
+        CollectionChanged?.Invoke(this, Changed);
+    }
+
     public IEnumerator<double?> GetEnumerator()
     {
         for (var i = 0; i < Count; i++)

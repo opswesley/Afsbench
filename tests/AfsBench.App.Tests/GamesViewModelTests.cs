@@ -1,5 +1,6 @@
 using AfsBench.App.ViewModels;
 using AfsBench.Core.Games;
+using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
 using Microsoft.Extensions.Time.Testing;
@@ -24,7 +25,7 @@ public sealed class GamesViewModelTests : IDisposable
     private static readonly FpsSummary Fps = new(97, 131.4, 168, 88, 70, TimeSpan.FromSeconds(42));
     private static readonly DateTimeOffset T0 = new(2026, 11, 13, 21, 0, 0, TimeSpan.FromHours(-3));
 
-    private GameTracker NewTracker(string? frameError = null) =>
+    internal GameTracker NewTracker(string? frameError = null) =>
         new(new Frames(frameError), new NoWindows(), store, settings.Load, () => (null, null), new FakeTimeProvider());
 
     private GamesViewModel Vm(string? frameError = null)
@@ -270,6 +271,153 @@ public sealed class GamesViewModelTests : IDisposable
         Assert.Null(exe);
         Assert.False(shell.ReportMenuOpen);
         Assert.Equal("Relatório salvo (Todos os jogos).", shell.ReportText);
+    }
+
+    // ---- Agora com quadros ----
+
+    // A linha do FPS fica na escala do modelo (150 a 400) enquanto o jogo cabe nela; fora dela, usa a faixa do jogo.
+    [Fact]
+    public void FpsScale_FixaOuAFaixaDoJogo()
+    {
+        Assert.Equal((150.0, 400.0), GamesViewModel.FpsScale([]));
+        Assert.Equal((150.0, 400.0), GamesViewModel.FpsScale([null, null]));
+        Assert.Equal((150.0, 400.0), GamesViewModel.FpsScale([287, 163, 412 - 20, null]));
+        // Jogo travado em 60: a linha fica no meio de uma faixa perto de 60, não colada no chão.
+        Assert.Equal((50.0, 70.0), GamesViewModel.FpsScale([60, 60, 59.5]));
+        // Passa de 400: a escala abre até o jogo, com folga.
+        var (min, max) = GamesViewModel.FpsScale([420, 500, 380]);
+        Assert.True(min <= 380 && max >= 500, $"{min}..{max}");
+        Assert.True(min >= 300 && max <= 600, $"{min}..{max}");
+    }
+
+    private static GamesViewModel NowVm(GamesViewModelTests t, Func<DateTimeOffset> now) =>
+        new(t.NewTracker(), t.store, t.settings, a => a()) { Now = now };
+
+    // O quadro do FPS guarda o último minuto: um ponto por segundo (o rastreador avisa de meio em meio segundo).
+    [Fact]
+    public void FpsSpark_UmPontoPorSegundo_EEscalaSegueOJogo()
+    {
+        var now = T0;
+        var vm = NowVm(this, () => now);
+        vm.Start();
+        var anel = vm.FpsSpark;
+        for (var i = 0; i < 200; i++)
+        {
+            now = T0.AddSeconds(i * 0.5);
+            vm.Apply(new LiveGameState(Cyberpunk, 60 + (i % 2), 16, Fps, null, null));
+        }
+        Assert.Same(anel, vm.FpsSpark);
+        Assert.Equal(60, vm.FpsSpark.Count);
+        Assert.Equal((50.0, 70.0), (vm.FpsSparkMin, vm.FpsSparkMax));
+
+        // Sem jogo a linha corta (sem leitura não vira 0).
+        now = now.AddSeconds(1);
+        vm.Apply(LiveGameState.Idle);
+        Assert.Null(vm.FpsSpark.Last);
+    }
+
+    // A faixa de cima: nome, processo e resolução, e há quanto tempo está jogando (ou gravando).
+    [Fact]
+    public void Faixa_NomeTempoEGravacao()
+    {
+        var now = T0;
+        var vm = NowVm(this, () => now);
+        vm.Start();
+        Assert.False(vm.HasGame);
+        Assert.Equal("Nenhum jogo aberto", vm.GameName);
+        Assert.Equal("Nenhum jogo detectado", vm.GameDetail);
+        Assert.Null(vm.PlayingText);
+
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        now = T0.AddMinutes(34).AddSeconds(12);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.True(vm.HasGame);
+        Assert.Equal("Cyberpunk 2077", vm.GameName);
+        Assert.Equal("Cyberpunk2077, 1920×1080, 144 Hz", vm.GameDetail);
+        Assert.Equal("jogando há 34:12", vm.PlayingText);
+        Assert.Equal("Gravar", vm.RecordButtonText);
+
+        now = T0.AddHours(1).AddMinutes(2).AddSeconds(3);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, Fps, TimeSpan.FromSeconds(42)));
+        Assert.Equal("gravando 00:42", vm.PlayingText);
+        Assert.Equal("Parar gravação", vm.RecordButtonText);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.Equal("jogando há 1:02:03", vm.PlayingText);
+
+        // Outro jogo: o tempo recomeça.
+        vm.Apply(new LiveGameState(Cyberpunk with { ExeName = "cs2", Name = "Counter-Strike 2" }, 300, 3, Fps, null, null));
+        Assert.Equal("jogando há 00:00", vm.PlayingText);
+        vm.Apply(LiveGameState.Idle);
+        Assert.Null(vm.PlayingText);
+        Assert.Equal("Nenhum jogo aberto", vm.GameName);
+    }
+
+    // O título do aviso de gargalo é uma frase simples (o do overlay vem em caixa alta).
+    [Fact]
+    public void Gargalo_TituloEmFraseSimples()
+    {
+        var vm = Vm();
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null)
+        {
+            Warning = new BottleneckVerdict(Bottleneck.Cpu, "LIMITADO PELA CPU", "NÚCLEO 3 NO MÁXIMO"),
+        });
+        Assert.Equal("O processador está segurando o FPS", vm.BottleneckTitle);
+        Assert.NotNull(vm.BottleneckAdvice);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.Null(vm.BottleneckTitle);
+        Assert.All(Enum.GetValues<Bottleneck>(), k => Assert.False(string.IsNullOrWhiteSpace(GamesViewModel.BottleneckHeadline(k))));
+    }
+
+    // Os quadros das peças: thread mais usada, uso da placa e as duas temperaturas, dos sensores.
+    [Fact]
+    public void Sensores_ThreadPlacaETemperaturas()
+    {
+        var vm = Vm();
+        Assert.Null(vm.ThreadValue);
+        Assert.Null(vm.GpuLoadValue);
+        static SensorReading R(string type, SensorKind kind, string name, double? v) => new(name, type, type, type, kind, name, v, "");
+        vm.OnSensors(new SensorSnapshot(T0,
+        [
+            R("CPU", SensorKind.Load, "CPU Core #1", 40), R("CPU", SensorKind.Load, "CPU Core #3", 95.6),
+            R("CPU", SensorKind.Temperature, "CPU Package", 71.2), R("GPU", SensorKind.Load, "GPU Core", 62.4),
+            R("GPU", SensorKind.Temperature, "GPU Core", 63),
+        ]));
+        Assert.Equal("96", vm.ThreadValue);
+        Assert.Equal("núcleo 3", vm.ThreadSub);
+        Assert.Equal("62", vm.GpuLoadValue);
+        Assert.Equal("71", vm.CpuTempValue);
+        Assert.Equal("63", vm.GpuTempValue);
+        vm.OnSensors(new SensorSnapshot(T0.AddSeconds(1), []));
+        Assert.Null(vm.ThreadValue);
+        Assert.Equal("-", vm.CpuTempValue);
+    }
+
+    // A capa do jogo aberto vem da Biblioteca (o que já está no PC); sem ela, fica o desenho no lugar.
+    [Fact]
+    public void Capa_DoJogoAberto()
+    {
+        var capa = new FakeImage();
+        var pedidos = new List<string>();
+        var vm = new GamesViewModel(NewTracker(), store, settings, a => a())
+        {
+            FindArt = g => { pedidos.Add(g.Name); return g.ExeName == "Cyberpunk2077" ? new GameArtImage(capa, true) : null; },
+        };
+        vm.Start();
+        Assert.False(vm.HasCover);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.Same(capa, vm.CoverImage);
+        Assert.True(vm.HasCover);
+        Assert.Single(pedidos); // achou: não procura de novo a cada atualização
+        vm.Apply(new LiveGameState(Cyberpunk with { ExeName = "cs2", Name = "Counter-Strike 2" }, 300, 3, Fps, null, null));
+        Assert.Null(vm.CoverImage);
+        Assert.False(vm.HasCover);
+    }
+
+    internal sealed class FakeImage : Avalonia.Media.IImage
+    {
+        public Avalonia.Size Size => new(600, 900);
+        public void Draw(Avalonia.Media.DrawingContext context, Avalonia.Rect sourceRect, Avalonia.Rect destRect) { }
     }
 
     private sealed class Frames(string? error) : IFrameSource

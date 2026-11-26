@@ -240,7 +240,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(RecordButtonText))]
     public partial bool IsRecording { get; private set; }
 
-    public string RecordButtonText => IsRecording ? "PARAR GRAVAÇÃO" : "GRAVAR BENCHMARK";
+    public string RecordButtonText => IsRecording ? "Parar gravação" : "Gravar";
     [ObservableProperty] public partial string? Hint { get; private set; }
     [ObservableProperty] public partial string? CurrentGameExe { get; private set; }
     [ObservableProperty] public partial string? RenameText { get; set; }
@@ -355,8 +355,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     public TimeSpan CostSettle { get; init; } = TimeSpan.FromSeconds(5);
 
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(CostButtonText))] public partial bool IsMeasuringCost { get; private set; }
-    [ObservableProperty] public partial string? CostText { get; private set; }
-    public string CostButtonText => IsMeasuringCost ? "PARAR MEDIÇÃO" : "MEDIR CUSTO DO OVERLAY";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(CostButtonText))] public partial string? CostText { get; private set; }
+    public string CostButtonText => IsMeasuringCost ? "Parar medição" : CostText is null ? "Medir" : "Medir de novo";
 
     [RelayCommand]
     private void MeasureCost()
@@ -463,6 +463,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
                 .Where(p => p.Length > 0)),
             _ => "Nenhum jogo detectado",
         };
+        ApplyNow(live);
     }
 
     public void OnCaptureSaved(CaptureRecord r)
