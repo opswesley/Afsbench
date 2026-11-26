@@ -1,170 +1,360 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-             xmlns:opt="using:AfsBench.Core.Optimization"
              x:Class="AfsBench.App.Views.OptimizationView"
-             x:DataType="vm:OptimizationViewModel">
+             x:DataType="vm:OptimizationViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Ferramentas > Otimização (docs/design-salvo/ferramentas/otimizacao-quadros.html, "Quadros"). O modo jogo grande no
+       começo e, embaixo, três colunas de quadros: ajustes e memória, fechar ao ligar, placa de vídeo e programas da
+       inicialização. As listas rolam dentro do próprio quadro. Nada aqui muda o sistema sozinho: tudo é botão ou chave. -->
+  <UserControl.Resources>
+    <SolidColorBrush x:Key="Opt.RamSoft" Color="#663FD6C6" />
+  </UserControl.Resources>
   <UserControl.Styles>
-    <Style Selector="Border.state"><Setter Property="BorderBrush" Value="{StaticResource Afs.Line}" /></Style>
-    <Style Selector="Border.state.on"><Setter Property="BorderBrush" Value="{StaticResource Afs.Accent}" /></Style>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Linha de lista (.row): fundo de campo, canto 12 -->
+    <Style Selector="Border.orow">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,9" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <!-- Cabeçalho do quadro (.q .h): ícone numa caixa de 34 com a cor do quadro -->
+    <Style Selector="Border.ico2">
+      <Setter Property="Width" Value="34" /><Setter Property="Height" Value="34" /><Setter Property="CornerRadius" Value="10" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.qt">
+      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <!-- Botão redondo do modo jogo (.power): 84, canto 26 -->
+    <Style Selector="Button.power">
+      <Setter Property="Width" Value="84" /><Setter Property="Height" Value="84" /><Setter Property="Padding" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Face" CornerRadius="26" Background="{DynamicResource Afs.Field}">
+            <Path Data="{DynamicResource Icon.power}" Width="42" Height="42" Stretch="Uniform" StrokeThickness="2.2" StrokeLineCap="Round"
+                  StrokeJoin="Round" Stroke="{DynamicResource Afs.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.power.on /template/ Border#Face">
+      <Setter Property="Background" Value="{DynamicResource Afs.Ok}" />
+    </Style>
+    <Style Selector="Button.power.on /template/ Border#Face Path">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="Button.power:pointerover /template/ Border#Face">
+      <Setter Property="Opacity" Value="0.88" />
+    </Style>
+    <Style Selector="Button.power:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <!-- Caixa de marcar nas cores do tema (o Fluent usa o azul do sistema) -->
+    <Style Selector="CheckBox">
+      <Style.Resources>
+        <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="Afs.AccentA" />
+        <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="Afs.AccentA" />
+        <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="Afs.AccentA" />
+        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="Afs.AccentA" />
+        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" ResourceKey="Afs.AccentA" />
+        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" ResourceKey="Afs.AccentA" />
+        <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="Afs.Bg" />
+        <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="Afs.Bg" />
+        <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="Afs.Bg" />
+        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUnchecked" ResourceKey="Afs.Muted" />
+        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" ResourceKey="Afs.Muted" />
+      </Style.Resources>
+    </Style>
+    <Style Selector="Border.big">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="22" /><Setter Property="Padding" Value="26,22" />
+    </Style>
+    <Style Selector="Border.big.on">
+      <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" />
+    </Style>
+    <!-- Barra da memória (.mem): trilho de campo, em espera mais clara por baixo, em uso por cima -->
+    <Style Selector="ProgressBar.mem">
+      <Setter Property="Height" Value="18" /><Setter Property="MinHeight" Value="18" /><Setter Property="Maximum" Value="100" />
+      <Setter Property="CornerRadius" Value="9" /><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ProgressBar.mem /template/ Border#PART_Indicator">
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style Selector="ProgressBar.mem /template/ Border#ProgressBarRoot">
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
   </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Otimização" />
-        <TextBlock Classes="sub" TextWrapping="Wrap"
-                   Text="Modo jogo: deixa o Windows mais leve para jogar e fazer live, e volta tudo ao que era quando você desliga ou fecha o AfsBench. Não mexe em antivírus, Windows Update nem nada que peça reiniciar." />
-      </StackPanel>
 
-      <!-- Estado e botão -->
-      <Border Classes="card state" Classes.on="{Binding IsOn}">
-        <Grid ColumnDefinitions="*,Auto">
-          <StackPanel Spacing="6" VerticalAlignment="Center">
-            <TextBlock Classes="label" Text="MODO JOGO" />
-            <TextBlock Text="{Binding StateText}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <!-- A altura de Root vem do código: a altura visível, ou o mínimo que os quadros pedem (aí a página rola). -->
+    <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8">
+
+      <!-- Modo jogo -->
+      <Border Name="Big" Classes="big" Classes.on="{Binding IsOn}">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="24">
+          <Button Classes="power" Classes.on="{Binding IsOn}" Command="{Binding ToggleGameModeCommand}" IsEnabled="{Binding !IsBusy}"
+                  VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{Binding BigTitle}" FontSize="24" FontWeight="Bold" />
+            <TextBlock Text="{Binding BigText}" FontSize="14.5" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Muted}" />
+            <TextBlock Text="{Binding Message}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
+                       IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Width="260" Margin="24,0,0,0" VerticalAlignment="Center">
-            <Button Classes="primary" Content="LIGAR MODO JOGO" Command="{Binding TurnOnCommand}" IsVisible="{Binding !IsOn}"
-                    IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,14" FontSize="15" />
-            <Button Classes="danger" Content="DESLIGAR E VOLTAR AO NORMAL" Command="{Binding TurnOffCommand}" IsVisible="{Binding IsOn}"
-                    IsEnabled="{Binding !IsBusy}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="0,14" FontSize="14" />
-          </StackPanel>
+          <Panel Grid.Column="2" VerticalAlignment="Center">
+            <Button Classes="rprimary" Content="Ligar modo jogo" Command="{Binding TurnOnCommand}" IsVisible="{Binding !IsOn}"
+                    IsEnabled="{Binding !IsBusy}" Padding="22,14" FontSize="15" />
+            <Button Classes="rdanger" Content="Desligar e voltar ao normal" Command="{Binding TurnOffCommand}" IsVisible="{Binding IsOn}"
+                    IsEnabled="{Binding !IsBusy}" Padding="22,14" FontSize="15" />
+          </Panel>
         </Grid>
       </Border>
 
-      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
-      </Border>
+      <Grid Grid.Row="1" Name="Quadros" ColumnDefinitions="1.15*,*,*" ColumnSpacing="14">
 
-      <!-- Ajustes -->
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <TextBlock Classes="label" Text="AJUSTES DO WINDOWS" />
-          <ItemsControl ItemsSource="{Binding Tweaks}" IsEnabled="{Binding !IsOn}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:TweakRow">
-                <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,10">
-                  <StackPanel Spacing="2">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                    <TextBlock Classes="muted" Text="{Binding Description}" FontSize="12" TextWrapping="Wrap" />
-                  </StackPanel>
-                </CheckBox>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
+        <!-- Coluna 1: ajustes do modo jogo e memória em espera -->
+        <Grid RowDefinitions="*,Auto" RowSpacing="14">
+          <Border Classes="rcard">
+            <Grid RowDefinitions="Auto,*" RowSpacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Panel>
+                  <Border Classes="ico2" Background="{DynamicResource Afs.Ok}" Opacity="0.18" />
+                  <Path Classes="ic" Data="{DynamicResource Icon.bolt}" Stroke="{DynamicResource Afs.Ok}" HorizontalAlignment="Center" />
+                </Panel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="qt" Text="Ajustes do modo jogo" />
+                  <TextBlock Classes="small" Text="o que muda quando você liga" />
+                </StackPanel>
+              </StackPanel>
+              <!-- As linhas se repartem pela altura do quadro, sem sobrar vazio embaixo -->
+              <ItemsControl Grid.Row="1" Name="Ajustes" ItemsSource="{Binding Tweaks}" IsEnabled="{Binding !IsOn}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:TweakRow">
+                    <Border Classes="orow" Margin="0,0,0,8">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" VerticalAlignment="Center">
+                        <ToggleSwitch Classes="rtoggle" IsChecked="{Binding IsChecked}" OnContent="" OffContent="" MinWidth="0"
+                                      VerticalAlignment="Center" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Classes="small" Text="{Binding Description}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Grid>
+          </Border>
 
-      <!-- HAGS (fora do modo jogo: só vale depois de reiniciar) -->
-      <Border Classes="card" IsVisible="{Binding HasHags}">
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-          <StackPanel Spacing="4">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="label" Text="AGENDAMENTO DE GPU POR HARDWARE (HAGS)" />
-              <TextBlock Text="PRECISA REINICIAR" FontSize="11" Foreground="{StaticResource Afs.Warning}" VerticalAlignment="Center" />
+          <!-- Memória em espera (botão à parte: não é ajuste, não precisa desfazer) -->
+          <Border Grid.Row="1" Name="Memoria" Classes="rcard" IsVisible="{Binding CanPurgeMemory}">
+            <StackPanel Spacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Panel>
+                  <Border Classes="ico2" Background="{DynamicResource Afs.Ram}" Opacity="0.18" />
+                  <Path Classes="ic" Data="{DynamicResource Icon.memory}" Stroke="{DynamicResource Afs.Ram}" HorizontalAlignment="Center" />
+                </Panel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="qt" Text="Memória" />
+                  <TextBlock Classes="small" Text="em espera" />
+                </StackPanel>
+              </StackPanel>
+              <TextBlock Classes="small"
+                         Text="O Windows guarda na RAM arquivos usados há pouco, por via das dúvidas. Em PC com pouca memória isso pode faltar para o jogo e dar travadinha. O botão libera essa reserva (como o ISLC), sem fechar nada e sem mudar configuração; o Windows volta a encher sozinho aos poucos." />
+              <Panel IsVisible="{Binding HasMemoryBar}" Height="18">
+                <Border Background="{DynamicResource Afs.Field}" CornerRadius="9" />
+                <ProgressBar Name="BarraEspera" Classes="mem" Value="{Binding MemStandbyEndPct}" Foreground="{StaticResource Opt.RamSoft}" />
+                <ProgressBar Name="BarraUso" Classes="mem" Value="{Binding MemInUsePct}" Foreground="{DynamicResource Afs.Ram}" />
+              </Panel>
+              <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="14" IsVisible="{Binding HasMemoryBar}">
+                <TextBlock Classes="small num" Text="{Binding MemInUseText}" Foreground="{DynamicResource Afs.Ram}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="small num" Text="{Binding MemStandbyText}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Classes="small num" Text="{Binding MemFreeText}" VerticalAlignment="Center" />
+              </Grid>
+              <Button Classes="soft" Content="Liberar agora" Command="{Binding PurgeMemoryCommand}" IsEnabled="{Binding !IsBusy}"
+                      HorizontalAlignment="Right" Padding="14,8" />
+              <TextBlock Classes="small" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" Text="{Binding PurgeText}"
+                         IsVisible="{Binding PurgeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                       Text="A própria placa de vídeo organiza a fila de trabalho dela, em vez do processador. Necessário para o Frame Generation do DLSS 3/4 e pode reduzir o atraso. Precisa de placa e driver compatíveis. É o mesmo interruptor de Configurações &gt; Tela &gt; Gráficos. Na primeira troca o AfsBench anota como estava, e VOLTAR AO ORIGINAL desfaz." />
-            <TextBlock Text="{Binding HagsState}" FontWeight="SemiBold" FontSize="13" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="16,0,0,0">
-            <Button Content="LIGAR" Command="{Binding HagsOnCommand}" />
-            <Button Content="DESLIGAR" Command="{Binding HagsOffCommand}" />
-            <Button Content="VOLTAR AO ORIGINAL" Command="{Binding HagsRestoreCommand}" IsEnabled="{Binding HagsCanRestore}" />
-          </StackPanel>
-          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding HagsMessage}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,10,0,0"
-                     IsVisible="{Binding HagsMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </Border>
         </Grid>
-      </Border>
 
-      <!-- Memória em espera (botão à parte: não é ajuste, não precisa desfazer) -->
-      <Border Classes="card" IsVisible="{Binding CanPurgeMemory}">
-        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-          <StackPanel Spacing="4">
-            <TextBlock Classes="label" Text="LIBERAR MEMÓRIA EM ESPERA" />
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                       Text="O Windows guarda na RAM arquivos usados há pouco, por via das dúvidas. Em PC com pouca memória isso pode faltar para o jogo e dar travadinha. O botão libera essa reserva (como o ISLC). Não fecha nada e não muda configuração; o Windows volta a encher sozinho aos poucos." />
-          </StackPanel>
-          <Button Grid.Column="1" Content="LIBERAR AGORA" Command="{Binding PurgeMemoryCommand}" IsEnabled="{Binding !IsBusy}"
-                  VerticalAlignment="Center" Margin="16,0,0,0" Padding="18,10" />
-          <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding PurgeText}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,10,0,0"
-                     IsVisible="{Binding PurgeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        </Grid>
-      </Border>
-
-      <!-- Inicialização -->
-      <Border Classes="card" IsVisible="{Binding HasStartup}">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel>
-              <TextBlock Classes="label" Text="PROGRAMAS QUE ABREM COM O WINDOWS" />
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                         Text="Igual ao Gerenciador de Tarefas: desligar não apaga nada, o programa só para de abrir sozinho a partir da próxima vez que o PC ligar. Para voltar, é só religar aqui. Isto não faz parte do modo jogo (não volta sozinho ao fechar o AfsBench)." />
+        <!-- Coluna 2: fechar ao ligar -->
+        <Border Grid.Column="1" Classes="rcard">
+          <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Panel>
+                  <Border Classes="ico2" Background="{DynamicResource Afs.Gpu}" Opacity="0.18" />
+                  <Path Classes="ic" Data="{DynamicResource Icon.x}" Stroke="{DynamicResource Afs.Gpu}" HorizontalAlignment="Center" />
+                </Panel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Classes="qt" Text="Fechar ao ligar" />
+                  <TextBlock Classes="small" Text="e o que o modo jogo nunca fecha" />
+                </StackPanel>
+              </StackPanel>
+              <Button Grid.Column="1" Classes="soft" Command="{Binding RefreshAppsCommand}" Padding="10,6" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Path Classes="ic" Width="15" Height="15" Data="{DynamicResource Icon.refresh}" />
+                  <TextBlock Text="Atualizar" FontWeight="SemiBold" />
+                </StackPanel>
+              </Button>
+            </Grid>
+            <TextBlock Grid.Row="1" Classes="small"
+                       Text="Marcar não fecha na hora: os marcados fecham quando você liga o modo jogo e abrem de novo quando desliga. Programa com janela fecha como se você clicasse no X (se tiver algo sem salvar, ele pergunta e fica aberto)." />
+            <ScrollViewer Grid.Row="2" Name="ListaApps" HorizontalScrollBarVisibility="Disabled">
+              <StackPanel Margin="0,0,10,0">
+                <TextBlock Classes="small" Text="Nenhum programa para fechar agora." IsVisible="{Binding !Apps.Count}" />
+                <ItemsControl ItemsSource="{Binding Apps}" IsEnabled="{Binding !IsOn}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AppRow">
+                      <Border Classes="orow">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+                          <CheckBox IsChecked="{Binding IsChecked}" MinWidth="0" Padding="0" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="small" Text="{Binding What}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" Classes="small num" Text="{Binding Memory}" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                          <Border Grid.Column="3" Classes="tag ok" VerticalAlignment="Center" IsVisible="{Binding Suggested}">
+                            <TextBlock Text="sugerido" />
+                          </Border>
+                          <Border Grid.Column="3" Classes="tag" VerticalAlignment="Center" IsVisible="{Binding !Suggested}">
+                            <TextBlock Text="pode fechar" />
+                          </Border>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ScrollViewer>
+            <StackPanel Grid.Row="3" Spacing="6">
+              <TextBlock Classes="small" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}"
+                         Text="Nunca fecha: sua live e o áudio dela, lojas e anticheat, driver e sensores, acesso remoto e o Windows." />
+              <TextBlock Classes="small" Text="Serviços do Windows também ficam de fora: desligar serviço é o que mais estraga PC." />
+              <StackPanel Spacing="6" IsVisible="{Binding Kept.Count}">
+                <TextBlock Classes="small" Text="Abertos agora e protegidos (passe o mouse para ver o motivo):" />
+                <ScrollViewer MaxHeight="96" HorizontalScrollBarVisibility="Disabled">
+                  <ItemsControl ItemsSource="{Binding Kept}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:KeptRow">
+                        <Border Classes="tag" Margin="0,0,6,6" Padding="10,5" ToolTip.Tip="{Binding Reason}">
+                          <TextBlock Text="{Binding Chip}" FontSize="12" Foreground="{DynamicResource Afs.Text}" />
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
             </StackPanel>
-            <Button Grid.Column="1" Content="ATUALIZAR" Command="{Binding RefreshStartupCommand}" VerticalAlignment="Top" Margin="16,0,0,0" />
           </Grid>
-          <ItemsControl ItemsSource="{Binding Startup}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:StartupRow">
-                <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                  <StackPanel Spacing="2" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                    <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12" TextWrapping="Wrap" />
-                  </StackPanel>
-                  <ToggleSwitch Grid.Column="1" IsChecked="{Binding Enabled}" IsEnabled="{Binding CanChange}" OnContent="Abre" OffContent="Não abre"
-                                VerticalAlignment="Center" Margin="16,0,0,0" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
+        </Border>
 
-      <!-- Programas -->
-      <Border Classes="card">
-        <StackPanel Spacing="12">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel>
-              <TextBlock Classes="label" Text="FECHAR PROGRAMAS ABERTOS" />
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                         Text="Marcar não fecha na hora: os marcados fecham quando você LIGA o modo jogo (botão lá em cima) e abrem de novo quando desliga. Programa com janela fecha como se você clicasse no X (se tiver algo sem salvar, ele pergunta e fica aberto). A live (TikTok LIVE Studio, OBS, Discord), lojas e launchers de jogo, anti-cheats e o Windows nunca fecham." />
+        <!-- Coluna 3: placa de vídeo (HAGS) e programas da inicialização -->
+        <Grid Grid.Column="2" RowDefinitions="Auto,*" RowSpacing="14">
+          <!-- HAGS (fora do modo jogo: só vale depois de reiniciar) -->
+          <Border Name="Hags" Classes="rcard" IsVisible="{Binding HasHags}">
+            <StackPanel Spacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Panel>
+                    <Border Classes="ico2" Background="{DynamicResource Afs.AccentA}" Opacity="0.18" />
+                    <Path Classes="ic" Data="{DynamicResource Icon.gpu}" Stroke="{DynamicResource Afs.AccentA}" HorizontalAlignment="Center" />
+                  </Panel>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Classes="qt" Text="Placa de vídeo" />
+                    <TextBlock Classes="small" Text="agendamento por hardware (HAGS)" />
+                  </StackPanel>
+                </StackPanel>
+                <Border Grid.Column="1" Classes="tag warn" VerticalAlignment="Center"><TextBlock Text="precisa reiniciar" /></Border>
+              </Grid>
+              <TextBlock Classes="small"
+                         Text="A própria placa organiza a fila de trabalho dela, em vez do processador. Necessário para o Frame Generation do DLSS 3/4 e pode reduzir o atraso. Precisa de placa e driver compatíveis. É o mesmo interruptor de Configurações > Tela > Gráficos. Na primeira troca o AfsBench anota como estava, e Voltar ao original desfaz." />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border Classes="tag" Classes.ok="{Binding HagsIsOn}" Padding="10,5" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding HagsState}" FontSize="12" />
+                </Border>
+              </StackPanel>
+              <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+                <Button Classes="soft" Content="Ligar" Command="{Binding HagsOnCommand}" Padding="12,7" />
+                <Button Classes="soft" Content="Desligar" Command="{Binding HagsOffCommand}" Padding="12,7" />
+                <Button Classes="soft" Content="Voltar ao original" Command="{Binding HagsRestoreCommand}" IsEnabled="{Binding HagsCanRestore}" Padding="12,7" />
+              </WrapPanel>
+              <TextBlock Classes="small" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" Text="{Binding HagsMessage}"
+                         IsVisible="{Binding HagsMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
             </StackPanel>
-            <Button Grid.Column="1" Content="ATUALIZAR LISTA" Command="{Binding RefreshAppsCommand}" VerticalAlignment="Top" Margin="16,0,0,0" />
-          </Grid>
-          <TextBlock Classes="muted" Text="Nenhum programa para fechar agora." IsVisible="{Binding !Apps.Count}" />
+          </Border>
 
-          <ItemsControl ItemsSource="{Binding Apps}" IsEnabled="{Binding !IsOn}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:AppRow">
-                <CheckBox IsChecked="{Binding IsChecked}" Margin="0,0,0,8">
-                  <StackPanel Spacing="2">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                      <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="#3DDC8A" VerticalAlignment="Center" IsVisible="{Binding Suggested}" />
-                      <TextBlock Text="{Binding Tag}" FontSize="11" Foreground="{StaticResource Afs.Muted}" VerticalAlignment="Center" IsVisible="{Binding !Suggested}" />
-                    </StackPanel>
-                    <TextBlock Classes="muted" Text="{Binding Detail}" FontSize="12" />
+          <!-- Inicialização -->
+          <Border Grid.Row="1" Name="Inicio" Classes="rcard" IsVisible="{Binding HasStartup}">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Panel>
+                    <Border Classes="ico2" Background="{DynamicResource Afs.Cpu}" Opacity="0.18" />
+                    <Path Classes="ic" Data="{DynamicResource Icon.play}" Stroke="{DynamicResource Afs.Cpu}" HorizontalAlignment="Center" />
+                  </Panel>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Classes="qt" Text="Abrem com o Windows" />
+                    <TextBlock Classes="small" Text="{Binding StartupSummary}" />
                   </StackPanel>
-                </CheckBox>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <StackPanel Spacing="6" IsVisible="{Binding Kept.Count}" Margin="0,6,0,0">
-            <TextBlock Classes="label" Text="ABERTOS, MAS NÃO RECOMENDADO FECHAR" Foreground="{StaticResource Afs.Danger}" />
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap" Text="O modo jogo nunca fecha estes. Serviços do Windows também ficam de fora: desligar serviço é o que mais estraga PC." />
-            <ItemsControl ItemsSource="{Binding Kept}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="opt:KeptApp">
-                  <StackPanel Spacing="1" Margin="0,0,0,6">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                    <TextBlock Classes="muted" Text="{Binding Reason}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1" Classes="soft" Command="{Binding RefreshStartupCommand}" Padding="10,6" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="ic" Width="15" Height="15" Data="{DynamicResource Icon.refresh}" />
+                    <TextBlock Text="Atualizar" FontWeight="SemiBold" />
                   </StackPanel>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </StackPanel>
-      </Border>
-    </StackPanel>
+                </Button>
+              </Grid>
+              <TextBlock Grid.Row="1" Classes="small"
+                         Text="Igual ao Gerenciador de Tarefas: desligar não apaga nada, o programa só para de abrir sozinho a partir da próxima vez que o PC ligar. Para voltar, é só religar aqui. Não faz parte do modo jogo (não volta sozinho ao fechar o AfsBench)." />
+              <ScrollViewer Grid.Row="2" Name="ListaInicio" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Startup}" Margin="0,0,10,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StartupRow">
+                      <Border Classes="orow" Padding="14,7">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                          <ToggleSwitch Classes="rtoggle" IsChecked="{Binding Enabled}" IsEnabled="{Binding CanChange}" OnContent="" OffContent=""
+                                        MinWidth="0" VerticalAlignment="Center" />
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="small" Text="{Binding Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                                       ToolTip.Tip="{Binding Detail}" />
+                          </StackPanel>
+                          <TextBlock Grid.Column="2" Classes="small" Text="abre com o Windows" VerticalAlignment="Center" TextWrapping="NoWrap"
+                                     IsVisible="{Binding Enabled}" />
+                          <TextBlock Grid.Column="2" Classes="small" Text="não abre" VerticalAlignment="Center" TextWrapping="NoWrap"
+                                     IsVisible="{Binding !Enabled}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
   </ScrollViewer>
 </UserControl>

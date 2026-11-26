@@ -20,10 +20,23 @@ public sealed partial class AppRow(RunningApp app) : ObservableObject
     public RunningApp App { get; } = app;
     public string Title => App.Title;
     public string Detail => $"{App.Detail} · {Units.FormatBytes(App.MemoryBytes)} de RAM";
+    /// <summary>O que o programa é, sem a memória (o quadro mostra a memória à parte).</summary>
+    public string What => App.Detail;
+    public string Memory => Units.FormatBytes(App.MemoryBytes);
     public bool Suggested => App.Suggested;
     /// <summary>Recomendado: trabalha em segundo plano e quase nunca faz falta. Pode fechar: programa seu, aberto com janela.</summary>
     public string Tag => App.Suggested ? "recomendado fechar" : "pode fechar";
     [ObservableProperty] public partial bool IsChecked { get; set; } = app.Suggested;
+}
+
+/// <summary>Programa que o modo jogo nunca fecha: o nome e o motivo curto no quadro, o motivo inteiro na dica.</summary>
+public sealed class KeptRow(KeptApp app)
+{
+    public string Title => app.Title;
+    public string Reason => app.Reason;
+    /// <summary>O começo do motivo, até os dois pontos ("Sua live e o áudio dela").</summary>
+    public string Short => app.Reason.IndexOf(':') is var i and > 0 ? app.Reason[..i] : app.Reason;
+    public string Chip => $"{Title}: {Short}";
 }
 
 /// <summary>Programa da inicialização: o interruptor liga e desliga na hora (vale na próxima vez que o PC ligar).</summary>
@@ -92,15 +105,42 @@ public sealed partial class OptimizationViewModel : ObservableObject
     public ObservableCollection<AppRow> Apps { get; } = [];
 
     /// <summary>Abertos que não é recomendado fechar, com o motivo (para a lista não parecer incompleta).</summary>
-    public ObservableCollection<KeptApp> Kept { get; } = [];
+    public ObservableCollection<KeptRow> Kept { get; } = [];
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StateText))] public partial bool IsOn { get; private set; }
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StateText))] [NotifyPropertyChangedFor(nameof(BigTitle))]
+    [NotifyPropertyChangedFor(nameof(BigText))] public partial bool IsOn { get; private set; }
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
 
     public string StateText => IsOn
         ? "Modo jogo LIGADO. Tudo volta ao normal quando você desligar aqui ou fechar o AfsBench."
         : "Modo jogo desligado. O Windows está do jeito que você deixou.";
+
+    /// <summary>Título do quadro grande do modo jogo.</summary>
+    public string BigTitle => IsOn ? "Modo jogo ligado" : "Modo jogo desligado";
+
+    /// <summary>Frase do quadro grande: o que o modo faz, ou o que já fez quando está ligado (com a hora de ligar).</summary>
+    public string BigText
+    {
+        get
+        {
+            if (!IsOn)
+                return "Deixa o Windows mais leve para jogar e fazer live. Volta tudo ao que era quando você desliga ou fecha o AfsBench. " +
+                       "Não mexe em antivírus, Windows Update nem em nada que peça reiniciar.";
+            var journal = session.Current;
+            var tail = "Tudo volta ao normal quando você desligar aqui ou fechar o AfsBench.";
+            if (journal is null)
+                return tail;
+            var n = journal.Tweaks.Count;
+            var c = journal.ClosedApps.Count;
+            var since = journal.AppliedAt.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"));
+            return $"Ligado às {since}: {n} {(n == 1 ? "ajuste aplicado" : "ajustes aplicados")} e {c} {(c == 1 ? "programa fechado" : "programas fechados")}. {tail}";
+        }
+    }
+
+    /// <summary>O botão redondo do quadro grande: liga se está desligado, desliga se está ligado.</summary>
+    [RelayCommand]
+    private Task ToggleGameModeAsync() => IsOn ? TurnOffAsync() : TurnOnAsync();
 
     [RelayCommand]
     private async Task RefreshAppsAsync()
@@ -114,7 +154,7 @@ public sealed partial class OptimizationViewModel : ObservableObject
                 Apps.Add(new AppRow(a));
             Kept.Clear();
             foreach (var k in kept)
-                Kept.Add(k);
+                Kept.Add(new KeptRow(k));
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -181,6 +221,16 @@ public sealed partial class OptimizationViewModel : ObservableObject
     public bool HasStartup => startup is not null;
     public ObservableCollection<StartupRow> Startup { get; } = [];
 
+    /// <summary>"4 de 6 abrem sozinhos", para o alto do quadro.</summary>
+    public string StartupSummary
+    {
+        get
+        {
+            var on = Startup.Count(r => r.Enabled);
+            return $"{on} de {Startup.Count} {(on == 1 ? "abre sozinho" : "abrem sozinhos")}";
+        }
+    }
+
     [RelayCommand]
     private void RefreshStartup()
     {
@@ -190,12 +240,21 @@ public sealed partial class OptimizationViewModel : ObservableObject
         try
         {
             foreach (var p in startup.List())
-                Startup.Add(new StartupRow(p, ChangeStartup));
+            {
+                var row = new StartupRow(p, ChangeStartup);
+                row.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(StartupRow.Enabled))
+                        OnPropertyChanged(nameof(StartupSummary));
+                };
+                Startup.Add(row);
+            }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
         {
             Message = "Não foi possível ler os programas da inicialização: " + ex.Message;
         }
+        OnPropertyChanged(nameof(StartupSummary));
     }
 
     private string? ChangeStartup(StartupProgram p, bool enabled)
@@ -235,6 +294,41 @@ public sealed partial class OptimizationViewModel : ObservableObject
         {
             IsBusy = false;
         }
+        RefreshMemory();
+    }
+
+    // ---- Barra da memória: em uso, em espera e livre (só leitura) ----
+
+    /// <summary>Memória física de agora: total e disponível (a em espera já conta como disponível). Só leitura.</summary>
+    public Func<(long TotalBytes, long AvailableBytes)?>? MemoryUsage { get; init; }
+
+    [ObservableProperty] public partial bool HasMemoryBar { get; private set; }
+    /// <summary>De 0 a 100: onde termina a parte em uso.</summary>
+    [ObservableProperty] public partial double MemInUsePct { get; private set; }
+    /// <summary>De 0 a 100: onde termina a parte em espera (em uso mais em espera).</summary>
+    [ObservableProperty] public partial double MemStandbyEndPct { get; private set; }
+    [ObservableProperty] public partial string MemInUseText { get; private set; } = "";
+    [ObservableProperty] public partial string MemStandbyText { get; private set; } = "";
+    [ObservableProperty] public partial string MemFreeText { get; private set; } = "";
+
+    /// <summary>Lê de novo a memória; a tela chama ao abrir e de tempos em tempos, e o botão Liberar chama ao terminar.</summary>
+    public void RefreshMemory()
+    {
+        if (MemoryUsage?.Invoke() is not { } m || m.TotalBytes <= 0)
+        {
+            HasMemoryBar = false;
+            return;
+        }
+        var raw = StandbyBytes?.Invoke();
+        var standby = Math.Clamp(raw ?? 0, 0, m.AvailableBytes);
+        var inUse = Math.Max(0, m.TotalBytes - m.AvailableBytes);
+        var free = Math.Max(0, m.AvailableBytes - standby);
+        MemInUsePct = 100.0 * inUse / m.TotalBytes;
+        MemStandbyEndPct = 100.0 * (inUse + standby) / m.TotalBytes;
+        MemInUseText = $"{Units.FormatBytes(inUse)} em uso";
+        MemStandbyText = raw is null ? "espera sem leitura" : $"{Units.FormatBytes(standby)} em espera";
+        MemFreeText = $"{Units.FormatBytes(free)} livres";
+        HasMemoryBar = true;
     }
 
     // ---- HAGS (agendamento de GPU por hardware): fora do modo jogo, porque só vale depois de reiniciar ----
@@ -253,6 +347,8 @@ public sealed partial class OptimizationViewModel : ObservableObject
 
     public bool HasHags => hags is not null;
     [ObservableProperty] public partial string HagsState { get; private set; } = "";
+    /// <summary>Ligado no registro agora (a etiqueta fica verde).</summary>
+    [ObservableProperty] public partial bool HagsIsOn { get; private set; }
     [ObservableProperty] public partial bool HagsCanRestore { get; private set; }
     [ObservableProperty] public partial string? HagsMessage { get; private set; }
 
@@ -262,7 +358,8 @@ public sealed partial class OptimizationViewModel : ObservableObject
             return;
         try
         {
-            HagsState = hags.IsOn ? "Ligado no registro" : "Desligado no registro";
+            HagsIsOn = hags.IsOn;
+            HagsState = HagsIsOn ? "Ligado no registro" : "Desligado no registro";
             HagsCanRestore = hags.HasBackup;
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)

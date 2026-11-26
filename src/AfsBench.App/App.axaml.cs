@@ -278,6 +278,7 @@ public partial class App : Application
             var optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization, StandbyMemory.Purge, new StartupPrograms())
             {
                 StandbyBytes = StandbyMemory.StandbyBytes,
+                MemoryUsage = MemoryStatus.PhysicalUsage,
                 Hags = new HagsSetting(paths),
             };
             var benchStore = new BenchmarkStore(paths);

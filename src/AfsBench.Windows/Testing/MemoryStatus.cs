@@ -11,6 +11,13 @@ public static partial class MemoryStatus
         return GlobalMemoryStatusEx(ref status) ? (long)status.ullAvailPhys : 0;
     }
 
+    /// <summary>Memória física total e livre agora (a "em espera" já conta como livre), em bytes; null se o Windows não disser. Só leitura.</summary>
+    public static (long TotalBytes, long AvailableBytes)? PhysicalUsage()
+    {
+        var status = new MemoryStatusEx { dwLength = (uint)Marshal.SizeOf<MemoryStatusEx>() };
+        return GlobalMemoryStatusEx(ref status) ? ((long)status.ullTotalPhys, (long)status.ullAvailPhys) : null;
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     private struct MemoryStatusEx
     {
