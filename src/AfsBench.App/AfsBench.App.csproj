@@ -12,6 +12,8 @@
     <InternalsVisibleTo Include="AfsBench.App.Tests" />
     <AvaloniaResource Include="Assets/afsbench.ico" />
     <AvaloniaResource Include="Assets/Fonts/*.ttf" />
+    <AvaloniaResource Include="Assets/AppIcons/*.png" />
+    <None Include="Assets/AppIcons/LICENSE.txt" />
     <None Include="Assets/Fonts/OFL.txt" />
   </ItemGroup>
   <ItemGroup>

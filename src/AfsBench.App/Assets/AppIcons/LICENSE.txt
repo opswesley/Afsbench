@@ -1,0 +1,9 @@
+Ícones dos programas do catálogo da aba Programas.
+
+Origem: Simple Icons (https://simpleicons.org, https://github.com/simple-icons/simple-icons), versão 16.38.1,
+pegos uma vez pelo pacote oficial npm "simple-icons" (cdn.jsdelivr.net/npm/simple-icons@16.38.1).
+Licença dos ícones: CC0 1.0 Universal (domínio público), https://creativecommons.org/publicdomain/zero/1.0/
+
+Cada arquivo .png aqui (64x64) foi desenhado a partir do .svg de mesmo nome do Simple Icons, na cor oficial da marca
+que o próprio Simple Icons informa, e fica guardado dentro do AfsBench como recurso. Nada é baixado quando o programa roda.
+As marcas e os logotipos pertencem aos seus donos; aparecem só para identificar cada programa.

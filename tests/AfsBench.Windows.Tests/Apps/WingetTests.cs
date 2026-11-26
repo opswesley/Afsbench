@@ -57,5 +57,68 @@ public class WingetTests
     }
 
     [Fact]
+    public void Catalog_TemDevEFormatar()
+    {
+        var categorias = Winget.Catalog.Select(a => a.Category).Distinct().ToList();
+        Assert.Contains("Dev", categorias);
+        Assert.Contains("Antes e depois de formatar", categorias);
+        Assert.Contains(Winget.Catalog, a => a.Name == "Firefox Developer Edition" && a.Category == "Navegador");
+        Assert.Contains(Winget.Catalog, a => a.Name == "WhatsApp" && a.Category == "Conversa");
+        string[] dev = ["Visual Studio Code", "Visual Studio Community", "Git", "GitHub Desktop", "GitHub CLI", "Node.js LTS", "Python 3", ".NET SDK",
+            "Windows Terminal", "PowerShell 7", "Docker Desktop", "Postman", "HeidiSQL", "PuTTY", "Sublime Text", "JetBrains Toolbox"];
+        Assert.All(dev, n => Assert.Contains(Winget.Catalog, a => a.Name == n && a.Category == "Dev"));
+        string[] formatar = ["Rufus", "Ventoy", "DDU", "Malwarebytes", "Snappy Driver Installer"];
+        Assert.All(formatar, n => Assert.Contains(Winget.Catalog, a => a.Name.StartsWith(n) && a.Category == "Antes e depois de formatar"));
+    }
+
+    [Fact]
+    public void Catalog_IdsUnicos()
+    {
+        Assert.Equal(Winget.Catalog.Count, Winget.Catalog.Select(a => a.WingetId).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(Winget.Catalog.Count, Winget.Catalog.Select(a => a.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    [Fact]
+    public void Catalog_TodoIconKeyExiste()
+    {
+        var raiz = new DirectoryInfo(AppContext.BaseDirectory);
+        while (raiz is not null && !Directory.Exists(Path.Combine(raiz.FullName, "src", "AfsBench.App", "Assets", "AppIcons")))
+            raiz = raiz.Parent;
+        Assert.NotNull(raiz);
+        var pasta = Path.Combine(raiz.FullName, "src", "AfsBench.App", "Assets", "AppIcons");
+        Assert.True(File.Exists(Path.Combine(pasta, "LICENSE.txt")));
+        foreach (var chave in Winget.Catalog.Select(a => a.IconKey).Where(k => k is not null).Distinct())
+        {
+            var arquivo = Path.Combine(pasta, chave + ".png");
+            Assert.True(File.Exists(arquivo), $"falta {chave}.png");
+            // PNG de 64x64: assinatura de 8 bytes, depois o cabeçalho IHDR com largura e altura.
+            var cab = File.ReadAllBytes(arquivo).Take(24).ToArray();
+            Assert.Equal([0x89, 0x50, 0x4E, 0x47], cab[..4]);
+            Assert.Equal((64, 64), (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(cab.AsSpan(16)), System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(cab.AsSpan(20))));
+        }
+        // E cada PNG da pasta é de algum programa (nada sobrando).
+        var usados = Winget.Catalog.Select(a => a.IconKey).Where(k => k is not null).ToHashSet();
+        Assert.All(Directory.GetFiles(pasta, "*.png"), f => Assert.Contains(Path.GetFileNameWithoutExtension(f), usados));
+    }
+
+    [Fact]
+    public void IsInstalled_PrefixoComIgualPedeNomeIgual()
+    {
+        var git = Winget.Catalog.Single(a => a.Name == "Git");
+        Assert.True(Winget.IsInstalled(git, new HashSet<string> { "Git" }));
+        Assert.False(Winget.IsInstalled(git, new HashSet<string> { "GitHub Desktop" }));
+    }
+
+    [Theory]
+    [InlineData(@"""C:\Windows\explorer.exe"",0", true)]
+    [InlineData(@"C:\Windows\explorer.exe,0", true)]
+    [InlineData(@"C:\Windows\explorer.exe", true)]
+    [InlineData(@"C:\Windows\nao-existe-nada.exe,0", false)]
+    [InlineData(@"C:\Windows\System32\drivers\etc\hosts", false)]
+    [InlineData("", false)]
+    public void IconFileOf_AceitaSoExeQueExiste(string campo, bool acha) =>
+        Assert.Equal(acha, Winget.IconFileOf(campo) is not null);
+
+    [Fact]
     public void NoTable_IsEmpty() => Assert.Empty(Winget.ParseUpgradeTable("Nenhum pacote instalado encontrado que corresponda aos critérios."));
 }

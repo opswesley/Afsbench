@@ -7,8 +7,9 @@ using Microsoft.Win32;
 namespace AfsBench.Windows.Apps;
 
 /// <summary>Programa do catálogo "essenciais depois de formatar".</summary>
-/// <param name="DisplayPrefix">Começo do nome em "Aplicativos instalados", para saber se já está no PC (nomes alternativos separados por |).</param>
-public sealed record CatalogApp(string Name, string Description, string WingetId, string DisplayPrefix, bool PreSelect = false, string Category = "Outros");
+/// <param name="DisplayPrefix">Começo do nome em "Aplicativos instalados", para saber se já está no PC (nomes alternativos separados por |; com "=" na frente, o nome tem de ser igual).</param>
+/// <param name="IconKey">Nome do PNG 64x64 em Assets/AppIcons (Simple Icons, CC0); sem ele, a tela mostra a letra inicial colorida.</param>
+public sealed record CatalogApp(string Name, string Description, string WingetId, string DisplayPrefix, bool PreSelect = false, string Category = "Outros", string? IconKey = null);
 
 /// <summary>Um resultado da busca no winget.</summary>
 public sealed record WingetPackage(string Name, string Id, string Version);
@@ -24,58 +25,87 @@ public static class Winget
 {
     public static IReadOnlyList<CatalogApp> Catalog { get; } =
     [
-        new("Steam", "Loja e biblioteca de jogos da Valve.", "Valve.Steam", "Steam", true, "Jogos"),
-        new("Epic Games Launcher", "Loja da Epic (Fortnite e jogos grátis toda semana).", "EpicGames.EpicGamesLauncher", "Epic Games Launcher", false, "Jogos"),
-        new("EA app", "Loja da EA (FC, Battlefield, The Sims).", "ElectronicArts.EADesktop", "EA app", false, "Jogos"),
-        new("Ubisoft Connect", "Loja da Ubisoft.", "Ubisoft.Connect", "Ubisoft Connect", false, "Jogos"),
-        new("GOG Galaxy", "Loja da GOG (jogos sem DRM).", "GOG.Galaxy", "GOG GALAXY", false, "Jogos"),
-        new("Battle.net", "Loja da Blizzard (CoD, Overwatch, WoW).", "Blizzard.BattleNet", "Battle.net", false, "Jogos"),
+        new("Steam", "Loja e biblioteca de jogos da Valve.", "Valve.Steam", "Steam", true, "Jogos", "steam"),
+        new("Epic Games Launcher", "Loja da Epic (Fortnite e jogos grátis toda semana).", "EpicGames.EpicGamesLauncher", "Epic Games Launcher", false, "Jogos", "epicgames"),
+        new("EA app", "Loja da EA (FC, Battlefield, The Sims).", "ElectronicArts.EADesktop", "EA app", false, "Jogos", "ea"),
+        new("Ubisoft Connect", "Loja da Ubisoft.", "Ubisoft.Connect", "Ubisoft Connect", false, "Jogos", "ubisoft"),
+        new("GOG Galaxy", "Loja da GOG (jogos sem DRM).", "GOG.Galaxy", "GOG GALAXY", false, "Jogos", "gogdotcom"),
+        new("Battle.net", "Loja da Blizzard (CoD, Overwatch, WoW).", "Blizzard.BattleNet", "Battle.net", false, "Jogos", "battledotnet"),
         new("Playnite", "Junta todas as lojas numa biblioteca só.", "Playnite.Playnite", "Playnite", false, "Jogos"),
 
-        new("Visual C++ 2015-2022 (64 bits)", "Peça que quase todo jogo precisa para abrir.", "Microsoft.VCRedist.2015+.x64", "Microsoft Visual C++ 2015-2022 Redistributable (x64)|Microsoft Visual C++ v14 Redistributable (x64)|Microsoft Visual C++ 2022 X64 Minimum Runtime", true, "Para os jogos abrirem"),
-        new("Visual C++ 2015-2022 (32 bits)", "A mesma peça para jogos e programas de 32 bits.", "Microsoft.VCRedist.2015+.x86", "Microsoft Visual C++ 2015-2022 Redistributable (x86)|Microsoft Visual C++ v14 Redistributable (x86)|Microsoft Visual C++ 2022 X86 Minimum Runtime", true, "Para os jogos abrirem"),
+        new("Visual C++ 2015-2022 (64 bits)", "Peça que quase todo jogo precisa para abrir.", "Microsoft.VCRedist.2015+.x64", "Microsoft Visual C++ 2015-2022 Redistributable (x64)|Microsoft Visual C++ v14 Redistributable (x64)|Microsoft Visual C++ 2022 X64 Minimum Runtime", true, "Para os jogos abrirem", "cplusplus"),
+        new("Visual C++ 2015-2022 (32 bits)", "A mesma peça para jogos e programas de 32 bits.", "Microsoft.VCRedist.2015+.x86", "Microsoft Visual C++ 2015-2022 Redistributable (x86)|Microsoft Visual C++ v14 Redistributable (x86)|Microsoft Visual C++ 2022 X86 Minimum Runtime", true, "Para os jogos abrirem", "cplusplus"),
         new("DirectX (runtime antigo)", "Arquivos do DirectX 9 a 11 que jogos antigos pedem.", "Microsoft.DirectX", "DirectX", true, "Para os jogos abrirem"),
-        new(".NET Desktop Runtime 8", "Programas feitos em .NET (vários mods e launchers).", "Microsoft.DotNet.DesktopRuntime.8", "Microsoft Windows Desktop Runtime - 8", false, "Para os jogos abrirem"),
-        new("Java 21 (Temurin)", "Para Minecraft por launchers de fora e programas em Java.", "EclipseAdoptium.Temurin.21.JRE", "Eclipse Temurin JRE with Hotspot 21", false, "Para os jogos abrirem"),
+        new(".NET Desktop Runtime 8", "Programas feitos em .NET (vários mods e launchers).", "Microsoft.DotNet.DesktopRuntime.8", "Microsoft Windows Desktop Runtime - 8", false, "Para os jogos abrirem", "dotnet"),
+        new("Java 21 (Temurin)", "Para Minecraft por launchers de fora e programas em Java.", "EclipseAdoptium.Temurin.21.JRE", "Eclipse Temurin JRE with Hotspot 21", false, "Para os jogos abrirem", "openjdk"),
 
-        new("Discord", "Chat de voz e texto para jogar com os amigos.", "Discord.Discord", "Discord", true, "Conversa"),
-        new("Telegram", "Mensagens (versão do PC).", "Telegram.TelegramDesktop", "Telegram Desktop", false, "Conversa"),
-        new("Zoom", "Chamadas de vídeo.", "Zoom.Zoom", "Zoom", false, "Conversa"),
-        new("TeamSpeak", "Voz para jogar em grupo.", "TeamSpeakSystems.TeamSpeakClient", "TeamSpeak", false, "Conversa"),
+        new("Google Chrome", "Navegador do Google.", "Google.Chrome", "Google Chrome", true, "Navegador", "googlechrome"),
+        new("Firefox", "Navegador da Mozilla.", "Mozilla.Firefox", "Mozilla Firefox", false, "Navegador", "firefoxbrowser"),
+        new("Firefox Developer Edition", "Firefox com as ferramentas para quem faz sites.", "Mozilla.Firefox.DeveloperEdition", "Firefox Developer Edition", false, "Navegador", "firefoxbrowser"),
+        new("Brave", "Navegador que bloqueia propaganda.", "Brave.Brave", "Brave", false, "Navegador", "brave"),
+        new("Opera GX", "Navegador com limite de RAM e de CPU.", "Opera.OperaGX", "Opera GX", false, "Navegador", "operagx"),
 
-        new("Google Chrome", "Navegador do Google.", "Google.Chrome", "Google Chrome", true, "Navegador"),
-        new("Firefox", "Navegador da Mozilla.", "Mozilla.Firefox", "Mozilla Firefox", false, "Navegador"),
-        new("Brave", "Navegador que bloqueia propaganda.", "Brave.Brave", "Brave", false, "Navegador"),
-        new("Opera GX", "Navegador com limite de RAM e de CPU.", "Opera.OperaGX", "Opera GX", false, "Navegador"),
+        new("Discord", "Chat de voz e texto para jogar com os amigos.", "Discord.Discord", "Discord", true, "Conversa", "discord"),
+        new("Telegram", "Mensagens (versão do PC).", "Telegram.TelegramDesktop", "Telegram Desktop", false, "Conversa", "telegram"),
+        new("WhatsApp", "Mensagens e ligações (versão do PC, da Microsoft Store).", "9NKSQGP7F2NH", "WhatsApp", false, "Conversa", "whatsapp"),
+        new("Zoom", "Chamadas de vídeo.", "Zoom.Zoom", "Zoom", false, "Conversa", "zoom"),
+        new("TeamSpeak", "Voz para jogar em grupo.", "TeamSpeakSystems.TeamSpeakClient", "TeamSpeak", false, "Conversa", "teamspeak"),
 
-        new("OBS Studio", "Gravar e transmitir a tela (live).", "OBSProject.OBSStudio", "OBS Studio", false, "Live e vídeo"),
-        new("Streamlabs Desktop", "Live com alertas e temas prontos.", "Streamlabs.Streamlabs", "Streamlabs", false, "Live e vídeo"),
-        new("VLC", "Player de vídeo e música que abre qualquer formato.", "VideoLAN.VLC", "VLC media player", true, "Live e vídeo"),
+        new("OBS Studio", "Gravar e transmitir a tela (live).", "OBSProject.OBSStudio", "OBS Studio", false, "Live e vídeo", "obsstudio"),
+        new("Streamlabs Desktop", "Live com alertas e temas prontos.", "Streamlabs.Streamlabs", "Streamlabs", false, "Live e vídeo", "streamlabs"),
+        new("VLC", "Player de vídeo e música que abre qualquer formato.", "VideoLAN.VLC", "VLC media player", true, "Live e vídeo", "vlcmediaplayer"),
         new("HandBrake", "Converter e diminuir vídeos.", "HandBrake.HandBrake", "HandBrake", false, "Live e vídeo"),
-        new("Audacity", "Editar áudio.", "Audacity.Audacity", "Audacity", false, "Live e vídeo"),
-        new("ShareX", "Print e gravação de tela com atalhos.", "ShareX.ShareX", "ShareX", false, "Live e vídeo"),
+        new("Audacity", "Editar áudio.", "Audacity.Audacity", "Audacity", false, "Live e vídeo", "audacity"),
+        new("ShareX", "Print e gravação de tela com atalhos.", "ShareX.ShareX", "ShareX", false, "Live e vídeo", "sharex"),
         new("Lightshot", "Captura de tela rápida com a tecla Print Screen.", "Skillbrains.Lightshot", "Lightshot", false, "Live e vídeo"),
-        new("Spotify", "Música. Pode recusar instalar com o AfsBench como administrador; aí instale pela loja.", "Spotify.Spotify", "Spotify", false, "Live e vídeo"),
+        new("Spotify", "Música. Pode recusar instalar com o AfsBench como administrador; aí instale pela loja.", "Spotify.Spotify", "Spotify", false, "Live e vídeo", "spotify"),
 
-        new("7-Zip", "Compactador gratuito (zip, rar, 7z).", "7zip.7zip", "7-Zip", true, "Arquivos"),
+        new("7-Zip", "Compactador gratuito (zip, rar, 7z).", "7zip.7zip", "7-Zip", true, "Arquivos", "7zip"),
         new("WinRAR", "Compactador clássico (pago depois do teste). Escolha ele ou o 7-Zip.", "RARLab.WinRAR", "WinRAR", false, "Arquivos"),
-        new("qBittorrent", "Baixar torrents, sem propaganda.", "qBittorrent.qBittorrent", "qBittorrent", false, "Arquivos"),
+        new("qBittorrent", "Baixar torrents, sem propaganda.", "qBittorrent.qBittorrent", "qBittorrent", false, "Arquivos", "qbittorrent"),
         new("Everything", "Acha qualquer arquivo do PC na hora.", "voidtools.Everything", "Everything", false, "Arquivos"),
         new("Adobe Acrobat Reader", "Abrir PDF.", "Adobe.Acrobat.Reader.64-bit", "Adobe Acrobat", false, "Arquivos"),
         new("SumatraPDF", "Leitor de PDF leve.", "SumatraPDF.SumatraPDF", "SumatraPDF", false, "Arquivos"),
-        new("LibreOffice", "Office grátis (texto, planilha, apresentação).", "TheDocumentFoundation.LibreOffice", "LibreOffice", false, "Arquivos"),
+        new("LibreOffice", "Office grátis (texto, planilha, apresentação).", "TheDocumentFoundation.LibreOffice", "LibreOffice", false, "Arquivos", "libreoffice"),
 
-        new("Notepad++", "Bloco de notas turbinado.", "Notepad++.Notepad++", "Notepad++", false, "Ferramentas"),
+        new("Visual Studio Code", "Editor de código leve, com extensões.", "Microsoft.VisualStudioCode", "Microsoft Visual Studio Code", false, "Dev"),
+        new("Visual Studio Community", "Ambiente completo da Microsoft (C#, C++), grátis para uso pessoal.", "Microsoft.VisualStudio.2022.Community", "Visual Studio Community", false, "Dev"),
+        new("Git", "Controle de versão do código.", "Git.Git", "=Git", false, "Dev", "git"),
+        new("GitHub Desktop", "Usar o GitHub sem linha de comando.", "GitHub.GitHubDesktop", "GitHub Desktop", false, "Dev", "github"),
+        new("GitHub CLI", "O GitHub pelo terminal (comando gh).", "GitHub.cli", "GitHub CLI", false, "Dev", "github"),
+        new("Node.js LTS", "JavaScript fora do navegador (versão de suporte longo).", "OpenJS.NodeJS.LTS", "Node.js", false, "Dev", "nodedotjs"),
+        new("Python 3", "Linguagem Python.", "Python.Python.3.13", "Python 3.13", false, "Dev", "python"),
+        new(".NET SDK", "Para criar e rodar programas em .NET.", "Microsoft.DotNet.SDK.10", "Microsoft .NET SDK 10", false, "Dev", "dotnet"),
+        new("Java JDK (Temurin)", "Kit para programar em Java (versão 21).", "EclipseAdoptium.Temurin.21.JDK", "Eclipse Temurin JDK with Hotspot 21", false, "Dev", "openjdk"),
+        new("Windows Terminal", "Terminal moderno com abas.", "Microsoft.WindowsTerminal", "Windows Terminal", false, "Dev"),
+        new("PowerShell 7", "A versão nova do PowerShell.", "Microsoft.PowerShell", "PowerShell 7", false, "Dev"),
+        new("Docker Desktop", "Roda programas em contêineres.", "Docker.DockerDesktop", "Docker Desktop", false, "Dev", "docker"),
+        new("WSL (Ubuntu)", "Linux dentro do Windows (o WSL precisa estar ligado).", "Canonical.Ubuntu.2404", "Ubuntu", false, "Dev", "ubuntu"),
+        new("Postman", "Testar APIs.", "Postman.Postman", "Postman", false, "Dev", "postman"),
+        new("DBeaver (banco de dados)", "Abre e mexe em vários tipos de banco de dados.", "DBeaver.DBeaver.Community", "DBeaver", false, "Dev", "dbeaver"),
+        new("HeidiSQL", "Cliente leve para MySQL, MariaDB e outros.", "HeidiSQL.HeidiSQL", "HeidiSQL", false, "Dev"),
+        new("WinSCP (enviar arquivos)", "Envia e baixa arquivos de um servidor (SFTP).", "WinSCP.WinSCP", "WinSCP", false, "Dev"),
+        new("PuTTY", "Acesso remoto por SSH.", "PuTTY.PuTTY", "PuTTY", false, "Dev"),
+        new("Sublime Text", "Editor de texto rápido.", "SublimeHQ.SublimeText.4", "Sublime Text", false, "Dev", "sublimetext"),
+        new("JetBrains Toolbox", "Instala e atualiza os programas da JetBrains.", "JetBrains.Toolbox", "JetBrains Toolbox", false, "Dev", "jetbrains"),
+
+        new("Rufus (pendrive de boot)", "Grava o Windows ou outro ISO num pendrive que dá boot.", "Rufus.Rufus", "Rufus", false, "Antes e depois de formatar"),
+        new("Ventoy (vários ISOs num pendrive)", "Põe vários ISOs num pendrive e escolhe um ao ligar.", "Ventoy.Ventoy", "Ventoy", false, "Antes e depois de formatar"),
+        new("DDU (limpar o driver de vídeo)", "Tira o driver de vídeo por completo antes de trocar de placa.", "Wagnardsoft.DisplayDriverUninstaller", "Display Driver Uninstaller", false, "Antes e depois de formatar", "nvidia"),
+        new("Malwarebytes (segunda opinião)", "Segunda opinião contra vírus.", "Malwarebytes.Malwarebytes", "Malwarebytes", false, "Antes e depois de formatar", "malwarebytes"),
+        new("Snappy Driver Installer", "Acha e instala os drivers que faltam.", "GlennDelahoy.SnappyDriverInstallerOrigin", "Snappy Driver Installer", false, "Antes e depois de formatar"),
+
+        new("Notepad++", "Bloco de notas turbinado.", "Notepad++.Notepad++", "Notepad++", false, "Ferramentas", "notepadplusplus"),
         new("PowerToys", "Atalhos e ferramentas extras da Microsoft.", "Microsoft.PowerToys", "PowerToys", false, "Ferramentas"),
-        new("AnyDesk", "Acesso remoto (ajudar ou ser ajudado).", "AnyDesk.AnyDesk", "AnyDesk", false, "Ferramentas"),
-        new("Bitwarden", "Gerenciador de senhas.", "Bitwarden.Bitwarden", "Bitwarden", false, "Ferramentas"),
+        new("AnyDesk", "Acesso remoto (ajudar ou ser ajudado).", "AnyDesk.AnyDesk", "AnyDesk", false, "Ferramentas", "anydesk"),
+        new("Bitwarden", "Gerenciador de senhas.", "Bitwarden.Bitwarden", "Bitwarden", false, "Ferramentas", "bitwarden"),
         new("Revo Uninstaller", "Desinstala tirando os restos.", "RevoUninstaller.RevoUninstaller", "Revo Uninstaller", false, "Ferramentas"),
         new("CPU-Z", "Detalhes do processador, placa-mãe e memória.", "CPUID.CPU-Z", "CPUID CPU-Z", false, "Ferramentas"),
         new("GPU-Z", "Detalhes da placa de vídeo.", "TechPowerUp.GPU-Z", "TechPowerUp GPU-Z", false, "Ferramentas"),
         new("HWiNFO", "Todos os sensores do PC.", "REALiX.HWiNFO", "HWiNFO", false, "Ferramentas"),
         new("CrystalDiskInfo", "Saúde do HD e do SSD.", "CrystalDewWorld.CrystalDiskInfo", "CrystalDiskInfo", false, "Ferramentas"),
         new("CrystalDiskMark", "Velocidade do HD e do SSD.", "CrystalDewWorld.CrystalDiskMark", "CrystalDiskMark", false, "Ferramentas"),
-        new("MSI Afterburner", "Overlay e curva da ventoinha da placa de vídeo.", "Guru3D.Afterburner", "MSI Afterburner", false, "Ferramentas"),
+        new("MSI Afterburner", "Overlay e curva da ventoinha da placa de vídeo.", "Guru3D.Afterburner", "MSI Afterburner", false, "Ferramentas", "msi"),
     ];
 
     public static string ExePath =>
@@ -109,7 +139,52 @@ public static class Winget
     }
 
     public static bool IsInstalled(CatalogApp app, IReadOnlySet<string> installed) =>
-        app.DisplayPrefix.Split('|').Any(prefix => installed.Any(n => n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
+        app.DisplayPrefix.Split('|').Any(prefix => prefix.StartsWith('=')
+            ? installed.Contains(prefix[1..])
+            : installed.Any(n => n.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
+
+    /// <summary>
+    /// Arquivo do ícone de cada programa instalado (campo DisplayIcon do registro, sem o ",0" do fim), pelo nome em
+    /// "Aplicativos instalados". Só leitura; o ícone em si é lido do .exe por quem chama.
+    /// </summary>
+    public static Dictionary<string, string> InstalledIconFiles()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        const string path = @"Software\Microsoft\Windows\CurrentVersion\Uninstall";
+        foreach (var (hive, view) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32),
+                                             (RegistryHive.CurrentUser, RegistryView.Default) })
+        {
+            try
+            {
+                using var root = RegistryKey.OpenBaseKey(hive, view).OpenSubKey(path);
+                if (root is null)
+                    continue;
+                foreach (var sub in root.GetSubKeyNames())
+                {
+                    using var k = root.OpenSubKey(sub);
+                    if (k?.GetValue("DisplayName") is string n && k.GetValue("DisplayIcon") is string raw && IconFileOf(raw) is { } file)
+                        map.TryAdd(n.Trim(), file);
+                }
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
+        }
+        return map;
+    }
+
+    /// <summary>Tira as aspas e o ",0" do campo DisplayIcon; só aceita um .exe que existe.</summary>
+    public static string? IconFileOf(string displayIcon)
+    {
+        var s = displayIcon.Trim();
+        if (s.StartsWith('"'))
+        {
+            var end = s.IndexOf('"', 1);
+            s = end > 0 ? s[1..end] : s[1..];
+        }
+        else if (s.LastIndexOf(',') is var comma and > 1 && int.TryParse(s[(comma + 1)..], out _))
+            s = s[..comma];
+        try { return s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && Path.IsPathRooted(s) && File.Exists(s) ? s : null; }
+        catch (ArgumentException) { return null; }
+    }
 
     /// <summary>Instala ou atualiza um programa em silêncio. (ok, frase curta para a tela).</summary>
     public static async Task<(bool Ok, string Message)> InstallAsync(string id, CancellationToken ct, bool upgrade = false)
