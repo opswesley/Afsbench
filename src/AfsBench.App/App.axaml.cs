@@ -422,7 +422,8 @@ public partial class App : Application
                     return source is not null && GameArt.Icon(source) is { } px ? new GameArtImage(ToBitmap(px), false) : null;
                 },
             };
-            _ = library.RefreshAsync().ContinueWith(_ => Dispatcher.UIThread.Post(games.RefreshRowArt), TaskScheduler.Default);
+            var libraryLoaded = library.RefreshAsync();
+            _ = libraryLoaded.ContinueWith(_ => Dispatcher.UIThread.Post(games.RefreshRowArt), TaskScheduler.Default);
             // Jogos > Agora: a capa do jogo aberto é a mesma da Biblioteca (já carregada, nada é lido de novo).
             games.FindArt = g => library.ArtFor(g.Name);
             var fpsDb = new FpsDatabase(paths);
@@ -496,6 +497,8 @@ public partial class App : Application
                 };
             // O risco dos Hz na tabela segue o monitor principal (o aviso vem de outra thread).
             machineLayout.Changed += _ => Dispatcher.UIThread.Post(estimate.RefreshMonitor);
+            // As capas da Biblioteca chegam depois: quando ela termina de carregar, a aba relê as imagens.
+            _ = libraryLoaded.ContinueWith(_ => Dispatcher.UIThread.Post(estimate.RefreshArt), TaskScheduler.Default);
             var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
                 estimate, new DriversViewModel(),
                 new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery))

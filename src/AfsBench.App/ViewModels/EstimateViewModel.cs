@@ -344,6 +344,19 @@ public sealed partial class EstimateViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException) { return null; }
     }
 
+    /// <summary>
+    /// Relê as imagens dos jogos (a Biblioteca termina de carregar depois que a aba pode já ter sido aberta). Só troca a
+    /// imagem: busca, ordem e números ficam como estão.
+    /// </summary>
+    public void RefreshArt()
+    {
+        if (Rows.Count == 0)
+            return;
+        for (var i = 0; i < Rows.Count; i++)
+            Rows[i] = Rows[i] with { Art = SafeArt(Rows[i].Name) };
+        ApplyFilter();
+    }
+
     [ObservableProperty] public partial string FactorText { get; private set; } = "";
 
     private static string Whole(double v) => Math.Round(v).ToString("0", PtBr);

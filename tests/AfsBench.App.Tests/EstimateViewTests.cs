@@ -160,6 +160,23 @@ public sealed class EstimateViewTests
     }
 
     [Fact]
+    public Task RefreshArt_CapasQueChegamDepoisDaBiblioteca_EntramSemMexerNaBusca() => TileTests.Sessao.Dispatch(() =>
+    {
+        GameArtImage? arte = null;
+        var vm = new EstimateViewModel(() => Inv(), () => [], () => [.. Jogadas]) { LoadArt = _ => arte };
+        vm.Refresh();
+        Assert.All(vm.Rows, r => Assert.True(r.NoArt));
+        vm.Search = "counter";
+
+        arte = new GameArtImage(Capa(Color.Parse("#2a5bd0")), true);
+        vm.RefreshArt();
+        Assert.All(vm.Rows, r => Assert.True(r.HasCover));
+        Assert.Equal(["Counter-Strike 2"], vm.Shown.Select(r => r.Name));
+        Assert.True(vm.Shown[0].HasCover);
+        Assert.Equal("284", vm.Shown[0].Fps);
+    }, TestContext.Current.CancellationToken);
+
+    [Fact]
     public void FpsBar_RiscoSoComHz()
     {
         Assert.Null(new FpsBar { Value = 100, Max = 240 }.MarkPosition);
