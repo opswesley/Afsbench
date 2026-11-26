@@ -2,46 +2,194 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              x:Class="AfsBench.App.Views.BatteryView"
-             x:DataType="vm:BatteryViewModel">
+             x:DataType="vm:BatteryViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13" Foreground="{DynamicResource Afs.Text}">
+  <!-- Hardware > Bateria (só notebook), no jeito de Sensores: um cartão por bateria com o nome e o veredito, seis quadros
+       (saúde, carga, ciclos, tempo estimado, tomada e capacidade) à esquerda e a lista dos números à direita. Só leitura. -->
   <UserControl.Styles>
-    <Style Selector="TextBlock.verdict"><Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#3DDC8A" /></Style>
-    <Style Selector="TextBlock.verdict.Atencao"><Setter Property="Foreground" Value="{StaticResource Afs.Warning}" /></Style>
-    <Style Selector="TextBlock.verdict.Ruim"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
-    <Style Selector="TextBlock.verdict.SemDado"><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Panel.pi">
+      <Setter Property="Width" Value="30" /><Setter Property="Height" Value="30" />
+    </Style>
+    <Style Selector="Panel.pi Path">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.soft Path.ic">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="TextBlock.pname">
+      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.model">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <!-- Quadro de um número: título pequeno, valor grande e uma linha de explicação -->
+    <Style Selector="Border.stat">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+    <Style Selector="Border.stat > StackPanel">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.big">
+      <Setter Property="FontSize" Value="26" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <!-- "sem leitura": menor, em itálico e apagado -->
+    <Style Selector="TextBlock.big.nr">
+      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="Opacity" Value="0.75" />
+    </Style>
+    <Style Selector="TextBlock.name">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Border.r">
+      <Setter Property="Padding" Value="8,5" /><Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="ItemsControl.rows ContentPresenter:nth-child(2n) Border.r">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="TextBlock.v">
+      <Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" /><Setter Property="TextAlignment" Value="Right" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="ProgressBar.bar">
+      <Setter Property="Minimum" Value="0" /><Setter Property="Maximum" Value="100" /><Setter Property="MinHeight" Value="6" /><Setter Property="Height" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" /><Setter Property="CornerRadius" Value="3" />
+    </Style>
+    <Style Selector="ProgressBar.bar /template/ Border#PART_Indicator">
+      <Setter Property="CornerRadius" Value="3" />
+    </Style>
   </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel>
-          <TextBlock Classes="h1" Text="Bateria" />
-          <TextBlock Classes="sub" TextWrapping="Wrap" Text="Quanto a bateria do notebook já se desgastou, quantos ciclos tem e quanto está gastando agora. Só leitura: nada é mudado." />
-        </StackPanel>
-        <Button Grid.Column="1" Content="ATUALIZAR" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Top" />
-      </Grid>
-      <TextBlock Classes="muted" Text="Nenhuma bateria encontrada (PC de mesa)." IsVisible="{Binding !Cards.Count}" />
-      <ItemsControl ItemsSource="{Binding Cards}">
+
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Name="Root" Spacing="14" Margin="0,2,12,8">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Name="BtnAtualizar" Classes="soft" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}"
+                ToolTip.Tip="Lê a bateria de novo. Só leitura: nada é mudado">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Path Classes="ic" Data="{StaticResource Icon.refresh}" />
+            <TextBlock Text="Atualizar" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <TextBlock Classes="small" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,14,0"
+                   Text="Quanto a bateria do notebook já se desgastou, quantos ciclos tem e quanto está gastando agora. Só leitura: nada é mudado." />
+      </DockPanel>
+
+      <Border Name="SemBateria" Classes="rcard" IsVisible="{Binding !Cards.Count}">
+        <TextBlock Classes="small" FontSize="13" Text="Nenhuma bateria encontrada (PC de mesa)." />
+      </Border>
+
+      <ItemsControl Name="Lista" ItemsSource="{Binding Cards}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:BatteryCard">
-            <Border Classes="card" Margin="0,0,0,12">
-              <StackPanel Spacing="8">
-                <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" />
-                <TextBlock Classes="muted" Text="{Binding Meta}" FontSize="12" />
-                <TextBlock Classes="verdict" Text="{Binding Label}"
-                           Classes.Atencao="{Binding Kind, Converter={x:Static vm:ChangeIs.Atencao}}"
-                           Classes.Ruim="{Binding Kind, Converter={x:Static vm:ChangeIs.Ruim}}"
-                           Classes.SemDado="{Binding Kind, Converter={x:Static vm:ChangeIs.SemDado}}" />
-                <TextBlock Text="{Binding Reasons}" TextWrapping="Wrap" />
-                <ItemsControl ItemsSource="{Binding Metrics}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:MetricRow">
-                      <Grid ColumnDefinitions="220,*" Margin="0,3">
-                        <TextBlock Classes="muted" Text="{Binding Label}" FontSize="13" />
-                        <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="13" TextWrapping="Wrap" />
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-              </StackPanel>
+            <Border Classes="rcard" Margin="0,0,0,14">
+              <Grid RowDefinitions="Auto,Auto" RowSpacing="12">
+                <!-- Cabeça: ícone, nome, fabricante e carga, e o veredito -->
+                <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+                  <Panel Classes="pi">
+                    <Border CornerRadius="9" Background="{DynamicResource Afs.Game}" Opacity="0.18" />
+                    <Path Data="{StaticResource Icon.bolt}" Stroke="{DynamicResource Afs.Game}" />
+                  </Panel>
+                  <TextBlock Grid.Column="1" Classes="pname" Text="{Binding Title}" />
+                  <TextBlock Grid.Column="2" Classes="model" Text="{Binding Meta}" />
+                  <Border Grid.Column="3" Classes="tag" VerticalAlignment="Center"
+                          Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}">
+                    <TextBlock Text="{Binding VerdictText}" />
+                  </Border>
+                </Grid>
+
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="18">
+                  <!-- Seis quadros e a explicação do veredito -->
+                  <Grid RowDefinitions="*,Auto" RowSpacing="10">
+                    <Grid ColumnDefinitions="*,*,*" RowDefinitions="*,*" ColumnSpacing="10" RowSpacing="10">
+                      <Border Classes="stat">
+                        <StackPanel Spacing="3">
+                          <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic" Data="{StaticResource Icon.activity}" /><TextBlock Classes="small" Text="Saúde" /></StackPanel>
+                          <StackPanel Orientation="Horizontal" Spacing="3">
+                            <TextBlock Classes="big" Classes.nr="{Binding !HasHealth}" Text="{Binding HealthText}" />
+                            <TextBlock Classes="small" Text="%" VerticalAlignment="Bottom" Margin="0,0,0,4" IsVisible="{Binding HasHealth}" />
+                          </StackPanel>
+                          <ProgressBar Classes="bar" Value="{Binding HealthPercent}" Foreground="{DynamicResource Afs.Ok}" IsVisible="{Binding HasHealth}" />
+                          <TextBlock Classes="small name" Text="{Binding HealthSub}" />
+                        </StackPanel>
+                      </Border>
+                      <Border Grid.Column="1" Classes="stat">
+                        <StackPanel Spacing="3">
+                          <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic" Data="{StaticResource Icon.bolt}" /><TextBlock Classes="small" Text="Carga" /></StackPanel>
+                          <StackPanel Orientation="Horizontal" Spacing="3">
+                            <TextBlock Classes="big" Classes.nr="{Binding !HasCharge}" Text="{Binding ChargeText}" />
+                            <TextBlock Classes="small" Text="%" VerticalAlignment="Bottom" Margin="0,0,0,4" IsVisible="{Binding HasCharge}" />
+                          </StackPanel>
+                          <ProgressBar Classes="bar" Value="{Binding ChargePercent}" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding HasCharge}" />
+                          <TextBlock Classes="small name" Text="{Binding ChargeSub}" />
+                        </StackPanel>
+                      </Border>
+                      <Border Grid.Column="2" Classes="stat">
+                        <StackPanel Spacing="3">
+                          <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic" Data="{StaticResource Icon.repeat}" /><TextBlock Classes="small" Text="Ciclos de carga" /></StackPanel>
+                          <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="big" Classes.nr="{Binding !HasCycles}" Text="{Binding CyclesText}" />
+                            <TextBlock Classes="small" Text="{Binding CyclesUnit}" VerticalAlignment="Bottom" Margin="0,0,0,4" IsVisible="{Binding HasCycles}" />
+                          </StackPanel>
+                          <TextBlock Classes="small name" Text="{Binding CyclesSub}" />
+                        </StackPanel>
+                      </Border>
+                      <Border Grid.Row="1" Classes="stat">
+                        <StackPanel Spacing="3">
+                          <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic" Data="{StaticResource Icon.hourglass}" /><TextBlock Classes="small" Text="Tempo estimado" /></StackPanel>
+                          <TextBlock Classes="big" Classes.nr="{Binding !HasRuntime}" Text="{Binding RuntimeText}" />
+                          <TextBlock Classes="small name" Text="{Binding RuntimeSub}" />
+                        </StackPanel>
+                      </Border>
+                      <Border Grid.Row="1" Grid.Column="1" Classes="stat">
+                        <StackPanel Spacing="3">
+                          <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic" Data="{StaticResource Icon.power}" /><TextBlock Classes="small" Text="Tomada" /></StackPanel>
+                          <TextBlock Classes="big" Classes.nr="{Binding !HasPlug}" Text="{Binding PlugText}" />
+                          <TextBlock Classes="small name" Text="{Binding PlugSub}" />
+                        </StackPanel>
+                      </Border>
+                      <Border Grid.Row="1" Grid.Column="2" Classes="stat">
+                        <StackPanel Spacing="3">
+                          <StackPanel Orientation="Horizontal" Spacing="6"><Path Classes="ic" Data="{StaticResource Icon.gauge}" /><TextBlock Classes="small" Text="Capacidade de agora" /></StackPanel>
+                          <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="big" Classes.nr="{Binding !HasCapacity}" Text="{Binding CapacityText}" />
+                            <TextBlock Classes="small" Text="Wh" VerticalAlignment="Bottom" Margin="0,0,0,4" IsVisible="{Binding HasCapacity}" />
+                          </StackPanel>
+                          <TextBlock Classes="small name" Text="{Binding CapacitySub}" />
+                        </StackPanel>
+                      </Border>
+                    </Grid>
+                    <TextBlock Name="Motivo" Grid.Row="1" Text="{Binding Reasons}" TextWrapping="Wrap" Margin="2,4,2,0" />
+                  </Grid>
+
+                  <!-- Todos os números que o Windows deu -->
+                  <ItemsControl Grid.Column="1" Classes="rows" Width="440" IsVisible="{Binding HasMetrics}" ItemsSource="{Binding Metrics}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:MetricRow">
+                        <Border Classes="r">
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Classes="small name" FontSize="12.5" Text="{Binding Label}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="v" Text="{Binding Value}" />
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Grid>
+              </Grid>
             </Border>
           </DataTemplate>
         </ItemsControl.ItemTemplate>

@@ -5,7 +5,8 @@ using System.Management;
 namespace AfsBench.Windows.Inventory;
 
 /// <summary>Cartão de uma bateria: veredito (Estavel, Atencao, Ruim, SemDado), explicação e números.</summary>
-public sealed record BatteryReport(string Title, string Meta, string Kind, string Label, string Reasons, IReadOnlyList<KeyValuePair<string, string>> Metrics);
+public sealed record BatteryReport(string Title, string Meta, string Kind, string Label, string Reasons, IReadOnlyList<KeyValuePair<string, string>> Metrics,
+    double? WearPercent = null, int? ChargePercent = null, long? Cycles = null, bool? OnAc = null, int? RunMinutes = null, double? DesignWh = null, double? FullWh = null);
 
 /// <summary>
 /// Bateria de notebook: desgaste, ciclos, carga e consumo. Lê o WMI do Windows; nada é alterado. Em PC de mesa a
@@ -86,6 +87,7 @@ public static class BatteryInfo
             bool discharging = B(lv, "Discharging") == true;
             if (ac == true) onAc = true;
             else if (ac == null && bstat is 2 or 3 or 6 or 7 or 8 or 9) onAc = true;
+            bool? cardAc = ac ?? (bstat is 2 or 3 or 6 or 7 or 8 or 9 ? true : bstat is 1 ? false : null);
 
             double? wear = design is > 0 && fullCap is > 0 ? Math.Max(0, 100.0 * (1 - (double)fullCap.Value / design.Value)) : null;
             var reasons = new List<string>();
@@ -120,7 +122,9 @@ public static class BatteryInfo
             Add("Química", Chemistry(L(w, "Chemistry")) is var ch && ch != "-" ? ch : null);
 
             cards.Add(new BatteryReport(count > 1 ? $"Bateria {i + 1}" : "Bateria",
-                (S(st, "ManufactureName") ?? "") + (pct != null ? $" · {pct}% de carga" : ""), verdict, label, string.Join(" ", reasons), m));
+                (S(st, "ManufactureName") ?? "") + (pct != null ? $" · {pct}% de carga" : ""), verdict, label, string.Join(" ", reasons), m,
+                wear, pct is { } pc ? (int)pc : null, cycles, cardAc, run is > 0 and < 71582788 ? (int)run : null,
+                design is > 0 ? design / 1000.0 : null, fullCap is > 0 ? fullCap / 1000.0 : null));
         }
 
         return cards;
