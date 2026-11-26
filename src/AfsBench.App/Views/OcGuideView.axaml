@@ -79,7 +79,7 @@
                     <TextBlock Text="{Binding LevelText}" FontSize="13" FontWeight="Bold" />
                   </Border>
                   <StackPanel Name="Barra" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Border Classes="bar on" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
+                    <Border Classes="bar" Classes.on="{Binding Bar1On}" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
                     <Border Classes="bar" Classes.on="{Binding Bar2On}" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
                     <Border Classes="bar" Classes.on="{Binding Bar3On}" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
                     <Border Classes="bar" Classes.on="{Binding Bar4On}" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
@@ -101,6 +101,18 @@
               <TextBlock Name="CpuNome" Grid.Column="1" Text="{Binding CpuName}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
             <TextBlock Name="CpuNota" Classes="small" FontSize="12.5" Text="{Binding CpuNote}" />
+            <Border Classes="chk" Padding="12,6">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <TextBlock Classes="small" Text="Núcleos" VerticalAlignment="Center" />
+                <TextBlock Name="CpuNucleos" Grid.Column="1" Text="{Binding CpuCores}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Right" />
+              </Grid>
+            </Border>
+            <Border Classes="chk" Padding="12,6">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <TextBlock Classes="small" Text="Clock e soquete" VerticalAlignment="Center" />
+                <TextBlock Name="CpuClockTxt" Grid.Column="1" Text="{Binding CpuClock}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Right" />
+              </Grid>
+            </Border>
           </StackPanel>
         </Border>
 
@@ -110,14 +122,26 @@
             <TextBlock Classes="small" FontSize="13" Text="Placa-mãe" />
             <TextBlock Name="PlacaNome" Text="{Binding BoardName}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
             <TextBlock Name="PlacaNota" Classes="small" FontSize="12.5" Text="{Binding BoardNote}" />
+            <Border Classes="chk" Padding="12,6">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <TextBlock Classes="small" Text="Fabricante da BIOS" VerticalAlignment="Center" />
+                <TextBlock Name="PlacaBios" Grid.Column="1" Text="{Binding BoardBios}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Right" />
+              </Grid>
+            </Border>
+            <Border Classes="chk" Padding="12,6">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <TextBlock Classes="small" Text="Versão da BIOS" VerticalAlignment="Center" />
+                <TextBlock Name="PlacaBiosVersao" Grid.Column="1" Text="{Binding BoardBiosVersion}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Right" />
+              </Grid>
+            </Border>
           </StackPanel>
         </Border>
       </Grid>
 
       <Grid Grid.Row="1" ColumnDefinitions="*,1.25*" ColumnSpacing="14">
         <!-- O que dá e o que não dá, com o aviso fixo no fim -->
-        <Border Name="CartaoChecks" Classes="rcard">
-          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+        <Border Name="CartaoChecks" Classes="rcard" VerticalAlignment="Top">
+          <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
             <TextBlock Classes="qt" Text="O que dá e o que não dá" />
             <ItemsControl Name="ListaChecks" Grid.Row="1" ItemsSource="{Binding Checks}">
                 <ItemsControl.ItemTemplate>
@@ -147,7 +171,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Name="Aviso" Grid.Row="2" VerticalAlignment="Bottom" Classes="small" FontSize="12" LineHeight="18" Text="{x:Static vm:OcGuideViewModel.Disclaimer}" />
+            <TextBlock Name="Aviso" Grid.Row="2" Classes="small" FontSize="12" LineHeight="18" Text="{x:Static vm:OcGuideViewModel.Disclaimer}" />
           </Grid>
         </Border>
 

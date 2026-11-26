@@ -41,20 +41,27 @@ public sealed partial class OcGuideViewModel(Func<HardwareInventory?> inventory,
     public bool HasSteps => Steps.Count > 0;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(LevelText), nameof(IsNenhum), nameof(IsLimitado), nameof(IsGood), nameof(Bar2On), nameof(Bar3On), nameof(Bar4On))]
+    [NotifyPropertyChangedFor(nameof(LevelText), nameof(IsNenhum), nameof(IsLimitado), nameof(IsGood), nameof(Bar1On), nameof(Bar2On), nameof(Bar3On), nameof(Bar4On))]
     public partial OcLevel Level { get; private set; } = OcLevel.Nenhum;
+
+    /// <summary>Falso quando nenhuma checagem deu resposta (processador não reconhecido): o veredito fica neutro.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LevelText), nameof(IsNenhum), nameof(Bar1On))]
+    public partial bool Confirmed { get; private set; } = true;
 
     public string LevelText => Level switch
     {
         OcLevel.Livre => "Overclock livre",
         OcLevel.Bom => "Overclock bom",
         OcLevel.Limitado => "Overclock limitado",
+        _ when !Confirmed => "Não reconhecemos este processador",
         _ => "Sem overclock",
     };
-    public bool IsNenhum => Level == OcLevel.Nenhum;
+    public bool IsNenhum => Level == OcLevel.Nenhum && Confirmed;
     public bool IsLimitado => Level == OcLevel.Limitado;
     public bool IsGood => Level >= OcLevel.Bom;
     // A barra de quatro níveis: a primeira sempre acesa, as outras a partir do nível de cada uma.
+    public bool Bar1On => Confirmed;
     public bool Bar2On => Level >= OcLevel.Limitado;
     public bool Bar3On => Level >= OcLevel.Bom;
     public bool Bar4On => Level >= OcLevel.Livre;
@@ -66,6 +73,10 @@ public sealed partial class OcGuideViewModel(Func<HardwareInventory?> inventory,
     // Quadro da placa-mãe
     [ObservableProperty] public partial string BoardName { get; private set; } = "Placa-mãe";
     [ObservableProperty] public partial string BoardNote { get; private set; } = "";
+    [ObservableProperty] public partial string BoardBios { get; private set; } = "";
+    [ObservableProperty] public partial string BoardBiosVersion { get; private set; } = "";
+    [ObservableProperty] public partial string CpuCores { get; private set; } = "";
+    [ObservableProperty] public partial string CpuClock { get; private set; } = "";
 
     public void Refresh()
     {
@@ -81,6 +92,7 @@ public sealed partial class OcGuideViewModel(Func<HardwareInventory?> inventory,
         Title = r.Title;
         Summary = r.Summary;
         Level = r.Level;
+        Confirmed = r.Confirmed;
         Checks = [.. r.Checks.Select(c => new OcCheckRow(c))];
         Steps = r.Steps;
 
@@ -92,6 +104,19 @@ public sealed partial class OcGuideViewModel(Func<HardwareInventory?> inventory,
         var model = board?.Model?.Trim();
         BoardName = $"{maker} {model}".Trim() is { Length: > 0 } b ? b : "Placa-mãe não identificada";
         BoardNote = chipset is null ? "Chipset não identificado." : $"Chipset {chipset}.";
+        BoardBios = string.IsNullOrWhiteSpace(board?.BiosVendor) ? "sem leitura" : board!.BiosVendor!.Trim();
+        BoardBiosVersion = string.IsNullOrWhiteSpace(board?.BiosVersion) ? "sem leitura"
+            : board!.BiosVersion!.Trim() + (board.BiosDate is { } d ? $", {d:dd/MM/yyyy}" : "");
+        CpuCores = cpuInfo is null ? "sem leitura"
+            : $"{cpuInfo.Cores} {(cpuInfo.Cores == 1 ? "núcleo" : "núcleos")}, {cpuInfo.Threads} {(cpuInfo.Threads == 1 ? "thread" : "threads")}";
+        CpuClock = cpuInfo is null ? "sem leitura"
+            : (cpuInfo.BaseClockMhz, cpuInfo.MaxClockMhz) switch
+            {
+                ({ } bs, { } m) when m > bs => $"{bs / 1000.0:0.0#} a {m / 1000.0:0.0#} GHz",
+                ({ } bs, _) => $"{bs / 1000.0:0.0#} GHz",
+                (_, { } m) => $"{m / 1000.0:0.0#} GHz",
+                _ => "sem leitura",
+            } + (string.IsNullOrWhiteSpace(cpuInfo.Socket) ? "" : $", {cpuInfo.Socket}");
         Platform = $"{CpuName}, {BoardName}, {BoardNote}";
     }
 

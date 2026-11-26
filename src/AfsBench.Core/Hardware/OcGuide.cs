@@ -23,6 +23,9 @@ public sealed record OcGuideResult(string Title, string Summary, string? Chipset
     /// multiplicador não sobe, mas memória ou energia dão, é Limitado; multiplicador que sobe é Bom; e só é Livre quando
     /// toda checagem é sim (no Intel os limites de energia são sempre "em parte", então só o Ryzen chega aqui).
     /// </summary>
+    /// <summary>Falso quando nenhuma checagem deu resposta (processador não reconhecido): aí "Nenhum" não quer dizer "não dá".</summary>
+    public bool Confirmed => Checks.Any(c => c.Support != OcSupport.Desconhecido);
+
     public OcLevel Level
     {
         get

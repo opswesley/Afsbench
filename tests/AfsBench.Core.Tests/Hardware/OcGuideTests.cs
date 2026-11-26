@@ -89,7 +89,10 @@ public sealed class OcGuideTests
     public void Level_NenhumELivre()
     {
         Assert.Equal(OcLevel.Nenhum, OcGuide.Build("Intel Core i7-12700H", "LENOVO", "LNVNB161216", null, true).Level); // notebook
-        Assert.Equal(OcLevel.Nenhum, OcGuide.Build("Processador qualquer", "X", "Y", null, false).Level);
+        var desconhecido = OcGuide.Build("Processador qualquer", "X", "Y", null, false);
+        Assert.Equal(OcLevel.Nenhum, desconhecido.Level);
+        Assert.False(desconhecido.Confirmed); // nada confirmado: a tela não diz "sem overclock"
+        Assert.True(OcGuide.Build("Intel Core i7-12700H", "LENOVO", "LNVNB161216", null, true).Confirmed);
         Assert.Equal(OcLevel.Livre, OcGuide.Build("AMD Ryzen 5 5600X 6-Core Processor", "Micro-Star", "B550 TOMAHAWK", "B550", false).Level);
         Assert.Equal(OcLevel.Limitado, OcGuide.Build("AMD Ryzen 5 5600", "ASRock", "A320M-HDV", "A320", false).Level); // só memória
         Assert.Equal(OcLevel.Limitado, OcGuide.Build("Intel Core i5-12600K", "ASUSTeK", "PRIME B660M-A", "B660", false).Level); // K em placa B

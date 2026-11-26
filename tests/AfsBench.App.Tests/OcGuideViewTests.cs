@@ -81,6 +81,14 @@ public sealed class OcGuideViewTests
         Assert.Equal("Intel Xeon E5-2667 v4", view.FindControl<TextBlock>("CpuNome")!.Text);
         Assert.Equal("Huananzhi X99-H9S", view.FindControl<TextBlock>("PlacaNome")!.Text);
         Assert.Equal("Chipset X99.", view.FindControl<TextBlock>("PlacaNota")!.Text);
+        Assert.Equal("American Megatrends", view.FindControl<TextBlock>("PlacaBios")!.Text);
+        Assert.Equal("5.11", view.FindControl<TextBlock>("PlacaBiosVersao")!.Text);
+        Assert.Equal("8 núcleos, 16 threads", view.FindControl<TextBlock>("CpuNucleos")!.Text);
+        Assert.Equal("3,2 a 3,6 GHz, LGA 2011-3", view.FindControl<TextBlock>("CpuClockTxt")!.Text!.Replace('.', ','));
+        // O aviso vem logo depois da última checagem, sem vão.
+        var ultima = view.FindControl<ItemsControl>("ListaChecks")!;
+        var avisoFixo = view.FindControl<TextBlock>("Aviso")!;
+        Assert.InRange(avisoFixo.TranslatePoint(new Point(0, 0), root)!.Value.Y - Baixo(ultima, root), 0, 24);
         Assert.Equal("Overclock é por sua conta e risco. Os passos são só orientação: o AfsBench e quem o fez não se responsabilizam por defeito, perda de garantia ou dado perdido.",
             view.FindControl<TextBlock>("Aviso")!.Text);
         // A barra de quatro níveis: duas acesas no Limitado.
@@ -97,7 +105,7 @@ public sealed class OcGuideViewTests
         Assert.InRange(view.FindControl<Grid>("Topo")!.Bounds.Height, 100, 240);
         var checks = view.FindControl<Border>("CartaoChecks")!;
         var passos = view.FindControl<Border>("CartaoPassos")!;
-        Assert.Equal(Baixo(checks, root), Baixo(passos, root), 1.5);
+        Assert.True(Baixo(checks, root) <= Baixo(passos, root) + 1.5); // o cartão da esquerda termina no conteúdo
         Assert.True(Baixo(passos, root) <= root.Bounds.Height + 1, $"{rotulo}: o cartão passa do fim da página");
         Assert.All(new[] { "CpuNota", "PlacaNota", "Frase" }, n => Assert.True(view.FindControl<TextBlock>(n)!.Bounds.Height > 0));
 
@@ -149,6 +157,19 @@ public sealed class OcGuideViewTests
         Assert.False(view.FindControl<ItemsControl>("ListaPassos")!.IsEffectivelyVisible);
         Assert.True(view.FindControl<TextBlock>("SemPassos")!.IsEffectivelyVisible);
         Assert.Equal([true, false, false, false], view.FindControl<StackPanel>("Barra")!.Children.OfType<Border>().Select(b => b.Classes.Contains("on")));
+        janela.Close();
+        Dispatcher.UIThread.RunJobs();
+    }), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task OcGuide_ProcessadorNaoReconhecido_FicaNeutro() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        using var temp = new TempPaths();
+        var vm = new OcGuideViewModel(() => Pc("Processador qualquer", "X", "Y"), () => [], () => false);
+        var (janela, view) = Shell(vm, 1920, 1040, temp);
+        Assert.Equal("Não reconhecemos este processador", view.FindControl<Border>("Nivel")!.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+        Assert.False(vm.IsNenhum);
+        Assert.DoesNotContain(view.FindControl<StackPanel>("Barra")!.Children.OfType<Border>(), b => b.Classes.Contains("on"));
         janela.Close();
         Dispatcher.UIThread.RunJobs();
     }), TestContext.Current.CancellationToken);
