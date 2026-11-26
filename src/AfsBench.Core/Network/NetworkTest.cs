@@ -135,7 +135,7 @@ public static class NetworkTest
         }
         catch { }
         if (nic == null)
-            return new NetworkResult(NetworkVerdict.Ruim, "SEM REDE", "Sem conexão",
+            return new NetworkResult(NetworkLevel.Ruim, "SEM REDE", "Sem conexão",
                 "O Windows não encontrou uma conexão ativa com acesso ao roteador. Verifique o cabo, o Wi-Fi ou o adaptador.", [], null, null, null);
 
         var props = nic.GetIPProperties();
@@ -218,8 +218,8 @@ public static class NetworkTest
         // Live: o upload é o que leva a imagem para a plataforma. 1080p60 pede uns 6 a 8 Mbps só para o vídeo.
         if (up is < 8) warn.Add($"Upload de {up:0.#} Mbps: pouco para live em 1080p60 (o vídeo sozinho pede uns 6 a 8 Mbps). Em live, prefira 720p ou bitrate menor.");
 
-        var verdict = bad ? NetworkVerdict.Ruim : warn.Any(w => !w.StartsWith("O roteador não responde")) ? NetworkVerdict.Atencao : NetworkVerdict.Estavel;
-        string label = verdict switch { NetworkVerdict.Ruim => "RUIM", NetworkVerdict.Atencao => "ATENÇÃO", _ => "ESTÁVEL" };
+        var verdict = bad ? NetworkLevel.Ruim : warn.Any(w => !w.StartsWith("O roteador não responde")) ? NetworkLevel.Atencao : NetworkLevel.Estavel;
+        string label = verdict switch { NetworkLevel.Ruim => "RUIM", NetworkLevel.Atencao => "ATENÇÃO", _ => "ESTÁVEL" };
         string reasons = warn.Count > 0 ? string.Join(" ", warn)
             : "Latência baixa, sem perda de pacotes e sem sinais de bufferbloat. Se o jogo ainda engasga, o problema provavelmente não é a conexão: veja o Gargalo e as temperaturas.";
 
@@ -234,12 +234,14 @@ public static class NetworkTest
 
         progress("Concluído", 1);
         return new NetworkResult(verdict, label, $"{AdapterType(nic.NetworkInterfaceType)} · testado às {DateTime.Now:HH:mm:ss}", reasons, m,
-            pings.Skip(1).Where(p => p.Answered).Select(p => (double?)p.Avg).DefaultIfEmpty(null).Min(), down, up);
+            pings.Skip(1).Where(p => p.Answered).Select(p => (double?)p.Avg).DefaultIfEmpty(null).Min(), down, up,
+            new ConnectionResult(net.Count > 0 ? net.Min(p => p.Avg) : null, net.Count > 0 ? netJit : null, netLoss, down, up, loadedMs));
     }
 }
 
-public enum NetworkVerdict { Estavel, Atencao, Ruim }
+public enum NetworkLevel { Estavel, Atencao, Ruim }
 
 /// <summary>Resultado do teste de rede: veredito, explicação em frases simples e os números medidos.</summary>
-public sealed record NetworkResult(NetworkVerdict Verdict, string Label, string Meta, string Reasons,
-    IReadOnlyList<KeyValuePair<string, string>> Metrics, double? PingMs, double? DownloadMbps, double? UploadMbps);
+public sealed record NetworkResult(NetworkLevel Verdict, string Label, string Meta, string Reasons,
+    IReadOnlyList<KeyValuePair<string, string>> Metrics, double? PingMs, double? DownloadMbps, double? UploadMbps,
+    ConnectionResult? Connection = null);

@@ -58,6 +58,14 @@
   <StreamGeometry x:Key="Icon.target">M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0zM9.5 12a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z</StreamGeometry>
   <StreamGeometry x:Key="Icon.flame">M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z</StreamGeometry>
 
+  <!-- Rede (Lucide) -->
+  <StreamGeometry x:Key="Icon.activity">M22 12h-4l-3 9L9 3l-3 9H2</StreamGeometry>
+  <StreamGeometry x:Key="Icon.wave">M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0</StreamGeometry>
+  <StreamGeometry x:Key="Icon.drop">M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z</StreamGeometry>
+  <StreamGeometry x:Key="Icon.route">M3 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM15 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15</StreamGeometry>
+  <StreamGeometry x:Key="Icon.globe">M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0zM12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20</StreamGeometry>
+  <StreamGeometry x:Key="Icon.undo">M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11</StreamGeometry>
+
   <!-- Marcas, preenchidas (Simple Icons) -->
   <StreamGeometry x:Key="Icon.twitch">M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.43l-3 3v-3H6.857V1.714h13.714Z</StreamGeometry>
   <StreamGeometry x:Key="Icon.youtube">M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z</StreamGeometry>

@@ -10,7 +10,14 @@ namespace AfsBench.App.ViewModels;
 
 public sealed record MetricRow(string Label, string Value);
 
-public sealed record HopRow(string Number, string Address, string Time);
+/// <summary>Um salto da rota: nome, endereço pequeno embaixo, tempo, tamanho da barra (0 a 1) e se é o salto do pulo.</summary>
+public sealed record HopRow(string Number, string Name, string? Sub, string Time, double Fraction, bool IsJump);
+
+/// <summary>Um quadro do teste da conexão: valor nulo mostra "sem leitura".</summary>
+public sealed record TileRow(string? Value, string Unit, string? Sub)
+{
+    public static TileRow Empty { get; } = new(null, "", null);
+}
 
 /// <summary>Um DNS da lista, com o resultado do teste quando já rodou.</summary>
 public sealed partial class DnsRow(DnsProvider provider) : ObservableObject
@@ -21,11 +28,24 @@ public sealed partial class DnsRow(DnsProvider provider) : ObservableObject
     public string Kind => Provider.Kind + (Provider.HasIpv6 ? " · IPv6" : "");
     public string Addresses6 => Provider.HasIpv6 ? $"IPv6: {Provider.Primary6} e {Provider.Secondary6}" : "Sem IPv6";
     public string Description => Provider.Description;
+    /// <summary>Texto ao passar o mouse: o tipo, a descrição e os endereços IPv6.</summary>
+    public string Tip => $"{Provider.Kind}. {Provider.Description} {Addresses6}";
+    public string ApplyText => IsCurrent ? "Em uso" : "Aplicar";
     [ObservableProperty] public partial string Result { get; set; } = "não testado";
     [ObservableProperty] public partial bool IsBest { get; set; }
+    /// <summary>É o DNS que alguma conexão está usando agora (escolhido à mão).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ApplyText))]
+    public partial bool IsCurrent { get; set; }
+    /// <summary>Tamanho da barra do tempo, de 0 a 1 (0 antes do teste ou sem resposta).</summary>
+    [ObservableProperty] public partial double Bar { get; set; }
     /// <summary>"Rapido" (verde), "Medio" (laranja), "Lento" (vermelho) ou null antes do teste.</summary>
     [ObservableProperty] public partial string? Speed { get; set; }
     public double? Ms { get; set; }
+
+    /// <summary>A barra enche até este tempo (o do modelo é 45 ms).</summary>
+    public const double BarScaleMs = 45;
+    public static double BarOf(double? ms) => ms is { } v ? Math.Clamp(v / BarScaleMs, 0.03, 1) : 0;
 
     /// <summary>Até 30 ms é rápido, até 80 ms é médio; mais que isso, ou sem resposta, é lento.</summary>
     public static string SpeedOf(double? ms) => ms switch
@@ -71,6 +91,25 @@ public sealed partial class NetworkViewModel : ObservableObject
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string? Progress { get; private set; }
     [ObservableProperty] public partial double ProgressFraction { get; private set; }
+    // O veredito para live (regras em NetworkVerdict) e os seis quadros. Antes do primeiro teste os quadros ficam "sem leitura".
+    [ObservableProperty] public partial bool HasResult { get; private set; }
+    [ObservableProperty] public partial bool ShowOk { get; private set; }
+    [ObservableProperty] public partial bool ShowWarn { get; private set; }
+    [ObservableProperty] public partial string? VerdictTitle { get; private set; }
+    [ObservableProperty] public partial string VerdictHeadline { get; private set; } = "Veja se a conexão aguenta jogo e live juntos";
+    [ObservableProperty] public partial string? VerdictNote { get; private set; } =
+        "O teste leva uns 25 segundos e usa o servidor público da Cloudflare: ping, oscilação, perda, download, upload e o ping com a internet cheia.";
+    [ObservableProperty] public partial string TestButtonText { get; private set; } = "Testar a conexão";
+    [ObservableProperty] public partial bool ShowDetails { get; set; }
+    [ObservableProperty] public partial TileRow PingTile { get; private set; } = TileRow.Empty;
+    [ObservableProperty] public partial TileRow JitterTile { get; private set; } = TileRow.Empty;
+    [ObservableProperty] public partial TileRow LossTile { get; private set; } = TileRow.Empty;
+    [ObservableProperty] public partial TileRow DownloadTile { get; private set; } = TileRow.Empty;
+    [ObservableProperty] public partial TileRow UploadTile { get; private set; } = TileRow.Empty;
+    [ObservableProperty] public partial TileRow LoadedTile { get; private set; } = TileRow.Empty;
+    [ObservableProperty] public partial bool HasHops { get; private set; }
+    [ObservableProperty] public partial string? RouteNote { get; private set; }
+
     [ObservableProperty] public partial string? Verdict { get; private set; }
     [ObservableProperty] public partial string? VerdictKind { get; private set; }
     [ObservableProperty] public partial string? Reasons { get; private set; }
@@ -93,10 +132,53 @@ public sealed partial class NetworkViewModel : ObservableObject
             Metrics.Clear();
             foreach (var m in r.Metrics)
                 Metrics.Add(new MetricRow(m.Key, m.Value));
+            ShowResult(r);
         }
         catch (OperationCanceledException) { Message = "Teste parado."; }
         finally { End(); }
     }
+
+    /// <summary>Põe o veredito para live e os seis quadros na tela.</summary>
+    private void ShowResult(NetworkResult r)
+    {
+        HasResult = true;
+        TestButtonText = "Testar de novo";
+        if (r.Connection is not { } c)
+        {
+            // Sem conexão ativa: não há números para os quadros, só a explicação do teste.
+            ShowOk = false;
+            ShowWarn = true;
+            VerdictTitle = r.Meta;
+            VerdictHeadline = r.Reasons;
+            VerdictNote = null;
+            PingTile = JitterTile = LossTile = DownloadTile = UploadTile = LoadedTile = TileRow.Empty;
+            return;
+        }
+        var parts = NetworkVerdict.Parts(c);
+        ShowOk = parts.Ok;
+        ShowWarn = !parts.Ok;
+        VerdictTitle = parts.Title;
+        VerdictHeadline = parts.Headline;
+        VerdictNote = parts.Note;
+        PingTile = c.PingMs is { } ping
+            ? new TileRow(ping.ToString("0", PtBr), "ms", ping <= NetworkVerdict.MaxPingMs ? "ótimo para jogar" : ping <= 80 ? "dá para jogar, mas pesa" : "alto para jogar")
+            : TileRow.Empty;
+        JitterTile = c.JitterMs is { } jitter
+            ? new TileRow(jitter.ToString("0", PtBr), "ms", jitter <= 5 ? "estável" : jitter <= 15 ? "oscila um pouco" : "oscila muito")
+            : TileRow.Empty;
+        LossTile = new TileRow(c.LossPct.ToString("0.#", PtBr), "%", c.LossPct <= 0 ? "nenhum" : "perde pacotes");
+        DownloadTile = c.DownloadMbps is { } down ? new TileRow(down.ToString("0", PtBr), "Mb/s", "") : TileRow.Empty;
+        UploadTile = c.UploadMbps is { } up
+            ? new TileRow(up.ToString("0", PtBr), "Mb/s", up >= NetworkVerdict.MinUploadMbps ? "live em 1080p usa 6 a 8" : "abaixo dos 8 da live em 1080p")
+            : TileRow.Empty;
+        LoadedTile = c.BufferbloatMs is { } extra
+            ? new TileRow("+" + Math.Max(0, extra).ToString("0", PtBr), "ms",
+                extra <= NetworkVerdict.BufferbloatMs ? "quase não muda ao baixar algo" : extra <= 100 ? "sobe um pouco ao baixar algo" : "sobe muito ao baixar algo")
+            : TileRow.Empty;
+    }
+
+    [RelayCommand]
+    private void ToggleDetails() => ShowDetails = !ShowDetails;
 
     [RelayCommand]
     private async Task TraceAsync()
@@ -108,9 +190,22 @@ public sealed partial class NetworkViewModel : ObservableObject
         {
             var hops = await route(cts!.Token);
             Hops.Clear();
+            var jump = RouteJump.Find(hops);
+            var scale = Math.Max(30, hops.Select(h => h.Ms ?? 0).DefaultIfEmpty(0).Max());
             foreach (var h in hops)
-                Hops.Add(new HopRow($"{h.Number}", h.Address ?? "não responde (normal em alguns roteadores)",
-                    h.Ms is { } ms ? ms.ToString("0", PtBr) + " ms" : "-"));
+            {
+                var name = h.Address is null ? "Sem resposta"
+                    : h.Number == 1 ? "Seu roteador"
+                    : h.Address == RouteTarget.ToString() ? "Cloudflare" : h.Address;
+                var sub = h.Address is null ? "normal em alguns roteadores" : name == h.Address ? null : h.Address;
+                Hops.Add(new HopRow($"{h.Number}", name, sub, h.Ms is { } ms ? ms.ToString("0", PtBr) + " ms" : "-",
+                    h.Ms is { } v ? Math.Clamp(v / scale, 0.03, 1) : 0, jump?.Number == h.Number));
+            }
+            HasHops = Hops.Count > 0;
+            RouteNote = !HasHops ? null
+                : jump is not { } j ? "Nenhum salto com pulo grande: o tempo cresce de forma regular."
+                : j.Number == 1 ? $"O pulo (+{j.Increase.ToString("0", PtBr)} ms) é já no seu roteador: veja o cabo, o Wi-Fi ou o próprio roteador."
+                : $"O pulo (+{j.Increase.ToString("0", PtBr)} ms) é no salto {j.Number}, depois do seu roteador: fica fora da sua casa e não é o roteador.";
         }
         catch (OperationCanceledException) { Message = "Rota parada."; }
         finally { End(); }
@@ -127,6 +222,7 @@ public sealed partial class NetworkViewModel : ObservableObject
             foreach (var d in all)
             {
                 d.Ms = null;
+                d.Bar = 0;
                 d.Speed = null;
                 d.IsBest = false;
                 d.Result = "na fila";
@@ -140,9 +236,10 @@ public sealed partial class NetworkViewModel : ObservableObject
                 var r = await testDns(row.Provider, cts!.Token);
                 row.Ms = r.Works ? r.AverageMs : null;
                 row.Speed = DnsRow.SpeedOf(row.Ms);
+                row.Bar = DnsRow.BarOf(row.Ms);
                 row.Result = r.Works
                     ? $"{r.AverageMs!.Value.ToString("0", PtBr)} ms" + (r.Failed > 0 ? $" ({r.Failed} sem resposta)" : "")
-                    : "não respondeu (bloqueado na sua rede?)";
+                    : "não respondeu";
                 SortByTime();
             }
             var best = DnsList.Where(d => d.Ms is not null).MinBy(d => d.Ms);
@@ -196,7 +293,7 @@ public sealed partial class NetworkViewModel : ObservableObject
             return;
         try
         {
-            Message = action() is { } error ? "Não deu: " + error + "." : done + " Se algum site ou jogo parar de abrir, use VOLTAR AO QUE ERA.";
+            Message = action() is { } error ? "Não deu: " + error + "." : done + " Se algum site ou jogo parar de abrir, use Voltar ao que era.";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
@@ -208,16 +305,23 @@ public sealed partial class NetworkViewModel : ObservableObject
     private void RefreshAdapters()
     {
         Adapters.Clear();
+        var inUse = new HashSet<string>();
         try
         {
             foreach (var a in dns.Adapters())
+            {
                 Adapters.Add($"{a.Name} ({a.Kind}): " + (a.Automatic ? "automático, do provedor" : "escolhido à mão") +
                              (a.Servers.Count > 0 ? $" · {string.Join(", ", a.Servers)}" : "") +
                              (!a.HasIpv6 ? " · sem IPv6" : a.Servers6 is { Count: > 0 } s6 ? $" · IPv6: {string.Join(", ", s6)}" : ""));
+                if (!a.Automatic)
+                    inUse.UnionWith(a.Servers);
+            }
         }
         catch (Exception ex) when (ex is System.Net.NetworkInformation.NetworkInformationException or IOException) { }
         if (Adapters.Count == 0)
             Adapters.Add("Nenhuma conexão com internet encontrada agora.");
+        foreach (var d in DnsList)
+            d.IsCurrent = inUse.Contains(d.Provider.Primary);
         CanRestore = dns.HasBackup;
     }
 
