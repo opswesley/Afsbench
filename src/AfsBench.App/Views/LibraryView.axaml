@@ -1,195 +1,351 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
              xmlns:core="using:AfsBench.Core.Games"
              x:Class="AfsBench.App.Views.LibraryView"
              x:DataType="vm:LibraryViewModel">
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel>
-          <TextBlock Classes="h1" Text="Biblioteca" />
-          <TextBlock Classes="sub" TextWrapping="Wrap"
-                     Text="Seus jogos num lugar só: os da Steam, Epic, GOG, Ubisoft Connect, Riot (VALORANT, LoL) e Minecraft aparecem sozinhos, e os outros (portáteis, outros launchers) você adiciona. Cada um mostra o FPS que o AfsBench já mediu. JOGAR abre do jeito normal e pode ligar o overlay e o modo jogo antes." />
-        </StackPanel>
-        <Button Grid.Column="1" Content="ATUALIZAR" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" VerticalAlignment="Top" />
-      </Grid>
-      <Border Classes="card" Padding="16,10">
-        <Grid ColumnDefinitions="*,Auto,Auto">
-          <TextBox Text="{Binding Search}" PlaceholderText="Procurar jogo" />
-          <CheckBox Grid.Column="1" IsChecked="{Binding WithOverlay}" Content="Ligar o overlay ao jogar" Margin="16,0,0,0" />
-          <CheckBox Grid.Column="2" IsChecked="{Binding WithGameMode}" IsVisible="{Binding CanGameMode}" Content="Ligar o modo jogo ao jogar" Margin="16,0,0,0"
-                    ToolTip.Tip="Usa os ajustes marcados na aba Otimização. Desligue lá quando terminar (ou ao fechar o AfsBench)." />
+  <!-- Jogos > Biblioteca (docs/design-salvo/jogos/biblioteca-capas.html): capas 2:3 em grade sem sobra à direita
+       (o code-behind calcula a largura de cada capa), filtros por loja, busca, as chaves "ao jogar" e o perfil do jogo
+       numa gaveta pela direita (o LaunchProfileEditor de sempre). -->
+  <UserControl.Styles>
+    <Style Selector="ListBox.chips">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="ItemsPanel"><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></Setter>
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem">
+      <Setter Property="Padding" Value="13,8" />
+      <Setter Property="Margin" Value="0,0,8,6" />
+      <Setter Property="CornerRadius" Value="11" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ListBox.chips ListBoxItem:selected /template/ ContentPresenter, ListBox.chips ListBoxItem:selected:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Text}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.cv Grid.acts"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Border.cv:pointerover Grid.acts"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Border.cv:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Button.addtile">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.addtile /template/ ContentPresenter, Button.addtile:pointerover /template/ ContentPresenter, Button.addtile:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.addtile:pointerover Rectangle"><Setter Property="Stroke" Value="{DynamicResource Afs.AccentA}" /><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Border.opt">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style Selector="TextBlock.sec">
+      <Setter Property="FontSize" Value="12.5" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Margin" Value="0,6,0,0" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid Name="Root" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12" Margin="0,0,0,8"
+        TextElement.FontFamily="{DynamicResource Afs.Font}">
+    <!-- Busca, filtros por loja, chaves e atualizar -->
+    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+      <Border Classes="field" Width="300" Height="40" VerticalAlignment="Top">
+        <Grid ColumnDefinitions="Auto,*" Margin="14,0,8,0">
+          <Path Classes="ic" Data="{DynamicResource Icon.search}" Stroke="{DynamicResource Afs.Muted}" />
+          <TextBox Grid.Column="1" Text="{Binding Search}" PlaceholderText="Procurar jogo" Background="Transparent" BorderThickness="0"
+                   VerticalContentAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
         </Grid>
       </Border>
-      <!-- Adicionar jogo: arrastar o .exe para a janela ou escolher; depois conferir nome e loja -->
-      <Border Classes="card" Padding="16,12" IsVisible="{Binding CanAdd}" BorderBrush="{StaticResource Afs.Accent}" BorderThickness="1">
-        <StackPanel Spacing="10">
-          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !HasPending}">
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="Jogo que não apareceu? Arraste o .exe para esta janela" FontWeight="SemiBold" />
-              <TextBlock Classes="muted" FontSize="12" Text="Vale jogo portátil, de outra loja ou região, launcher de mod (.exe, .jar ou atalho)." />
-            </StackPanel>
-            <Button Grid.Column="1" Content="ESCOLHER ARQUIVO" Command="{Binding PickCommand}" VerticalAlignment="Center" />
-          </Grid>
-          <StackPanel Spacing="8" IsVisible="{Binding HasPending}">
-            <TextBlock Classes="mono" FontSize="12" Text="{Binding PendingFile}" Foreground="{StaticResource Afs.Muted}" TextTrimming="CharacterEllipsis" />
-            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto">
-              <TextBlock Text="Nome:" VerticalAlignment="Center" Margin="0,0,8,0" />
-              <TextBox Grid.Column="1" Text="{Binding NewGameName}" PlaceholderText="Nome do jogo" />
-              <TextBlock Grid.Column="2" Text="De onde veio:" VerticalAlignment="Center" Margin="16,0,8,0" />
-              <AutoCompleteBox Grid.Column="3" Text="{Binding NewGameStore}" ItemsSource="{Binding StoreSuggestions}" MinimumPrefixLength="0"
-                               FilterMode="Contains" Watermark="ex.: Steam (não oficial), launcher de mod" />
-            </Grid>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Classes="primary" Content="ADICIONAR" Command="{Binding AddCommand}" />
-              <Button Content="CANCELAR" Command="{Binding CancelAddCommand}" />
-            </StackPanel>
-          </StackPanel>
+      <ListBox Grid.Column="1" Name="Stores" Classes="chips" ItemsSource="{Binding StoreOptions}" SelectedItem="{Binding StoreFilter}" VerticalAlignment="Top"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Top">
+        <StackPanel Orientation="Horizontal" Spacing="8" Height="40">
+          <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithOverlay}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+          <TextBlock Text="Overlay ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
         </StackPanel>
-      </Border>
-      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
-      </Border>
-      <!-- Perfil de abertura do jogo (botão PERFIL do jogo) -->
-      <Border Classes="card" Padding="16,14" IsVisible="{Binding IsEditing}" BorderBrush="{StaticResource Afs.Accent}" BorderThickness="1">
-        <StackPanel Spacing="12" DataContext="{Binding Editor}" x:DataType="vm:LaunchProfileEditor">
-          <StackPanel>
-            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" />
-            <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                       Text="Vale toda vez que você aperta JOGAR neste jogo. O plano de energia e a prioridade valem só enquanto o jogo está aberto; a placa dedicada e a tela cheia ficam guardadas no Windows só para o .exe deste jogo (desmarcar tira)." />
-          </StackPanel>
-
-          <TextBlock Classes="label" Text="DESEMPENHO" />
-          <Grid ColumnDefinitions="Auto,200">
-            <TextBlock Text="Prioridade do jogo:" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:LaunchProfileEditor.PriorityChoices}" SelectedItem="{Binding Priority}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Alta dá preferência ao jogo no processador. Alguns anti-cheat (VALORANT, LoL) não deixam mudar: aí fica a normal." />
-          </Grid>
-          <CheckBox IsChecked="{Binding HighPerfPlan}" Content="Plano de energia Alto desempenho enquanto joga (volta ao de antes quando o jogo fecha)" />
-          <CheckBox IsChecked="{Binding GpuHigh}" Content="Usar a placa de vídeo dedicada (configurações gráficas do Windows)"
-                    ToolTip.Tip="Útil em notebook e em PC com vídeo integrado ligado. Em PC só com uma placa não muda nada." />
-          <CheckBox IsChecked="{Binding DisableFso}" Content="Desligar as otimizações de tela cheia do Windows para este jogo"
-                    ToolTip.Tip="Opção da aba Compatibilidade do .exe. Em alguns jogos antigos diminui o atraso e o tremido; nos novos costuma não mudar nada." />
-
-          <TextBlock Classes="label" Text="GRÁFICOS (ARGUMENTOS DE ABERTURA)" />
-          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                     Text="Funciona na Steam (ela pergunta uma vez se aceita abrir com esses argumentos) e nos jogos abertos pelo .exe. Epic e Ubisoft não aceitam: aí use o menu do jogo." />
-          <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,8,Auto">
-            <TextBlock Text="Tela:" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:LaunchProfileEditor.WinModeChoices}" SelectedItem="{Binding WinMode}" HorizontalAlignment="Stretch" />
-            <TextBlock Grid.Column="2" Text="Resolução:" VerticalAlignment="Center" Margin="16,0,8,0" />
-            <ComboBox Grid.Column="3" ItemsSource="{x:Static vm:LaunchProfileEditor.ResChoices}" SelectedItem="{Binding Res}" HorizontalAlignment="Stretch" />
-            <TextBlock Grid.Row="2" Text="Hz:" VerticalAlignment="Center" Margin="0,0,8,0" />
-            <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{x:Static vm:LaunchProfileEditor.HzChoices}" SelectedItem="{Binding Hz}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Só jogos da Valve usam (-freq)." />
-            <TextBlock Grid.Row="2" Grid.Column="2" Text="Engine:" VerticalAlignment="Center" Margin="16,0,8,0" />
-            <ComboBox Grid.Row="2" Grid.Column="3" ItemsSource="{x:Static vm:LaunchProfileEditor.StyleChoices}" SelectedItem="{Binding Style}" HorizontalAlignment="Stretch"
-                      ToolTip.Tip="Cada engine escreve os argumentos de um jeito. No automático o AfsBench olha a pasta do jogo." />
-          </Grid>
-          <TextBox Text="{Binding Extra}" PlaceholderText="Extras (ex.: -novid -high)" />
-          <TextBlock Text="{Binding ExtraError}" Foreground="{StaticResource Afs.Danger}" FontSize="12" TextWrapping="Wrap"
-                     IsVisible="{Binding ExtraError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-          <ItemsControl ItemsSource="{Binding PresetGroups}" x:Name="PresetList">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="core:PresetGroup">
-                <StackPanel Spacing="4" Margin="0,0,0,6">
-                  <TextBlock Text="{Binding Title}" FontSize="12" Foreground="{StaticResource Afs.Muted}" />
-                  <ItemsControl ItemsSource="{Binding Presets}">
-                    <ItemsControl.ItemsPanel>
-                      <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="core:ExtraPreset">
-                        <!-- Texto num TextBlock: no Content o "_" de +fps_max viraria atalho de teclado e sumiria -->
-                        <Button FontSize="12" Margin="0,0,6,6" ToolTip.Tip="{Binding Hint}"
-                                Command="{Binding #PresetList.((vm:LaunchProfileEditor)DataContext).AddPresetCommand}" CommandParameter="{Binding}">
-                          <TextBlock Text="{Binding Label}" />
-                        </Button>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                </StackPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <TextBlock FontSize="12" TextWrapping="Wrap">
-            <Run Text="Vai abrir com: " Foreground="{StaticResource Afs.Muted}" /><Run Text="{Binding ArgsPreview}" FontFamily="Consolas" />
-          </TextBlock>
-
-          <TextBlock Classes="label" Text="PROGRAMAS QUE ABREM JUNTO" />
-          <ItemsControl ItemsSource="{Binding Helpers}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:HelperRow">
-                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,6">
-                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" ToolTip.Tip="{Binding Path}" />
-                  <CheckBox Grid.Column="1" IsChecked="{Binding CloseWithGame}" Content="Fechar junto com o jogo" Margin="12,0"
-                            ToolTip.Tip="O AfsBench pede para o programa fechar (como clicar no X). Se ele perguntar algo, como o OBS gravando, você decide." />
-                  <Button Grid.Column="2" Content="TIRAR" FontSize="12"
-                          Command="{Binding $parent[ItemsControl].((vm:LaunchProfileEditor)DataContext).RemoveHelperCommand}" CommandParameter="{Binding}" />
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button Content="ADICIONAR PROGRAMA (.exe)" HorizontalAlignment="Left" IsEnabled="{Binding CanAddHelper}"
-                  Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AddHelperCommand}" />
-
+        <StackPanel Orientation="Horizontal" Spacing="8" Height="40" IsVisible="{Binding CanGameMode}"
+                    ToolTip.Tip="Liga os ajustes marcados na aba Otimização quando você aperta Jogar. Desligue lá quando terminar (ou ao fechar o AfsBench).">
+          <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithGameMode}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+          <TextBlock Text="Modo jogo ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
+        </StackPanel>
+        <Button Classes="soft" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" Height="40" Padding="14,0" VerticalAlignment="Top"
+                ToolTip.Tip="Procura de novo os jogos da Steam, Epic, GOG, Ubisoft Connect, Riot e Minecraft.">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Classes="primary" Content="SALVAR PERFIL" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).SaveProfileCommand}" />
-            <Button Content="VOLTAR AO NORMAL" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ResetProfileCommand}" />
-            <Button Content="CANCELAR" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CloseProfileCommand}" />
+            <Path Classes="ic" Data="{DynamicResource Icon.refresh}" Stroke="{DynamicResource Afs.Text}" />
+            <TextBlock Text="Procurar jogos de novo" VerticalAlignment="Center" />
           </StackPanel>
-        </StackPanel>
-      </Border>
+        </Button>
+      </StackPanel>
+    </Grid>
 
-      <ItemsControl ItemsSource="{Binding Games}">
-        <ItemsControl.ItemsPanel>
-          <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
-        </ItemsControl.ItemsPanel>
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:LibraryRow">
-            <Border Classes="card" Margin="0,0,12,12">
-              <Grid ColumnDefinitions="100,14,*">
-              <!-- Capa da Steam, ou o ícone do .exe ampliado sobre um fundo, ou a inicial do nome -->
-              <Border Width="100" Height="150" CornerRadius="6" ClipToBounds="True" VerticalAlignment="Top"
-                      BorderBrush="{StaticResource Afs.Line}" BorderThickness="1">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-                    <GradientStop Color="{StaticResource Afs.AccentDeepColor}" Offset="0" />
-                    <GradientStop Color="{StaticResource Afs.SurfaceColor}" Offset="1" />
-                  </LinearGradientBrush>
-                </Border.Background>
+    <!-- Adicionar jogo: depois de arrastar ou escolher o .exe, conferir nome e loja -->
+    <Border Grid.Row="1" Classes="rcard" IsVisible="{Binding HasPending}" Padding="18,14">
+      <StackPanel Spacing="10">
+        <TextBlock Classes="small" Text="{Binding PendingFile}" TextTrimming="CharacterEllipsis" />
+        <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="10">
+          <TextBlock Text="Nome:" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
+          <TextBox Grid.Column="1" Text="{Binding NewGameName}" PlaceholderText="Nome do jogo" />
+          <TextBlock Grid.Column="2" Text="De onde veio:" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
+          <AutoCompleteBox Grid.Column="3" Text="{Binding NewGameStore}" ItemsSource="{Binding StoreSuggestions}" MinimumPrefixLength="0"
+                           FilterMode="Contains" PlaceholderText="ex.: Steam (não oficial), launcher de mod" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="rprimary" Content="Adicionar" Command="{Binding AddCommand}" />
+          <Button Classes="soft" Content="Cancelar" Command="{Binding CancelAddCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <Border Grid.Row="2" Classes="rcard" Padding="18,12" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
+    </Border>
+
+    <!-- As capas: a largura de cada uma sai de AjustarGrade (colunas inteiras, sem sobra à direita) -->
+    <ScrollViewer Grid.Row="3" Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Name="Capas" ItemsSource="{Binding Tiles}" Margin="0,0,-14,0">
+        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        <ItemsControl.DataTemplates>
+          <DataTemplate DataType="vm:LibraryRow">
+            <Border Classes="cv" Margin="0,0,14,14" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Afs.Field}"
+                    BorderBrush="Transparent" BorderThickness="2" BoxShadow="0 8 20 0 #66000000">
+              <Panel>
+                <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill"
+                       RenderOptions.BitmapInterpolationMode="HighQuality" />
+                <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="72" Height="72" Stretch="Uniform"
+                       Margin="0,0,0,40" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                <TextBlock Text="{Binding Initial}" IsVisible="{Binding NoArt}" FontSize="46" FontWeight="ExtraBold" Foreground="{DynamicResource Afs.Text}"
+                           Opacity="0.85" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40" />
+                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="8,3" CornerRadius="8" Background="#D9050810"
+                        IsVisible="{Binding HasFps}">
+                  <TextBlock Text="{Binding FpsText}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource Afs.AccentA}" />
+                </Border>
+                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="8,3" CornerRadius="8" Background="#D9B06BFF"
+                        IsVisible="{Binding HasProfile}">
+                  <TextBlock Text="perfil" FontWeight="Bold" FontSize="11" Foreground="White" />
+                </Border>
+                <Border VerticalAlignment="Bottom" Padding="10,30,10,10">
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                      <GradientStop Color="#00050810" Offset="0" />
+                      <GradientStop Color="#F2050810" Offset="0.45" />
+                    </LinearGradientBrush>
+                  </Border.Background>
+                  <StackPanel Spacing="6">
+                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                    <TextBlock Text="{Binding Store}" FontSize="11.5" Foreground="#B8C2E0" TextTrimming="CharacterEllipsis" />
+                    <Grid Classes="acts" ColumnDefinitions="*,*" ColumnSpacing="6">
+                      <Button Classes="rprimary" Padding="0,8" HorizontalAlignment="Stretch"
+                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="Abre o jogo do jeito de sempre (ou com o perfil, se ele tiver)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Path Classes="ic" Data="{DynamicResource Icon.play}" Stroke="{DynamicResource Afs.Bg}" />
+                          <TextBlock Text="Jogar" />
+                        </StackPanel>
+                      </Button>
+                      <Button Grid.Column="1" Classes="soft" Padding="0,8" HorizontalAlignment="Stretch"
+                              IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CanProfile}"
+                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).EditProfileCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="Jeito de abrir este jogo: prioridade, plano de energia, tela, resolução, extras e programas junto.">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                          <Path Classes="ic" Data="{DynamicResource Icon.pencil}" Stroke="{DynamicResource Afs.Text}" />
+                          <TextBlock Text="Perfil" />
+                        </StackPanel>
+                      </Button>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </Panel>
+            </Border>
+          </DataTemplate>
+          <DataTemplate DataType="vm:LibraryAddTile">
+            <Button Classes="addtile" Margin="0,0,14,14" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).PickCommand}">
+              <Panel>
+                <Rectangle RadiusX="14" RadiusY="14" Stroke="{DynamicResource Afs.Muted}" Opacity="0.5" StrokeThickness="2" StrokeDashArray="4,4" />
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10" Margin="14">
+                  <Border Width="54" Height="54" CornerRadius="16" Background="{DynamicResource Afs.Field}" HorizontalAlignment="Center">
+                    <Path Classes="ic" Data="M5 12h14M12 5v14" Stroke="{DynamicResource Afs.AccentA}" Width="22" Height="22" HorizontalAlignment="Center" />
+                  </Border>
+                  <TextBlock Text="Adicionar jogo" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
+                  <TextBlock Classes="small" Text="Arraste o .exe para cá ou clique para escolher" TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+              </Panel>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.DataTemplates>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <!-- Perfil de abertura do jogo: gaveta pela direita com o editor de sempre. Fechar sem salvar conta como Cancelar. -->
+    <c:Drawer Grid.RowSpan="4" Name="ProfileDrawer" Title="{Binding Editor.Title}" IsOpen="{Binding IsEditing, Mode=OneWay}" Dismissed="OnProfileDismissed">
+      <DockPanel DataContext="{Binding Editor}" x:DataType="vm:LaunchProfileEditor">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="10" Margin="18,10,18,16">
+          <Button Classes="rprimary" Content="Salvar perfil" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).SaveProfileCommand}" />
+          <Button Classes="soft" Content="Voltar ao normal" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ResetProfileCommand}"
+                  ToolTip.Tip="Apaga o perfil: o jogo volta a abrir normal e a placa e a tela cheia do Windows voltam também." />
+          <Button Classes="soft" Content="Cancelar" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CloseProfileCommand}" />
+          <Button Classes="soft" Content="Tirar da lista" Foreground="{DynamicResource Afs.BadInk}"
+                  IsVisible="{Binding Row.IsManual}"
+                  Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding Row}"
+                  ToolTip.Tip="Tira o jogo da Biblioteca (o jogo continua no PC)." />
+        </StackPanel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="8" Margin="18,0,18,8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,0,0,4">
+              <Border Width="62" Height="93" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource Afs.Field}">
                 <Panel>
-                  <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill"
-                         RenderOptions.BitmapInterpolationMode="HighQuality" />
-                  <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="72" Height="72" Stretch="Uniform"
-                         RenderOptions.BitmapInterpolationMode="HighQuality" />
-                  <TextBlock Text="{Binding Initial}" IsVisible="{Binding NoArt}" FontSize="44" FontWeight="Bold" Foreground="White" Opacity="0.85"
+                  <Image Source="{Binding Row.Cover}" IsVisible="{Binding Row.HasCover}" Stretch="UniformToFill" />
+                  <Image Source="{Binding Row.Icon}" IsVisible="{Binding Row.HasIcon}" Width="40" Height="40" Stretch="Uniform" />
+                  <TextBlock Text="{Binding Row.Initial}" IsVisible="{Binding Row.NoArt}" FontSize="26" FontWeight="ExtraBold" Foreground="{DynamicResource Afs.Text}"
                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Panel>
               </Border>
-              <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto">
-                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-                  <TextBlock Classes="muted" Text="{Binding Store}" FontSize="12" />
-                  <TextBlock Text="perfil próprio" FontSize="12" Foreground="{StaticResource Afs.Accent}" IsVisible="{Binding HasProfile}" />
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="{Binding Row.Store}" Classes="small" />
+                <TextBlock Text="Vale toda vez que você aperta Jogar neste jogo. O plano de energia e a prioridade valem só enquanto o jogo está aberto; a placa dedicada e a tela cheia ficam guardadas no Windows só para o .exe deste jogo (desmarcar tira)."
+                           TextWrapping="Wrap" Classes="small" />
+              </StackPanel>
+            </Grid>
+
+            <TextBlock Classes="sec" Text="Desempenho" />
+            <Border Classes="opt">
+              <Grid ColumnDefinitions="*,200" ColumnSpacing="12">
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Text="Prioridade do jogo" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
+                  <TextBlock Classes="small" Text="só enquanto o jogo está aberto" />
                 </StackPanel>
-                <TextBlock Grid.Row="2" Text="{Binding Measured}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,10" />
-                <Button Grid.Row="3" Classes="primary" Content="JOGAR" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                        Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}" />
-                <Button Grid.Row="4" Content="PERFIL" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0" FontSize="12"
-                        IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CanProfile}"
-                        ToolTip.Tip="Jeito de abrir este jogo: prioridade, plano de energia, tela, resolução, extras e programas junto."
-                        Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).EditProfileCommand}" CommandParameter="{Binding}" />
-                <Button Grid.Row="5" Content="REMOVER DA LISTA" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Margin="0,6,0,0"
-                        IsVisible="{Binding IsManual}" FontSize="12"
-                        Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
-              </Grid>
+                <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:LaunchProfileEditor.PriorityChoices}" SelectedItem="{Binding Priority}" HorizontalAlignment="Stretch"
+                          ToolTip.Tip="Alta dá preferência ao jogo no processador. Alguns anti-cheat (VALORANT, LoL) não deixam mudar: aí fica a normal." />
               </Grid>
             </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
-  </ScrollViewer>
+            <Border Classes="opt">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <ToggleSwitch Classes="rtoggle" IsChecked="{Binding HighPerfPlan}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="Alto desempenho enquanto joga" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
+                  <TextBlock Classes="small" Text="volta ao plano de antes quando o jogo fecha" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border Classes="opt" ToolTip.Tip="Útil em notebook e em PC com vídeo integrado ligado. Em PC só com uma placa não muda nada.">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <ToggleSwitch Classes="rtoggle" IsChecked="{Binding GpuHigh}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="Usar a placa de vídeo dedicada" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
+                  <TextBlock Classes="small" Text="configurações gráficas do Windows" />
+                </StackPanel>
+              </Grid>
+            </Border>
+            <Border Classes="opt" ToolTip.Tip="Opção da aba Compatibilidade do .exe. Em alguns jogos antigos diminui o atraso e o tremido; nos novos costuma não mudar nada.">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                <ToggleSwitch Classes="rtoggle" IsChecked="{Binding DisableFso}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="Desligar a otimização de tela cheia" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
+                  <TextBlock Classes="small" Text="só para este jogo" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <TextBlock Classes="sec" Text="Gráficos (argumentos de abertura)" />
+            <TextBlock Classes="small" TextWrapping="Wrap"
+                       Text="Funciona na Steam (ela pergunta uma vez se aceita abrir com esses argumentos) e nos jogos abertos pelo .exe. Epic e Ubisoft não aceitam: aí use o menu do jogo." />
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+              <Border Classes="opt" Padding="14,8">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Tela" />
+                  <ComboBox ItemsSource="{x:Static vm:LaunchProfileEditor.WinModeChoices}" SelectedItem="{Binding WinMode}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Column="1" Classes="opt" Padding="14,8">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Resolução" />
+                  <ComboBox ItemsSource="{x:Static vm:LaunchProfileEditor.ResChoices}" SelectedItem="{Binding Res}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Row="1" Classes="opt" Padding="14,8" ToolTip.Tip="Só jogos da Valve usam (-freq).">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Hz" />
+                  <ComboBox ItemsSource="{x:Static vm:LaunchProfileEditor.HzChoices}" SelectedItem="{Binding Hz}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Border>
+              <Border Grid.Row="1" Grid.Column="1" Classes="opt" Padding="14,8"
+                      ToolTip.Tip="Cada engine escreve os argumentos de um jeito. No automático o AfsBench olha a pasta do jogo.">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="small" Text="Engine" />
+                  <ComboBox ItemsSource="{x:Static vm:LaunchProfileEditor.StyleChoices}" SelectedItem="{Binding Style}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+              </Border>
+            </Grid>
+            <TextBox Text="{Binding Extra}" PlaceholderText="Extras (ex.: -novid -high)" />
+            <TextBlock Text="{Binding ExtraError}" Foreground="{DynamicResource Afs.BadInk}" FontSize="12" TextWrapping="Wrap"
+                       IsVisible="{Binding ExtraError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ItemsControl ItemsSource="{Binding PresetGroups}" x:Name="PresetList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="core:PresetGroup">
+                  <StackPanel Spacing="4" Margin="0,0,0,6">
+                    <TextBlock Text="{Binding Title}" Classes="small" />
+                    <ItemsControl ItemsSource="{Binding Presets}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="core:ExtraPreset">
+                          <!-- Texto num TextBlock: no Content o "_" de +fps_max viraria atalho de teclado e sumiria -->
+                          <Button Classes="soft" Padding="10,6" CornerRadius="9" FontSize="12" Margin="0,0,6,6" ToolTip.Tip="{Binding Hint}"
+                                  Command="{Binding #PresetList.((vm:LaunchProfileEditor)DataContext).AddPresetCommand}" CommandParameter="{Binding}">
+                            <TextBlock Text="{Binding Label}" FontFamily="Consolas" />
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Border Background="#05080E" CornerRadius="10" Padding="12,10">
+              <TextBlock FontSize="12.5" TextWrapping="Wrap">
+                <Run Text="Vai abrir com: " Foreground="{DynamicResource Afs.Muted}" /><Run Text="{Binding ArgsPreview}" FontFamily="Consolas" Foreground="#5FE0A2" />
+              </TextBlock>
+            </Border>
+
+            <TextBlock Classes="sec" Text="Programas que abrem junto" />
+            <ItemsControl ItemsSource="{Binding Helpers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HelperRow">
+                  <Border Classes="opt" Margin="0,0,0,6">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                      <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}"
+                                 TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}" />
+                      <CheckBox Grid.Column="1" IsChecked="{Binding CloseWithGame}" Content="Fechar junto com o jogo"
+                                ToolTip.Tip="O AfsBench pede para o programa fechar (como clicar no X). Se ele perguntar algo, como o OBS gravando, você decide." />
+                      <Button Grid.Column="2" Classes="soft" Content="Tirar" FontSize="12" Padding="10,5"
+                              Command="{Binding $parent[ItemsControl].((vm:LaunchProfileEditor)DataContext).RemoveHelperCommand}" CommandParameter="{Binding}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="soft" Content="Adicionar programa (.exe)" HorizontalAlignment="Left" IsEnabled="{Binding CanAddHelper}"
+                    Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AddHelperCommand}" />
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </c:Drawer>
+  </Grid>
 </UserControl>

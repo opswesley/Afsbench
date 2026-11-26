@@ -100,4 +100,46 @@ public sealed class LibraryViewModelTests
         await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
         Assert.Equal(1, plainLaunches); // sem perfil: abre do jeito de sempre
     }
+
+    [Fact]
+    public async Task Filtro_PorLoja()
+    {
+        var manual = new LibraryGame(@"D:\Portateis\Hollow Knight", "Hollow Knight", "Portátil", @"D:\Portateis\Hollow Knight\hk.exe", Manual: true);
+        var vm = new LibraryViewModel(() =>
+            [new(@"C:\Steam\cs2", "Counter-Strike 2", "Steam", "steam://rungameid/730"), new(@"C:\Steam\gta", "GTA V", "Steam", "steam://rungameid/271590"),
+             new(@"C:\Epicn", "Fortnite", "Epic Games"), new(@"C:\Riotal", "VALORANT", "Riot"), manual],
+            () => [Session("Counter-Strike 2", 284, 30), Session("Counter-Strike 2", 284, 10)], _ => null, () => { }, null)
+        {
+            PickGameFile = () => Task.FromResult<string?>(null),
+            AddManual = (_, _, _) => { },
+        };
+        await vm.RefreshAsync();
+        Assert.Equal(["Todas", "Epic Games", "Riot", "Steam", LibraryRow.ManualStore], vm.StoreOptions);
+        Assert.Equal(5, vm.Games.Count);
+        Assert.IsType<LibraryAddTile>(vm.Tiles[^1]); // "Adicionar jogo" é a última capa
+        Assert.Equal(6, vm.Tiles.Count);
+
+        vm.StoreFilter = "Steam";
+        Assert.Equal(["Counter-Strike 2", "GTA V"], vm.Games.Select(g => g.Name));
+        vm.Search = "gta";
+        Assert.Equal(["GTA V"], vm.Games.Select(g => g.Name)); // loja e busca valem juntas
+        vm.Search = "";
+        vm.StoreFilter = LibraryRow.ManualStore;
+        Assert.Equal(["Hollow Knight"], vm.Games.Select(g => g.Name));
+        vm.StoreFilter = LibraryViewModel.AllStores;
+        Assert.Equal(5, vm.Games.Count);
+
+        // Atualizar mantém a loja escolhida; se ela some, volta para Todas.
+        vm.StoreFilter = "Riot";
+        await vm.RefreshAsync();
+        Assert.Equal("Riot", vm.StoreFilter);
+        Assert.Equal(["VALORANT"], vm.Games.Select(g => g.Name));
+
+        // O FPS médio da capa vem das partidas medidas.
+        vm.StoreFilter = LibraryViewModel.AllStores;
+        var cs2 = vm.Games.Single(g => g.Name == "Counter-Strike 2");
+        Assert.Equal(284, cs2.Fps);
+        Assert.Equal("284 FPS", cs2.FpsText);
+        Assert.Null(vm.Games.Single(g => g.Name == "GTA V").FpsText);
+    }
 }

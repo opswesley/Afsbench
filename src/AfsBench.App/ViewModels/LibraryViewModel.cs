@@ -9,8 +9,11 @@ namespace AfsBench.App.ViewModels;
 /// <summary>Imagem do jogo: a capa da loja (vertical) ou o ícone do .exe ampliado.</summary>
 public sealed record GameArtImage(Avalonia.Media.IImage Image, bool IsCover);
 
-public sealed record LibraryRow(LibraryGame Game, string Measured, bool HasProfile = false, GameArtImage? Art = null)
+public sealed record LibraryRow(LibraryGame Game, string Measured, bool HasProfile = false, GameArtImage? Art = null, int? Fps = null)
 {
+    /// <summary>"284 FPS" no canto da capa (média das partidas medidas); null = ainda não medido.</summary>
+    public string? FpsText => Fps is { } f ? $"{f} FPS" : null;
+    public bool HasFps => Fps is not null;
     public Avalonia.Media.IImage? Cover => Art is { IsCover: true } a ? a.Image : null;
     public Avalonia.Media.IImage? Icon => Art is { IsCover: false } a ? a.Image : null;
     public bool HasCover => Art is { IsCover: true };
@@ -24,6 +27,12 @@ public sealed record LibraryRow(LibraryGame Game, string Measured, bool HasProfi
 
     public const string ManualStore = "Adicionado por você";
     public bool IsManual => Game.Manual;
+}
+
+/// <summary>A última "capa" da grade: o atalho para adicionar um jogo (o .exe).</summary>
+public sealed record LibraryAddTile
+{
+    public static LibraryAddTile Instance { get; } = new();
 }
 
 /// <summary>
@@ -111,6 +120,13 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     public ObservableCollection<LibraryRow> Games { get; } = [];
+    /// <summary>O que a grade desenha: as capas de Games e, no fim, o "Adicionar jogo" (quando dá para adicionar).</summary>
+    public ObservableCollection<object> Tiles { get; } = [];
+
+    public const string AllStores = "Todas";
+    /// <summary>Filtros por loja: Todas, as lojas que aparecem na lista e "Adicionados por você".</summary>
+    public ObservableCollection<string> StoreOptions { get; } = [AllStores];
+    private bool rebuildingStores;
     public bool CanGameMode => turnOnGameMode is not null;
 
     [ObservableProperty] public partial string Search { get; set; } = "";
@@ -119,7 +135,49 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
 
+    /// <summary>Loja escolhida no filtro (Todas = sem filtro).</summary>
+    [ObservableProperty] public partial string StoreFilter { get; set; } = AllStores;
+
     partial void OnSearchChanged(string value) => Filter();
+
+    partial void OnStoreFilterChanged(string value)
+    {
+        if (rebuildingStores)
+            return;
+        if (value is null)
+        {
+            // A caixa de escolha solta a seleção ao trocar a lista; volta para Todas.
+            StoreFilter = AllStores;
+            return;
+        }
+        Filter();
+    }
+
+    private bool StoreMatches(LibraryRow r) =>
+        StoreFilter == AllStores
+        || (StoreFilter == LibraryRow.ManualStore ? r.IsManual : !r.IsManual && string.Equals(r.Store, StoreFilter, StringComparison.CurrentCultureIgnoreCase));
+
+    private void RefreshStoreOptions()
+    {
+        var wanted = new List<string> { AllStores };
+        wanted.AddRange(all.Where(r => !r.IsManual).Select(r => r.Store).Distinct(StringComparer.CurrentCultureIgnoreCase)
+            .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase));
+        if (all.Any(r => r.IsManual))
+            wanted.Add(LibraryRow.ManualStore);
+        if (wanted.SequenceEqual(StoreOptions))
+            return;
+        var keep = wanted.Contains(StoreFilter) ? StoreFilter : AllStores;
+        rebuildingStores = true;
+        try
+        {
+            StoreOptions.Clear();
+            foreach (var w in wanted)
+                StoreOptions.Add(w);
+            StoreFilter = keep;
+        }
+        finally { rebuildingStores = false; }
+        OnPropertyChanged(nameof(StoreFilter));
+    }
 
     [RelayCommand]
     public async Task RefreshAsync()
@@ -133,7 +191,8 @@ public sealed partial class LibraryViewModel : ObservableObject
             all = [.. games
                 .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                 .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }))];
+                .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }, Fps: AverageFps(g, played)))];
+            RefreshStoreOptions();
             Filter();
             Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
             if (LoadArt is not null)
@@ -279,6 +338,8 @@ public sealed partial class LibraryViewModel : ObservableObject
             return;
         try { RemoveManual(file); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para remover agora."; return; }
+        if (Editor?.Row.Game == row.Game)
+            Editor = null;
         await RefreshAsync();
         Message = $"{row.Name} saiu da Biblioteca (o jogo continua no PC).";
     }
@@ -307,8 +368,24 @@ public sealed partial class LibraryViewModel : ObservableObject
     private void Filter()
     {
         Games.Clear();
-        foreach (var r in all.Where(r => Search.Length == 0 || r.Name.Contains(Search, StringComparison.CurrentCultureIgnoreCase)))
+        foreach (var r in all.Where(r => StoreMatches(r) && (Search.Length == 0 || r.Name.Contains(Search, StringComparison.CurrentCultureIgnoreCase))))
             Games.Add(r);
+        Tiles.Clear();
+        foreach (var r in Games)
+            Tiles.Add(r);
+        if (CanAdd)
+            Tiles.Add(LibraryAddTile.Instance);
+    }
+
+    /// <summary>FPS médio das partidas medidas do jogo (ponderado pelo tempo medido); null = nenhuma.</summary>
+    private static int? AverageFps(LibraryGame g, IReadOnlyList<GameSessionRecord> played)
+    {
+        var mine = played.Where(s => s.Game.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (mine.Count == 0)
+            return null;
+        var secs = mine.Sum(s => s.Fps.Measured.TotalSeconds);
+        var avg = secs > 0 ? mine.Sum(s => s.Fps.Average * s.Fps.Measured.TotalSeconds) / secs : mine.Average(s => s.Fps.Average);
+        return (int)Math.Round(avg);
     }
 
     /// <summary>"3 partidas, média de 58 FPS, última em 18/11" (o nome do jogo nas partidas vem da própria loja).</summary>
