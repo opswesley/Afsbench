@@ -41,7 +41,7 @@ public sealed record BatteryCard(BatteryReport Report)
     public bool HasCycles => Report.Cycles != null;
     public string CyclesText => HasCycles ? $"{Report.Cycles}" : NoReading;
     public string CyclesSub => !HasCycles ? "o fabricante não informa"
-        : Report.Cycles >= 800 ? "perto do fim da vida útil" : "de 500 a 1000 de vida útil típica";
+        : Report.Cycles >= 800 ? "perto do fim da vida útil" : "vida útil típica: 500 a 1000 ciclos";
     public string CyclesUnit => Report.Cycles == 1 ? "ciclo" : "ciclos";
 
     // Tempo estimado: só vale fora da tomada.

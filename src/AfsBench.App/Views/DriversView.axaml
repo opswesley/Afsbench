@@ -134,7 +134,7 @@
                         <TextBlock Classes="small" Text="{Binding Message}" TextTrimming="CharacterEllipsis"
                                    IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
                       </StackPanel>
-                      <TextBlock Grid.Column="1" Classes="small mono" Text="{Binding InstalledVersion}" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="1" Classes="small" FontFamily="{DynamicResource Afs.Mono}" Text="{Binding InstalledVersion}" VerticalAlignment="Center" />
                       <Button Grid.Column="2" Classes="soft mini" Content="Verificar" IsVisible="{Binding CanCheck}"
                               Command="{Binding $parent[UserControl].((vm:DriversViewModel)DataContext).CheckCommand}" CommandParameter="{Binding}" />
                       <Button Grid.Column="3" Classes="soft mini" Content="Site oficial"

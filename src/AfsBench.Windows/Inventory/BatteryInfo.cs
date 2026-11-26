@@ -92,13 +92,13 @@ public static class BatteryInfo
             double? wear = design is > 0 && fullCap is > 0 ? Math.Max(0, 100.0 * (1 - (double)fullCap.Value / design.Value)) : null;
             var reasons = new List<string>();
             var verdict = "Estavel";
-            string label = "SAUDÁVEL";
+            string label = "Saudável";
             if (wear == null) { verdict = "SemDado"; label = "SEM DADOS"; reasons.Add("O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado."); }
-            else if (wear >= 50) { verdict = "Ruim"; label = "DESGASTADA"; reasons.Add($"Perdeu {wear:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria."); }
-            else if (wear >= 30) { verdict = "Atencao"; label = "ATENÇÃO"; reasons.Add($"Perdeu {wear:0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante."); }
+            else if (wear >= 50) { verdict = "Ruim"; label = "Desgastada"; reasons.Add($"Perdeu {wear:0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria."); }
+            else if (wear >= 30) { verdict = "Atencao"; label = "Atenção"; reasons.Add($"Perdeu {wear:0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante."); }
             else if (wear >= 15) reasons.Add($"Desgaste de {wear:0}%, normal para uma bateria com uso.");
             else reasons.Add($"Desgaste de apenas {wear:0}%: bateria em ótimo estado.");
-            if (cycles is >= 1000 && verdict == "Estavel") { verdict = "Atencao"; label = "ATENÇÃO"; }
+            if (cycles is >= 1000 && verdict == "Estavel") { verdict = "Atencao"; label = "Atenção"; }
             if (cycles is >= 800) reasons.Add($"{cycles} ciclos de carga: perto do fim da vida útil típica das baterias de íon-lítio (500 a 1000).");
             if (pct is < 20 && !onAc) reasons.Add("Carga baixa e fora da tomada.");
 

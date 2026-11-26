@@ -19,7 +19,7 @@
       <Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" />
       <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Border.q:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Afs.Accent}" /></Style>
+    <Style Selector="Border.q:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
     <Style Selector="ToolTip"><Setter Property="MaxWidth" Value="320" /></Style>
 
     <!-- Jogos (visual novo): cartão .pc, ícones, faixa do gargalo (.bott), "ao vivo", campos (.in) e os números das

@@ -441,7 +441,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     private string CostProgress()
     {
         var left = costMeter!.Remaining(Now());
-        return $"Medindo: rodada {costMeter.Round + 1} de {OverlayCostMeter.Rounds}, overlay {(costMeter.OverlayOn ? "LIGADO" : "DESLIGADO")}, " +
+        return $"Medindo: rodada {costMeter.Round + 1} de {OverlayCostMeter.Rounds}, overlay {(costMeter.OverlayOn ? "ligado" : "desligado")}, " +
                $"faltam {Math.Max(0, (int)left.TotalSeconds)} s nesta rodada. Fique parado no mesmo lugar.";
     }
 

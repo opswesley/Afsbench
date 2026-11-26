@@ -32,7 +32,7 @@ public sealed partial class GpuViewModel(
     [ObservableProperty] public partial string Temp { get; private set; } = "-";
     [ObservableProperty] public partial string Hotspot { get; private set; } = "-";
     /// <summary>"HOTSPOT" quando a placa informa; senão a temperatura da memória (as RTX 50 não têm hotspot).</summary>
-    [ObservableProperty] public partial string HotspotLabel { get; private set; } = "HOTSPOT";
+    [ObservableProperty] public partial string HotspotLabel { get; private set; } = "Hotspot";
     [ObservableProperty] public partial string HotspotTip { get; private set; } = "Ponto mais quente do chip da placa.";
     [ObservableProperty] public partial string Clock { get; private set; } = "-";
     [ObservableProperty] public partial string Power { get; private set; } = "-";

@@ -110,9 +110,6 @@ public sealed partial class NetworkViewModel : ObservableObject
     [ObservableProperty] public partial bool HasHops { get; private set; }
     [ObservableProperty] public partial string? RouteNote { get; private set; }
 
-    [ObservableProperty] public partial string? Verdict { get; private set; }
-    [ObservableProperty] public partial string? VerdictKind { get; private set; }
-    [ObservableProperty] public partial string? Reasons { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
     [ObservableProperty] public partial string CustomPrimary { get; set; } = "";
     [ObservableProperty] public partial string CustomSecondary { get; set; } = "";
@@ -126,9 +123,6 @@ public sealed partial class NetworkViewModel : ObservableObject
         try
         {
             var r = await runTest((text, f) => post(() => { Progress = text; ProgressFraction = f; }), cts!.Token);
-            Verdict = r.Label;
-            VerdictKind = r.Verdict.ToString();
-            Reasons = r.Reasons;
             Metrics.Clear();
             foreach (var m in r.Metrics)
                 Metrics.Add(new MetricRow(m.Key, m.Value));

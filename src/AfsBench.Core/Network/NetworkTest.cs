@@ -219,7 +219,7 @@ public static class NetworkTest
         if (up is < 8) warn.Add($"Upload de {up:0.#} Mbps: pouco para live em 1080p60 (o vídeo sozinho pede uns 6 a 8 Mbps). Em live, prefira 720p ou bitrate menor.");
 
         var verdict = bad ? NetworkLevel.Ruim : warn.Any(w => !w.StartsWith("O roteador não responde")) ? NetworkLevel.Atencao : NetworkLevel.Estavel;
-        string label = verdict switch { NetworkLevel.Ruim => "RUIM", NetworkLevel.Atencao => "ATENÇÃO", _ => "ESTÁVEL" };
+        string label = verdict switch { NetworkLevel.Ruim => "Ruim", NetworkLevel.Atencao => "Atenção", _ => "Estável" };
         string reasons = warn.Count > 0 ? string.Join(" ", warn)
             : "Latência baixa, sem perda de pacotes e sem sinais de bufferbloat. Se o jogo ainda engasga, o problema provavelmente não é a conexão: veja o Gargalo e as temperaturas.";
 

@@ -146,14 +146,14 @@ public class MachineArtTests
         janela.Close();
     }
 
-    // O tema de verdade: as tintas do Provisional.axaml pintadas pelo ThemeManager (ambiente "noite", modo escuro),
+    // O tema de verdade: as tintas do Tintas.axaml pintadas pelo ThemeManager (ambiente "noite", modo escuro),
     // como no programa. As tintas falsas do TestApp saem enquanto isso e voltam no fim, para não mexer nos outros testes.
     internal static void ComTemaDeVerdade(Action desenhar)
     {
         var app = Application.Current!;
         var falsas = app.Resources.Where(kv => kv.Key is string k && k.StartsWith("Afs.", StringComparison.Ordinal)).ToList();
         foreach (var kv in falsas) app.Resources.Remove(kv.Key);
-        var tema = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Provisional.axaml") };
+        var tema = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Tintas.axaml") };
         app.Resources.MergedDictionaries.Add(tema);
         var variante = app.RequestedThemeVariant;
         try

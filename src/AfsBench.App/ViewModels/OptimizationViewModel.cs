@@ -19,13 +19,10 @@ public sealed partial class AppRow(RunningApp app) : ObservableObject
 {
     public RunningApp App { get; } = app;
     public string Title => App.Title;
-    public string Detail => $"{App.Detail} · {Units.FormatBytes(App.MemoryBytes)} de RAM";
     /// <summary>O que o programa é, sem a memória (o quadro mostra a memória à parte).</summary>
     public string What => App.Detail;
     public string Memory => Units.FormatBytes(App.MemoryBytes);
     public bool Suggested => App.Suggested;
-    /// <summary>Recomendado: trabalha em segundo plano e quase nunca faz falta. Pode fechar: programa seu, aberto com janela.</summary>
-    public string Tag => App.Suggested ? "recomendado fechar" : "pode fechar";
     [ObservableProperty] public partial bool IsChecked { get; set; } = app.Suggested;
 }
 
@@ -107,14 +104,10 @@ public sealed partial class OptimizationViewModel : ObservableObject
     /// <summary>Abertos que não é recomendado fechar, com o motivo (para a lista não parecer incompleta).</summary>
     public ObservableCollection<KeptRow> Kept { get; } = [];
 
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(StateText))] [NotifyPropertyChangedFor(nameof(BigTitle))]
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(BigTitle))]
     [NotifyPropertyChangedFor(nameof(BigText))] public partial bool IsOn { get; private set; }
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
-
-    public string StateText => IsOn
-        ? "Modo jogo LIGADO. Tudo volta ao normal quando você desligar aqui ou fechar o AfsBench."
-        : "Modo jogo desligado. O Windows está do jeito que você deixou.";
 
     /// <summary>Título do quadro grande do modo jogo.</summary>
     public string BigTitle => IsOn ? "Modo jogo ligado" : "Modo jogo desligado";

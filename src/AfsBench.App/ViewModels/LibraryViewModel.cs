@@ -277,7 +277,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         await RefreshAsync();
         Message = profile.IsDefault
             ? $"{ed.Row.Name} volta a abrir do jeito normal."
-            : $"Perfil de {ed.Row.Name} salvo. Vale no próximo JOGAR.";
+            : $"Perfil de {ed.Row.Name} salvo. Vale no próximo Jogar.";
     }
 
     [RelayCommand]

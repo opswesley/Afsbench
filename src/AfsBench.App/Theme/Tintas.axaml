@@ -1,0 +1,34 @@
+<!-- Tintas do AfsBench. As variáveis (fundo, cartão, texto, destaques) são trocadas pelo ThemeManager conforme o
+     ambiente e o modo; as fixas (situação, peças, etiquetas) só mudam de claro para escuro. Os valores abaixo são
+     os de "noite" escuro, valendo até o ThemeManager aplicar o ambiente. -->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <SolidColorBrush x:Key="Afs.Bg" Color="#0a1228" />
+  <SolidColorBrush x:Key="Afs.Card" Color="#101b38" />
+  <SolidColorBrush x:Key="Afs.CardSolid" Color="#101b38" />
+  <SolidColorBrush x:Key="Afs.Field" Color="#17244a" />
+  <SolidColorBrush x:Key="Afs.AccentA" Color="#3ed6ff" />
+  <SolidColorBrush x:Key="Afs.AccentB" Color="#ff8a5c" />
+  <SolidColorBrush x:Key="Afs.AccentC" Color="#7cf0b0" />
+  <SolidColorBrush x:Key="Afs.Ok" Color="#5FE0A2" />
+  <SolidColorBrush x:Key="Afs.Warn" Color="#FFB347" />
+  <SolidColorBrush x:Key="Afs.Bad" Color="#FF6B86" />
+  <!-- Etiquetas: fundo suave (Soft) e texto (Ink) de cada situação; o ThemeManager troca por modo claro/escuro. -->
+  <SolidColorBrush x:Key="Afs.OkSoft" Color="#0F2E22" />
+  <SolidColorBrush x:Key="Afs.WarnSoft" Color="#2A2210" />
+  <SolidColorBrush x:Key="Afs.BadSoft" Color="#3A1420" />
+  <SolidColorBrush x:Key="Afs.OkInk" Color="#5FE0A2" />
+  <SolidColorBrush x:Key="Afs.WarnInk" Color="#FFB347" />
+  <SolidColorBrush x:Key="Afs.BadInk" Color="#FF6B86" />
+  <SolidColorBrush x:Key="Afs.Cpu" Color="#9B7BFF" />
+  <SolidColorBrush x:Key="Afs.Ram" Color="#3FD6C6" />
+  <SolidColorBrush x:Key="Afs.Gpu" Color="#FF9A52" />
+  <SolidColorBrush x:Key="Afs.Disk" Color="#5C9DFF" />
+  <SolidColorBrush x:Key="Afs.Game" Color="#FFD166" />
+
+  <SolidColorBrush x:Key="Afs.Line" Color="#283766" />
+  <SolidColorBrush x:Key="Afs.Muted" Color="#8c9ac4" />
+  <SolidColorBrush x:Key="Afs.Text" Color="#e9eeff" />
+
+  <FontFamily x:Key="Afs.Mono">Cascadia Mono, Consolas</FontFamily>
+</ResourceDictionary>

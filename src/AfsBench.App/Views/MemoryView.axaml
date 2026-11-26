@@ -261,7 +261,7 @@
             <StackPanel Spacing="2">
               <TextBlock Classes="small" Text="Último teste completo" />
               <TextBlock Text="{Binding LastTitle}" FontSize="16" FontWeight="Bold" />
-              <TextBlock Classes="small sub" Text="{Binding LastSub}" TextWrapping="Wrap" />
+              <TextBlock Classes="small" Margin="0,4,0,0" Text="{Binding LastSub}" TextWrapping="Wrap" />
             </StackPanel>
           </Border>
           <TextBlock Grid.Row="5" Classes="note" TextWrapping="Wrap" LineHeight="19"

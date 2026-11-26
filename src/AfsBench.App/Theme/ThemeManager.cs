@@ -51,7 +51,6 @@ public static class ThemeManager
         var text = Ambientes.ParseHex(p.Text);
         var a = Ambientes.ParseHex(p.A);
 
-        // Chaves novas.
         Set(app, "Afs.Bg", bg);
         Set(app, "Afs.Card", card);
         // Fundo das gavetas: o cartão sem transparência (no Vidro o cartão é quase todo transparente).
@@ -68,20 +67,6 @@ public static class ThemeManager
         foreach (var (key, hex) in TagColors(light))
             Set(app, key, Color.Parse(hex));
 
-        // Chaves antigas, apontando para as novas até a limpeza final.
-        Set(app, "Afs.Background", bg);
-        Set(app, "Afs.Panel", card);
-        Set(app, "Afs.Surface", field);
-        Set(app, "Afs.Hover", field);
-        Set(app, "Afs.LineStrong", Mix(line, muted, 0.5));
-        Set(app, "Afs.Faint", Mix(muted, bg, 0.5));
-        Set(app, "Afs.Accent", a);
-        Set(app, "Afs.AccentDeep", Mix(a, bg, 0.2));
-        Set(app, "Afs.Warning", Color.Parse("#FFB347"));
-        Set(app, "Afs.Danger", Color.Parse("#FF6B86"));
-        Set(app, "Afs.OnPrimary", Opaque(bg));
-        Set(app, "Afs.PrimaryHover", Mix(text, bg, 0.85));
-
         app.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
     }
 
@@ -90,8 +75,6 @@ public static class ThemeManager
         if (app.TryGetResource(key, null, out var r) && r is SolidColorBrush brush)
             brush.Color = color;
     }
-
-    private static Color Opaque(Color c) => Color.FromRgb(c.R, c.G, c.B);
 
     /// <summary>A cor "top" pintada sobre "under" (que é opaca): o resultado não tem transparência.</summary>
     public static Color Opaque(Color top, Color under)
@@ -102,10 +85,4 @@ public static class ThemeManager
             (byte)Math.Round(top.G * a + under.G * (1 - a)),
             (byte)Math.Round(top.B * a + under.B * (1 - a)));
     }
-
-    /// <summary>Mistura de "from" com "to": amount é a parte de "from" (0 a 1). Ignora a transparência.</summary>
-    private static Color Mix(Color from, Color to, double amount) => Color.FromRgb(
-        (byte)Math.Round(from.R * amount + to.R * (1 - amount)),
-        (byte)Math.Round(from.G * amount + to.G * (1 - amount)),
-        (byte)Math.Round(from.B * amount + to.B * (1 - amount)));
 }

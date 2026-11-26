@@ -1,7 +1,14 @@
 using System.Text.RegularExpressions;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml.Styling;
+using Avalonia.Media;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 
 namespace AfsBench.App.Tests;
 
+[Collection("Headless")]
 public class ResourceTests
 {
     // Ícones que o visual novo usa (dock, peças, ações e redes). Têm de existir mesmo antes das telas citarem.
@@ -14,6 +21,123 @@ public class ResourceTests
         "leaf", "scale", "target", "flame",
         "twitch", "youtube", "tiktok"
     ];
+
+    private static IEnumerable<string> ArquivosDoApp(string padrao)
+    {
+        var src = Path.Combine(RaizDoRepo(), "src", "AfsBench.App");
+        return Directory.EnumerateFiles(src, padrao, SearchOption.AllDirectories)
+            .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)
+                        && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar));
+    }
+
+    [Fact]
+    public void Textos_SemTravessao()
+    {
+        var achados = ArquivosDoApp("*.axaml").Where(f => File.ReadAllText(f).Contains('—')).ToList();
+        Assert.True(achados.Count == 0, "Travessão nos textos da tela: " + string.Join(", ", achados.Select(Path.GetFileName)));
+    }
+
+    private static string SemComentarios(string xml) => Regex.Replace(xml, "<!--.*?-->", "", RegexOptions.Singleline);
+
+    [Fact]
+    public void Tintas_TodasAsChavesUsadasExistem()
+    {
+        // Definidas: x:Key dos .axaml e Resources["..."] dos .cs. Usadas: StaticResource/DynamicResource nos .axaml e
+        // os nomes entre aspas que o código procura (FindResource, TryFindResource e as chaves de cor das peças).
+        var definidas = new HashSet<string>();
+        foreach (var arq in ArquivosDoApp("*.axaml"))
+            foreach (Match m in Regex.Matches(File.ReadAllText(arq), @"x:Key=""([^""]+)"""))
+                definidas.Add(m.Groups[1].Value);
+        var codigos = ArquivosDoApp("*.cs").Select(File.ReadAllText).ToList();
+        foreach (var texto in codigos)
+            foreach (Match m in Regex.Matches(texto, @"Resources\[""([^""]+)""\]"))
+                definidas.Add(m.Groups[1].Value);
+
+        bool Nosso(string k) => k.StartsWith("Afs.", StringComparison.Ordinal) || k.StartsWith("Icon.", StringComparison.Ordinal)
+                                || k.StartsWith("Bench.", StringComparison.Ordinal);
+        var faltam = new SortedSet<string>();
+        foreach (var arq in ArquivosDoApp("*.axaml"))
+            foreach (Match m in Regex.Matches(SemComentarios(File.ReadAllText(arq)), @"\{(?:Static|Dynamic)Resource\s+([^\s}]+)\s*\}"))
+                if (Nosso(m.Groups[1].Value) && !definidas.Contains(m.Groups[1].Value))
+                    faltam.Add(m.Groups[1].Value + " (" + Path.GetFileName(arq) + ")");
+        foreach (var texto in codigos)
+            foreach (Match m in Regex.Matches(texto, @"""(Afs\.[A-Za-z]+)"""))
+                if (!definidas.Contains(m.Groups[1].Value))
+                    faltam.Add(m.Groups[1].Value + " (.cs)");
+        Assert.True(faltam.Count == 0, "Recursos que ninguém define: " + string.Join(", ", faltam));
+    }
+
+    // Abre toda tela e janela do programa com o tema de verdade (Tintas, ícones, Fluent e Rework no nível do
+    // Application, como no App.axaml): recurso que sumiu (StaticResource) estoura aqui, antes de o Lucas abrir a tela.
+    [Fact]
+    public Task Telas_TodasAbremComOTemaDeVerdade() => TileTests.Sessao.Dispatch(() => MachineArtTests.ComTemaDeVerdade(() =>
+    {
+        var app = Application.Current!;
+        var icones = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Icons.axaml") };
+        var fluent = new FluentTheme();
+        var rework = new StyleInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Rework.axaml") };
+        app.Resources.MergedDictionaries.Add(icones);
+        app.Styles.Add(fluent);
+        app.Styles.Add(rework);
+        var tinha = app.Resources.ContainsKey("Afs.Font");
+        app.Resources["Afs.Font"] = new FontFamily("avares://AfsBench/Assets/Fonts#Onest");
+        try
+        {
+            var tipos = typeof(AfsBench.App.Views.ShellView).Assembly.GetTypes()
+                .Where(t => !t.IsAbstract && t.Namespace is { } ns && ns.StartsWith("AfsBench.App", StringComparison.Ordinal)
+                            && (typeof(UserControl).IsAssignableFrom(t) || typeof(Window).IsAssignableFrom(t))
+                            && t.GetConstructor(Type.EmptyTypes) is not null)
+                .OrderBy(t => t.FullName).ToList();
+            Assert.Contains(tipos, t => t.Name == "GpuView");
+            Assert.Contains(tipos, t => t.Name == "ShellView");
+            Assert.Contains(tipos, t => t.Name == "ToastWindow");
+            foreach (var tipo in tipos)
+            {
+                try
+                {
+                    var objeto = Activator.CreateInstance(tipo)!;
+                    var janela = objeto as Window ?? new Window { Content = objeto, Width = 1200, Height = 800 };
+                    janela.Show();
+                    Dispatcher.UIThread.RunJobs();
+                    janela.Close();
+                }
+                catch (Exception e) when (e is not Xunit.Sdk.XunitException)
+                {
+                    throw new InvalidOperationException($"{tipo.Name} não abriu: {e.GetBaseException().Message}", e);
+                }
+            }
+            // O Avalonia não estoura nem avisa no log quando um StaticResource/DynamicResource não acha a chave (o pincel
+            // só fica vazio), então confere à parte: toda chave do tema que as telas citam tem de existir no Application.
+            foreach (var chave in ChavesDoTemaUsadas())
+                Assert.True(app.TryGetResource(chave, app.ActualThemeVariant, out _), $"{chave}: não existe no Application");
+        }
+        finally
+        {
+            if (!tinha) app.Resources.Remove("Afs.Font");
+            app.Styles.Remove(rework);
+            app.Styles.Remove(fluent);
+            app.Resources.MergedDictionaries.Remove(icones);
+        }
+    }), TestContext.Current.CancellationToken);
+
+    // Chaves do tema (Afs.* e Icon.*) citadas pelas telas, pelos controles e pelo código, menos as que a própria tela
+    // define (x:Key dentro de Views ou Overlay, ou Resources["..."] no código).
+    private static SortedSet<string> ChavesDoTemaUsadas()
+    {
+        var locais = new HashSet<string>();
+        foreach (var arq in ArquivosDoApp("*.axaml").Where(f => !f.Contains(Path.Combine("AfsBench.App", "Theme")) && !f.EndsWith("App.axaml")))
+            foreach (Match m in Regex.Matches(File.ReadAllText(arq), @"x:Key=""([^""]+)"""))
+                locais.Add(m.Groups[1].Value);
+        var usadas = new SortedSet<string>();
+        foreach (var arq in ArquivosDoApp("*.axaml"))
+            foreach (Match m in Regex.Matches(SemComentarios(File.ReadAllText(arq)), @"\{(?:Static|Dynamic)Resource\s+((?:Afs|Icon)\.[^\s}]+)\s*\}"))
+                usadas.Add(m.Groups[1].Value);
+        foreach (var arq in ArquivosDoApp("*.cs"))
+            foreach (Match m in Regex.Matches(File.ReadAllText(arq), @"""((?:Afs\.[A-Za-z]+)|(?:Icon\.[a-z-]+))"""))
+                usadas.Add(m.Groups[1].Value);
+        usadas.ExceptWith(locais);
+        return usadas;
+    }
 
     private static string RaizDoRepo()
     {

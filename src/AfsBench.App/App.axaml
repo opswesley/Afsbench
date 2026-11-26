@@ -7,12 +7,12 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <ResourceInclude Source="avares://AfsBench/Theme/Provisional.axaml" />
+        <ResourceInclude Source="avares://AfsBench/Theme/Tintas.axaml" />
         <ResourceInclude Source="avares://AfsBench/Theme/Icons.axaml" />
         <ResourceInclude Source="avares://AfsBench/Controls/Tile.axaml" />
         <ResourceInclude Source="avares://AfsBench/Controls/Drawer.axaml" />
       </ResourceDictionary.MergedDictionaries>
-      <!-- Fonte do visual novo (Onest, OFL). Ainda não é a fonte padrão do app. -->
+      <!-- Fonte do visual (Onest, OFL). -->
       <FontFamily x:Key="Afs.Font">avares://AfsBench/Assets/Fonts#Onest</FontFamily>
     </ResourceDictionary>
   </Application.Resources>
@@ -44,138 +44,7 @@
 
     <!-- Texto -->
     <Style Selector="TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource Afs.Text}" />
-    </Style>
-    <Style Selector="TextBlock.h1">
-      <Setter Property="FontSize" Value="26" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-    <Style Selector="TextBlock.sub">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="Foreground" Value="{StaticResource Afs.Muted}" />
-      <Setter Property="Margin" Value="0,4,0,0" />
-    </Style>
-    <Style Selector="TextBlock.label">
-      <Setter Property="FontSize" Value="10.5" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource Afs.Muted}" />
-      <Setter Property="Margin" Value="0,0,0,8" />
-    </Style>
-    <Style Selector="TextBlock.muted">
-      <Setter Property="Foreground" Value="{StaticResource Afs.Muted}" />
-    </Style>
-    <Style Selector="TextBlock.mono">
-      <Setter Property="FontFamily" Value="{StaticResource Afs.Mono}" />
-    </Style>
-    <Style Selector="TextBlock.big">
-      <Setter Property="FontFamily" Value="{StaticResource Afs.Mono}" />
-      <Setter Property="FontSize" Value="24" />
-    </Style>
-    <Style Selector="TextBlock.huge">
-      <Setter Property="FontFamily" Value="{StaticResource Afs.Mono}" />
-      <Setter Property="FontSize" Value="40" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-    </Style>
-
-    <!-- Cartões -->
-    <Style Selector="Border.card">
-      <Setter Property="Background" Value="{StaticResource Afs.Surface}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Afs.Line}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="16" />
-      <Setter Property="Padding" Value="20" />
-    </Style>
-    <Style Selector="Border.tile">
-      <Setter Property="Background" Value="{StaticResource Afs.Surface}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Afs.Line}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="14" />
-      <Setter Property="Padding" Value="16,14" />
-    </Style>
-
-    <!-- Botões -->
-    <Style Selector="Button.primary">
-      <Setter Property="Background" Value="{StaticResource Afs.Text}" />
-      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="28,11" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Afs.PrimaryHover}" />
-      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
-    </Style>
-    <Style Selector="Button.danger">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{StaticResource Afs.Danger}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Afs.Danger}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Padding" Value="28,11" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.chip">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{StaticResource Afs.LineStrong}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="999" />
-      <Setter Property="Padding" Value="14,7" />
-      <Setter Property="FontSize" Value="12.5" />
-    </Style>
-    <Style Selector="Button.chip.selected">
-      <Setter Property="Background" Value="{StaticResource Afs.Text}" />
-      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Afs.Text}" />
-    </Style>
-    <Style Selector="Button.chip.selected /template/ ContentPresenter">
-      <Setter Property="Foreground" Value="{StaticResource Afs.OnPrimary}" />
-    </Style>
-
-    <!-- Navegação lateral -->
-    <Style Selector="ListBox.nav">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem">
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem:selected /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem Border.pill">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem:pointerover Border.pill">
-      <Setter Property="Background" Value="{StaticResource Afs.Hover}" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem:selected Border.pill">
-      <Setter Property="Background" Value="{StaticResource Afs.Hover}" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem:selected Border.bar">
-      <Setter Property="Background" Value="{StaticResource Afs.Accent}" />
-    </Style>
-    <Style Selector="ListBox.nav ListBoxItem:selected TextBlock.navtext">
-      <Setter Property="Foreground" Value="{StaticResource Afs.Text}" />
-    </Style>
-
-    <!-- Medidores -->
-    <Style Selector="ProgressBar.meter">
-      <Setter Property="Height" Value="6" />
-      <Setter Property="MinHeight" Value="6" />
-      <Setter Property="CornerRadius" Value="3" />
-      <Setter Property="Background" Value="{StaticResource Afs.Line}" />
-      <Setter Property="Foreground" Value="{StaticResource Afs.Accent}" />
-    </Style>
-    <Style Selector="ProgressBar.meter.alerta">
-      <Setter Property="Foreground" Value="{StaticResource Afs.Warning}" />
-    </Style>
-    <Style Selector="ProgressBar.meter.perigo">
-      <Setter Property="Foreground" Value="{StaticResource Afs.Danger}" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
     </Style>
 
     <!-- Barra de rolagem fina -->

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Threading;
 
 namespace AfsBench.App.Devices;
@@ -20,7 +21,7 @@ public partial class ToastWindow : Window
     {
         Heading.Text = title;
         Body.Text = text;
-        Glyph.Text = arrived ? "" : ""; // USB / desligado
+        Glyph.Data = (Geometry?)(Application.Current?.FindResource(arrived ? "Icon.plug" : "Icon.unplug")); // conectou / desconectou
         if (!IsVisible)
             Show();
         if (Screens.Primary is { } screen)

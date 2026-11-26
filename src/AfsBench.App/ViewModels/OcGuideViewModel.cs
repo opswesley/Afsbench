@@ -35,7 +35,6 @@ public sealed partial class OcGuideViewModel(Func<HardwareInventory?> inventory,
 
     [ObservableProperty] public partial string Title { get; private set; } = "Overclock na BIOS";
     [ObservableProperty] public partial string Summary { get; private set; } = "";
-    [ObservableProperty] public partial string Platform { get; private set; } = "";
     [ObservableProperty] public partial IReadOnlyList<OcCheckRow> Checks { get; private set; } = [];
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSteps))] public partial IReadOnlyList<OcStep> Steps { get; private set; } = [];
     public bool HasSteps => Steps.Count > 0;
@@ -117,7 +116,6 @@ public sealed partial class OcGuideViewModel(Func<HardwareInventory?> inventory,
                 (_, { } m) => $"{m / 1000.0:0.0#} GHz",
                 _ => "sem leitura",
             } + (string.IsNullOrWhiteSpace(cpuInfo.Socket) ? "" : $", {cpuInfo.Socket}");
-        Platform = $"{CpuName}, {BoardName}, {BoardNote}";
     }
 
     /// <summary>"Intel(R) Xeon(R) CPU E5-2667 v4 @ 3.20GHz" vira "Intel Xeon E5-2667 v4".</summary>
