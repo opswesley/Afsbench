@@ -77,7 +77,14 @@ public sealed partial class GamesViewModel
     /// <summary>Ao abrir o Histórico, cada linha pega a capa do jogo (a Biblioteca carrega as imagens depois da tela).</summary>
     partial void OnTabChanged(string value)
     {
-        if (value != "historico" || FindArt is null)
+        if (value == "historico")
+            RefreshRowArt();
+    }
+
+    /// <summary>Dá a capa às linhas que ainda não têm (ao abrir a aba, ao entrar linha nova e quando a Biblioteca termina de ler).</summary>
+    public void RefreshRowArt()
+    {
+        if (FindArt is null)
             return;
         var cache = new Dictionary<string, GameArtImage?>(StringComparer.CurrentCultureIgnoreCase);
         GameArtImage? Of(GameInfo g) => cache.TryGetValue(g.Name, out var a) ? a : cache[g.Name] = FindArt(g);

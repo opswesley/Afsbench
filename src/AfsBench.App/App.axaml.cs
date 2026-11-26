@@ -422,7 +422,7 @@ public partial class App : Application
                     return source is not null && GameArt.Icon(source) is { } px ? new GameArtImage(ToBitmap(px), false) : null;
                 },
             };
-            _ = library.RefreshAsync();
+            _ = library.RefreshAsync().ContinueWith(_ => Dispatcher.UIThread.Post(games.RefreshRowArt), TaskScheduler.Default);
             // Jogos > Agora: a capa do jogo aberto é a mesma da Biblioteca (já carregada, nada é lido de novo).
             games.FindArt = g => library.ArtFor(g.Name);
             var fpsDb = new FpsDatabase(paths);

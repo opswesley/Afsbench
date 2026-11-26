@@ -239,10 +239,13 @@ public sealed class GamesViewTests
         var (bmp, pintados) = MachineArtTests.Renderizar(janela, w, h);
         Assert.True(pintados > w * h / 2, $"{nome}: só {pintados} pixels pintados");
 
+        janela.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
         // A galeria inteira (31 modelos), um só escolhido.
         Assert.Equal(31, view.GetVisualDescendants().OfType<AfsBench.App.Overlay.OverlayThumb>().Count());
         Assert.Single(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("mc") && b.Classes.Contains("sel"));
-        Assert.All(view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("mc")), b => Assert.True(b.Bounds.Width > 200));
+        Assert.All(view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("mc")), b => Assert.True(b.Bounds.Width > 200, $"{nome}: cartao {b.Bounds.Width} em {b.Bounds.X} item {view.GetVisualDescendants().OfType<WrapPanel>().First().ItemWidth} todos {string.Join(',', view.GetVisualDescendants().OfType<Border>().Where(q => q.Classes.Contains("mc")).Select(q => (int)q.Bounds.Width))}"));
         // Nada de texto cortado nos cartões de cima.
         foreach (var t in raiz.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && t.TextWrapping == TextWrapping.Wrap))
             Assert.True(t.DesiredSize.Height <= t.Bounds.Height + 1, $"{nome}: texto cortado: {t.Text}");

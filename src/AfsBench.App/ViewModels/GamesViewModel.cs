@@ -374,7 +374,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             Sessions.Add(ToRow(s));
         tracker.Updated += live => post(() => Apply(live));
         tracker.CaptureSaved += r => post(() => OnCaptureSaved(r));
-        tracker.SessionSaved += r => post(() => { Sessions.Insert(0, ToRow(r)); RefreshReportGames(); });
+        tracker.SessionSaved += r => post(() => { Sessions.Insert(0, ToRow(r)); RefreshRowArt(); RefreshReportGames(); });
         if (tracker.Start() is { } error)
         {
             unavailable = true;
@@ -506,6 +506,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     public void OnCaptureSaved(CaptureRecord r)
     {
         Captures.Insert(0, new CaptureRow(r, NoteChanged));
+        RefreshRowArt();
         Hint = "Gravação salva";
     }
 

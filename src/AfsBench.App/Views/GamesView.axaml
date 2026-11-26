@@ -346,7 +346,7 @@
             TextElement.FontFamily="{DynamicResource Afs.Font}">
         <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
           <Border Classes="pc" Padding="20,18">
-            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="14">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="14">
               <TextBlock Text="Overlay na tela do jogo" FontSize="16" FontWeight="Bold" />
               <TextBlock Grid.Row="1" Classes="small" FontSize="13" TextWrapping="Wrap"
                          Text="Ligado: fica sempre na tela, com ou sem jogo. Desligado: não aparece. O clique passa direto para o jogo (use janela sem bordas ou a tela cheia otimizada)." />
@@ -365,13 +365,13 @@
                 </Button>
               </Grid>
               <!-- As teclas se trocam no painel de Configurações (pincel do dock, aba Teclas) -->
-              <TextBlock Grid.Row="3" Classes="small" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Bottom">
-                <Run Text="Teclas: mostrar ou esconder o overlay" />
-                <Run Text="{Binding OverlayKeyName}" FontWeight="SemiBold" />
-                <Run Text=" e gravar benchmark" />
-                <Run Text="{Binding KeyName}" FontWeight="SemiBold" />
-                <Run Text=". Troque em Configurações, no pincel do dock." />
-              </TextBlock>
+              <Border Grid.Row="3" Classes="in">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Classes="lb" Text="Modelo em uso" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding SelectedStyleName}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </Border>
+              <TextBlock Grid.Row="4" Classes="small" FontSize="13" TextWrapping="Wrap"><Run Text="Teclas: mostrar ou esconder o overlay " /><Run Text="{Binding OverlayKeyName}" FontWeight="SemiBold" /><Run Text=" e gravar benchmark " /><Run Text="{Binding KeyName}" FontWeight="SemiBold" /><Run Text=". Troque em Configurações, no pincel do dock." /></TextBlock>
             </Grid>
           </Border>
 
@@ -442,11 +442,11 @@
                 </Grid>
               </Border>
             </Grid>
-            <ItemsControl ItemsSource="{Binding VisibleStyles}">
+            <ItemsControl Name="Gallery" ItemsSource="{Binding VisibleStyles}" Margin="0,0,-12,0">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:OverlayStyleOption">
-                  <Border Classes="mc" Classes.sel="{Binding IsSelected}" Width="238" Margin="0,0,12,12">
+                  <Border Classes="mc" Classes.sel="{Binding IsSelected}" Margin="0,0,12,12">
                     <StackPanel Spacing="8">
                       <Button Padding="0" CornerRadius="10" Background="#FF0A0A10" HorizontalAlignment="Stretch" Height="150" ToolTip.Tip="Usar este modelo"
                               Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SelectStyleCommand}" CommandParameter="{Binding}">
@@ -480,7 +480,7 @@
               <TextBlock Text="Gravações" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
               <TextBlock Classes="small" Text="trechos que você mediu com a tecla, com a anotação da configuração" VerticalAlignment="Center" />
             </StackPanel>
-            <Grid ColumnDefinitions="100,280,110,*,70,70,70,84,36" ColumnSpacing="14" Margin="14,0,26,0">
+            <Grid ColumnDefinitions="100,230,100,*,70,70,70,84,36" ColumnSpacing="14" Margin="14,0,26,0">
               <TextBlock Classes="small" FontSize="12" Text="Data" />
               <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
               <TextBlock Grid.Column="2" Classes="small" FontSize="12" Text="Resolução" />
@@ -504,7 +504,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:CaptureRow">
                     <Border Classes="tr" Margin="0,0,12,6">
-                      <Grid ColumnDefinitions="100,280,110,*,70,70,70,84,36" ColumnSpacing="14">
+                      <Grid ColumnDefinitions="100,230,100,*,70,70,70,84,36" ColumnSpacing="14">
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                           <Border Classes="cov" Width="30" Height="40">
@@ -546,7 +546,7 @@
               <TextBlock Text="Partidas" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
               <TextBlock Classes="small" Text="resumo automático quando o jogo fecha (a partir de 1 minuto)" VerticalAlignment="Center" />
             </StackPanel>
-            <Grid Grid.Row="1" ColumnDefinitions="100,280,100,110,70,70,70,84,*" ColumnSpacing="14" Margin="14,0,26,0">
+            <Grid Grid.Row="1" ColumnDefinitions="100,230,90,100,70,70,70,84,*" ColumnSpacing="14" Margin="14,0,26,0">
               <TextBlock Classes="small" FontSize="12" Text="Data" />
               <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
               <TextBlock Grid.Column="2" Classes="small" FontSize="12" Text="Duração" />
@@ -572,7 +572,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:SessionRow">
                     <Border Classes="tr" Margin="0,0,12,6">
-                      <Grid ColumnDefinitions="100,280,100,110,70,70,70,84,*" ColumnSpacing="14">
+                      <Grid ColumnDefinitions="100,230,90,100,70,70,70,84,*" ColumnSpacing="14">
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                           <Border Classes="cov" Width="30" Height="40">

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.VisualTree;
 
 namespace AfsBench.App.Views;
 
@@ -25,11 +26,27 @@ public partial class GamesView : UserControl
     public GamesView()
     {
         InitializeComponent();
+        Gallery.SizeChanged += (_, e) => AjustarGaleria(e.NewSize.Width);
+        Gallery.LayoutUpdated += (_, _) => AjustarGaleria(Gallery.Bounds.Width);
         Scroll.PropertyChanged += (_, e) =>
         {
             if (e.Property == ScrollViewer.ViewportProperty)
                 Ajustar();
         };
+    }
+
+    /// <summary>Largura mínima de um cartão de modelo; as colunas dividem a largura toda (sem sobra à direita).</summary>
+    private const double ModelCardMin = 250;
+
+    private void AjustarGaleria(double largura)
+    {
+        if (largura <= 0 || Gallery.GetVisualDescendants().OfType<WrapPanel>().FirstOrDefault() is not { } painel)
+            return;
+        // A galeria tem 12 de margem negativa à direita: o último cartão encosta na borda do cartão de fundo.
+        var colunas = Math.Max(1, (int)(largura / ModelCardMin));
+        var item = Math.Floor(largura / colunas * 10) / 10;
+        if (double.IsNaN(painel.ItemWidth) || Math.Abs(painel.ItemWidth - item) > 0.05)
+            painel.ItemWidth = item;
     }
 
     /// <summary>A aba Agora tem a altura da janela (não rola). Existe para os testes.</summary>
