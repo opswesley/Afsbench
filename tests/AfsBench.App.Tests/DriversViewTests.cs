@@ -222,6 +222,8 @@ public sealed class DriversViewTests
         // Os três quadros têm o mesmo fundo e as bordas de baixo alinhadas.
         var q = new[] { "CartaoPlaca", "CartaoWu", "CartaoCopia" }.Select(n => view.FindControl<Border>(n)!).ToList();
         Assert.All(q, c => Assert.Equal(Baixo(q[0], root), Baixo(c, root), 1.5));
+        Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.StartsWith("Consultar não muda nada; só os botões de instalar mudam") == true);
+        Assert.Equal("Huananzhi X99-H9S", view.FindControl<TextBlock>("PlacaNome")!.Text);
         Assert.Equal("última cópia: 15/11/2026, 38 drivers", view.FindControl<Border>("UltimaCopia")!.GetVisualDescendants().OfType<TextBlock>().Single().Text);
         Assert.False(view.FindControl<Border>("SemCopia")!.IsEffectivelyVisible);
 
@@ -308,6 +310,7 @@ public sealed class DriversViewTests
 
         // Placa-mãe sem página de suporte: o botão não aparece (a placa X99 não tem).
         Assert.Contains("X99-H9S", vm.BoardText);
+        Assert.True(view.FindControl<TextBlock>("SemSuporte")!.IsEffectivelyVisible);
         Assert.False(view.GetVisualDescendants().OfType<Button>().First(b => b.Name == "Suporte").IsEffectivelyVisible);
 
         // O Parar existe enquanto algo roda: a faixa de resposta tem o botão ligado ao comando.
@@ -327,5 +330,32 @@ public sealed class DriversViewTests
         Assert.Equal("última cópia: 15/11/2026, 38 drivers", DriversViewModel.BackupLine(new BackupInfo(new DateTime(2026, 11, 15), 38)));
         Assert.Equal("última cópia: 02/01/2026, 1 driver", DriversViewModel.BackupLine(new BackupInfo(new DateTime(2026, 1, 2), 1)));
         Assert.Null(DriversViewModel.BackupLine(null));
+    }
+
+    [Fact]
+    public void Drivers_Vram_VemDoDirectX_ENaoDoLimiteDeQuatroGigasDoWmi()
+    {
+        const long oito = 8L << 30, quatro = 4L * 1024 * 1024 * 1024 - 1;
+        // A RTX 5060 de 8 GB: o WMI diz 4 GB (limite de 32 bits), o DirectX diz 8 GB, e vale o do DirectX.
+        Assert.Equal(oito, DriverUpdates.PickVram(oito, quatro));
+        // Sem resposta do DirectX, sobra o que o WMI deu.
+        Assert.Equal(quatro, DriverUpdates.PickVram(null, quatro));
+        Assert.Equal(quatro, DriverUpdates.PickVram(0, quatro));
+        // E o desenho da placa de 8 GB não sai como integrada.
+        Assert.False(AfsBench.Core.Presentation.PartArtSpec.Gpu("NVIDIA GeForce RTX 5060", DriverUpdates.PickVram(oito, quatro)).Integrated);
+    }
+
+    [Fact]
+    public void Drivers_FraseDeConsulta_SoQuandoAsEtiquetasNaoDizemOMesmo()
+    {
+        var linha = new GpuDriverRow(new GpuDriverStatus { Vendor = "NVIDIA", GpuName = "NVIDIA GeForce RTX 5060", Installed = "581.57" });
+        Assert.False(linha.ShowMessage);
+        linha.Message = "Consultando...";
+        Assert.True(linha.ShowMessage);
+        linha.UpdateAvailable = true;
+        Assert.False(linha.ShowMessage);
+        linha.UpdateAvailable = false;
+        linha.UpToDate = true;
+        Assert.False(linha.ShowMessage);
     }
 }

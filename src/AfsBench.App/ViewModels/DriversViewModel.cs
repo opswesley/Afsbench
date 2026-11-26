@@ -21,10 +21,13 @@ public sealed partial class GpuDriverRow(GpuDriverStatus status) : ObservableObj
 
     /// <summary>"Game Ready, 640 MB": o tipo do driver e o tamanho do download.</summary>
     [ObservableProperty] public partial string? LatestSub { get; set; }
-    [ObservableProperty] public partial string? Message { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMessage))] public partial string? Message { get; set; }
     [ObservableProperty] public partial bool CanInstall { get; set; }
-    [ObservableProperty] public partial bool UpdateAvailable { get; set; }
-    [ObservableProperty] public partial bool UpToDate { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMessage))] public partial bool UpdateAvailable { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowMessage))] public partial bool UpToDate { get; set; }
+
+    /// <summary>A frase só aparece quando as etiquetas "versão nova" / "em dia" não dizem o mesmo (erro, AMD, "Consultando...").</summary>
+    public bool ShowMessage => Message is not null && !UpdateAvailable && !UpToDate;
 
     public bool HasLatest => Latest is not null;
     public string LatestShown => Latest ?? "-";
@@ -79,7 +82,9 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     [ObservableProperty] public partial string? Message { get; private set; }
     [ObservableProperty] public partial double Progress { get; private set; }
     [ObservableProperty] public partial string BoardText { get; private set; } = "Lendo a placa-mãe...";
-    [ObservableProperty] public partial string? SupportUrl { get; private set; }
+    [ObservableProperty] public partial string BiosText { get; private set; } = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NoSupport))] public partial bool BoardKnown { get; private set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NoSupport))] public partial string? SupportUrl { get; private set; }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasBackup), nameof(NoBackup))]
     public partial string? BackupText { get; private set; }
@@ -95,6 +100,7 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     public bool HasOthers => OtherGpus.Count > 0;
     public bool HasBackup => BackupText is not null;
     public bool NoBackup => BackupText is null;
+    public bool NoSupport => BoardKnown && SupportUrl is null;
     public string ChannelName => Studio ? "Studio" : "Game Ready";
 
     partial void OnChannelIndexChanged(int value)
@@ -120,8 +126,9 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
         foreach (var g in Gpus.Where(g => g != Main))
             OtherGpus.Add(g);
         OnPropertyChanged(nameof(HasOthers));
-        BoardText = $"{board.Maker} {board.Model}".Trim() + (board.Bios.Length > 0 ? $" · BIOS {board.Bios}" : "") +
-                    (board.SupportUrl.Length == 0 ? " · fabricante sem página de suporte conhecida (comum em placas X99 chinesas)" : "");
+        BoardText = $"{board.Maker} {board.Model}".Trim() is { Length: > 0 } nome ? nome : "Placa-mãe não identificada";
+        BiosText = board.Bios.Length > 0 ? $"BIOS {board.Bios}" : "BIOS não informada";
+        BoardKnown = true;
         SupportUrl = board.SupportUrl.Length > 0 ? board.SupportUrl : null;
         Installed.Clear();
         foreach (var d in list)

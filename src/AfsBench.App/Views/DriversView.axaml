@@ -82,7 +82,7 @@
                   </StackPanel>
                 </StackPanel>
                 <TextBlock Classes="small" FontSize="12.5" Text="{Binding Message}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"
-                           IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                           IsVisible="{Binding ShowMessage}" />
               </StackPanel>
 
               <StackPanel Grid.Column="2" Width="300" Spacing="8" VerticalAlignment="Center">
@@ -119,7 +119,7 @@
                   </Button>
                 </Grid>
                 <TextBlock Classes="small" TextWrapping="Wrap"
-                           Text="Baixa do site oficial, confere a assinatura e tenta criar um ponto de restauração." />
+                           Text="Consultar não muda nada; só os botões de instalar mudam. Instalar baixa do site oficial, confere a assinatura e tenta criar um ponto de restauração." />
               </StackPanel>
             </Grid>
 
@@ -148,10 +148,10 @@
         </Grid>
       </Border>
 
-      <!-- Placa-mãe, Windows Update e cópia de segurança -->
+      <!-- Placa-mãe, Windows Update e cópia de segurança: três cartões do mesmo tamanho, com o texto em cima e os botões embaixo -->
       <Grid Name="Quadros" Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="12">
         <Border Name="CartaoPlaca" Classes="rcard" Padding="18,16">
-          <StackPanel Spacing="10">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Grid Width="34" Height="34">
                 <Border CornerRadius="10" Background="{DynamicResource Afs.Ok}" Opacity="0.18" />
@@ -159,21 +159,36 @@
               </Grid>
               <TextBlock Classes="qtitle" Text="Placa-mãe" />
             </StackPanel>
-            <TextBlock Text="{Binding BoardText}" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
-                       Text="Chipset, áudio, rede e BIOS vêm do fabricante da placa; o Windows Update cobre o resto." />
-            <Button Name="Suporte" Classes="soft" HorizontalAlignment="Left" Command="{Binding OpenSupportCommand}"
+            <StackPanel Grid.Row="1" Spacing="6">
+              <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
+                         Text="Chipset, áudio, rede e BIOS vêm do fabricante da placa; o Windows Update cobre o resto." />
+              <Border Classes="drow" Padding="12,6">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Classes="small" Text="Placa" VerticalAlignment="Center" />
+                  <TextBlock Name="PlacaNome" Grid.Column="1" Text="{Binding BoardText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Right" />
+                </Grid>
+              </Border>
+              <Border Classes="drow" Padding="12,6">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Classes="small" Text="BIOS" VerticalAlignment="Center" />
+                  <TextBlock Name="PlacaBios" Grid.Column="1" Text="{Binding BiosText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Right" />
+                </Grid>
+              </Border>
+            </StackPanel>
+            <Button Name="Suporte" Grid.Row="2" Classes="soft" HorizontalAlignment="Left" Command="{Binding OpenSupportCommand}"
                     IsVisible="{Binding SupportUrl, Converter={x:Static ObjectConverters.IsNotNull}}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic" Data="{DynamicResource Icon.external}" Stroke="{Binding $parent[Button].Foreground}" />
                 <TextBlock Text="Página de suporte" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-          </StackPanel>
+            <TextBlock Name="SemSuporte" Grid.Row="2" Classes="small" TextWrapping="Wrap" VerticalAlignment="Center" IsVisible="{Binding NoSupport}"
+                       Text="Fabricante sem página de suporte conhecida (comum em placas X99 chinesas)." />
+          </Grid>
         </Border>
 
         <Border Name="CartaoWu" Grid.Column="1" Classes="rcard" Padding="18,16">
-          <StackPanel Spacing="10">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Grid Width="34" Height="34">
                 <Border CornerRadius="10" Background="{DynamicResource Afs.AccentA}" Opacity="0.18" />
@@ -181,24 +196,29 @@
               </Grid>
               <TextBlock Classes="qtitle" Text="Windows Update" />
             </StackPanel>
-            <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
-                       Text="Drivers da Microsoft para as peças deste PC que ainda não estão instalados. Buscar não instala nada." />
-            <ScrollViewer Name="ListaWu" MaxHeight="104" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          IsVisible="{Binding WindowsUpdate.Count}">
-              <ItemsControl ItemsSource="{Binding WindowsUpdate}" Margin="0,0,8,0">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:WuRow">
-                    <Border Classes="drow" Padding="12,6">
-                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Title}" MinHeight="0" />
-                        <TextBlock Grid.Column="1" Classes="small" Text="{Binding Size}" VerticalAlignment="Center" />
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </ScrollViewer>
-            <StackPanel Orientation="Horizontal" Spacing="8">
+            <StackPanel Grid.Row="1" Spacing="6">
+              <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
+                         Text="Drivers da Microsoft para as peças deste PC que ainda não estão instalados. Buscar não instala nada." />
+              <Border Name="WuVazio" Classes="drow" Padding="12,6" IsVisible="{Binding !WindowsUpdate.Count}">
+                <TextBlock Classes="small" Text="Nada buscado ainda. Toque em Buscar." />
+              </Border>
+              <ScrollViewer Name="ListaWu" MaxHeight="104" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                            IsVisible="{Binding WindowsUpdate.Count}">
+                <ItemsControl ItemsSource="{Binding WindowsUpdate}" Margin="0,0,8,0">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WuRow">
+                      <Border Classes="drow" Padding="12,6">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                          <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Title}" MinHeight="0" />
+                          <TextBlock Grid.Column="1" Classes="small" Text="{Binding Size}" VerticalAlignment="Center" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </StackPanel>
+            <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
               <Button Name="Buscar" Classes="soft" Command="{Binding SearchWindowsUpdateCommand}" IsEnabled="{Binding !IsBusy}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Path Classes="ic" Data="{DynamicResource Icon.search}" Stroke="{Binding $parent[Button].Foreground}" />
@@ -208,11 +228,11 @@
               <Button Name="InstalarMarcados" Classes="rprimary" Content="Instalar marcados" Command="{Binding InstallWindowsUpdateCommand}"
                       IsEnabled="{Binding !IsBusy}" IsVisible="{Binding WindowsUpdate.Count}" />
             </StackPanel>
-          </StackPanel>
+          </Grid>
         </Border>
 
         <Border Name="CartaoCopia" Grid.Column="2" Classes="rcard" Padding="18,16">
-          <StackPanel Spacing="10">
+          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <Grid Width="34" Height="34">
                 <Border CornerRadius="10" Background="{DynamicResource Afs.Cpu}" Opacity="0.18" />
@@ -220,17 +240,29 @@
               </Grid>
               <TextBlock Classes="qtitle" Text="Cópia de segurança" />
             </StackPanel>
-            <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
-                       Text="Copia todos os drivers de terceiros para Documentos\AfsBench-Drivers. Depois de formatar, reinstala de lá sem internet." />
-            <Border Name="UltimaCopia" Classes="tag ok" IsVisible="{Binding HasBackup}"><TextBlock Text="{Binding BackupText}" /></Border>
-            <Border Name="SemCopia" Classes="tag" IsVisible="{Binding NoBackup}"><TextBlock Text="nenhuma cópia ainda" /></Border>
-            <Button Name="Copiar" Classes="soft" HorizontalAlignment="Left" Command="{Binding BackupCommand}" IsEnabled="{Binding !IsBusy}">
+            <StackPanel Grid.Row="1" Spacing="6">
+              <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
+                         Text="Copia todos os drivers de terceiros. Depois de formatar, reinstala de lá sem internet." />
+              <Border Name="UltimaCopia" Classes="drow" Padding="12,6" IsVisible="{Binding HasBackup}">
+                <TextBlock Text="{Binding BackupText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              </Border>
+              <Border Name="SemCopia" Classes="drow" Padding="12,6" IsVisible="{Binding NoBackup}">
+                <TextBlock Classes="small" Text="nenhuma cópia ainda" />
+              </Border>
+              <Border Classes="drow" Padding="12,6">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Classes="small" Text="Pasta" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="Documentos\AfsBench-Drivers" TextTrimming="CharacterEllipsis" TextAlignment="Right" />
+                </Grid>
+              </Border>
+            </StackPanel>
+            <Button Name="Copiar" Grid.Row="2" Classes="soft" HorizontalAlignment="Left" Command="{Binding BackupCommand}" IsEnabled="{Binding !IsBusy}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="ic" Data="{DynamicResource Icon.save}" Stroke="{Binding $parent[Button].Foreground}" />
                 <TextBlock Text="Copiar drivers" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-          </StackPanel>
+          </Grid>
         </Border>
       </Grid>
 

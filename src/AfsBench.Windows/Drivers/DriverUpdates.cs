@@ -116,6 +116,9 @@ public static partial class DriverUpdates
         return [.. list.OrderBy(r => r.Class).ThenBy(r => r.Device)];
     }
 
+    /// <summary>A VRAM do DirectX (a de verdade); o AdapterRAM do WMI trava em 4 GB, então só vale se o DirectX não respondeu.</summary>
+    public static long PickVram(long? dxgiBytes, long wmiBytes) => dxgiBytes is > 0 ? dxgiBytes.Value : wmiBytes;
+
     /// <summary>"31.0.15.4601" (como o Windows mostra o driver da NVIDIA) vira "546.01".</summary>
     public static string NvidiaFriendly(string wmiVersion)
     {
@@ -156,7 +159,7 @@ public static partial class DriverUpdates
                     var g = new GpuDriverStatus
                     {
                         GpuName = name, Installed = ver, InstalledDate = date == "-" ? "" : date,
-                        VramBytes = o["AdapterRAM"] is uint ram ? ram : 0,
+                        VramBytes = PickVram(global::AfsBench.Windows.Inventory.GpuCaps.Read(name)?.DedicatedVramBytes, o["AdapterRAM"] is uint ram ? ram : 0),
                     };
                     if (maker.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
                     {

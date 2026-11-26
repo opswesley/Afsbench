@@ -5,11 +5,11 @@ namespace AfsBench.App.Views;
 public partial class DriversView : UserControl
 {
     /// <summary>
-    /// Altura mínima da página: o driver de vídeo em destaque (uns 215), os três quadros (uns 270) e a lista dos instalados com
+    /// Altura mínima da página: o driver de vídeo em destaque (uns 215), os três quadros (uns 310) e a lista dos instalados com
     /// o cabeçalho e umas cinco linhas. Em 1920x1040 o programa dá 843 à página; abaixo disso (tela baixa, ou aviso de
     /// administrador aberto) a página rola.
     /// </summary>
-    private const double MinPage = 680;
+    private const double MinPage = 725;
 
     public DriversView()
     {
