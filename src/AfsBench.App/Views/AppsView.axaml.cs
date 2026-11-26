@@ -8,7 +8,7 @@ public partial class AppsView : UserControl
     /// Altura mínima da página: a barra de abas, as cinco colunas (a mais cheia tem uns 650) e a faixa do driver. Em 1920x1040
     /// o programa dá 843 à página; abaixo disso (tela baixa, ou aviso de administrador aberto) a página rola.
     /// </summary>
-    private const double MinPage = 800;
+    private const double MinPage = 830;
 
     public AppsView()
     {

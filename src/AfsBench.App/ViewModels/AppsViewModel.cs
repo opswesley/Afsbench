@@ -148,7 +148,7 @@ public sealed partial class UpdateRow : ObservableObject
 public sealed record AppsBackend(
     bool Available,
     IReadOnlySet<string> InstalledNames,
-    IReadOnlyDictionary<string, string> IconFiles,
+    Func<IReadOnlyDictionary<string, string>> IconFiles,
     Func<string, IconPixels?> ExeIcon,
     Func<CancellationToken, Task<IReadOnlyList<AppUpdate>>> Updates,
     Func<string, CancellationToken, Task<IReadOnlyList<WingetPackage>>> Search,
@@ -158,7 +158,7 @@ public sealed record AppsBackend(
     public static AppsBackend Real()
     {
         var ok = Winget.Available;
-        return new AppsBackend(ok, ok ? Winget.InstalledNames() : [], ok ? Winget.InstalledIconFiles() : new Dictionary<string, string>(),
+        return new AppsBackend(ok, ok ? Winget.InstalledNames() : [], () => ok ? Winget.InstalledIconFiles() : new Dictionary<string, string>(),
             path => GameArt.Icon(path, 64), Winget.UpdatesAsync, Winget.SearchAsync, (id, upgrade, ct) => Winget.InstallAsync(id, ct, upgrade));
     }
 }
@@ -190,6 +190,7 @@ public sealed partial class AppsViewModel : ObservableObject
             row.PropertyChanged += OnRowChanged;
         }
         Updates.CollectionChanged += OnUpdatesChanged;
+        RefreshUpToDate();
         Filter();
         LoadInstalledIcons();
     }
@@ -244,6 +245,25 @@ public sealed partial class AppsViewModel : ObservableObject
     public int SelectedCount => Catalog.Count(r => r.IsChecked && !r.Installed);
     public string InstallText => SelectedCount switch { 0 => "Instalar marcados", 1 => "Instalar 1 marcado", var n => $"Instalar {n} marcados" };
 
+    /// <summary>Programas do catálogo que estão no PC e não têm versão nova na lista (o que o winget disse na última busca).</summary>
+    public ObservableCollection<CatalogRow> UpToDate { get; } = [];
+    public bool HasUpToDate => UpToDate.Count > 0;
+    /// <summary>Se já houve "Buscar atualizações": antes disso não se sabe se estão em dia.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(UpToDateTitle))] public partial bool Searched { get; private set; }
+    public string UpToDateTitle => Searched
+        ? $"Em dia ({UpToDate.Count})"
+        : $"Instalados do catálogo ({UpToDate.Count}): busque para ver se têm versão nova";
+
+    private void RefreshUpToDate()
+    {
+        var pending = Updates.Select(u => u.Update.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        UpToDate.Clear();
+        foreach (var r in Catalog.Where(r => r.Installed && !pending.Contains(r.App.WingetId)))
+            UpToDate.Add(r);
+        OnPropertyChanged(nameof(HasUpToDate));
+        OnPropertyChanged(nameof(UpToDateTitle));
+    }
+
     public bool HasSearchResults => SearchResults.Count > 0;
     /// <summary>Na aba Instalar, as colunas aparecem quando não há achados da busca no winget (que ocupam o lugar delas).</summary>
     public bool ShowColumns => IsInstallTab && !HasSearchResults;
@@ -260,6 +280,8 @@ public sealed partial class AppsViewModel : ObservableObject
             OnPropertyChanged(nameof(SelectedCount));
             OnPropertyChanged(nameof(InstallText));
         }
+        if (e.PropertyName is nameof(CatalogRow.Installed))
+            RefreshUpToDate();
     }
 
     private void OnUpdatesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -267,23 +289,29 @@ public sealed partial class AppsViewModel : ObservableObject
         OnPropertyChanged(nameof(UpdatesCount));
         OnPropertyChanged(nameof(HasUpdates));
         OnPropertyChanged(nameof(NoUpdates));
+        RefreshUpToDate();
     }
 
     /// <summary>
     /// Programa já instalado mostra o ícone do próprio .exe (o que o Windows usa), que vale mais que o guardado.
-    /// Lê em segundo plano, para a tela abrir sem esperar.
+    /// Lê em segundo plano, para a tela abrir sem esperar. Sem argumento, vale para todos os instalados.
     /// </summary>
-    private void LoadInstalledIcons()
+    private void LoadInstalledIcons(IEnumerable<CatalogRow>? only = null)
     {
-        var wanted = Catalog.Where(r => r.Installed).Select(r => (Row: r, File: IconFileFor(r.App))).Where(x => x.File is not null).ToList();
-        if (wanted.Count == 0)
+        var rows = (only ?? Catalog.Where(r => r.Installed)).ToList();
+        if (rows.Count == 0)
             return;
         _ = Task.Run(() =>
         {
-            foreach (var (row, file) in wanted)
+            IReadOnlyDictionary<string, string> files;
+            try { files = backend.IconFiles(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { return; }
+            foreach (var row in rows)
             {
+                if (IconFileFor(row.App, files) is not { } file)
+                    continue;
                 IconPixels? px;
-                try { px = backend.ExeIcon(file!); }
+                try { px = backend.ExeIcon(file); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { px = null; }
                 if (px is not null)
                     Dispatcher.UIThread.Post(() => row.Icon = AppIcons.FromPixels(px));
@@ -291,47 +319,89 @@ public sealed partial class AppsViewModel : ObservableObject
         });
     }
 
-    private string? IconFileFor(CatalogApp app)
+    private static string? IconFileFor(CatalogApp app, IReadOnlyDictionary<string, string> files)
     {
         foreach (var prefix in app.DisplayPrefix.Split('|'))
-            foreach (var (name, file) in backend.IconFiles)
+            foreach (var (name, file) in files)
                 if (prefix.StartsWith('=') ? name.Equals(prefix[1..], StringComparison.OrdinalIgnoreCase) : name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                     return file;
         return null;
     }
 
-    /// <summary>Monta as cinco colunas: os programas em ordem, cada categoria com o título, cortando por altura igual.</summary>
+    /// <summary>
+    /// Monta as cinco colunas. Cada categoria fica inteira numa coluna sempre que dá; só as grandes (Dev) se dividem, e aí o
+    /// título se repete na coluna seguinte ("Dev (continuação)"). Procura a menor altura de coluna que cabe em cinco.
+    /// </summary>
     private void Filter()
     {
         var q = Search.Trim();
         var groups = Catalog
             .Where(r => q.Length == 0 || r.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)
                         || r.Description.Contains(q, StringComparison.CurrentCultureIgnoreCase) || r.Category.Contains(q, StringComparison.CurrentCultureIgnoreCase))
-            .GroupBy(r => r.Category).ToList();
-        var total = groups.Sum(g => HeaderHeight + g.Count() * RowHeight);
-        var target = Math.Max(total / ColumnCount, RowHeight);
-        var cols = Enumerable.Range(0, ColumnCount).Select(_ => new List<ColumnEntry>()).ToList();
-        double done = 0;
-        foreach (var g in groups)
+            .GroupBy(r => r.Category).Select(g => (Title: g.Key, Rows: g.ToList())).ToList();
+        var low = (int)Math.Max(RowHeight + HeaderHeight, groups.Sum(g => HeaderHeight + g.Rows.Count * RowHeight) / ColumnCount);
+        // Categorias inteiras só se não deixarem uma coluna bem mais alta que as outras (30 de folga); senão divide e repete o título.
+        var (inteiras, alturaInteiras) = Menor(groups, low, false);
+        var (divididas, alturaDivididas) = Menor(groups, low, true);
+        var best = inteiras is not null && alturaInteiras <= (long)alturaDivididas + 30 ? inteiras : divididas ?? inteiras ?? [];
+        while (best.Count < ColumnCount)
+            best.Add([]);
+        Columns.Clear();
+        foreach (var c in best)
+            Columns.Add(new AppColumn(c));
+    }
+
+    private static (List<List<ColumnEntry>>? Colunas, int Altura) Menor(List<(string Title, List<CatalogRow> Rows)> groups, int low, bool splitSmall)
+    {
+        for (var t = low; t <= low + 1200; t++)
+            if (Layout(groups, t, splitSmall) is { } cols)
+                return (cols, t);
+        return (null, int.MaxValue);
+    }
+
+    /// <summary>Guloso: enche cada coluna até a altura dada. Devolve null se precisar de mais de cinco colunas.</summary>
+    private static List<List<ColumnEntry>>? Layout(List<(string Title, List<CatalogRow> Rows)> groups, double limit, bool splitSmall)
+    {
+        var cols = new List<List<ColumnEntry>> { new() };
+        double used = 0;
+        bool Next()
         {
-            // O título vai para a coluna do primeiro programa da categoria; se a categoria passa para a coluna seguinte, o resto segue sem título.
-            var header = true;
-            foreach (var row in g)
+            if (cols.Count >= ColumnCount)
+                return false;
+            cols.Add([]);
+            used = 0;
+            return true;
+        }
+        foreach (var (title, rows) in groups)
+        {
+            var need = HeaderHeight + rows.Count * RowHeight;
+            if (used > 0 && used + need > limit && need <= limit && !splitSmall && !Next())
+                return null;
+            var index = 0;
+            var first = true;
+            while (index < rows.Count)
             {
-                var col = Math.Min(ColumnCount - 1, (int)((done + HeaderHeight + RowHeight / 2) / target));
-                if (header)
+                var room = (int)((limit - used - HeaderHeight) / RowHeight);
+                // Ao dividir, nunca deixa um título com um programa só no fim da coluna.
+                if (room < Math.Min(2, rows.Count - index) && used > 0)
                 {
-                    cols[col].Add(new ColumnEntry(g.Key, null));
-                    header = false;
-                    done += HeaderHeight;
+                    if (!Next())
+                        return null;
+                    continue;
                 }
-                cols[col].Add(new ColumnEntry(null, row));
-                done += RowHeight;
+                var take = Math.Min(room, rows.Count - index);
+                if (take < 1)
+                    return null;
+                cols[^1].Add(new ColumnEntry(first ? title : title + " (continuação)", null));
+                cols[^1].AddRange(rows.Skip(index).Take(take).Select(r => new ColumnEntry(null, r)));
+                used += HeaderHeight + take * RowHeight;
+                index += take;
+                first = false;
+                if (index < rows.Count && !Next())
+                    return null;
             }
         }
-        Columns.Clear();
-        foreach (var c in cols)
-            Columns.Add(new AppColumn(c));
+        return cols;
     }
 
     [RelayCommand]
@@ -352,7 +422,7 @@ public sealed partial class AppsViewModel : ObservableObject
             foreach (var p in list.Take(30))
                 SearchResults.Add(new SearchRow(p));
             NotifyResults();
-            Message = list.Count == 0 ? "O winget não achou nada com esse nome." : $"{list.Count} resultado(s) no winget" + (list.Count > 30 ? " (mostrando 30)." : ".");
+            Message = list.Count == 0 ? "O winget não achou nada com esse nome." : $"{list.Count} {(list.Count == 1 ? "resultado" : "resultados")} no winget" + (list.Count > 30 ? " (mostrando 30)." : ".");
         }
         catch (OperationCanceledException) { Message = "Parado."; }
         finally { End(); }
@@ -403,6 +473,7 @@ public sealed partial class AppsViewModel : ObservableObject
                 {
                     row.Installed = true;
                     row.IsChecked = false;
+                    LoadInstalledIcons([row]);
                 }
             }
             Message = "Pronto. Veja o resultado ao lado de cada programa.";
@@ -421,9 +492,10 @@ public sealed partial class AppsViewModel : ObservableObject
         {
             var list = await backend.Updates(cts!.Token);
             Updates.Clear();
+            Searched = true;
             foreach (var u in list)
                 Updates.Add(new UpdateRow(u, Catalog.FirstOrDefault(r => r.App.WingetId.Equals(u.Id, StringComparison.OrdinalIgnoreCase))));
-            Message = list.Count == 0 ? "Tudo atualizado (entre os programas que o winget conhece)." : $"{list.Count} programa(s) com versão nova.";
+            Message = list.Count == 0 ? "Tudo atualizado (entre os programas que o winget conhece)." : $"{list.Count} {(list.Count == 1 ? "programa com versão nova" : "programas com versão nova")}.";
         }
         catch (OperationCanceledException) { Message = "Parado."; }
         finally { End(); }
@@ -444,7 +516,11 @@ public sealed partial class AppsViewModel : ObservableObject
             foreach (var row in rows)
             {
                 row.Status = "atualizando...";
-                row.Status = (await backend.Install(row.Update.Id, true, cts!.Token)).Message;
+                var (ok, text) = await backend.Install(row.Update.Id, true, cts!.Token);
+                row.Status = text;
+                // Atualizou: sai da lista e o número da aba diminui.
+                if (ok)
+                    Updates.Remove(row);
             }
             Message = "Pronto. Alguns programas pedem para fechar e abrir de novo.";
         }

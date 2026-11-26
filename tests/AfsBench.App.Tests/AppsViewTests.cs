@@ -40,6 +40,8 @@ public sealed class AppsViewTests
     private sealed class Mundo
     {
         public List<string> Pedidos { get; } = [];
+        /// <summary>O "DisplayIcon" do registro falso: o Postman passa a existir quando "instala".</summary>
+        public Dictionary<string, string> Arquivos { get; } = new() { ["Discord"] = @"C:\falso\Discord.exe" };
         public AppsViewModel Vm { get; }
 
         public Mundo(bool winget = true)
@@ -48,11 +50,11 @@ public sealed class AppsViewTests
             for (var i = 0; i < verde.Length; i += 4)
                 (verde[i], verde[i + 1], verde[i + 2], verde[i + 3]) = (0, 200, 0, 255);
             var backend = new AppsBackend(winget, Instalados,
-                new Dictionary<string, string> { ["Discord"] = @"C:\falso\Discord.exe" },
-                caminho => caminho.EndsWith("Discord.exe") ? new IconPixels(64, 64, verde) : null,
+                () => { lock (Pedidos) return new Dictionary<string, string>(Arquivos); },
+                caminho => caminho.StartsWith(@"C:\falso\") ? new IconPixels(64, 64, verde) : null,
                 _ => { Pedidos.Add("upgrade --lista"); return Task.FromResult<IReadOnlyList<AppUpdate>>(Novas); },
                 (q, _) => { Pedidos.Add("search " + q); return Task.FromResult<IReadOnlyList<WingetPackage>>([new("Spotify Premium", "Spotify.Spotify", "1.2.52"), new("Hollow Launcher", "Team.HollowLauncher", "1.2.0")]); },
-                (id, upgrade, _) => { Pedidos.Add((upgrade ? "upgrade " : "install ") + id); return Task.FromResult((true, upgrade ? "Atualizado." : "Instalado.")); });
+                (id, upgrade, _) => { Pedidos.Add((upgrade ? "upgrade " : "install ") + id); if (id == "Postman.Postman") lock (Pedidos) Arquivos["Postman"] = @"C:\falso\Postman.exe"; return Task.FromResult((true, upgrade ? "Atualizado." : "Instalado.")); });
             Vm = new AppsViewModel(() => null, backend);
         }
     }
@@ -157,6 +159,11 @@ public sealed class AppsViewTests
         if (salvar)
             Salvar(janela, w, h, nome);
 
+        // Cada coluna começa com título (categoria dividida repete o título) e a mais curta não fica longe da mais alta.
+        Assert.All(vm.Columns, c => Assert.True(c.Entries[0].IsHeader));
+        Assert.Contains(vm.Columns.SelectMany(c => c.Entries), e => e.Title == "Dev (continuação)");
+        Assert.Equal(vm.Catalog.Count, vm.Columns.Sum(c => c.Entries.Count(e => e.IsRow)));
+
         // Cinco colunas cheias, lado a lado, com todo o catálogo; nenhuma rola por dentro e nenhuma passa do fim da página.
         var colunas = view.FindControl<ItemsControl>("Colunas")!;
         var cartoes = colunas.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("rcard")).ToList();
@@ -220,7 +227,11 @@ public sealed class AppsViewTests
         Bombear(() => !vm.IsBusy && vm.Updates.Count > 0);
         Atualizar(janela);
         Assert.Equal(5, vm.UpdatesCount);
-        Assert.Equal("5 programa(s) com versão nova.", vm.Message);
+        Assert.Equal("5 programas com versão nova.", vm.Message);
+        // O que está instalado e não tem versão nova aparece embaixo, como "Em dia" (Steam, VLC, Git, Spotify e o Visual C++ 64).
+        Assert.Equal("Em dia (5)", vm.UpToDateTitle);
+        Assert.Equal(new[] { "Steam", "Visual C++ 2015-2022 (64 bits)", "VLC", "Git", "Spotify" }.Order(), vm.UpToDate.Select(r => r.Name).Order());
+        Assert.Equal(5, view.FindControl<Border>("Atualizacoes")!.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("arow") && b.IsEffectivelyVisible));
         // O número aparece na aba, a lista tem uma linha por programa e o ícone é o mesmo da lista de instalar.
         var emblema = view.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "5" && t.IsEffectivelyVisible);
         Assert.NotNull(emblema);
@@ -263,6 +274,8 @@ public sealed class AppsViewTests
         Clicar(Botao(view, vm.InstallSelectedCommand));
         Bombear(() => !vm.IsBusy);
         Assert.Equal(["install Microsoft.VCRedist.2015+.x86", "install Microsoft.DirectX", "install Postman.Postman"], mundo.Pedidos);
+        // Depois de instalar, o ícone passa a ser o do .exe do programa (Postman tinha só o guardado).
+        Bombear(() => vm.Catalog.First(r => r.Name == "Postman").Icon is WriteableBitmap);
         Assert.All(faltam, n => Assert.True(vm.Catalog.First(r => r.Name == n).Installed));
         Assert.Equal("Instalar marcados", vm.InstallText);
 
@@ -274,6 +287,7 @@ public sealed class AppsViewTests
         Bombear(() => !vm.IsBusy && vm.SearchResults.Count == 2);
         Atualizar(janela);
         Assert.Equal(["search spotify"], mundo.Pedidos);
+        Assert.Equal("2 resultados no winget.", vm.Message);
         Assert.True(view.FindControl<Border>("Achados")!.IsEffectivelyVisible);
         Assert.False(view.FindControl<ItemsControl>("Colunas")!.IsEffectivelyVisible);
         Clicar(Botao(view, vm.InstallFoundCommand, vm.SearchResults[1]));
@@ -298,11 +312,18 @@ public sealed class AppsViewTests
         Clicar(Botao(view, vm.UpdateOneCommand, vm.Updates[2]));
         Bombear(() => !vm.IsBusy);
         Assert.Equal(["upgrade --lista", "upgrade 7zip.7zip"], mundo.Pedidos);
-        Assert.Equal("Atualizado.", vm.Updates[2].Status);
+        // Atualizou: a linha sai da lista e o número da aba cai de 5 para 4.
+        Assert.Equal(4, vm.UpdatesCount);
+        Assert.DoesNotContain(vm.Updates, u => u.Update.Id == "7zip.7zip");
+        Assert.Contains(vm.UpToDate, r => r.Name == "7-Zip");
+        Atualizar(janela);
+        Assert.Contains(view.GetVisualDescendants().OfType<TextBlock>(), x => x.Text == "4" && x.IsEffectivelyVisible);
         mundo.Pedidos.Clear();
         Clicar(Botao(view, vm.UpdateAllCommand));
         Bombear(() => !vm.IsBusy);
-        Assert.Equal(["upgrade Discord.Discord", "upgrade OBSProject.OBSStudio", "upgrade 7zip.7zip", "upgrade Google.Chrome", "upgrade Fabricante.Programa"], mundo.Pedidos);
+        Assert.Equal(["upgrade Discord.Discord", "upgrade OBSProject.OBSStudio", "upgrade Google.Chrome", "upgrade Fabricante.Programa"], mundo.Pedidos);
+        Assert.Equal(0, vm.UpdatesCount);
+        Assert.False(vm.HasUpdates);
 
         janela.Close();
         Dispatcher.UIThread.RunJobs();

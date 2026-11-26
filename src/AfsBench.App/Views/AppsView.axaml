@@ -194,9 +194,9 @@
           <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
                      Text="O winget compara os programas instalados com o catálogo dele e mostra os que têm versão nova. Buscar não muda nada; só Atualizar instala." />
           <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Grid>
+            <StackPanel Spacing="8">
               <TextBlock IsVisible="{Binding NoUpdates}" Classes="small" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                         TextWrapping="Wrap" Margin="0,60,0,0" Text="Nenhuma atualização na lista. Use Buscar atualizações para perguntar ao winget." />
+                         TextWrapping="Wrap" Margin="0,18" Text="Nenhuma atualização na lista. Use Buscar atualizações para perguntar ao winget." />
               <ItemsControl ItemsSource="{Binding Updates}" Margin="0,0,10,0">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:UpdateRow">
@@ -229,7 +229,35 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-            </Grid>
+
+              <!-- Os instalados do catálogo que não têm versão nova (só o que o PC e o winget já disseram) -->
+              <StackPanel Spacing="8" IsVisible="{Binding HasUpToDate}" Margin="0,10,10,0">
+                <TextBlock Text="{Binding UpToDateTitle}" FontSize="14" FontWeight="Bold" />
+                <ItemsControl ItemsSource="{Binding UpToDate}" Margin="-4,0">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><UniformGrid Columns="5" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CatalogRow">
+                      <Border Classes="arow" Margin="4,0,4,8" MinHeight="44">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                          <Grid Width="28" Height="28" VerticalAlignment="Center">
+                            <Border CornerRadius="7" Background="White" IsVisible="{Binding HasIcon}">
+                              <Image RenderOptions.BitmapInterpolationMode="HighQuality" Source="{Binding Icon}" Width="20" Height="20" />
+                            </Border>
+                            <Border CornerRadius="7" Background="{Binding Brand}" IsVisible="{Binding !HasIcon}">
+                              <TextBlock Classes="letter" Text="{Binding Initial}" FontSize="14" />
+                            </Border>
+                          </Grid>
+                          <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                          <Border Grid.Column="2" Classes="tag ok" VerticalAlignment="Center"><TextBlock Text="instalado" /></Border>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
           </ScrollViewer>
         </Grid>
       </Border>
