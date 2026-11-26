@@ -397,6 +397,6 @@ public sealed partial class LibraryViewModel : ObservableObject
         var secs = mine.Sum(s => s.Fps.Measured.TotalSeconds);
         var avg = secs > 0 ? mine.Sum(s => s.Fps.Average * s.Fps.Measured.TotalSeconds) / secs : mine.Average(s => s.Fps.Average);
         var last = mine.Max(s => s.StartedAt).ToLocalTime();
-        return $"{mine.Count} partida(s), média de {Math.Round(avg).ToString("0", PtBr)} FPS, última em {last:dd/MM}";
+        return $"{mine.Count} {(mine.Count == 1 ? "partida" : "partidas")}, média de {Math.Round(avg).ToString("0", PtBr)} FPS, última em {last:dd/MM}";
     }
 }

@@ -39,8 +39,8 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.cv Grid.acts"><Setter Property="IsVisible" Value="False" /></Style>
-    <Style Selector="Border.cv:pointerover Grid.acts"><Setter Property="IsVisible" Value="True" /></Style>
-    <Style Selector="Border.cv:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Border.cv:pointerover Grid.acts, Border.cv:focus-within Grid.acts"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="Border.cv:pointerover, Border.cv:focus-within"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
     <Style Selector="Button.addtile">
       <Setter Property="Padding" Value="0" />
       <Setter Property="Background" Value="Transparent" />
@@ -62,10 +62,10 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid Name="Root" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12" Margin="0,0,0,8"
+  <Grid Name="Root" RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,8"
         TextElement.FontFamily="{DynamicResource Afs.Font}">
     <!-- Busca, filtros por loja, chaves e atualizar -->
-    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
       <Border Classes="field" Width="300" Height="40" VerticalAlignment="Top">
         <Grid ColumnDefinitions="Auto,*" Margin="14,0,8,0">
           <Path Classes="ic" Data="{DynamicResource Icon.search}" Stroke="{DynamicResource Afs.Muted}" />
@@ -96,7 +96,7 @@
     </Grid>
 
     <!-- Adicionar jogo: depois de arrastar ou escolher o .exe, conferir nome e loja -->
-    <Border Grid.Row="1" Classes="rcard" IsVisible="{Binding HasPending}" Padding="18,14">
+    <Border Grid.Row="1" Classes="rcard" IsVisible="{Binding HasPending}" Padding="18,14" Margin="0,0,0,12">
       <StackPanel Spacing="10">
         <TextBlock Classes="small" Text="{Binding PendingFile}" TextTrimming="CharacterEllipsis" />
         <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="10">
@@ -113,7 +113,7 @@
       </StackPanel>
     </Border>
 
-    <Border Grid.Row="2" Classes="rcard" Padding="18,12" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Border Grid.Row="2" Classes="rcard" Padding="18,12" Margin="0,0,0,12" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
       <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
     </Border>
 
@@ -123,7 +123,7 @@
         <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
         <ItemsControl.DataTemplates>
           <DataTemplate DataType="vm:LibraryRow">
-            <Border Classes="cv" Margin="0,0,14,14" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Afs.Field}"
+            <Border Classes="cv" Focusable="True" Margin="0,0,14,14" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Afs.Field}"
                     BorderBrush="Transparent" BorderThickness="2" BoxShadow="0 8 20 0 #66000000">
               <Panel>
                 <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill"
@@ -150,6 +150,7 @@
                   <StackPanel Spacing="6">
                     <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                     <TextBlock Text="{Binding Store}" FontSize="11.5" Foreground="#B8C2E0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Measured}" FontSize="11" Foreground="#B8C2E0" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Measured}" />
                     <Grid Classes="acts" ColumnDefinitions="*,*" ColumnSpacing="6">
                       <Button Classes="rprimary" Padding="0,8" HorizontalAlignment="Stretch"
                               Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).PlayCommand}" CommandParameter="{Binding}"

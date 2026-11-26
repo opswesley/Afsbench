@@ -19,7 +19,7 @@ public sealed class LibraryViewModelTests
             () => [Session("Dragon's Dogma 2", 140, 30), Session("Dragon's Dogma 2", 120, 10)], g => { opened = g.LaunchUri; return null; }, () => { }, null);
         await vm.RefreshAsync();
         Assert.Equal(2, vm.Games.Count);
-        Assert.StartsWith("2 partida(s), média de 135 FPS", vm.Games.Single(g => g.Name == "Dragon's Dogma 2").Measured);
+        Assert.StartsWith("2 partidas, média de 135 FPS", vm.Games.Single(g => g.Name == "Dragon's Dogma 2").Measured);
         Assert.Equal("Ainda não medido pelo AfsBench", vm.Games.Single(g => g.Name == "EA SPORTS FC 27").Measured);
         vm.Search = "dragon";
         Assert.Single(vm.Games);
