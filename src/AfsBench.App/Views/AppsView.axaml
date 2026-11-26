@@ -118,7 +118,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:ColumnEntry">
                       <StackPanel>
-                        <TextBlock Classes="cat" Text="{Binding Title}" IsVisible="{Binding IsHeader}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="cat" Text="{Binding Title}" IsVisible="{Binding IsHeader}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
                         <Border Classes="arow" IsVisible="{Binding IsRow}" ToolTip.Tip="{Binding Row.Description}">
                           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
                             <Grid Width="24" Height="24" VerticalAlignment="Center">
@@ -189,7 +189,7 @@
       </Border>
 
       <!-- Aba Atualizar -->
-      <Border Grid.Row="2" Name="Atualizacoes" Classes="rcard" IsVisible="{Binding IsUpdateTab}">
+      <Border Grid.Row="2" Name="Atualizacoes" Classes="rcard" VerticalAlignment="Top" IsVisible="{Binding IsUpdateTab}">
         <Grid RowDefinitions="Auto,*" RowSpacing="10">
           <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
                      Text="O winget compara os programas instalados com o catálogo dele e mostra os que têm versão nova. Buscar não muda nada; só Atualizar instala." />

@@ -330,7 +330,7 @@ public sealed partial class AppsViewModel : ObservableObject
 
     /// <summary>
     /// Monta as cinco colunas. Cada categoria fica inteira numa coluna sempre que dá; só as grandes (Dev) se dividem, e aí o
-    /// título se repete na coluna seguinte ("Dev (continuação)"). Procura a menor altura de coluna que cabe em cinco.
+    /// título se repete na coluna seguinte ("Dev (cont.)"). Procura a menor altura de coluna que cabe em cinco.
     /// </summary>
     private void Filter()
     {
@@ -340,10 +340,14 @@ public sealed partial class AppsViewModel : ObservableObject
                         || r.Description.Contains(q, StringComparison.CurrentCultureIgnoreCase) || r.Category.Contains(q, StringComparison.CurrentCultureIgnoreCase))
             .GroupBy(r => r.Category).Select(g => (Title: g.Key, Rows: g.ToList())).ToList();
         var low = (int)Math.Max(RowHeight + HeaderHeight, groups.Sum(g => HeaderHeight + g.Rows.Count * RowHeight) / ColumnCount);
-        // Categorias inteiras só se não deixarem uma coluna bem mais alta que as outras (30 de folga); senão divide e repete o título.
-        var (inteiras, alturaInteiras) = Menor(groups, low, false);
-        var (divididas, alturaDivididas) = Menor(groups, low, true);
-        var best = inteiras is not null && alturaInteiras <= (long)alturaDivididas + 30 ? inteiras : divididas ?? inteiras ?? [];
+        // Prova várias alturas de coluna nos dois jeitos (categoria inteira ou dividida com o título repetido) e fica com a lista
+        // de colunas mais parecidas: a menor diferença entre a mais alta e a mais baixa. Em empate, categoria inteira.
+        var (inteiras, difInteiras) = MaisParecida(groups, low, false);
+        var (divididas, difDivididas) = MaisParecida(groups, low, true);
+        var equilibradas = LayoutEquilibrado(groups);
+        var difEquilibradas = equilibradas is null ? double.MaxValue : Diferenca(equilibradas);
+        var best = inteiras is not null && difInteiras <= difDivididas && difInteiras <= difEquilibradas ? inteiras
+            : equilibradas is not null && difEquilibradas <= difDivididas ? equilibradas : divididas ?? inteiras ?? [];
         while (best.Count < ColumnCount)
             best.Add([]);
         Columns.Clear();
@@ -351,12 +355,71 @@ public sealed partial class AppsViewModel : ObservableObject
             Columns.Add(new AppColumn(c));
     }
 
-    private static (List<List<ColumnEntry>>? Colunas, int Altura) Menor(List<(string Title, List<CatalogRow> Rows)> groups, int low, bool splitSmall)
+    /// <summary>Das alturas de coluna provadas, a lista com a menor diferença entre a coluna mais alta e a mais baixa (com folga para a altura da tela).</summary>
+    private static (List<List<ColumnEntry>>? Colunas, double Diferenca) MaisParecida(List<(string Title, List<CatalogRow> Rows)> groups, int low, bool splitSmall)
     {
-        for (var t = low; t <= low + 1200; t++)
-            if (Layout(groups, t, splitSmall) is { } cols)
-                return (cols, t);
-        return (null, int.MaxValue);
+        List<List<ColumnEntry>>? best = null;
+        var bestDiff = double.MaxValue;
+        for (var t = low; t <= low + 300; t++)
+        {
+            if (Layout(groups, t, splitSmall) is not { } cols)
+                continue;
+            var heights = cols.Select(c => c.Sum(e => e.IsHeader ? HeaderHeight : RowHeight)).ToList();
+            // Coluna mais alta que o espaço da tela (uns 670) só vale se não houver outro jeito.
+            var diff = heights.Max() - heights.Min() + (heights.Max() > 670 ? 1000 : 0);
+            if (diff < bestDiff)
+                (best, bestDiff) = (cols, diff);
+        }
+        return (best, bestDiff);
+    }
+
+    private static double Diferenca(List<List<ColumnEntry>> cols)
+    {
+        var heights = cols.Select(c => c.Sum(e => e.IsHeader ? HeaderHeight : RowHeight)).ToList();
+        return heights.Max() - heights.Min() + (heights.Max() > 670 ? 1000 : 0);
+    }
+
+    /// <summary>
+    /// Divide em qualquer linha, com o título repetido: cada coluna recebe uma parte igual do que ainda falta (então a
+    /// última não sobra curta). Devolve null se precisar de mais de cinco colunas.
+    /// </summary>
+    private static List<List<ColumnEntry>>? LayoutEquilibrado(List<(string Title, List<CatalogRow> Rows)> groups)
+    {
+        var remaining = groups.Sum(g => HeaderHeight + g.Rows.Count * RowHeight);
+        var cols = new List<List<ColumnEntry>> { new() };
+        var limit = remaining / ColumnCount;
+        double used = 0;
+        foreach (var (title, rows) in groups)
+        {
+            var headerHere = false;
+            var first = true;
+            foreach (var row in rows)
+            {
+                var cost = RowHeight + (headerHere ? 0 : HeaderHeight);
+                if (cols[^1].Count > 0 && used + cost - RowHeight / 2 > limit)
+                {
+                    if (cols.Count >= ColumnCount)
+                        return null;
+                    cols.Add([]);
+                    used = 0;
+                    headerHere = false;
+                    limit = (remaining + (first ? 0 : HeaderHeight)) / (ColumnCount - cols.Count + 1);
+                    cost = RowHeight + HeaderHeight;
+                }
+                if (!headerHere)
+                {
+                    cols[^1].Add(new ColumnEntry(first ? title : title + " (cont.)", null));
+                    headerHere = true;
+                    first = false;
+                    used += HeaderHeight;
+                }
+                cols[^1].Add(new ColumnEntry(null, row));
+                used += RowHeight;
+                remaining -= RowHeight;
+            }
+            remaining -= HeaderHeight;
+        }
+        return cols;
     }
 
     /// <summary>Guloso: enche cada coluna até a altura dada. Devolve null se precisar de mais de cinco colunas.</summary>
@@ -392,7 +455,7 @@ public sealed partial class AppsViewModel : ObservableObject
                 var take = Math.Min(room, rows.Count - index);
                 if (take < 1)
                     return null;
-                cols[^1].Add(new ColumnEntry(first ? title : title + " (continuação)", null));
+                cols[^1].Add(new ColumnEntry(first ? title : title + " (cont.)", null));
                 cols[^1].AddRange(rows.Skip(index).Take(take).Select(r => new ColumnEntry(null, r)));
                 used += HeaderHeight + take * RowHeight;
                 index += take;

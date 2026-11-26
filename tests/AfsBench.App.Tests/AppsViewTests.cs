@@ -44,7 +44,7 @@ public sealed class AppsViewTests
         public Dictionary<string, string> Arquivos { get; } = new() { ["Discord"] = @"C:\falso\Discord.exe" };
         public AppsViewModel Vm { get; }
 
-        public Mundo(bool winget = true)
+        public Mundo(bool winget = true, AppUpdate[]? novas = null, WingetPackage[]? achados = null)
         {
             var verde = new byte[64 * 64 * 4];
             for (var i = 0; i < verde.Length; i += 4)
@@ -52,8 +52,8 @@ public sealed class AppsViewTests
             var backend = new AppsBackend(winget, Instalados,
                 () => { lock (Pedidos) return new Dictionary<string, string>(Arquivos); },
                 caminho => caminho.StartsWith(@"C:\falso\") ? new IconPixels(64, 64, verde) : null,
-                _ => { Pedidos.Add("upgrade --lista"); return Task.FromResult<IReadOnlyList<AppUpdate>>(Novas); },
-                (q, _) => { Pedidos.Add("search " + q); return Task.FromResult<IReadOnlyList<WingetPackage>>([new("Spotify Premium", "Spotify.Spotify", "1.2.52"), new("Hollow Launcher", "Team.HollowLauncher", "1.2.0")]); },
+                _ => { Pedidos.Add("upgrade --lista"); return Task.FromResult<IReadOnlyList<AppUpdate>>(novas ?? Novas); },
+                (q, _) => { Pedidos.Add("search " + q); return Task.FromResult<IReadOnlyList<WingetPackage>>(achados ?? [new("Spotify Premium", "Spotify.Spotify", "1.2.52"), new("Hollow Launcher", "Team.HollowLauncher", "1.2.0")]); },
                 (id, upgrade, _) => { Pedidos.Add((upgrade ? "upgrade " : "install ") + id); if (id == "Postman.Postman") lock (Pedidos) Arquivos["Postman"] = @"C:\falso\Postman.exe"; return Task.FromResult((true, upgrade ? "Atualizado." : "Instalado.")); });
             Vm = new AppsViewModel(() => null, backend);
         }
@@ -161,7 +161,7 @@ public sealed class AppsViewTests
 
         // Cada coluna começa com título (categoria dividida repete o título) e a mais curta não fica longe da mais alta.
         Assert.All(vm.Columns, c => Assert.True(c.Entries[0].IsHeader));
-        Assert.Contains(vm.Columns.SelectMany(c => c.Entries), e => e.Title == "Dev (continuação)");
+        Assert.Contains(vm.Columns.SelectMany(c => c.Entries), e => e.Title == "Dev (cont.)");
         Assert.Equal(vm.Catalog.Count, vm.Columns.Sum(c => c.Entries.Count(e => e.IsRow)));
 
         // Cinco colunas cheias, lado a lado, com todo o catálogo; nenhuma rola por dentro e nenhuma passa do fim da página.
@@ -242,6 +242,11 @@ public sealed class AppsViewTests
         Assert.Null(vm.Updates[4].Icon);
         Assert.Equal("P", vm.Updates[4].Initial);
         Assert.True(Botao(view, vm.UpdateAllCommand).IsEffectivelyEnabled);
+
+        // O cartão termina no conteúdo (não estica até o fim da página): sobra o fundo da página embaixo.
+        var cartao = view.FindControl<Border>("Atualizacoes")!;
+        var raiz = view.FindControl<Grid>("Root")!;
+        Assert.True(cartao.Bounds.Height < raiz.Bounds.Height - 200, $"{nome}: cartão com {cartao.Bounds.Height} de {raiz.Bounds.Height}");
 
         Salvar(janela, w, h, nome);
         janela.Close();
@@ -349,6 +354,21 @@ public sealed class AppsViewTests
         Assert.Equal("N", vm.Catalog.First(r => r.Name == ".NET SDK").Initial);
         // Todo programa com IconKey acha o PNG embutido.
         Assert.All(vm.Catalog.Where(r => r.App.IconKey is not null), r => Assert.True(r.Icon is not null, r.Name));
+        return Task.CompletedTask;
+    }, TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task Programas_Singular_UmProgramaEUmResultado() => TileTests.Sessao.Dispatch(() =>
+    {
+        var mundo = new Mundo(novas: [Novas[0]], achados: [new("Spotify Premium", "Spotify.Spotify", "1.2.52")]);
+        var vm = mundo.Vm;
+        vm.FindUpdatesCommand.Execute(null);
+        Bombear(() => !vm.IsBusy && vm.Updates.Count == 1);
+        Assert.Equal("1 programa com versão nova.", vm.Message);
+        vm.Search = "spotify";
+        vm.SearchWingetCommand.Execute(null);
+        Bombear(() => !vm.IsBusy && vm.SearchResults.Count == 1);
+        Assert.Equal("1 resultado no winget.", vm.Message);
         return Task.CompletedTask;
     }, TestContext.Current.CancellationToken);
 
