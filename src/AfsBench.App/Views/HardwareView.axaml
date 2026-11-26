@@ -117,7 +117,7 @@
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <!-- Os cartões ficam do tamanho da ficha e as colunas alinhadas em cima, como no modelo aprovado -->
-    <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,0,8">
+    <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8">
       <!-- Topo: a situação da leitura e os botões Copiar ficha e Ler de novo -->
       <DockPanel Margin="0,2,0,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">

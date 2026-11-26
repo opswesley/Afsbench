@@ -37,7 +37,7 @@ public class MachineArtTests
     {
         if (Environment.GetEnvironmentVariable("AFSBENCH_SAVEART") != "1") return;
         var pasta = Path.Combine(AcharRaiz(), ".superpowers", "sdd", "2026-11-22-rework-visual", "art");
-        Directory.CreateDirectory(pasta);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(pasta, nome + ".png"))!);
         bmp.Save(Path.Combine(pasta, nome + ".png"), new PngBitmapEncoderOptions());
     }
 

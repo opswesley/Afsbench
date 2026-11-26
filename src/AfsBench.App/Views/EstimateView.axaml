@@ -57,7 +57,7 @@
     <Style Selector="Border.cv:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
   </UserControl.Styles>
 
-  <Grid Name="Root" RowDefinitions="Auto,Auto,*" Margin="0,0,0,8" TextElement.FontFamily="{DynamicResource Afs.Font}">
+  <Grid Name="Root" RowDefinitions="Auto,Auto,*" Margin="0,0,12,8" TextElement.FontFamily="{DynamicResource Afs.Font}">
     <!-- Busca, quantos jogos, Capas / Tabela e o banco de FPS -->
     <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,0,0,12">
       <Border Classes="field" Width="300" Height="40" VerticalAlignment="Center">

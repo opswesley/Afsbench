@@ -37,7 +37,7 @@ public sealed class AppsViewTests
     ];
 
     /// <summary>O modelo da tela com tudo falso. O registro guarda cada pedido ao winget (nenhum roda de verdade).</summary>
-    private sealed class Mundo
+    internal sealed class Mundo
     {
         public List<string> Pedidos { get; } = [];
         /// <summary>O "DisplayIcon" do registro falso: o Postman passa a existir quando "instala".</summary>

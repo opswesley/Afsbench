@@ -57,7 +57,7 @@ public sealed class TestsViewTests
     /// Começa o teste com cargas falsas e entrega 6 minutos e 12 segundos de leituras, uma por segundo. O relógio dos
     /// limites de tempo é falso, então o teste não para sozinho enquanto a tela é desenhada.
     /// </summary>
-    private static (TestsViewModel Vm, ConcurrentQueue<Action> Fila, Task Rodando) TesteRodando(TempPaths temp)
+    internal static (TestsViewModel Vm, ConcurrentQueue<Action> Fila, Task Rodando) TesteRodando(TempPaths temp)
     {
         var placa = new FakeGpuLoad();
         var runner = new TestRunner(new NullCpuRam(), placa, new NoErrors(), new FakeTimeProvider(DateTimeOffset.Now));

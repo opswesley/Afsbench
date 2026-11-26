@@ -62,7 +62,7 @@
     </Style>
   </UserControl.Styles>
 
-  <Grid Name="Root" RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,0,8"
+  <Grid Name="Root" RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,12,8"
         TextElement.FontFamily="{DynamicResource Afs.Font}">
     <!-- Busca, filtros por loja, chaves e atualizar -->
     <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,12">

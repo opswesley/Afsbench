@@ -33,7 +33,7 @@ public sealed class MemoryViewTests
     private static readonly string[] Quadros =
         ["Erros encontrados", "Conferido neste padrão", "Falta", "Passada", "Padrão", "Velocidade da conferência"];
 
-    private static MemoryViewModel NovoVm(Func<int, IProgress<MemoryCheckProgress>, CancellationToken, Task<MemoryCheckResult>> check, bool comUltimo = true) =>
+    internal static MemoryViewModel NovoVm(Func<int, IProgress<MemoryCheckProgress>, CancellationToken, Task<MemoryCheckResult>> check, bool comUltimo = true) =>
         new(MemoryViewModelTests.Inv, _ => Task.FromResult(new MemorySpeedResult(78.4, 41.2, 30.5, 35.1)), check, a => a())
         {
             Layout = () => MemoryViewModelTests.Layout4,

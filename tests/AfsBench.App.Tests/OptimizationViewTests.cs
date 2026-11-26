@@ -69,7 +69,7 @@ public sealed class OptimizationViewTests
     }
 
     /// <summary>O modelo da tela com tudo falso: o diário e o original do HAGS ficam numa pasta temporária.</summary>
-    private sealed class Mundo : IDisposable
+    internal sealed class Mundo : IDisposable
     {
         private readonly string chave = @"Software\AfsBenchTestes\" + Guid.NewGuid().ToString("N");
         private readonly string pasta = Path.Combine(Path.GetTempPath(), "afsbench-otim-tests", Guid.NewGuid().ToString("N"));

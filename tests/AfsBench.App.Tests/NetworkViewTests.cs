@@ -39,7 +39,7 @@ public sealed class NetworkViewTests
     ];
 
     /// <summary>O modelo da tela com tudo falso. O registro guarda cada "netsh" que o DnsSwitcher pediria (nenhum roda).</summary>
-    private sealed class Mundo : IDisposable
+    internal sealed class Mundo : IDisposable
     {
         public TempPaths Temp { get; } = new();
         public List<string> Comandos { get; } = [];

@@ -23,7 +23,7 @@ public sealed class OcGuideViewTests
         DateTimeOffset.Now, new OsInfo("Windows 11", "10.0", "26100", "64 bits"), new MotherboardInfo(maker, model, "American Megatrends", "5.11", null),
         [new CpuInfo(cpu, "Intel", 8, 16, 3200, 3600, null, null, "LGA 2011-3", [])], [], [], [], []);
 
-    private static OcGuideViewModel Xeon() =>
+    internal static OcGuideViewModel Xeon() =>
         new(() => Pc("Intel(R) Xeon(R) CPU E5-2667 v4 @ 3.20GHz", "Huananzhi", "X99-H9S"), () => [], () => false);
 
     private static OcGuideViewModel KnaZ() =>

@@ -122,7 +122,7 @@ public class ResourceTests
 
     // Chaves do tema (Afs.* e Icon.*) citadas pelas telas, pelos controles e pelo código, menos as que a própria tela
     // define (x:Key dentro de Views ou Overlay, ou Resources["..."] no código).
-    private static SortedSet<string> ChavesDoTemaUsadas()
+    internal static SortedSet<string> ChavesDoTemaUsadas()
     {
         var locais = new HashSet<string>();
         foreach (var arq in ArquivosDoApp("*.axaml").Where(f => !f.Contains(Path.Combine("AfsBench.App", "Theme")) && !f.EndsWith("App.axaml")))

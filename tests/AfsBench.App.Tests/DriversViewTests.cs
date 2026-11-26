@@ -38,7 +38,7 @@ public sealed class DriversViewTests
     ];
 
     /// <summary>O serviço falso: lê dados de exemplo (o PC do Lucas) e registra cada pedido. Nada toca no sistema.</summary>
-    private sealed class FakeDrivers(bool soUmaPlaca = true, bool semCopia = false) : IDriverService
+    internal sealed class FakeDrivers(bool soUmaPlaca = true, bool semCopia = false) : IDriverService
     {
         public List<string> Pedidos { get; } = [];
 

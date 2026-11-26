@@ -20,16 +20,16 @@ public sealed class BatteryViewTests
 {
     private static KeyValuePair<string, string> M(string k, string v) => new(k, v);
 
-    private static BatteryReport Cheia() => new("Bateria", "SMP · 76% de carga", "Estavel", "SAUDÁVEL", "Desgaste de 12%, normal para uma bateria com uso.",
+    internal static BatteryReport Cheia() => new("Bateria", "SMP · 76% de carga", "Estavel", "SAUDÁVEL", "Desgaste de 12%, normal para uma bateria com uso.",
     [
         M("Carga atual", "76%"), M("Estado", "Descarregando"), M("Autonomia estimada", "3h 20min"), M("Capacidade de projeto", "50,0 Wh"),
         M("Capacidade máxima atual", "44,0 Wh"), M("Desgaste", "12,0%"), M("Ciclos de carga", "312"), M("Tensão", "11,52 V"),
         M("Consumo atual", "9,8 W"), M("Fabricante", "SMP"), M("Modelo", "L20M3PC2"), M("Química", "Polímero de lítio")
     ], WearPercent: 12.0, ChargePercent: 76, Cycles: 312, OnAc: false, RunMinutes: 200, DesignWh: 50.0, FullWh: 44.0);
 
-    private static BatteryReport SemLeitura() => new("Bateria", "", "SemDado", "SEM DADOS", "O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado.", []);
+    internal static BatteryReport SemLeitura() => new("Bateria", "", "SemDado", "SEM DADOS", "O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado.", []);
 
-    private static BatteryViewModel Vm(params BatteryReport[] r)
+    internal static BatteryViewModel Vm(params BatteryReport[] r)
     {
         var vm = new BatteryViewModel(() => r);
         foreach (var x in r)

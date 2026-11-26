@@ -62,7 +62,7 @@ public sealed class EstimateViewTests
         return bmp;
     }
 
-    private static EstimateViewModel Vm(MachineLayout? layout = null, Action<string>? salvar = null, Func<string>? ler = null, bool comArte = false,
+    internal static EstimateViewModel Vm(MachineLayout? layout = null, Action<string>? salvar = null, Func<string>? ler = null, bool comArte = false,
         bool semMonitor = false)
     {
         var cores = new[] { "#c07a2a", "#2a5bd0", "#d0402a", "#2a9d6b", "#8b3fd9", "#4a6cf7" };

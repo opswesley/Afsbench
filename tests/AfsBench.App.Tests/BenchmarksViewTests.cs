@@ -151,7 +151,7 @@ public sealed class BenchmarksViewTests
         Assert.All(marcos, m => Assert.False(m.IsAttachedToVisualTree()));
     }
 
-    private static BenchmarksViewModel NovoVm(TempPaths temp, StabilityRunner? estabilidade = null)
+    internal static BenchmarksViewModel NovoVm(TempPaths temp, StabilityRunner? estabilidade = null)
     {
         var store = new BenchmarkStore(temp.Paths);
         if (store.LoadAll().Count == 0)

@@ -56,7 +56,7 @@ public sealed class LibraryViewTests
         new GameInfo("x", nome, 1920, 1080, 60), null, null, T0, T0.AddMinutes(40),
         new FpsSummary(40, fps, 70, 30, 20, TimeSpan.FromMinutes(40), TimeSpan.Zero), []);
 
-    private static LibraryViewModel Vm(out List<string> abertos)
+    internal static LibraryViewModel Vm(out List<string> abertos)
     {
         var cores = new[] { "#c07a2a", "#2a5bd0", "#d0402a", "#2a9d6b", "#8b3fd9", "#4a6cf7" };
         var perfis = new Dictionary<string, LaunchProfile>();

@@ -91,7 +91,7 @@ public sealed class GamesViewTests
         }
     }
 
-    private static GamesViewModel Vm(TempPaths temp)
+    internal static GamesViewModel Vm(TempPaths temp)
     {
         var store = new GameStore(temp.Paths);
         var settings = new SettingsStore(temp.Paths);

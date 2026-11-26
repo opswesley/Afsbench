@@ -144,6 +144,8 @@
                             <TextBlock Classes="big" Classes.nr="{Binding !HasCycles}" Text="{Binding CyclesText}" />
                             <TextBlock Classes="small" Text="{Binding CyclesUnit}" VerticalAlignment="Bottom" Margin="0,0,0,4" IsVisible="{Binding HasCycles}" />
                           </StackPanel>
+                          <!-- Do tamanho da barra dos quadros vizinhos: o título fica na mesma linha dos outros dois -->
+                          <Border Height="6" IsVisible="{Binding HasHealth}" />
                           <TextBlock Classes="small name" Text="{Binding CyclesSub}" />
                         </StackPanel>
                       </Border>
