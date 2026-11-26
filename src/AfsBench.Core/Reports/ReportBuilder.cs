@@ -33,6 +33,17 @@ public sealed record ReportData(
 public static class ReportBuilder
 {
     private const string Placeholder = "/*AFSBENCH_DADOS*/{}";
+    // Fonte Onest embutida no HTML (@font-face com data:), para o relatório ficar igual ao app mesmo sem internet.
+    private const string FontPlaceholder = "/*AFSBENCH_FONTE*/";
+    private static readonly Lazy<string> FontFace = new(() =>
+    {
+        using var stream = typeof(ReportBuilder).Assembly.GetManifestResourceStream("AfsBench.Core.Reports.Onest-Variable.ttf")
+            ?? throw new InvalidOperationException("Fonte do relatório não encontrada no programa.");
+        using var ms = new MemoryStream();
+        stream.CopyTo(ms);
+        return "@font-face{font-family:Onest;font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/ttf;base64,"
+            + Convert.ToBase64String(ms.ToArray()) + ") format(\"truetype\")}";
+    });
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
     private static readonly Lazy<string> Template = new(() => LoadTemplate("relatorio.html"));
     // Relatório de jogos: página própria, direta, em tabelas (para comparar configurações e PCs).
@@ -52,7 +63,9 @@ public static class ReportBuilder
     }
 
     public static string Html(ReportData d) =>
-        (d.Kind == ReportKind.Jogos ? GamesTemplate : Template).Value.Replace(Placeholder, Json(d), StringComparison.Ordinal);
+        (d.Kind == ReportKind.Jogos ? GamesTemplate : Template).Value
+            .Replace(FontPlaceholder, FontFace.Value, StringComparison.Ordinal)
+            .Replace(Placeholder, Json(d), StringComparison.Ordinal);
 
     /// <summary>
     /// O objeto DATA do modelo. O codificador padrão do System.Text.Json troca &lt;, &gt; e &amp; por < etc.:

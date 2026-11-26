@@ -8,6 +8,8 @@
     <!-- Modelo do relatório (visual escolhido); os dados entram na hora de gerar. -->
     <EmbeddedResource Include="Reports/relatorio.html" LogicalName="AfsBench.Core.Reports.relatorio.html" />
     <EmbeddedResource Include="Reports/relatorio-jogos.html" LogicalName="AfsBench.Core.Reports.relatorio-jogos.html" />
+    <!-- Fonte Onest (OFL) do próprio app, embutida em base64 no HTML do relatório; não é baixada nem copiada para outra pasta. -->
+    <EmbeddedResource Include="../AfsBench.App/Assets/Fonts/Onest-Variable.ttf" LogicalName="AfsBench.Core.Reports.Onest-Variable.ttf" Link="Reports/Onest-Variable.ttf" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />

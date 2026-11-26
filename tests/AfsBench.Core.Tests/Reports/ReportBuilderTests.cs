@@ -33,6 +33,22 @@ public sealed class ReportBuilderTests
         [Session(75, 30), Session(65, 10)],
         [new CaptureRecord("c1", Fc, "Ultra <script>", "RTX 5060", "XEON", T0, T0.AddSeconds(42), new FpsSummary(70, 76, 82, 66, 60, TimeSpan.FromSeconds(42)))]);
 
+    [Theory]
+    [InlineData(ReportKind.Completo)]
+    [InlineData(ReportKind.Jogos)]
+    public void UsesOnestFontAndNoiteAzulColors(ReportKind kind)
+    {
+        var html = ReportBuilder.Html(Data() with { Kind = kind });
+        Assert.Contains("@font-face{font-family:Onest", html);
+        Assert.Contains("url(data:font/ttf;base64,AAEAAA", html);
+        Assert.Contains("#0a1228", html);
+        Assert.Contains("#3ed6ff", html);
+        Assert.DoesNotContain("AFSBENCH_FONTE", html);
+        Assert.DoesNotContain("fonts.googleapis.com", html);
+        if (Environment.GetEnvironmentVariable("AFSBENCH_SAVEART") == "1")
+            File.WriteAllText(Path.Combine(AppContext.BaseDirectory, $"amostra-{kind}.html"), html);
+    }
+
     [Fact]
     public void NeverIncludesSerialsOrDeviceIds()
     {
