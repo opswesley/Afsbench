@@ -76,7 +76,7 @@
           <Border Name="Veredito" Classes="rcard vcard" Classes.ok="{Binding ShowOk}" Classes.warn="{Binding ShowWarn}"
                   Padding="26,24" ClipToBounds="True">
             <Panel>
-              <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="10">
+              <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" VerticalAlignment="Center">
                 <Border Classes="vt" Classes.warn="{Binding ShowWarn}" IsVisible="{Binding HasResult}">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <Path Classes="ic" Data="{DynamicResource Icon.check}" IsVisible="{Binding ShowOk}" />
@@ -84,12 +84,12 @@
                     <TextBlock Text="{Binding VerdictTitle}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" />
                   </StackPanel>
                 </Border>
-                <TextBlock Grid.Row="1" Text="{Binding VerdictHeadline}" FontSize="24" FontWeight="Bold" LineHeight="30" TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1" Text="{Binding VerdictHeadline}" FontSize="28" FontWeight="Bold" LineHeight="34" TextWrapping="Wrap" />
                 <TextBlock Grid.Row="2" Text="{Binding VerdictNote}" FontSize="14" TextWrapping="Wrap"
                            IsVisible="{Binding VerdictNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
                 <!-- Botões, ou o andamento do teste -->
-                <StackPanel Grid.Row="4" Spacing="8" VerticalAlignment="Bottom">
+                <StackPanel Grid.Row="3" Spacing="8" Margin="0,8,0,0">
                   <StackPanel Spacing="8" IsVisible="{Binding IsBusy}">
                     <TextBlock Text="{Binding Progress}" FontWeight="SemiBold" TextWrapping="Wrap" />
                     <Panel Height="8">
@@ -248,7 +248,7 @@
 
         <!-- Rota -->
         <Border Grid.Column="1" Name="CartaoRota" Classes="rcard">
-          <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+          <Grid RowDefinitions="Auto,*" RowSpacing="10">
             <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
               <Path Classes="ic" Data="{DynamicResource Icon.route}" Stroke="{DynamicResource Afs.AccentA}" />
               <TextBlock Grid.Column="1" Classes="sec" Text="Rota até a internet" VerticalAlignment="Center" />
@@ -264,13 +264,15 @@
             </Grid>
 
             <ScrollViewer Grid.Row="1" Name="ListaRota" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasHops}">
-              <ItemsControl ItemsSource="{Binding Hops}" Margin="0,0,8,0">
+              <!-- Poucos saltos se repartem pela altura do cartão (sem vazio); muitos rolam. A nota vem logo depois da lista. -->
+              <Grid Name="ConteudoRota" RowDefinitions="*,Auto" Margin="0,0,8,0">
+              <ItemsControl ItemsSource="{Binding Hops}">
                 <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                  <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:HopRow">
-                    <Border Classes="nrow" Classes.jump="{Binding IsJump}" Padding="12,7">
+                    <Border Classes="nrow" Classes.jump="{Binding IsJump}" Padding="12,7" Margin="0,0,0,8">
                       <Grid ColumnDefinitions="34,*,120,76" ColumnSpacing="12">
                         <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource Afs.Card}" HorizontalAlignment="Left">
                           <TextBlock Text="{Binding Number}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -290,6 +292,9 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <TextBlock Grid.Row="1" Name="NotaRota" Classes="small" FontSize="12.5" Text="{Binding RouteNote}" Margin="0,2,0,0"
+                         IsVisible="{Binding RouteNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              </Grid>
             </ScrollViewer>
             <!-- Antes de seguir a rota -->
             <StackPanel Grid.Row="1" Name="RotaVazia" Spacing="10" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="360"
@@ -299,8 +304,6 @@
                          Text="Aperte Ver rota para seguir o caminho até a internet, salto por salto. Leva alguns segundos." />
             </StackPanel>
 
-            <TextBlock Grid.Row="2" Name="NotaRota" Classes="small" FontSize="12.5" Text="{Binding RouteNote}"
-                       IsVisible="{Binding RouteNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </Grid>
         </Border>
       </Grid>

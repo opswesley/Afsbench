@@ -19,6 +19,12 @@ public partial class NetworkView : UserControl
             if (e.Property == ScrollViewer.ViewportProperty)
                 Ajustar();
         };
+        // Poucos saltos esticam até o fim do cartão da rota (a nota logo abaixo); muitos rolam.
+        ListaRota.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ScrollViewer.ViewportProperty)
+                ConteudoRota.MinHeight = ListaRota.Viewport.Height;
+        };
     }
 
     /// <summary>A página tem a altura da janela (não rola). Existe para os testes.</summary>
