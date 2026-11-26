@@ -11,7 +11,9 @@ public sealed class GameCoversTests
            "assets":{"asset_url_format":"steam/apps/2807960/${FILENAME}?t=1794834044",
                      "header":"d7ae/header.jpg","library_capsule":"5efba891507f611d94ef6685cc2af7cd0640f55d/library_capsule.jpg"}},
           {"item_type":0,"id":1962663,"success":1,"appid":1962663,
-           "assets":{"asset_url_format":"steam/apps/1962663/${FILENAME}?t=1","header":"c5be/header.jpg"}},
+           "assets":{"asset_url_format":"steam/apps/1962663/${FILENAME}?t=1","header":"c5be/header.jpg","hero_capsule":"737f9f/hero_capsule.jpg"}},
+          {"item_type":0,"id":570,"success":1,"appid":570,
+           "assets":{"asset_url_format":"steam/apps/570/${FILENAME}?t=2","header":"6cdd/header.jpg"}},
           {"item_type":0,"id":999,"success":2}
         ]}}
         """;
@@ -21,8 +23,9 @@ public sealed class GameCoversTests
     {
         var urls = GameCovers.SteamCoverUrls(SteamJson);
         Assert.Equal("https://shared.steamstatic.com/store_item_assets/steam/apps/2807960/5efba891507f611d94ef6685cc2af7cd0640f55d/library_capsule.jpg?t=1794834044", urls[2807960]);
-        // Sem capa da biblioteca: o cabeçalho é a reserva. Sem assets: fica de fora.
-        Assert.Equal("https://shared.steamstatic.com/store_item_assets/steam/apps/1962663/c5be/header.jpg?t=1", urls[1962663]);
+        // Sem capa da biblioteca: a hero_capsule (também vertical); sem as duas, o cabeçalho. Sem assets: fica de fora.
+        Assert.Equal("https://shared.steamstatic.com/store_item_assets/steam/apps/1962663/737f9f/hero_capsule.jpg?t=1", urls[1962663]);
+        Assert.Equal("https://shared.steamstatic.com/store_item_assets/steam/apps/570/6cdd/header.jpg?t=2", urls[570]);
         Assert.False(urls.ContainsKey(999));
     }
 

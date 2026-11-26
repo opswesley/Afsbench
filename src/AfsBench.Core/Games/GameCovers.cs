@@ -31,7 +31,7 @@ public static class GameCovers
 
     /// <summary>
     /// Endereço da capa de cada jogo na resposta da Steam: o formato dos arquivos com ${FILENAME} trocado pela capa da
-    /// biblioteca (600x900); sem ela, o cabeçalho horizontal.
+    /// biblioteca (600x900); sem ela, a capa vertical menor (hero_capsule); sem as duas, o cabeçalho horizontal.
     /// </summary>
     public static IReadOnlyDictionary<int, string> SteamCoverUrls(string json)
     {
@@ -46,7 +46,7 @@ public static class GameCovers
                 continue;
             var id = Int(item, "appid") ?? Int(item, "id");
             var format = Text(assets, "asset_url_format");
-            var file = Text(assets, "library_capsule") ?? Text(assets, "header");
+            var file = Text(assets, "library_capsule") ?? Text(assets, "hero_capsule") ?? Text(assets, "header");
             if (id is { } appId && format is not null && format.Contains("${FILENAME}") && file is not null)
                 urls[appId] = SteamAssets + format.Replace("${FILENAME}", file);
         }
