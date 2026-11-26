@@ -116,16 +116,15 @@ public partial class CompareView : UserControl
     // O nome grande da situação fica com o que sobra da linha depois da etiqueta e do "clique para trocar".
     private void Nomes()
     {
-        static void Um(Button card, Grid head, TextBlock nome, Border tag)
+        static void Um(Button card, Grid head, TextBlock nome, Border tag, TextBlock dica)
         {
-            var dica = head.Children[^1];
             var resto = card.Bounds.Width - card.Padding.Left - card.Padding.Right - card.BorderThickness.Left
                         - tag.DesiredSize.Width - dica.DesiredSize.Width - head.ColumnSpacing * 3;
             var max = Math.Max(60, Math.Floor(resto));
             if (card.Bounds.Width > 0 && Math.Abs(nome.MaxWidth - max) > 0.5)
                 nome.MaxWidth = max;
         }
-        Um(LeftCard, LeftHead, LeftNameText, LeftTag);
-        Um(RightCard, RightHead, RightNameText, RightTag);
+        Um(LeftCard, LeftHead, LeftNameText, LeftTag, LeftHint);
+        Um(RightCard, RightHead, RightNameText, RightTag, RightHint);
     }
 }

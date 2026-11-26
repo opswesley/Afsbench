@@ -193,7 +193,7 @@
               <TextBlock Name="LeftNameText" Classes="sitName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                          ToolTip.Tip="{Binding Name}" />
               <Border Grid.Column="1" Name="LeftTag" Classes="tag" VerticalAlignment="Center"><TextBlock Text="{Binding Tag}" /></Border>
-              <TextBlock Grid.Column="3" Classes="small" Text="clique para trocar" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Name="LeftHint" Classes="small" Text="clique para trocar" VerticalAlignment="Center" />
             </Grid>
             <ItemsControl Grid.Row="1" Name="LeftParts" ItemsSource="{Binding Parts}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -246,7 +246,7 @@
               <TextBlock Name="RightNameText" Classes="sitName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                          ToolTip.Tip="{Binding Name}" />
               <Border Grid.Column="1" Name="RightTag" Classes="tag" VerticalAlignment="Center"><TextBlock Text="{Binding Tag}" /></Border>
-              <TextBlock Grid.Column="3" Classes="small" Text="clique para trocar" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Name="RightHint" Classes="small" Text="clique para trocar" VerticalAlignment="Center" />
             </Grid>
             <ItemsControl Grid.Row="1" Name="RightParts" ItemsSource="{Binding Parts}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

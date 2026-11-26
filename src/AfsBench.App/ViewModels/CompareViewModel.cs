@@ -282,11 +282,17 @@ public sealed partial class CompareViewModel : ObservableObject
             Message = "Não deu para remover agora.";
         }
         building = true;
-        if (Left == choice)
-            Left = null;
-        if (Right == choice)
-            Right = null;
-        building = false;
+        try
+        {
+            if (Left == choice)
+                Left = null;
+            if (Right == choice)
+                Right = null;
+        }
+        finally
+        {
+            building = false;
+        }
         Refresh();
     }
 
