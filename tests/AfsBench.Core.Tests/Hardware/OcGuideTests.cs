@@ -76,4 +76,22 @@ public sealed class OcGuideTests
         Assert.Equal(OcSupport.Nao, Cpu(nb));
         Assert.Equal(OcSupport.Desconhecido, Cpu(OcGuide.Build("Intel Core i5-13600K", "Dell", "0X8DXD", null, false)));
     }
+
+    [Fact]
+    public void Level_XeonX99_Limitado() =>
+        Assert.Equal(OcLevel.Limitado, OcGuide.Build("Intel(R) Xeon(R) CPU E5-2667 v4 @ 3.20GHz", "INTEL", "X99-H9S", "X99", false).Level);
+
+    [Fact]
+    public void Level_KnaZ_Bom() =>
+        Assert.Equal(OcLevel.Bom, OcGuide.Build("Intel Core i5-12600K", "ASUSTeK COMPUTER INC.", "PRIME Z690-P", "Z690", false).Level);
+
+    [Fact]
+    public void Level_NenhumELivre()
+    {
+        Assert.Equal(OcLevel.Nenhum, OcGuide.Build("Intel Core i7-12700H", "LENOVO", "LNVNB161216", null, true).Level); // notebook
+        Assert.Equal(OcLevel.Nenhum, OcGuide.Build("Processador qualquer", "X", "Y", null, false).Level);
+        Assert.Equal(OcLevel.Livre, OcGuide.Build("AMD Ryzen 5 5600X 6-Core Processor", "Micro-Star", "B550 TOMAHAWK", "B550", false).Level);
+        Assert.Equal(OcLevel.Limitado, OcGuide.Build("AMD Ryzen 5 5600", "ASRock", "A320M-HDV", "A320", false).Level); // só memória
+        Assert.Equal(OcLevel.Limitado, OcGuide.Build("Intel Core i5-12600K", "ASUSTeK", "PRIME B660M-A", "B660", false).Level); // K em placa B
+    }
 }

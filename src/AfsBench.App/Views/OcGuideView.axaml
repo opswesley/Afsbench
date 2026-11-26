@@ -2,78 +2,190 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              xmlns:hw="using:AfsBench.Core.Hardware"
+             xmlns:art="using:AfsBench.App.Controls.Art"
              x:Class="AfsBench.App.Views.OcGuideView"
-             x:DataType="vm:OcGuideViewModel">
+             x:DataType="vm:OcGuideViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13" Foreground="{DynamicResource Afs.Text}">
+  <!-- Ferramentas > Overclock na BIOS (docs/design-salvo/ferramentas/overclock-quadros.html, "Quadros"). No topo, o veredito
+       com a barra de quatro níveis, o processador e a placa-mãe; embaixo, o que dá e o que não dá (com o aviso de conta e
+       risco no fim) e o passo a passo com o caminho da BIOS. Só leitura: o AfsBench não mexe na BIOS. -->
   <UserControl.Styles>
-    <!-- Selo do quadro: verde compatível, laranja em parte, vermelho não compatível, cinza não sei -->
-    <Style Selector="Border.octag"><Setter Property="Background" Value="{StaticResource Afs.Line}" /></Style>
-    <Style Selector="Border.octag.rapido"><Setter Property="Background" Value="#3DDC8A" /></Style>
-    <Style Selector="Border.octag.medio"><Setter Property="Background" Value="#FF9F1C" /></Style>
-    <Style Selector="Border.octag.lento"><Setter Property="Background" Value="{StaticResource Afs.Danger}" /></Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.qt">
+      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <!-- Barra de quatro níveis (.gauge): 46 x 10, a cor segue o veredito -->
+    <Style Selector="Border.bar">
+      <Setter Property="Width" Value="46" /><Setter Property="Height" Value="10" /><Setter Property="CornerRadius" Value="5" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+    </Style>
+    <Style Selector="Border.bar.on.bad"><Setter Property="Background" Value="{DynamicResource Afs.Bad}" /></Style>
+    <Style Selector="Border.bar.on.warn"><Setter Property="Background" Value="{DynamicResource Afs.Warn}" /></Style>
+    <Style Selector="Border.bar.on.ok"><Setter Property="Background" Value="{DynamicResource Afs.Ok}" /></Style>
+    <!-- Marca da linha de compatibilidade (.chk .m): 30 x 30 -->
+    <Style Selector="Border.mk">
+      <Setter Property="Width" Value="30" /><Setter Property="Height" Value="30" /><Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" /><Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Border.mk.ok"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Border.mk.warn"><Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /></Style>
+    <Style Selector="Border.mk.bad"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.mk.ok Path"><Setter Property="Stroke" Value="{DynamicResource Afs.OkInk}" /></Style>
+    <Style Selector="Border.mk.warn Path"><Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Border.mk.bad Path"><Setter Property="Stroke" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Border.chk">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,12" />
+    </Style>
+    <Style Selector="Border.step">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="16,14" />
+    </Style>
+    <!-- Caminho na BIOS (.path): fonte mono, cor de destaque, fundo da página -->
+    <Style Selector="Border.path">
+      <Setter Property="Background" Value="{DynamicResource Afs.Bg}" /><Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="10,6" /><Setter Property="HorizontalAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Border.path > TextBlock">
+      <Setter Property="FontFamily" Value="{DynamicResource Afs.Mono}" /><Setter Property="FontSize" Value="13.5" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /><Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
   </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Overclock na BIOS" />
-        <TextBlock Classes="sub" TextWrapping="Wrap"
-                   Text="O AfsBench confere se o seu processador e a sua placa-mãe deixam fazer overclock e mostra só os passos possíveis, com o caminho no menu da sua marca. Ele não mexe na BIOS: você faz as mudanças, uma por vez, e testa cada uma na aba Testes ao vivo." />
-      </StackPanel>
 
-      <Border Classes="card" Padding="16,14">
-        <StackPanel Spacing="6">
-          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap" />
-          <TextBlock Classes="muted" FontSize="12" Text="{Binding Platform}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,6,0,0" />
-        </StackPanel>
-      </Border>
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <!-- Os cartões terminam no conteúdo (sem encher de vazio); se o conteúdo passar da altura da janela, a página rola. -->
+    <Grid Name="Root" RowDefinitions="Auto,Auto" RowSpacing="14" Margin="0,0,12,8">
 
-      <Border Classes="card" Padding="16,14">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="label" Text="COMPATIBILIDADE" />
-          <ItemsControl ItemsSource="{Binding Checks}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:OcCheckRow">
-                <Grid ColumnDefinitions="150,*" Margin="0,0,0,10">
-                  <Border Classes="octag" CornerRadius="4" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Top"
-                          Classes.rapido="{Binding Kind, Converter={x:Static vm:ChangeIs.Rapido}}"
-                          Classes.medio="{Binding Kind, Converter={x:Static vm:ChangeIs.Medio}}"
-                          Classes.lento="{Binding Kind, Converter={x:Static vm:ChangeIs.Lento}}">
-                    <TextBlock Text="{Binding Tag}" FontSize="11" FontWeight="Bold" Foreground="Black" />
+      <Grid Name="Topo" ColumnDefinitions="2*,*,*" ColumnSpacing="14">
+        <!-- Veredito: etiqueta, barra de quatro níveis e a frase -->
+        <Border Name="Veredito" Classes="rcard" Padding="24,20" ClipToBounds="True">
+          <Grid>
+            <Border Background="{DynamicResource Afs.Bad}" Opacity="0.10" IsHitTestVisible="False" Margin="-24,-20" IsVisible="{Binding IsNenhum}" />
+            <Border Background="{DynamicResource Afs.Warn}" Opacity="0.10" IsHitTestVisible="False" Margin="-24,-20" IsVisible="{Binding IsLimitado}" />
+            <Border Background="{DynamicResource Afs.Ok}" Opacity="0.10" IsHitTestVisible="False" Margin="-24,-20" IsVisible="{Binding IsGood}" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="20">
+              <art:CpuArt Width="180" Height="120" Spec="{Binding CpuSpec}" Accent="{DynamicResource Afs.Cpu}" VerticalAlignment="Center" />
+              <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <Border Name="Nivel" Classes="tag" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" Padding="12,4">
+                    <TextBlock Text="{Binding LevelText}" FontSize="13" FontWeight="Bold" />
                   </Border>
-                  <StackPanel Grid.Column="1">
-                    <TextBlock Text="{Binding What}" FontWeight="SemiBold" />
-                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Why}" TextWrapping="Wrap" />
+                  <StackPanel Name="Barra" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Border Classes="bar on" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
+                    <Border Classes="bar" Classes.on="{Binding Bar2On}" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
+                    <Border Classes="bar" Classes.on="{Binding Bar3On}" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
+                    <Border Classes="bar" Classes.on="{Binding Bar4On}" Classes.bad="{Binding IsNenhum}" Classes.warn="{Binding IsLimitado}" Classes.ok="{Binding IsGood}" />
                   </StackPanel>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
+                </StackPanel>
+                <TextBlock Name="Frase" Text="{Binding Summary}" FontSize="24" FontWeight="Bold" TextWrapping="Wrap" LineHeight="30" />
+                <TextBlock Classes="small" FontSize="13" Text="{Binding Title}" />
+              </StackPanel>
+            </Grid>
+          </Grid>
+        </Border>
 
-      <Border Classes="card" Padding="16,14" IsVisible="{Binding HasSteps}">
-        <StackPanel Spacing="10">
-          <TextBlock Classes="label" Text="PASSO A PASSO (SÓ O QUE DÁ NO SEU PC)" />
-          <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                     Text="Uma mudança por vez e teste depois de cada uma. Os menus mudam um pouco com a versão da BIOS. Os valores são pontos de partida seguros, não garantia: cada peça é diferente." />
-          <ItemsControl ItemsSource="{Binding Steps}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="hw:OcStep">
-                <Grid ColumnDefinitions="36,*" Margin="0,0,0,12">
-                  <Border Width="26" Height="26" CornerRadius="13" Background="{StaticResource Afs.Accent}" VerticalAlignment="Top">
-                    <TextBlock Text="{Binding Number}" FontWeight="Bold" Foreground="Black" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                  </Border>
-                  <StackPanel Grid.Column="1" Spacing="2">
-                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
-                    <TextBlock Classes="mono" FontSize="12" Text="{Binding Where}" Foreground="{StaticResource Afs.Accent}" TextWrapping="Wrap" />
-                    <TextBlock FontSize="12" Text="{Binding What}" TextWrapping="Wrap" />
-                  </StackPanel>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
-      </Border>
-    </StackPanel>
+        <!-- Processador -->
+        <Border Name="QuadroCpu" Grid.Column="1" Classes="rcard">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="small" FontSize="13" Text="Processador" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <art:CpuArt Width="70" Height="48" Spec="{Binding CpuSpec}" Accent="{DynamicResource Afs.Cpu}" VerticalAlignment="Center" />
+              <TextBlock Name="CpuNome" Grid.Column="1" Text="{Binding CpuName}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </Grid>
+            <TextBlock Name="CpuNota" Classes="small" FontSize="12.5" Text="{Binding CpuNote}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Placa-mãe -->
+        <Border Name="QuadroPlaca" Grid.Column="2" Classes="rcard">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="small" FontSize="13" Text="Placa-mãe" />
+            <TextBlock Name="PlacaNome" Text="{Binding BoardName}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
+            <TextBlock Name="PlacaNota" Classes="small" FontSize="12.5" Text="{Binding BoardNote}" />
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Grid Grid.Row="1" ColumnDefinitions="*,1.25*" ColumnSpacing="14">
+        <!-- O que dá e o que não dá, com o aviso fixo no fim -->
+        <Border Name="CartaoChecks" Classes="rcard">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+            <TextBlock Classes="qt" Text="O que dá e o que não dá" />
+            <ItemsControl Name="ListaChecks" Grid.Row="1" ItemsSource="{Binding Checks}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:OcCheckRow">
+                    <Border Classes="chk" Margin="0,0,0,10">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Border Classes="mk" Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}">
+                          <Panel>
+                            <Path Classes="ic" Data="{DynamicResource Icon.check}" IsVisible="{Binding IsOk}" HorizontalAlignment="Center" />
+                            <Path Classes="ic" Data="{DynamicResource Icon.alert}" IsVisible="{Binding IsWarn}" HorizontalAlignment="Center" />
+                            <Path Classes="ic" Data="{DynamicResource Icon.x}" IsVisible="{Binding IsBad}" HorizontalAlignment="Center" />
+                            <TextBlock Text="?" FontWeight="ExtraBold" Foreground="{DynamicResource Afs.Muted}" IsVisible="{Binding IsUnknown}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="2">
+                          <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding What}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
+                            <Border Classes="tag" Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Tag}" />
+                            </Border>
+                          </StackPanel>
+                          <TextBlock Classes="small" FontSize="13.5" Text="{Binding Why}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Name="Aviso" Grid.Row="2" VerticalAlignment="Bottom" Classes="small" FontSize="12" LineHeight="18" Text="{x:Static vm:OcGuideViewModel.Disclaimer}" />
+          </Grid>
+        </Border>
+
+        <!-- Passo a passo: só o que dá neste PC -->
+        <Border Name="CartaoPassos" Grid.Column="1" Classes="rcard">
+          <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+            <TextBlock Classes="qt" Text="Passo a passo" />
+            <Border Classes="chk" Background="{DynamicResource Afs.WarnSoft}" Grid.Row="1">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Path Classes="ic" Data="{DynamicResource Icon.alert}" Stroke="{DynamicResource Afs.WarnInk}" VerticalAlignment="Top" Margin="0,1,0,0" />
+                <TextBlock Name="AvisoPassos" Grid.Column="1" Foreground="{DynamicResource Afs.WarnInk}" FontSize="13.5" TextWrapping="Wrap"
+                           Text="Uma mudança por vez e teste depois de cada uma. Os menus mudam um pouco com a versão da BIOS. Os valores são pontos de partida seguros, não garantia: cada peça é diferente. O AfsBench não mexe na BIOS: você faz as mudanças e testa cada uma na aba Testes ao vivo." />
+              </Grid>
+            </Border>
+            <ItemsControl Name="ListaPassos" Grid.Row="2" ItemsSource="{Binding Steps}" IsVisible="{Binding HasSteps}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="hw:OcStep">
+                    <Border Classes="step" Margin="0,0,0,10">
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource Afs.AccentA}" VerticalAlignment="Top">
+                          <TextBlock Text="{Binding Number}" FontSize="17" FontWeight="ExtraBold" Foreground="{DynamicResource Afs.Bg}"
+                                     HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="4">
+                          <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="Bold" TextWrapping="Wrap" />
+                          <Border Classes="path"><TextBlock Text="{Binding Where}" /></Border>
+                          <TextBlock FontSize="14" Text="{Binding What}" TextWrapping="Wrap" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Name="SemPassos" Grid.Row="2" Classes="small" FontSize="13" IsVisible="{Binding !HasSteps}"
+                       Text="Neste PC não há passos possíveis. O quadro ao lado diz o que não dá e por quê." />
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
   </ScrollViewer>
 </UserControl>

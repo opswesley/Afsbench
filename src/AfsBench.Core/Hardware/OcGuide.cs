@@ -13,7 +13,29 @@ public sealed record OcCheckItem(string What, OcSupport Support, string Why);
 /// <summary>Passo do guia: número, título, onde fica na BIOS e o que fazer.</summary>
 public sealed record OcStep(string Number, string Title, string Where, string What);
 
-public sealed record OcGuideResult(string Title, string Summary, string? Chipset, IReadOnlyList<OcCheckItem> Checks, IReadOnlyList<OcStep> Steps);
+/// <summary>O veredito em quatro níveis: nada dá, só memória e energia, o multiplicador sobe, ou tudo livre.</summary>
+public enum OcLevel { Nenhum, Limitado, Bom, Livre }
+
+public sealed record OcGuideResult(string Title, string Summary, string? Chipset, IReadOnlyList<OcCheckItem> Checks, IReadOnlyList<OcStep> Steps)
+{
+    /// <summary>
+    /// Sai das checagens (a primeira é sempre o clock do processador). Nenhuma que dê (sim ou em parte) é Nenhum; se o
+    /// multiplicador não sobe, mas memória ou energia dão, é Limitado; multiplicador que sobe é Bom; e só é Livre quando
+    /// toda checagem é sim (no Intel os limites de energia são sempre "em parte", então só o Ryzen chega aqui).
+    /// </summary>
+    public OcLevel Level
+    {
+        get
+        {
+            static bool Gives(OcCheckItem c) => c.Support is OcSupport.Sim or OcSupport.Parcial;
+            if (!Checks.Any(Gives))
+                return OcLevel.Nenhum;
+            if (Checks[0].Support != OcSupport.Sim)
+                return OcLevel.Limitado;
+            return Checks.All(c => c.Support == OcSupport.Sim) ? OcLevel.Livre : OcLevel.Bom;
+        }
+    }
+}
 
 /// <summary>
 /// Guia de overclock na BIOS pelas regras de cada plataforma: o processador é destravado? O chipset deixa? Só mostra
