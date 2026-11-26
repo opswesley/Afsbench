@@ -49,6 +49,14 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void Normalize_FpsEsperado_PadraoCapasEInvalidoVoltaParaCapas()
+    {
+        Assert.Equal("capas", new AppSettings().EstimateView);
+        Assert.Equal("tabela", new AppSettings { EstimateView = "tabela" }.Normalize().EstimateView);
+        Assert.Equal("capas", new AppSettings { EstimateView = "grade" }.Normalize().EstimateView);
+    }
+
+    [Fact]
     public void Normalize_AmbienteInvalido_VoltaParaNoite()
     {
         var s = new AppSettings { Ambiente = "rosa", Theme = "azul" }.Normalize();

@@ -9,6 +9,9 @@ public sealed record AppSettings
     public const int MaxIntervalMs = 5000;
     private static readonly string[] Themes = ["escuro", "claro", "sistema"];
 
+    /// <summary>Jeitos de mostrar o FPS esperado (o padrão é o primeiro).</summary>
+    public static readonly IReadOnlyList<string> EstimateViews = ["capas", "tabela"];
+
     /// <summary>Ambientes de cor do visual (o padrão é o primeiro).</summary>
     public static readonly IReadOnlyList<string> Ambientes = ["noite", "cobre", "vidro", "papel", "blocos"];
 
@@ -18,6 +21,9 @@ public sealed record AppSettings
 
     /// <summary>Ambiente de cor escolhido, um dos <see cref="Ambientes"/>.</summary>
     public string Ambiente { get; init; } = "noite";
+    /// <summary>Jeito de mostrar Jogos > FPS esperado: "capas" (padrão) ou "tabela".</summary>
+    public string EstimateView { get; init; } = "capas";
+
     public IReadOnlyList<string> ProtectedComponentIds { get; init; } = [];
 
     public const int DefaultCaptureKey = 0x2D; // Insert
@@ -74,6 +80,7 @@ public sealed record AppSettings
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),
         Theme = Themes.Contains(Theme) ? Theme : "escuro",
         Ambiente = Ambientes.Contains(Ambiente) ? Ambiente : "noite",
+        EstimateView = EstimateViews.Contains(EstimateView) ? EstimateView : "capas",
         ProtectedComponentIds = (ProtectedComponentIds ?? [])
             .Where(id => !string.IsNullOrWhiteSpace(id))
             .Distinct(StringComparer.Ordinal)

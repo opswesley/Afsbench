@@ -3,26 +3,66 @@ using System.Globalization;
 using AfsBench.Core.Benchmarks;
 using AfsBench.Core.Games;
 using AfsBench.Core.Hardware;
+using AfsBench.Core.Overview;
+using AfsBench.Core.Presentation;
+using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace AfsBench.App.ViewModels;
 
-/// <summary>Um jogo na tabela de FPS esperado.</summary>
+/// <summary>Um jogo na tela de FPS esperado (a capa e a linha da tabela usam o mesmo).</summary>
 /// <param name="Source">"medido (3 partidas, 1920x1080)", "simulado pelos seus jogos" ou "tabela".</param>
 public sealed record EstimateRow(string Name, string Genre, string Fps, string Low, string Limiter, string Source, FpsSource Kind)
 {
+    /// <summary>FPS médio e 1% mais baixo em número (a barra e a ordem usam estes).</summary>
+    public double AvgValue { get; init; }
+    public double LowValue { get; init; }
+    /// <summary>FPS que enche a barra toda na tabela.</summary>
+    public double BarMax { get; init; } = 240;
+    /// <summary>Capa ou ícone do jogo, quando a Biblioteca já tem.</summary>
+    public GameArtImage? Art { get; init; }
+
     public bool IsMeasured => Kind == FpsSource.Medido;
     public bool IsSimulated => Kind == FpsSource.Simulado;
+    public bool IsTable => Kind == FpsSource.Tabela;
+    public string SourceTag => Kind switch { FpsSource.Medido => "medido", FpsSource.Simulado => "simulado", _ => "tabela" };
+
+    // Faixas de cor do FPS: 144 ou mais, 75 ou mais, 60 ou mais e abaixo disso.
+    public bool IsFast => AvgValue >= 144;
+    public bool IsGood => AvgValue is >= 75 and < 144;
+    public bool IsOk => AvgValue is >= 60 and < 75;
+    public bool IsLow => AvgValue < 60;
+
+    public bool IsGpuLimit => Limiter == "placa de vídeo";
+    public bool IsCpuLimit => Limiter == "processador";
+
+    /// <summary>"1% baixo 52, placa de vídeo limita" (a linha pequena da capa).</summary>
+    public string Detail => $"1% baixo {Low}" + Limiter switch
+    {
+        "" or "-" => "",
+        "placa de vídeo" or "processador" => $", {Limiter} limita",
+        _ => $", {Limiter}",
+    };
+
+    public Avalonia.Media.IImage? Cover => Art is { IsCover: true } a ? a.Image : null;
+    public Avalonia.Media.IImage? Icon => Art is { IsCover: false } a ? a.Image : null;
+    public bool HasCover => Art is { IsCover: true };
+    public bool HasIcon => Art is { IsCover: false };
+    public bool NoArt => Art is null;
+    /// <summary>Letra grande quando não tem imagem nenhuma.</summary>
+    public string Initial => Name.FirstOrDefault(char.IsLetterOrDigit) is var c && c != default ? char.ToUpperInvariant(c).ToString() : "?";
 }
 
 /// <summary>
 /// FPS esperado e gargalo teórico: quanto 32 jogos populares devem rodar com este processador e esta placa (ou com
 /// outra combinação escolhida, para montar PC de teste), sem precisar jogar. É uma estimativa por tabela, não medição.
+/// Mostra em capas (padrão) ou em tabela com barras.
 /// </summary>
 public sealed partial class EstimateViewModel : ObservableObject
 {
     public const string ThisPc = "Este PC";
-    public const double BarWidth = 560;
+    public const string ViewCovers = "capas";
+    public const string ViewTable = "tabela";
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
     private readonly Func<HardwareInventory?> inventory;
     private readonly Func<IReadOnlyList<BenchmarkResult>> benchmarks;
@@ -34,6 +74,112 @@ public sealed partial class EstimateViewModel : ObservableObject
     public Func<string?>? ExportDatabase { get; init; }
     /// <summary>Escolhe um .afsbench e soma ao banco; devolve quantas partidas entraram (null = cancelou ou arquivo ruim).</summary>
     public Func<Task<(int Added, string Name)?>>? ImportDatabase { get; init; }
+
+    /// <summary>Imagem do jogo pelo nome (a da Biblioteca); montado no App. Null ou sem imagem = letra grande.</summary>
+    public Func<string, GameArtImage?>? LoadArt { get; init; }
+
+    /// <summary>Layout da máquina (os Hz do monitor principal vêm daqui); montado no App.</summary>
+    public Func<MachineLayout?>? Layout { get; init; }
+
+    /// <summary>Jeito guardado nas configurações ("capas" ou "tabela"); só vale na criação da tela.</summary>
+    public Func<string>? LoadView
+    {
+        init
+        {
+            if (value is not null)
+                view = Normalize(value());
+        }
+    }
+
+    /// <summary>Guarda o jeito escolhido nas configurações; montado no App.</summary>
+    public Action<string>? SaveView { get; init; }
+
+    private string view = ViewCovers;
+    private static string Normalize(string? v) => v == ViewTable ? ViewTable : ViewCovers;
+
+    /// <summary>"capas" (padrão) ou "tabela". Trocar guarda a escolha.</summary>
+    public string View
+    {
+        get => view;
+        set
+        {
+            if (!SetProperty(ref view, Normalize(value)))
+                return;
+            OnPropertyChanged(nameof(IsCovers));
+            OnPropertyChanged(nameof(IsTable));
+            OnPropertyChanged(nameof(ViewLabel));
+            SaveView?.Invoke(view);
+        }
+    }
+
+    public bool IsCovers => view == ViewCovers;
+    public bool IsTable => view == ViewTable;
+
+    /// <summary>Os dois botões do alto: Capas e Tabela.</summary>
+    public IReadOnlyList<string> ViewOptions { get; } = ["Capas", "Tabela"];
+
+    /// <summary>O botão marcado (liga o ListBox das pílulas ao <see cref="View"/>).</summary>
+    public string ViewLabel
+    {
+        get => IsTable ? "Tabela" : "Capas";
+        set
+        {
+            if (value is not null)
+                View = value == "Tabela" ? ViewTable : ViewCovers;
+        }
+    }
+
+    /// <summary>Hz do monitor principal; null quando não houve leitura (a tabela não desenha o risco).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(BarHeader))] public partial int? MonitorHz { get; private set; }
+
+    /// <summary>Título da coluna da barra na tabela.</summary>
+    public string BarHeader => MonitorHz is { } hz ? $"FPS médio (o risco é o {hz} Hz do seu monitor)" : "FPS médio";
+
+    /// <summary>
+    /// Lê de novo o monitor principal (o layout da máquina chega depois e muda com o tempo). O risco marca o máximo que
+    /// o monitor aguenta; sem máximo, os Hz de agora.
+    /// </summary>
+    public void RefreshMonitor()
+    {
+        // A escala das barras depende dos Hz.
+        if (ReadMonitor() && Rows.Count > 0)
+            Refresh();
+    }
+
+    /// <summary>Lê o monitor principal; true quando os Hz mudaram.</summary>
+    private bool ReadMonitor()
+    {
+        var main = HomeSummary.Monitors(inventory()?.Monitors ?? [], Layout?.Invoke()?.Monitors).FirstOrDefault();
+        var hz = main is null ? null : main.MaxHz ?? main.NowHz;
+        if (hz == MonitorHz)
+            return false;
+        MonitorHz = hz;
+        return true;
+    }
+
+    /// <summary>Desenho do processador e da placa escolhidos.</summary>
+    [ObservableProperty] public partial CpuArtSpec CpuSpec { get; private set; } = PartArtSpec.Cpu(null);
+    [ObservableProperty] public partial GpuArtSpec GpuSpec { get; private set; } = PartArtSpec.Gpu(null, null);
+
+    /// <summary>Procura pelo nome ou pelo tipo do jogo.</summary>
+    [ObservableProperty] public partial string Search { get; set; } = "";
+    partial void OnSearchChanged(string value) => ApplyFilter();
+
+    /// <summary>O que as duas visões mostram: <see cref="Rows"/> menos o que a busca tirou.</summary>
+    public ObservableCollection<EstimateRow> Shown { get; } = [];
+    [ObservableProperty] public partial string CountText { get; private set; } = "";
+    [ObservableProperty] public partial bool NoMatch { get; private set; }
+
+    private void ApplyFilter()
+    {
+        var q = (Search ?? "").Trim();
+        Shown.Clear();
+        foreach (var r in Rows.Where(r => q.Length == 0 || r.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase)
+                                          || r.Genre.Contains(q, StringComparison.CurrentCultureIgnoreCase)))
+            Shown.Add(r);
+        NoMatch = Shown.Count == 0 && Rows.Count > 0;
+        CountText = (Shown.Count == 1 ? "1 jogo" : $"{Shown.Count} jogos") + ", do que mais roda para o que menos roda";
+    }
 
     [ObservableProperty] public partial string? DbMessage { get; private set; }
 
@@ -59,6 +205,10 @@ public sealed partial class EstimateViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { DbMessage = "Não deu para importar: " + ex.Message; }
     }
+
+    /// <summary>Fecha a mensagem do banco.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void DismissDbMessage() => DbMessage = null;
 
     public EstimateViewModel(Func<HardwareInventory?> inventory, Func<IReadOnlyList<BenchmarkResult>> benchmarks,
         Func<IReadOnlyList<GameSessionRecord>> sessions)
@@ -88,7 +238,9 @@ public sealed partial class EstimateViewModel : ObservableObject
     [ObservableProperty] public partial string CpuText { get; private set; } = "";
     [ObservableProperty] public partial string GpuText { get; private set; } = "";
     [ObservableProperty] public partial string BalanceText { get; private set; } = "";
-    [ObservableProperty] public partial Avalonia.Thickness BalanceDot { get; private set; }
+    /// <summary>Quanto da régua fica antes e depois do marcador (as duas colunas da régua, em partes).</summary>
+    [ObservableProperty] public partial GridLength BalanceBefore { get; private set; } = new(0.5, GridUnitType.Star);
+    [ObservableProperty] public partial GridLength BalanceAfter { get; private set; } = new(0.5, GridUnitType.Star);
 
     partial void OnSelectedCpuChanged(string value) => Refresh();
     partial void OnSelectedGpuChanged(string value) => Refresh();
@@ -99,6 +251,7 @@ public sealed partial class EstimateViewModel : ObservableObject
 
     public void Refresh()
     {
+        ReadMonitor();
         var inv = inventory();
         var benches = benchmarks();
         double? Last(string id) => benches.Where(b => b.TestId == id && b.Score is not null).MaxBy(b => b.StartedAt)?.Score;
@@ -106,15 +259,21 @@ public sealed partial class EstimateViewModel : ObservableObject
         var thisCpu = SelectedCpu == ThisPc;
         var thisGpu = SelectedGpu == ThisPc;
         var cpuName = thisCpu ? inv?.Cpus.FirstOrDefault()?.Name : SelectedCpu;
-        var gpuName = thisGpu ? inv?.Gpus.OrderByDescending(g => g.VramBytes ?? 0).FirstOrDefault()?.Name : SelectedGpu;
+        var thisGpuInfo = inv?.Gpus.OrderByDescending(g => g.VramBytes ?? 0).FirstOrDefault();
+        var gpuName = thisGpu ? thisGpuInfo?.Name : SelectedGpu;
         var cpu = FpsEstimator.CpuIndex(cpuName, thisCpu ? Last(BenchmarkCatalog.CpuGame.Id) : null);
         var gpu = FpsEstimator.GpuIndex(gpuName, thisGpu ? Last(BenchmarkCatalog.GpuScene.Id) : null);
         CpuText = $"{cpuName ?? "processador ainda não lido"} · índice {cpu.Value.ToString("0", PtBr)} ({cpu.Source})";
         GpuText = $"{(gpuName is null ? "placa ainda não lida" : FpsEstimator.ShortGpuName(gpuName))} · índice {gpu.Value.ToString("0", PtBr)} ({gpu.Source})";
+        // Placa escolhida na lista não tem memória lida: o desenho completo (não a integrada).
+        CpuSpec = PartArtSpec.Cpu(cpuName);
+        GpuSpec = PartArtSpec.Gpu(gpuName, thisGpu ? thisGpuInfo?.VramBytes : 8L << 30);
 
         var (ratio, text) = FpsEstimator.Balance(gpu.Value, cpu.Value);
         BalanceText = text;
-        BalanceDot = new Avalonia.Thickness(FpsEstimator.BalancePosition(ratio) * (BarWidth - 16), 0, 0, 0);
+        var pos = FpsEstimator.BalancePosition(ratio);
+        BalanceBefore = new GridLength(pos, GridUnitType.Star);
+        BalanceAfter = new GridLength(1 - pos, GridUnitType.Star);
 
         // Banco local: as partidas medidas neste PC. Os jogados mostram o medido; os outros, a tabela corrigida pelo
         // fator do PC (medido ÷ previsto nos jogos sem trava).
@@ -131,7 +290,7 @@ public sealed partial class EstimateViewModel : ObservableObject
                 : "Nenhuma partida com essas peças no banco ainda: só a tabela. Importe os resultados do PC de teste para ele aprender.";
 
         var cap = int.TryParse(Cap.Split(' ')[0], out var c) ? c : 0;
-        Rows.Clear();
+        var rows = new List<EstimateRow>();
         foreach (var g in FpsEstimator.Games)
         {
             var e = FpsEstimator.Estimate(g, gpu.Value, cpu.Value, Resolution, Preset, Upscaling);
@@ -139,7 +298,7 @@ public sealed partial class EstimateViewModel : ObservableObject
             var m = measured.FirstOrDefault(x => FpsEstimator.Find(x.Game) == g);
             if (m is not null)
             {
-                Rows.Add(new EstimateRow(g.Name, g.Genre, Whole(m.Average), Whole(m.OnePercentLow), m.Capped ? "trava de FPS" : limiter,
+                rows.Add(Row(g.Name, g.Genre, m.Average, m.OnePercentLow, m.Capped ? "trava de FPS" : limiter,
                     $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido));
                 continue;
             }
@@ -153,13 +312,36 @@ public sealed partial class EstimateViewModel : ObservableObject
             {
                 (avg, low, limiter) = (cap, Math.Min(low, cap), "seu limite");
             }
-            Rows.Add(new EstimateRow(g.Name, g.Genre, Whole(avg), Whole(low), limiter,
-                source == FpsSource.Simulado ? "simulado pelos seus jogos" : "tabela", source));
+            rows.Add(Row(g.Name, g.Genre, avg, low, limiter, source == FpsSource.Simulado ? "simulado pelos seus jogos" : "tabela", source));
         }
         // Jogos medidos que não estão na tabela também entram: é resultado real.
         foreach (var m in measured.Where(x => FpsEstimator.Find(x.Game) is null).OrderBy(x => x.Game, StringComparer.CurrentCultureIgnoreCase))
-            Rows.Add(new EstimateRow(m.Game, "jogado por você", Whole(m.Average), Whole(m.OnePercentLow), m.Capped ? "trava de FPS" : "-",
+            rows.Add(Row(m.Game, "jogado por você", m.Average, m.OnePercentLow, m.Capped ? "trava de FPS" : "-",
                 $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido));
+
+        // Do que mais roda para o que menos roda. A escala da barra vai até o jogo mais rápido (no máximo 480, para um
+        // jogo leve com 1000 FPS não deixar os outros minúsculos) e sempre cabe o risco dos Hz.
+        rows = [.. rows.OrderByDescending(r => r.AvgValue)];
+        var reference = rows.Count == 0 ? 0 : rows[0].AvgValue;
+        var barMax = Math.Clamp(Math.Ceiling(Math.Max(reference, (MonitorHz ?? 0) * 1.5) / 60) * 60, 180, 480);
+        Rows.Clear();
+        foreach (var r in rows)
+            Rows.Add(r with { BarMax = barMax });
+        ApplyFilter();
+    }
+
+    private EstimateRow Row(string name, string genre, double avg, double low, string limiter, string source, FpsSource kind) =>
+        new(name, genre, Whole(avg), Whole(low), limiter, source, kind)
+        {
+            AvgValue = Math.Round(avg),
+            LowValue = Math.Round(low),
+            Art = SafeArt(name),
+        };
+
+    private GameArtImage? SafeArt(string name)
+    {
+        try { return LoadArt?.Invoke(name); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException) { return null; }
     }
 
     [ObservableProperty] public partial string FactorText { get; private set; } = "";

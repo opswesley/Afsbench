@@ -1,119 +1,317 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
+             xmlns:art="using:AfsBench.App.Controls.Art"
              x:Class="AfsBench.App.Views.EstimateView"
              x:DataType="vm:EstimateViewModel">
+  <!-- Jogos > FPS esperado (docs/design-salvo/jogos/fps-esperado-capas-e-tabela.html): coluna "Simular com" à esquerda
+       (as duas peças com o desenho, a régua de quem segura o FPS e os ajustes) e, à direita, as capas com o FPS grande
+       (padrão) ou a tabela com barras e o risco nos Hz do monitor. O banco de FPS fica num menu no alto. -->
   <UserControl.Styles>
-    <!-- Verde: medido de verdade; roxo: simulado pelos seus jogos; cinza: só a tabela. -->
-    <Style Selector="TextBlock.fonte"><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
-    <Style Selector="TextBlock.fonte.medido"><Setter Property="Foreground" Value="#3DDC8A" /></Style>
-    <Style Selector="TextBlock.fonte.simulado"><Setter Property="Foreground" Value="{StaticResource Afs.Accent}" /></Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Lista de escolha sem moldura: o campo (Border.field) em volta é que aparece -->
+    <Style Selector="ComboBox.flat">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ComboBox.flat /template/ Border#Background, ComboBox.flat:pointerover /template/ Border#Background, ComboBox.flat:pressed /template/ Border#Background, ComboBox.flat:focus /template/ Border#Background">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="ComboBox.flat /template/ ContentControl#ContentPresenter, ComboBox.flat:pointerover /template/ ContentControl#ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ComboBox.small">
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <!-- Etiqueta "simulado": o azul do destaque sobre o campo -->
+    <Style Selector="Border.tag.sim > TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Border.tag > TextBlock"><Setter Property="FontWeight" Value="Bold" /></Style>
+    <!-- Cor do FPS: 144 ou mais, 75 ou mais, 60 ou mais, abaixo disso -->
+    <Style Selector="c|FpsBar">
+      <Setter Property="Fill" Value="{DynamicResource Afs.Bad}" />
+      <Setter Property="Track" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="Mark" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="c|FpsBar.fast"><Setter Property="Fill" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="c|FpsBar.good"><Setter Property="Fill" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="c|FpsBar.ok"><Setter Property="Fill" Value="{DynamicResource Afs.Game}" /></Style>
+    <Style Selector="TextBlock.fps"><Setter Property="Foreground" Value="{DynamicResource Afs.Bad}" /></Style>
+    <Style Selector="TextBlock.fps.fast"><Setter Property="Foreground" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="TextBlock.fps.good"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="TextBlock.fps.ok"><Setter Property="Foreground" Value="{DynamicResource Afs.Game}" /></Style>
+    <Style Selector="TextBlock.lim"><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+    <Style Selector="TextBlock.lim.gpu"><Setter Property="Foreground" Value="{DynamicResource Afs.Gpu}" /></Style>
+    <Style Selector="TextBlock.lim.cpu"><Setter Property="Foreground" Value="{DynamicResource Afs.Cpu}" /></Style>
+    <Style Selector="Border.cv:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
   </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="FPS esperado" />
-        <TextBlock Classes="sub" TextWrapping="Wrap"
-                   Text="Quanto cada jogo roda neste PC. Os que você jogou com o AfsBench aberto mostram o FPS medido de verdade; os outros são simulados a partir deles (ou pela tabela, enquanto não houver medida). Troque as peças para simular outro PC (ex.: essa placa combina com esse Xeon?). Tudo fica só no seu PC." />
-      </StackPanel>
 
-      <!-- Banco de FPS: exportar e importar (PCs de teste pelo pendrive, banco principal no HD externo) -->
-      <Border Classes="card" Padding="16,12">
-        <StackPanel Spacing="8">
-          <Grid ColumnDefinitions="*,Auto,Auto">
-            <StackPanel>
-              <TextBlock Classes="label" Text="BANCO DE FPS" />
-              <TextBlock Classes="muted" FontSize="12" TextWrapping="Wrap"
-                         Text="No PC de teste: EXPORTAR BANCO salva tudo que foi medido num arquivo .afsbench (sem números de série). No PC principal: IMPORTAR soma as partidas ao banco, sem repetir. Cada partida vale para o processador e a placa em que foi medida; escolha essas peças acima para ver." />
-            </StackPanel>
-            <Button Grid.Column="1" Content="EXPORTAR BANCO" Command="{Binding ExportCommand}" VerticalAlignment="Top" Margin="16,0,8,0" />
-            <Button Grid.Column="2" Classes="primary" Content="IMPORTAR" Command="{Binding ImportCommand}" VerticalAlignment="Top" />
-          </Grid>
-          <TextBlock Text="{Binding DbMessage}" TextWrapping="Wrap" FontWeight="SemiBold" IsVisible="{Binding DbMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        </StackPanel>
-      </Border>
-
-      <!-- Peças -->
-      <Border Classes="card">
-        <Grid ColumnDefinitions="Auto,240,*" RowDefinitions="Auto,Auto">
-          <TextBlock Classes="label" Text="PROCESSADOR" VerticalAlignment="Center" Margin="0,0,12,0" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding CpuChoices}" SelectedItem="{Binding SelectedCpu}" HorizontalAlignment="Stretch" />
-          <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="{Binding CpuText}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap" />
-          <TextBlock Grid.Row="1" Classes="label" Text="PLACA DE VÍDEO" VerticalAlignment="Center" Margin="0,10,12,0" />
-          <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GpuChoices}" SelectedItem="{Binding SelectedGpu}" HorizontalAlignment="Stretch" Margin="0,10,0,0" />
-          <TextBlock Grid.Row="1" Grid.Column="2" Classes="muted" FontSize="12" Text="{Binding GpuText}" VerticalAlignment="Center" Margin="12,10,0,0" TextWrapping="Wrap" />
+  <Grid Name="Root" RowDefinitions="Auto,Auto,*" Margin="0,0,0,8" TextElement.FontFamily="{DynamicResource Afs.Font}">
+    <!-- Busca, quantos jogos, Capas / Tabela e o banco de FPS -->
+    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+      <Border Classes="field" Width="300" Height="40" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="Auto,*" Margin="14,0,8,0">
+          <Path Classes="ic" Data="{DynamicResource Icon.search}" Stroke="{DynamicResource Afs.Muted}" />
+          <TextBox Grid.Column="1" Name="SearchBox" Text="{Binding Search}" PlaceholderText="Procurar jogo" Background="Transparent" BorderThickness="0"
+                   VerticalContentAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
         </Grid>
       </Border>
-
-      <!-- Gargalo teórico -->
-      <Border Classes="card">
-        <StackPanel Spacing="8">
-          <TextBlock Classes="label" Text="EQUILÍBRIO PROCESSADOR × PLACA" />
-          <Grid Width="{x:Static vm:EstimateViewModel.BarWidth}" HorizontalAlignment="Left" Height="16">
-            <Border CornerRadius="4" Height="8" VerticalAlignment="Center">
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                  <GradientStop Offset="0" Color="#FF8A1F" />
-                  <GradientStop Offset="0.5" Color="#3DDC8A" />
-                  <GradientStop Offset="1" Color="#FF8A1F" />
-                </LinearGradientBrush>
-              </Border.Background>
-            </Border>
-            <Ellipse Width="16" Height="16" Fill="White" Stroke="Black" StrokeThickness="2" HorizontalAlignment="Left" Margin="{Binding BalanceDot}" />
-          </Grid>
-          <Grid Width="{x:Static vm:EstimateViewModel.BarWidth}" HorizontalAlignment="Left" ColumnDefinitions="*,*,*">
-            <TextBlock Classes="muted" FontSize="11" Text="placa limita" />
-            <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="equilibrado" HorizontalAlignment="Center" />
-            <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="processador limita" HorizontalAlignment="Right" />
-          </Grid>
-          <TextBlock Text="{Binding BalanceText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+      <TextBlock Grid.Column="1" Classes="small" Text="{Binding CountText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <ListBox Grid.Column="2" Name="ViewPick" Classes="pills" ItemsSource="{Binding ViewOptions}" SelectedItem="{Binding ViewLabel}" VerticalAlignment="Center">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" /></DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <!-- Banco de FPS: o que o AfsBench mediu nos jogos (este PC e os importados) -->
+      <Button Grid.Column="3" Name="DbButton" Classes="soft" Height="40" Padding="14,0" VerticalAlignment="Center"
+              ToolTip.Tip="Exportar ou importar as partidas medidas (PC de teste pelo pendrive, banco principal no HD externo).">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Classes="ic" Data="{DynamicResource Icon.disk}" Stroke="{DynamicResource Afs.Text}" />
+          <TextBlock Text="Banco de FPS" VerticalAlignment="Center" />
+          <Path Classes="ic" Data="{DynamicResource Icon.chevron-down}" Stroke="{DynamicResource Afs.Muted}" Width="14" Height="14" />
         </StackPanel>
-      </Border>
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight">
+            <StackPanel Spacing="12" Width="400">
+              <TextBlock Classes="small" TextWrapping="Wrap"
+                         Text="Cada partida medida vale para o processador e a placa em que foi jogada: escolha essas peças em Simular com para ver. O arquivo .afsbench não leva números de série." />
+              <Button Name="ExportButton" Classes="soft" Command="{Binding ExportCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                      ToolTip.Tip="No PC de teste: salva tudo que foi medido num arquivo .afsbench.">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic" Data="{DynamicResource Icon.save}" Stroke="{DynamicResource Afs.Text}" />
+                  <TextBlock Text="Exportar banco" />
+                </StackPanel>
+              </Button>
+              <Button Name="ImportButton" Classes="rprimary" Command="{Binding ImportCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                      ToolTip.Tip="No PC principal: soma as partidas de um arquivo .afsbench ao banco, sem repetir.">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Path Classes="ic" Data="{DynamicResource Icon.download}" Stroke="{DynamicResource Afs.Bg}" />
+                  <TextBlock Text="Importar de um arquivo" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+    </Grid>
 
-      <!-- Configuração -->
-      <Border Classes="card" Padding="16,10">
-        <StackPanel Orientation="Horizontal" Spacing="12">
-          <TextBlock Text="Resolução" VerticalAlignment="Center" />
-          <ComboBox ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" MinWidth="130" />
-          <TextBlock Text="Gráficos" VerticalAlignment="Center" Margin="12,0,0,0" />
-          <ComboBox ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" MinWidth="110" />
-          <TextBlock Text="DLSS / FSR" VerticalAlignment="Center" Margin="12,0,0,0" />
-          <ComboBox ItemsSource="{Binding Upscalings}" SelectedItem="{Binding Upscaling}" MinWidth="130" />
-          <TextBlock Text="Limite de FPS" VerticalAlignment="Center" Margin="12,0,0,0"
-                     ToolTip.Tip="O limite que você usa no jogo, no V-Sync ou no driver (ex.: LoL em 120). A estimativa não passa dele." />
-          <ComboBox ItemsSource="{Binding Caps}" SelectedItem="{Binding Cap}" MinWidth="120" />
-        </StackPanel>
-      </Border>
+    <!-- Resultado de exportar ou importar o banco -->
+    <Border Grid.Row="1" Name="DbMessageCard" Classes="rcard" Padding="18,12" Margin="0,0,0,12" IsVisible="{Binding DbMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock Text="{Binding DbMessage}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Classes="soft" Padding="12,6" Content="Fechar" Command="{Binding DismissDbMessageCommand}" />
+      </Grid>
+    </Border>
 
-      <!-- Jogos -->
-      <Border Classes="card">
-        <StackPanel Spacing="4">
-          <TextBlock Text="{Binding FactorText}" TextWrapping="Wrap" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,8" />
-          <Grid ColumnDefinitions="2*,*,90,90,140,220" Margin="0,0,0,4">
-            <TextBlock Classes="muted" FontSize="12" Text="JOGO" />
-            <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="TIPO" />
-            <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="FPS MÉDIO" HorizontalAlignment="Right" />
-            <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="1% LOW" HorizontalAlignment="Right" />
-            <TextBlock Grid.Column="4" Classes="muted" FontSize="12" Text="QUEM LIMITA" Margin="16,0,0,0" />
-            <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="DE ONDE VEIO" />
-          </Grid>
-          <ItemsControl ItemsSource="{Binding Rows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:EstimateRow">
-                <Grid ColumnDefinitions="2*,*,90,90,140,220" Margin="0,4">
-                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Genre}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="2" Text="{Binding Fps}" FontWeight="SemiBold" Foreground="{StaticResource Afs.Accent}" HorizontalAlignment="Right" FontFeatures="tnum" />
-                  <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Low}" HorizontalAlignment="Right" FontFeatures="tnum" />
-                  <TextBlock Grid.Column="4" Classes="muted" Text="{Binding Limiter}" FontSize="12" VerticalAlignment="Center" Margin="16,0,0,0" />
-                  <TextBlock Grid.Column="5" Text="{Binding Source}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                             Classes="fonte" Classes.medido="{Binding IsMeasured}" Classes.simulado="{Binding IsSimulated}" />
+    <Grid Grid.Row="2" ColumnDefinitions="420,*" ColumnSpacing="14">
+      <!-- Simular com -->
+      <Border Classes="rcard" Padding="20,18">
+        <!-- As seções se espalham pela altura (as linhas * entre elas): sem buraco no meio e, em tela baixa, a coluna rola -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <Grid Name="Left" Margin="0,0,4,0">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="16" />
+              <RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="16" />
+              <RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="16" />
+              <RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="16" />
+              <RowDefinition Height="Auto" /><RowDefinition Height="*" MinHeight="16" />
+              <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+              <TextBlock Text="Simular com" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource Afs.Text}" />
+
+              <StackPanel Grid.Row="2" Spacing="6">
+                <TextBlock Classes="small" Text="Processador" />
+                <Border Classes="field" Padding="12,8">
+                  <Grid ColumnDefinitions="64,*" ColumnSpacing="10">
+                    <art:CpuArt Name="CpuPic" Width="64" Height="42" Spec="{Binding CpuSpec}" Accent="{DynamicResource Afs.Cpu}" />
+                    <ComboBox Grid.Column="1" Name="CpuPick" Classes="flat" ItemsSource="{Binding CpuChoices}" SelectedItem="{Binding SelectedCpu}" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+                <TextBlock Classes="small" Text="{Binding CpuText}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="4" Spacing="6">
+                <TextBlock Classes="small" Text="Placa de vídeo" />
+                <Border Classes="field" Padding="12,8">
+                  <Grid ColumnDefinitions="64,*" ColumnSpacing="10">
+                    <art:GpuArt Name="GpuPic" Width="64" Height="42" Spec="{Binding GpuSpec}" Accent="{DynamicResource Afs.Gpu}" />
+                    <ComboBox Grid.Column="1" Name="GpuPick" Classes="flat" ItemsSource="{Binding GpuChoices}" SelectedItem="{Binding SelectedGpu}" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+                <TextBlock Classes="small" Text="{Binding GpuText}" TextWrapping="Wrap" />
+              </StackPanel>
+
+              <!-- Quem segura o FPS: a régua vai da placa (laranja) ao processador (roxo); o marcador é a posição de agora -->
+              <StackPanel Grid.Row="6" Spacing="8">
+                <TextBlock Classes="small" Text="Quem segura o FPS" />
+                <Panel Height="28">
+                  <Border Height="12" CornerRadius="6" VerticalAlignment="Center">
+                    <Border.Background>
+                      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                        <GradientStop Offset="0" Color="#FF9A52" />
+                        <GradientStop Offset="0.5" Color="#5FE0A2" />
+                        <GradientStop Offset="1" Color="#9B7BFF" />
+                      </LinearGradientBrush>
+                    </Border.Background>
+                  </Border>
+                  <Grid Name="BalanceRuler" Margin="0,0,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="{Binding BalanceBefore}" />
+                      <ColumnDefinition Width="{Binding BalanceAfter}" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="1" Name="BalanceMark" Width="12" Height="28" CornerRadius="6" HorizontalAlignment="Left" Margin="-6,0,0,0"
+                            Background="{DynamicResource Afs.Text}" BorderBrush="{DynamicResource Afs.Card}" BorderThickness="3" />
+                  </Grid>
+                </Panel>
+                <Grid ColumnDefinitions="*,*,*">
+                  <TextBlock Classes="small" Text="a placa limita" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="equilibrado" HorizontalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="small" Text="o processador limita" HorizontalAlignment="Right" />
                 </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+                <TextBlock Text="{Binding BalanceText}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource Afs.Text}" />
+              </StackPanel>
+
+              <StackPanel Grid.Row="8" Spacing="8">
+                <TextBlock Classes="small" Text="Ajustes" />
+                <WrapPanel Name="Adjusts" ItemSpacing="8" LineSpacing="8">
+                  <Border Classes="field" Padding="12,6" Width="172">
+                    <StackPanel><TextBlock Classes="small" Text="Resolução" />
+                      <ComboBox Classes="flat small" ItemsSource="{Binding Resolutions}" SelectedItem="{Binding Resolution}" /></StackPanel>
+                  </Border>
+                  <Border Classes="field" Padding="12,6" Width="172">
+                    <StackPanel><TextBlock Classes="small" Text="Gráficos" />
+                      <ComboBox Classes="flat small" ItemsSource="{Binding Presets}" SelectedItem="{Binding Preset}" /></StackPanel>
+                  </Border>
+                  <Border Classes="field" Padding="12,6" Width="172">
+                    <StackPanel><TextBlock Classes="small" Text="DLSS / FSR" />
+                      <ComboBox Classes="flat small" ItemsSource="{Binding Upscalings}" SelectedItem="{Binding Upscaling}" /></StackPanel>
+                  </Border>
+                  <Border Classes="field" Padding="12,6" Width="172"
+                          ToolTip.Tip="O limite que você usa no jogo, no V-Sync ou no driver (ex.: LoL em 120). A estimativa não passa dele.">
+                    <StackPanel><TextBlock Classes="small" Text="Limite de FPS" />
+                      <ComboBox Classes="flat small" ItemsSource="{Binding Caps}" SelectedItem="{Binding Cap}" /></StackPanel>
+                  </Border>
+                </WrapPanel>
+              </StackPanel>
+
+          <!-- De onde vem o número: fica no pé da coluna -->
+          <StackPanel Grid.Row="10" Spacing="8">
+            <TextBlock Classes="small" Text="De onde vem o número" />
+            <WrapPanel ItemSpacing="8" LineSpacing="6">
+              <Border Classes="tag ok" ToolTip.Tip="Medido de verdade, com o AfsBench aberto enquanto você jogava."><TextBlock Text="medido" /></Border>
+              <Border Classes="tag sim" ToolTip.Tip="Calculado a partir dos jogos que você já jogou (o fator do seu PC)."><TextBlock Text="simulado" /></Border>
+              <Border Classes="tag" ToolTip.Tip="Vem da tabela de jogos populares, sem medida do seu PC."><TextBlock Text="tabela" /></Border>
+            </WrapPanel>
+            <TextBlock Name="FactorLine" Classes="small" Text="{Binding FactorText}" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Text}" />
+          </StackPanel>
+          </Grid>
+        </ScrollViewer>
       </Border>
-    </StackPanel>
-  </ScrollViewer>
+
+      <!-- Os jogos: capas (padrão) ou tabela -->
+      <Border Grid.Column="1" Classes="rcard" Padding="18,14">
+        <Panel>
+          <TextBlock IsVisible="{Binding NoMatch}" Text="Nenhum jogo com esse nome." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Muted}" />
+
+          <!-- Capas: a largura de cada uma sai de AjustarGrade (colunas inteiras, sem sobra à direita) -->
+          <ScrollViewer Name="Scroll" IsVisible="{Binding IsCovers}" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl Name="Capas" ItemsSource="{Binding Shown}" Margin="0,0,-14,0">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:EstimateRow">
+                  <Border Classes="cv" Margin="0,0,14,14" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Afs.Field}"
+                          BorderBrush="Transparent" BorderThickness="2" BoxShadow="0 8 20 0 #66000000" ToolTip.Tip="{Binding Source}">
+                    <Panel>
+                      <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                      <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="72" Height="72" Stretch="Uniform" Margin="0,0,0,60"
+                             RenderOptions.BitmapInterpolationMode="HighQuality" />
+                      <TextBlock Text="{Binding Initial}" IsVisible="{Binding NoArt}" FontSize="50" FontWeight="ExtraBold" Foreground="{DynamicResource Afs.Text}"
+                                 Opacity="0.85" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,60" />
+                      <Border Classes="tag" Classes.ok="{Binding IsMeasured}" Classes.sim="{Binding IsSimulated}" Margin="8" VerticalAlignment="Top">
+                        <TextBlock Text="{Binding SourceTag}" />
+                      </Border>
+                      <Border VerticalAlignment="Bottom" Padding="12,40,12,10">
+                        <Border.Background>
+                          <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                            <GradientStop Color="#00050810" Offset="0" />
+                            <GradientStop Color="#F2050810" Offset="0.5" />
+                          </LinearGradientBrush>
+                        </Border.Background>
+                        <StackPanel Spacing="2">
+                          <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                          <StackPanel Orientation="Horizontal" Spacing="5">
+                            <TextBlock Classes="num" Text="{Binding Fps}" FontSize="40" FontWeight="ExtraBold" LineHeight="42" Foreground="{DynamicResource Afs.AccentA}" />
+                            <TextBlock Text="FPS" FontSize="13" Foreground="#B8C2E0" VerticalAlignment="Bottom" Margin="0,0,0,6" />
+                          </StackPanel>
+                          <TextBlock Text="{Binding Detail}" FontSize="11.5" Foreground="#C7D0F0" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                      </Border>
+                    </Panel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <!-- Tabela com barra e o risco nos Hz do monitor -->
+          <Grid Name="TablePane" IsVisible="{Binding IsTable}" RowDefinitions="Auto,*" RowSpacing="6">
+            <Grid ColumnDefinitions="34,1.3*,1.6*,64,56,140,84" ColumnSpacing="12" Margin="14,0,14,0">
+              <TextBlock Grid.Column="1" Classes="small" Text="Jogo" />
+              <TextBlock Grid.Column="2" Name="BarHeader" Classes="small" Text="{Binding BarHeader}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="3" Classes="small" Text="FPS" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="4" Classes="small" Text="1% baixo" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="5" Classes="small" Text="Quem limita" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="6" Classes="small" Text="De onde vem" TextTrimming="CharacterEllipsis" />
+            </Grid>
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+              <ItemsControl Name="Linhas" ItemsSource="{Binding Shown}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:EstimateRow">
+                    <Border Classes="field" Padding="14,6" Margin="0,0,0,5" ToolTip.Tip="{Binding Source}">
+                      <Grid ColumnDefinitions="34,1.3*,1.6*,64,56,140,84" ColumnSpacing="12">
+                        <Border Width="28" Height="38" CornerRadius="7" ClipToBounds="True" Background="{DynamicResource Afs.Card}" HorizontalAlignment="Left">
+                          <Panel>
+                            <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill" />
+                            <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="20" Height="20" Stretch="Uniform" />
+                            <TextBlock Text="{Binding Initial}" IsVisible="{Binding NoArt}" FontSize="14" FontWeight="ExtraBold" Foreground="{DynamicResource Afs.Text}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                          </Panel>
+                        </Border>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource Afs.Text}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                          <TextBlock Classes="small" Text="{Binding Genre}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <c:FpsBar Grid.Column="2" VerticalAlignment="Center" Value="{Binding AvgValue}" Max="{Binding BarMax}"
+                                  Hz="{Binding $parent[UserControl].((vm:EstimateViewModel)DataContext).MonitorHz}"
+                                  Classes.fast="{Binding IsFast}" Classes.good="{Binding IsGood}" Classes.ok="{Binding IsOk}" />
+                        <TextBlock Grid.Column="3" Classes="fps num" Classes.fast="{Binding IsFast}" Classes.good="{Binding IsGood}" Classes.ok="{Binding IsOk}"
+                                   Text="{Binding Fps}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Classes="num" Text="{Binding Low}" Foreground="{DynamicResource Afs.Muted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="5" Classes="lim" Classes.gpu="{Binding IsGpuLimit}" Classes.cpu="{Binding IsCpuLimit}" Text="{Binding Limiter}"
+                                   FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Border Grid.Column="6" Classes="tag" Classes.ok="{Binding IsMeasured}" Classes.sim="{Binding IsSimulated}" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding SourceTag}" />
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Panel>
+      </Border>
+    </Grid>
+  </Grid>
 </UserControl>

@@ -473,10 +473,14 @@ public partial class App : Application
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para anotar o perfil da placa"); }
             });
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post) { Tuning = tuning };
-            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
-                new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))])
+            var estimate = new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))])
                 {
                     Database = fpsDb.Load,
+                    // Capas ou tabela: a escolha fica nas configurações. As capas são as da Biblioteca (já carregadas).
+                    LoadView = () => settingsStore.Load().EstimateView,
+                    SaveView = v => settingsStore.Save(settingsStore.Load() with { EstimateView = v }),
+                    LoadArt = name => library.ArtFor(name),
+                    Layout = () => layoutService.Current,
                     // O banco exportado leva as partidas deste PC e as já importadas (o arquivo principal pode morar no HD externo).
                     ExportDatabase = () => BundleStore.Write(ResultBundle.Create($"Banco de FPS {Environment.MachineName}", DateTimeOffset.Now,
                         hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll(), results.LoadAll(),
@@ -489,7 +493,11 @@ public partial class App : Application
                             return null;
                         return (fpsDb.Import(bundle, gameStore.LoadSessions().Select(x => x.Id)), bundle.Name);
                     },
-                }, new DriversViewModel(),
+                };
+            // O risco dos Hz na tabela segue o monitor principal (o aviso vem de outra thread).
+            machineLayout.Changed += _ => Dispatcher.UIThread.Post(estimate.RefreshMonitor);
+            var shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarksVm, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
+                estimate, new DriversViewModel(),
                 new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery))
             {
                 MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
