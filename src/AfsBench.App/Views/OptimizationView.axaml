@@ -7,9 +7,6 @@
   <!-- Ferramentas > Otimização (docs/design-salvo/ferramentas/otimizacao-quadros.html, "Quadros"). O modo jogo grande no
        começo e, embaixo, três colunas de quadros: ajustes e memória, fechar ao ligar, placa de vídeo e programas da
        inicialização. As listas rolam dentro do próprio quadro. Nada aqui muda o sistema sozinho: tudo é botão ou chave. -->
-  <UserControl.Resources>
-    <SolidColorBrush x:Key="Opt.RamSoft" Color="#663FD6C6" />
-  </UserControl.Resources>
   <UserControl.Styles>
     <Style Selector="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
@@ -63,21 +60,18 @@
     <Style Selector="Button.power:disabled">
       <Setter Property="Opacity" Value="0.5" />
     </Style>
-    <!-- Caixa de marcar nas cores do tema (o Fluent usa o azul do sistema) -->
-    <Style Selector="CheckBox">
-      <Style.Resources>
-        <StaticResource x:Key="CheckBoxCheckBackgroundFillChecked" ResourceKey="Afs.AccentA" />
-        <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" ResourceKey="Afs.AccentA" />
-        <StaticResource x:Key="CheckBoxCheckBackgroundFillCheckedPressed" ResourceKey="Afs.AccentA" />
-        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeChecked" ResourceKey="Afs.AccentA" />
-        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" ResourceKey="Afs.AccentA" />
-        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeCheckedPressed" ResourceKey="Afs.AccentA" />
-        <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="Afs.Bg" />
-        <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="Afs.Bg" />
-        <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="Afs.Bg" />
-        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUnchecked" ResourceKey="Afs.Muted" />
-        <StaticResource x:Key="CheckBoxCheckBackgroundStrokeUncheckedPointerOver" ResourceKey="Afs.Muted" />
-      </Style.Resources>
+    <!-- Caixa de marcar nas cores do tema (o Fluent usa o azul do sistema). Setters com DynamicResource nas partes do
+         modelo, para a troca de tema repintar na hora. -->
+    <Style Selector="CheckBox /template/ Border#NormalRectangle">
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Border#NormalRectangle, CheckBox:checked:pointerover /template/ Border#NormalRectangle, CheckBox:checked:pressed /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{DynamicResource Afs.AccentA}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+    <Style Selector="CheckBox:checked /template/ Path#CheckGlyph, CheckBox:checked:pointerover /template/ Path#CheckGlyph, CheckBox:checked:pressed /template/ Path#CheckGlyph">
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" />
+      <Setter Property="Fill" Value="{DynamicResource Afs.Bg}" />
     </Style>
     <Style Selector="Border.big">
       <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
@@ -179,7 +173,7 @@
                          Text="O Windows guarda na RAM arquivos usados há pouco, por via das dúvidas. Em PC com pouca memória isso pode faltar para o jogo e dar travadinha. O botão libera essa reserva (como o ISLC), sem fechar nada e sem mudar configuração; o Windows volta a encher sozinho aos poucos." />
               <Panel IsVisible="{Binding HasMemoryBar}" Height="18">
                 <Border Background="{DynamicResource Afs.Field}" CornerRadius="9" />
-                <ProgressBar Name="BarraEspera" Classes="mem" Value="{Binding MemStandbyEndPct}" Foreground="{StaticResource Opt.RamSoft}" />
+                <ProgressBar Name="BarraEspera" Classes="mem" Value="{Binding MemStandbyEndPct}" Foreground="{DynamicResource Afs.Ram}" Opacity="0.4" />
                 <ProgressBar Name="BarraUso" Classes="mem" Value="{Binding MemInUsePct}" Foreground="{DynamicResource Afs.Ram}" />
               </Panel>
               <Grid ColumnDefinitions="Auto,Auto,Auto,*" ColumnSpacing="14" IsVisible="{Binding HasMemoryBar}">
@@ -218,8 +212,15 @@
             </Grid>
             <TextBlock Grid.Row="1" Classes="small"
                        Text="Marcar não fecha na hora: os marcados fecham quando você liga o modo jogo e abrem de novo quando desliga. Programa com janela fecha como se você clicasse no X (se tiver algo sem salvar, ele pergunta e fica aberto)." />
-            <ScrollViewer Grid.Row="2" Name="ListaApps" HorizontalScrollBarVisibility="Disabled">
-              <StackPanel Margin="0,0,10,0">
+            <ScrollViewer Grid.Row="2" Name="ListaApps" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible">
+              <ScrollViewer.OpacityMask>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Color="Black" Offset="0" />
+                  <GradientStop Color="Black" Offset="0.94" />
+                  <GradientStop Color="#00000000" Offset="1" />
+                </LinearGradientBrush>
+              </ScrollViewer.OpacityMask>
+              <StackPanel Margin="0,0,10,4">
                 <TextBlock Classes="small" Text="Nenhum programa para fechar agora." IsVisible="{Binding !Apps.Count}" />
                 <ItemsControl ItemsSource="{Binding Apps}" IsEnabled="{Binding !IsOn}">
                   <ItemsControl.ItemTemplate>
@@ -328,7 +329,14 @@
               </Grid>
               <TextBlock Grid.Row="1" Classes="small"
                          Text="Igual ao Gerenciador de Tarefas: desligar não apaga nada, o programa só para de abrir sozinho a partir da próxima vez que o PC ligar. Para voltar, é só religar aqui. Não faz parte do modo jogo (não volta sozinho ao fechar o AfsBench)." />
-              <ScrollViewer Grid.Row="2" Name="ListaInicio" HorizontalScrollBarVisibility="Disabled">
+              <ScrollViewer Grid.Row="2" Name="ListaInicio" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Visible">
+              <ScrollViewer.OpacityMask>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Color="Black" Offset="0" />
+                  <GradientStop Color="Black" Offset="0.94" />
+                  <GradientStop Color="#00000000" Offset="1" />
+                </LinearGradientBrush>
+              </ScrollViewer.OpacityMask>
                 <ItemsControl ItemsSource="{Binding Startup}" Margin="0,0,10,0">
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:StartupRow">

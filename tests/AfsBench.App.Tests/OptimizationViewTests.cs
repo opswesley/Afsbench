@@ -350,4 +350,37 @@ public sealed class OptimizationViewTests
         janela.Close();
         Dispatcher.UIThread.RunJobs();
     }), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task Otimizacao_TrocaDeTema_RepintaBarraECaixaDeMarcar() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        using var mundo = new Mundo();
+        var vm = mundo.Vm;
+        Bombear(() => vm.Apps.Count == FakeApps.Abertos.Length && !vm.IsBusy);
+        var (janela, view) = Shell(vm, 1920, 1040, mundo.Temp);
+        var app = Application.Current!;
+        Color Cor(string chave) => ((ISolidColorBrush)app.FindResource(chave)!).Color;
+        Color Caixa() => ((ISolidColorBrush)view.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsChecked == true)
+            .GetVisualDescendants().OfType<Border>().First(b => b.Name == "NormalRectangle").Background!).Color;
+        Color Barra() => ((ISolidColorBrush)view.FindControl<ProgressBar>("BarraUso")!.Foreground!).Color;
+
+        Assert.Equal(Cor("Afs.AccentA"), Caixa());
+        Assert.Equal(Cor("Afs.Ram"), Barra());
+        var antesCaixa = Caixa();
+        var antesBarra = Barra();
+
+        // Troca de ambiente e de modo com a tela aberta: as duas cores seguem o tema novo.
+        AfsBench.App.Theme.ThemeManager.Apply("oceano", "claro", systemIsLight: true);
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        Assert.Equal(Cor("Afs.AccentA"), Caixa());
+        Assert.Equal(Cor("Afs.Ram"), Barra());
+        Assert.True(Caixa() != antesCaixa || Barra() != antesBarra, "nenhuma cor mudou com o tema");
+        // A parte em espera é a mesma cor da barra, só mais clara (pela opacidade, sem cor fixa).
+        Assert.Equal(Cor("Afs.Ram"), ((ISolidColorBrush)view.FindControl<ProgressBar>("BarraEspera")!.Foreground!).Color);
+        Assert.Equal(0.4, view.FindControl<ProgressBar>("BarraEspera")!.Opacity, 3);
+
+        janela.Close();
+        Dispatcher.UIThread.RunJobs();
+    }), TestContext.Current.CancellationToken);
 }
