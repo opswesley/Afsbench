@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using AfsBench.Windows.Drivers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,11 +9,35 @@ public sealed partial class GpuDriverRow(GpuDriverStatus status) : ObservableObj
 {
     public GpuDriverStatus Status { get; } = status;
     public string Name => Status.GpuName;
-    public string Installed => $"Instalado: {(Status.Installed.Length > 0 ? Status.Installed : "?")}";
+    public string InstalledVersion => Status.Installed.Length > 0 ? Status.Installed : "?";
+    public string? InstalledDate => Status.InstalledDate.Length > 0 ? Status.InstalledDate : null;
     public bool CanCheck => Status.Vendor is "NVIDIA" or "AMD";
-    [ObservableProperty] public partial string? Latest { get; set; }
+    public bool IsNvidia => Status.Vendor == "NVIDIA";
+    public AfsBench.Core.Presentation.GpuArtSpec Art => AfsBench.Core.Presentation.PartArtSpec.Gpu(Status.GpuName, Status.VramBytes);
+
+    /// <summary>A versão mais nova, depois de consultar (null antes).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(LatestShown), nameof(HasLatest), nameof(InstallText))]
+    public partial string? Latest { get; set; }
+
+    /// <summary>"Game Ready, 640 MB": o tipo do driver e o tamanho do download.</summary>
+    [ObservableProperty] public partial string? LatestSub { get; set; }
     [ObservableProperty] public partial string? Message { get; set; }
     [ObservableProperty] public partial bool CanInstall { get; set; }
+    [ObservableProperty] public partial bool UpdateAvailable { get; set; }
+    [ObservableProperty] public partial bool UpToDate { get; set; }
+
+    public bool HasLatest => Latest is not null;
+    public string LatestShown => Latest ?? "-";
+    public string InstallText => Latest is null ? "Instalar" : $"Instalar {Latest}";
+    public string LatestHint => CanCheck ? "ainda não verificado" : "sem consulta automática: use o site oficial";
+
+    /// <summary>Volta ao "ainda não verificado" (a escolha Game Ready / Studio mudou).</summary>
+    public void Reset()
+    {
+        Latest = LatestSub = Message = null;
+        CanInstall = UpdateAvailable = UpToDate = false;
+        Status.Latest = Status.DownloadUrl = Status.SizeText = Status.Message = "";
+    }
 }
 
 public sealed partial class WuRow(WuDriver driver) : ObservableObject
@@ -26,12 +49,14 @@ public sealed partial class WuRow(WuDriver driver) : ObservableObject
 }
 
 /// <summary>
-/// Aba Drivers (do ResetExplode): driver de vídeo (consulta na NVIDIA ou na AMD, baixa e abre o instalador oficial
-/// conferindo a assinatura), placa-mãe com a página de suporte, drivers do Windows Update, lista dos instalados e cópia
-/// de segurança para depois de formatar. Consultar não muda nada; só os botões de instalar mexem no PC.
+/// Aba Drivers (do ResetExplode): driver de vídeo em destaque (consulta na NVIDIA ou na AMD, baixa e abre o instalador oficial
+/// conferindo a assinatura), placa-mãe com a página de suporte, drivers do Windows Update, cópia de segurança para depois de
+/// formatar e a lista dos instalados. Consultar não muda nada; só os botões de instalar mexem no PC. Tudo que toca no Windows
+/// e na internet passa por <see cref="IDriverService"/>, para os testes usarem falsos.
 /// </summary>
-public sealed partial class DriversViewModel : ObservableObject
+public sealed partial class DriversViewModel(IDriverService? service = null) : ObservableObject
 {
+    private readonly IDriverService drivers = service ?? new DriverService();
     private CancellationTokenSource? cts;
     private bool loaded;
 
@@ -39,30 +64,74 @@ public sealed partial class DriversViewModel : ObservableObject
     public ObservableCollection<WuRow> WindowsUpdate { get; } = [];
     public ObservableCollection<DriverRow> Installed { get; } = [];
 
-    [ObservableProperty] public partial bool Studio { get; set; }
+    /// <summary>As outras placas de vídeo (notebook com vídeo integrado e dedicado): ficam numa linha menor embaixo da principal.</summary>
+    public ObservableCollection<GpuDriverRow> OtherGpus { get; } = [];
+
+    /// <summary>A placa de vídeo em destaque (a da NVIDIA ou da AMD, se houver); null até a leitura acabar.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasMain), nameof(ShowChannel))]
+    public partial GpuDriverRow? Main { get; private set; }
+
+    /// <summary>0 = Game Ready, 1 = Studio (só a NVIDIA tem os dois).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Studio))]
+    public partial int ChannelIndex { get; set; }
+
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
     [ObservableProperty] public partial double Progress { get; private set; }
     [ObservableProperty] public partial string BoardText { get; private set; } = "Lendo a placa-mãe...";
     [ObservableProperty] public partial string? SupportUrl { get; private set; }
 
-    /// <summary>Lê tudo que é só leitura (placas, placa-mãe, drivers instalados) na primeira vez que a aba abre.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasBackup), nameof(NoBackup))]
+    public partial string? BackupText { get; private set; }
+
+    public bool Studio
+    {
+        get => ChannelIndex == 1;
+        set => ChannelIndex = value ? 1 : 0;
+    }
+
+    public bool HasMain => Main is not null;
+    public bool ShowChannel => Main?.IsNvidia == true;
+    public bool HasOthers => OtherGpus.Count > 0;
+    public bool HasBackup => BackupText is not null;
+    public bool NoBackup => BackupText is null;
+    public string ChannelName => Studio ? "Studio" : "Game Ready";
+
+    partial void OnChannelIndexChanged(int value)
+    {
+        OnPropertyChanged(nameof(ChannelName));
+        // O que foi consultado era do outro tipo de driver.
+        foreach (var g in Gpus)
+            g.Reset();
+    }
+
+    /// <summary>Lê tudo que é só leitura (placas, placa-mãe, drivers instalados, última cópia) na primeira vez que a aba abre.</summary>
     public async Task LoadAsync()
     {
         if (loaded)
             return;
         loaded = true;
-        var (gpus, board, list) = await Task.Run(() => (DriverUpdates.ReadGpus(), DriverUpdates.ReadBoard(), DriverUpdates.Inventory()));
+        var (gpus, board, list, backup) = await Task.Run(() => (drivers.ReadGpus(), drivers.ReadBoard(), drivers.Inventory(), drivers.LastBackup()));
         Gpus.Clear();
+        OtherGpus.Clear();
         foreach (var g in gpus)
             Gpus.Add(new GpuDriverRow(g));
+        Main = Gpus.FirstOrDefault(g => g.CanCheck) ?? Gpus.FirstOrDefault();
+        foreach (var g in Gpus.Where(g => g != Main))
+            OtherGpus.Add(g);
+        OnPropertyChanged(nameof(HasOthers));
         BoardText = $"{board.Maker} {board.Model}".Trim() + (board.Bios.Length > 0 ? $" · BIOS {board.Bios}" : "") +
                     (board.SupportUrl.Length == 0 ? " · fabricante sem página de suporte conhecida (comum em placas X99 chinesas)" : "");
         SupportUrl = board.SupportUrl.Length > 0 ? board.SupportUrl : null;
         Installed.Clear();
         foreach (var d in list)
             Installed.Add(d);
+        BackupText = BackupLine(backup);
     }
+
+    /// <summary>"última cópia: 15/11/2026, 38 drivers"; null se nunca copiou.</summary>
+    internal static string? BackupLine(BackupInfo? b) => b is null ? null
+        : $"última cópia: {b.When:dd/MM/yyyy}, {(b.Count == 1 ? "1 driver" : $"{b.Count} drivers")}";
 
     [RelayCommand]
     private async Task CheckAsync(GpuDriverRow row)
@@ -73,12 +142,17 @@ public sealed partial class DriversViewModel : ObservableObject
         {
             row.Message = "Consultando...";
             if (row.Status.Vendor == "NVIDIA")
-                await DriverUpdates.CheckNvidiaAsync(row.Status, Studio, cts!.Token);
+                await drivers.CheckNvidiaAsync(row.Status, Studio, cts!.Token);
             else
-                await DriverUpdates.CheckAmdAsync(row.Status, cts!.Token);
-            row.Latest = row.Status.Latest.Length > 0 ? $"Mais novo: {row.Status.Latest}" + (row.Status.SizeText.Length > 0 ? $" ({row.Status.SizeText})" : "") : null;
-            row.Message = row.Status.Message;
-            row.CanInstall = row.Status.CanAutoInstall && (row.Status.UpdateAvailable || row.Status.Vendor == "AMD");
+                await drivers.CheckAmdAsync(row.Status, cts!.Token);
+            var st = row.Status;
+            row.Latest = st.Latest.Length > 0 ? st.Latest : null;
+            row.LatestSub = st.Latest.Length == 0 ? null
+                : (st.Vendor == "NVIDIA" ? ChannelName : "Adrenalin") + (st.SizeText.Length > 0 ? $", {st.SizeText}" : "");
+            row.Message = st.Message.Length > 0 ? st.Message : null;
+            row.UpdateAvailable = st.UpdateAvailable;
+            row.UpToDate = st.Vendor == "NVIDIA" && st.Latest.Length > 0 && !st.UpdateAvailable;
+            row.CanInstall = st.CanAutoInstall && (st.UpdateAvailable || st.Vendor == "AMD");
         }
         catch (OperationCanceledException) { row.Message = "Parado."; }
         finally { End(); }
@@ -91,7 +165,7 @@ public sealed partial class DriversViewModel : ObservableObject
             return;
         try
         {
-            Message = await DriverUpdates.DownloadAndLaunchAsync(row.Status, (text, p) => Dispatch(() => { Message = text; Progress = p; }), cts!.Token);
+            Message = await drivers.DownloadAndLaunchAsync(row.Status, (text, p) => Dispatch(() => { Message = text; Progress = p; }), cts!.Token);
         }
         catch (OperationCanceledException) { Message = "Download parado."; }
         catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or UnauthorizedAccessException)
@@ -119,11 +193,16 @@ public sealed partial class DriversViewModel : ObservableObject
         Message = "Perguntando ao Windows Update (pode levar um ou dois minutos)...";
         try
         {
-            var list = await DriverUpdates.SearchWindowsUpdateAsync();
+            var list = await drivers.SearchWindowsUpdateAsync();
             WindowsUpdate.Clear();
             foreach (var d in list)
                 WindowsUpdate.Add(new WuRow(d));
-            Message = list.Count == 0 ? "O Windows Update não tem drivers novos para este PC." : $"{list.Count} driver(s) no Windows Update. Marque e instale.";
+            Message = list.Count switch
+            {
+                0 => "O Windows Update não tem drivers novos para este PC.",
+                1 => "1 driver no Windows Update. Marque e instale.",
+                _ => $"{list.Count} drivers no Windows Update. Marque e instale.",
+            };
         }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
@@ -138,7 +217,7 @@ public sealed partial class DriversViewModel : ObservableObject
         var chosen = WindowsUpdate.Where(w => w.IsChecked).Select(w => w.Driver).ToList();
         if (chosen.Count == 0 || !Begin())
             return;
-        try { Message = await DriverUpdates.InstallWindowsUpdateAsync(chosen, text => Dispatch(() => Message = text)); }
+        try { Message = await drivers.InstallWindowsUpdateAsync(chosen, text => Dispatch(() => Message = text)); }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
             Message = "Não deu para instalar: " + ex.Message;
@@ -151,7 +230,11 @@ public sealed partial class DriversViewModel : ObservableObject
     {
         if (!Begin())
             return;
-        try { Message = await DriverUpdates.BackupAsync(text => Dispatch(() => Message = text), cts!.Token); }
+        try
+        {
+            Message = await drivers.BackupAsync(text => Dispatch(() => Message = text), cts!.Token);
+            BackupText = BackupLine(drivers.LastBackup()) ?? BackupText;
+        }
         catch (OperationCanceledException) { Message = "Cópia parada."; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
@@ -163,13 +246,10 @@ public sealed partial class DriversViewModel : ObservableObject
     [RelayCommand]
     private void Stop() => cts?.Cancel();
 
-    /// <summary>Abre o site pelo Explorer: o navegador abre como usuário comum, não como administrador.</summary>
-    private static void Open(string url)
+    private void Open(string url)
     {
-        if (!url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            return;
-        var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-        Process.Start(new ProcessStartInfo(explorer) { ArgumentList = { url }, UseShellExecute = false })?.Dispose();
+        if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            drivers.OpenUrl(url);
     }
 
     private static void Dispatch(Action a) => Avalonia.Threading.Dispatcher.UIThread.Post(a);

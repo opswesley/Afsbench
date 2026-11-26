@@ -26,6 +26,10 @@ public sealed class GpuDriverStatus
     public string SizeText { get; set; } = "";
     public string OfficialPage { get; set; } = "";
     public string Message { get; set; } = "";
+    /// <summary>Data do driver instalado (dd/MM/aaaa); vazio se o Windows não disse.</summary>
+    public string InstalledDate { get; set; } = "";
+    /// <summary>Memória de vídeo em bytes (o Windows limita a 4 GB); 0 se não disse.</summary>
+    public long VramBytes { get; set; }
     public bool CanAutoInstall => Vendor is "NVIDIA" or "AMD" && DownloadUrl.Length > 0;
     public bool UpdateAvailable =>
         Vendor == "NVIDIA" && Latest.Length > 0 && Installed.Length > 0 && DriverUpdates.CompareVersions(Latest, Installed) > 0;
@@ -33,6 +37,9 @@ public sealed class GpuDriverStatus
 
 /// <summary>Placa-mãe e a página oficial de suporte do fabricante.</summary>
 public sealed record BoardInfo(string Maker, string Model, string Bios, string Brand, string SupportUrl);
+
+/// <summary>A última cópia de segurança dos drivers: quando foi feita e quantos drivers tinha.</summary>
+public sealed record BackupInfo(DateTime When, int Count);
 
 /// <summary>Um driver disponível no Windows Update.</summary>
 public sealed record WuDriver(string Title, long SizeBytes, object Update);
@@ -135,7 +142,7 @@ public static partial class DriverUpdates
         var list = new List<GpuDriverStatus>();
         try
         {
-            using var s = new ManagementObjectSearcher("SELECT Name, DriverVersion, AdapterCompatibility FROM Win32_VideoController");
+            using var s = new ManagementObjectSearcher("SELECT Name, DriverVersion, DriverDate, AdapterCompatibility, AdapterRAM FROM Win32_VideoController");
             foreach (var o in s.Get().Cast<ManagementObject>())
             {
                 using (o)
@@ -145,7 +152,12 @@ public static partial class DriverUpdates
                     var ver = Str(o, "DriverVersion") ?? "";
                     if (name.Length == 0 || name.Contains("Microsoft Basic", StringComparison.OrdinalIgnoreCase))
                         continue;
-                    var g = new GpuDriverStatus { GpuName = name, Installed = ver };
+                    var date = WmiDate(Str(o, "DriverDate"));
+                    var g = new GpuDriverStatus
+                    {
+                        GpuName = name, Installed = ver, InstalledDate = date == "-" ? "" : date,
+                        VramBytes = o["AdapterRAM"] is uint ram ? ram : 0,
+                    };
                     if (maker.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
                     {
                         g.Vendor = "NVIDIA";
@@ -500,7 +512,27 @@ public static partial class DriverUpdates
                 progress($"Copiando drivers... {++n}");
         await p.WaitForExitAsync(ct);
         var folders = Directory.GetDirectories(dir).Length;
-        return folders > 0 ? $"{folders} drivers salvos em {dir}" : "Nada foi copiado.";
+        return folders > 0 ? $"{(folders == 1 ? "1 driver salvo" : $"{folders} drivers salvos")} em {dir}" : "Nada foi copiado.";
+    }
+
+    /// <summary>A cópia mais recente em Documentos\AfsBench-Drivers (a pasta tem a data no nome). Só leitura; null se nunca copiou.</summary>
+    public static BackupInfo? LastBackup()
+    {
+        try
+        {
+            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AfsBench-Drivers");
+            if (!Directory.Exists(root))
+                return null;
+            foreach (var dir in Directory.GetDirectories(root).OrderByDescending(d => d, StringComparer.Ordinal))
+            {
+                var count = Directory.GetDirectories(dir).Length;
+                if (count > 0 && DateTime.TryParseExact(Path.GetFileName(dir), "yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out var when))
+                    return new BackupInfo(when, count);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return null;
     }
 
     [GeneratedRegex(@"RX\s*(\d{3,4})\s*(XTX|XT|GRE|M)?", RegexOptions.IgnoreCase)]
