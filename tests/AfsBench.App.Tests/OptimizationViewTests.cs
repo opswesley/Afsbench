@@ -360,22 +360,38 @@ public sealed class OptimizationViewTests
         var (janela, view) = Shell(vm, 1920, 1040, mundo.Temp);
         var app = Application.Current!;
         Color Cor(string chave) => ((ISolidColorBrush)app.FindResource(chave)!).Color;
-        Color Caixa() => ((ISolidColorBrush)view.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsChecked == true)
-            .GetVisualDescendants().OfType<Border>().First(b => b.Name == "NormalRectangle").Background!).Color;
+        CheckBox Marcada() => view.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsChecked == true);
+        CheckBox Desmarcada() => view.GetVisualDescendants().OfType<CheckBox>().First(c => c.IsChecked != true);
+        Border Quadrado(CheckBox c) => c.GetVisualDescendants().OfType<Border>().First(b => b.Name == "NormalRectangle");
         Color Barra() => ((ISolidColorBrush)view.FindControl<ProgressBar>("BarraUso")!.Foreground!).Color;
+        void Conferir()
+        {
+            // Marcada: fundo e contorno no acento, visto (a parte CheckGlyph do Fluent) na cor do fundo da tela.
+            Assert.Equal(Cor("Afs.AccentA"), ((ISolidColorBrush)Quadrado(Marcada()).Background!).Color);
+            Assert.Equal(Cor("Afs.AccentA"), ((ISolidColorBrush)Quadrado(Marcada()).BorderBrush!).Color);
+            var visto = Marcada().GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>().Single(p => p.Name == "CheckGlyph");
+            Assert.Equal(Cor("Afs.Bg"), ((ISolidColorBrush)visto.Stroke!).Color);
+            // Desmarcada: contorno apagado, também desligada.
+            var vazia = Desmarcada();
+            Assert.Equal(Cor("Afs.Muted"), ((ISolidColorBrush)Quadrado(vazia).BorderBrush!).Color);
+            vazia.IsEnabled = false;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Cor("Afs.Muted"), ((ISolidColorBrush)Quadrado(vazia).BorderBrush!).Color);
+            vazia.IsEnabled = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Cor("Afs.Ram"), Barra());
+        }
 
-        Assert.Equal(Cor("Afs.AccentA"), Caixa());
-        Assert.Equal(Cor("Afs.Ram"), Barra());
-        var antesCaixa = Caixa();
-        var antesBarra = Barra();
+        Conferir();
+        var antesAcento = Cor("Afs.AccentA");
+        var antesMudo = Cor("Afs.Muted");
 
-        // Troca de ambiente e de modo com a tela aberta: as duas cores seguem o tema novo.
+        // Troca de ambiente e de modo com a tela aberta: tudo segue o tema novo.
         AfsBench.App.Theme.ThemeManager.Apply("oceano", "claro", systemIsLight: true);
         Dispatcher.UIThread.RunJobs();
         janela.UpdateLayout();
-        Assert.Equal(Cor("Afs.AccentA"), Caixa());
-        Assert.Equal(Cor("Afs.Ram"), Barra());
-        Assert.True(Caixa() != antesCaixa || Barra() != antesBarra, "nenhuma cor mudou com o tema");
+        Assert.True(Cor("Afs.AccentA") != antesAcento || Cor("Afs.Muted") != antesMudo, "o tema novo não mudou as cores do teste");
+        Conferir();
         // A parte em espera é a mesma cor da barra, só mais clara (pela opacidade, sem cor fixa).
         Assert.Equal(Cor("Afs.Ram"), ((ISolidColorBrush)view.FindControl<ProgressBar>("BarraEspera")!.Foreground!).Color);
         Assert.Equal(0.4, view.FindControl<ProgressBar>("BarraEspera")!.Opacity, 3);
