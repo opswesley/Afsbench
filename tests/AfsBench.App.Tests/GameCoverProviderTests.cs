@@ -111,6 +111,31 @@ public sealed class GameCoverProviderTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveFails_CoverStillShowsInThisSession()
+    {
+        // A "pasta" do cache é um arquivo: gravar falha.
+        File.WriteAllText(dir, "não é pasta");
+        try
+        {
+            var p = new GameCoverProvider(_ => null, new CoverCache(dir), new FakeDownloader(_ => Jpeg), Decode);
+            Assert.True(await p.FetchAsync("Cyberpunk 2077", Ct));
+            Assert.True(p.Find("Cyberpunk 2077") is { IsCover: true });
+        }
+        finally { File.Delete(dir); }
+    }
+
+    [Fact]
+    public async Task CanceledBeforeTheSlot_DoesNotThrow()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var p = Provider(_ => null, new FakeDownloader(_ => Jpeg));
+        Assert.False(await p.FetchAsync("Rocket League", cts.Token));
+        // A vaga não sobrou nem faltou: outro jogo ainda baixa.
+        Assert.True(await p.FetchAsync("Dota 2", Ct));
+    }
+
+    [Fact]
     public async Task GameOutsideTheCatalog_IsNeverDownloaded()
     {
         var dl = new FakeDownloader(_ => Jpeg);

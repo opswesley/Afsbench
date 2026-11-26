@@ -57,8 +57,9 @@ public sealed class GameCoverProvider
     }
 
     /// <summary>
-    /// Baixa e guarda a capa de um jogo do catálogo que ainda não tem imagem. True quando a capa nova já está no cache
-    /// (aí <see cref="Find"/> devolve ela). Nunca lança exceção; cada jogo só é tentado uma vez.
+    /// Baixa e guarda a capa de um jogo do catálogo que ainda não tem imagem. True quando a capa nova já dá para mostrar
+    /// (aí <see cref="Find"/> devolve ela; se não deu para gravar, vale só nesta abertura). Nunca lança exceção; cada
+    /// jogo só é tentado uma vez.
     /// </summary>
     public async Task<bool> FetchAsync(string name, CancellationToken ct = default)
     {
@@ -68,9 +69,11 @@ public sealed class GameCoverProvider
             return false;
         if (library(name) is not null || cache.Find(name) is not null)
             return false;
-        await slots.WaitAsync(ct).ConfigureAwait(false);
+        var gotSlot = false;
         try
         {
+            await slots.WaitAsync(ct).ConfigureAwait(false);
+            gotSlot = true;
             // Fora da thread da tela: rede, decodificação e disco.
             return await Task.Run(async () =>
             {
@@ -81,15 +84,19 @@ public sealed class GameCoverProvider
                 {
                     if (TryDecode(ms) is not { } img)
                         return false;
-                    if (!cache.Save(game.Name, data))
-                        return false;
+                    // Mesmo sem conseguir gravar, a capa já decodificada aparece nesta abertura (na próxima, baixa de novo).
                     loaded[game.Name] = img;
+                    cache.Save(game.Name, data);
                 }
                 return true;
             }, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException or InvalidOperationException) { return false; }
-        finally { slots.Release(); }
+        finally
+        {
+            if (gotSlot)
+                slots.Release();
+        }
     }
 
     private GameArtImage? TryDecode(Stream s)

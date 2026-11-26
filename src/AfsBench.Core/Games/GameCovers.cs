@@ -37,8 +37,8 @@ public static class GameCovers
     {
         var urls = new Dictionary<int, string>();
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("response", out var response)
-            || !response.TryGetProperty("store_items", out var items) || items.ValueKind != JsonValueKind.Array)
+        if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("response", out var response)
+            || response.ValueKind != JsonValueKind.Object || !response.TryGetProperty("store_items", out var items) || items.ValueKind != JsonValueKind.Array)
             return urls;
         foreach (var item in items.EnumerateArray())
         {
@@ -61,19 +61,23 @@ public static class GameCovers
     public static string? MsPosterUrl(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("Products", out var products) || products.ValueKind != JsonValueKind.Array)
+        if (doc.RootElement.ValueKind != JsonValueKind.Object
+            || !doc.RootElement.TryGetProperty("Products", out var products) || products.ValueKind != JsonValueKind.Array)
             return null;
         foreach (var product in products.EnumerateArray())
         {
-            if (!product.TryGetProperty("LocalizedProperties", out var locs) || locs.ValueKind != JsonValueKind.Array)
+            if (product.ValueKind != JsonValueKind.Object
+                || !product.TryGetProperty("LocalizedProperties", out var locs) || locs.ValueKind != JsonValueKind.Array)
                 continue;
             foreach (var loc in locs.EnumerateArray())
             {
-                if (!loc.TryGetProperty("Images", out var images) || images.ValueKind != JsonValueKind.Array)
+                if (loc.ValueKind != JsonValueKind.Object
+                    || !loc.TryGetProperty("Images", out var images) || images.ValueKind != JsonValueKind.Array)
                     continue;
                 foreach (var img in images.EnumerateArray())
                 {
-                    if (!string.Equals(Text(img, "ImagePurpose"), "Poster", StringComparison.OrdinalIgnoreCase) || Text(img, "Uri") is not { } uri)
+                    if (img.ValueKind != JsonValueKind.Object
+                        || !string.Equals(Text(img, "ImagePurpose"), "Poster", StringComparison.OrdinalIgnoreCase) || Text(img, "Uri") is not { } uri)
                         continue;
                     if (uri.StartsWith("//", StringComparison.Ordinal))
                         uri = "https:" + uri;
@@ -191,16 +195,19 @@ public sealed class WebCoverDownloader : ICoverDownloader
 
     public async Task<byte[]?> DownloadAsync(CatalogGame game, CancellationToken ct = default)
     {
+        // O tempo do HttpClient não conta a leitura do corpo (ResponseHeadersRead): este limite vale para tudo.
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(20));
         try
         {
             string? url = null;
-            if (game.SteamAppId is { } appId && await GetBytesAsync(GameCovers.SteamRequestUrl([appId]), ct) is { } steam)
+            if (game.SteamAppId is { } appId && await GetBytesAsync(GameCovers.SteamRequestUrl([appId]), cts.Token).ConfigureAwait(false) is { } steam)
                 url = GameCovers.SteamCoverUrls(Encoding.UTF8.GetString(steam)).GetValueOrDefault(appId);
-            else if (game.MsStoreId is { } ms && await GetBytesAsync(GameCovers.MsRequestUrl(ms), ct) is { } store)
+            else if (game.MsStoreId is { } ms && await GetBytesAsync(GameCovers.MsRequestUrl(ms), cts.Token).ConfigureAwait(false) is { } store)
                 url = GameCovers.MsPosterUrl(Encoding.UTF8.GetString(store));
-            return url is null ? null : await GetBytesAsync(url, ct);
+            return url is null ? null : await GetBytesAsync(url, cts.Token).ConfigureAwait(false);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or JsonException
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or JsonException
                                        or InvalidOperationException or UriFormatException)
         {
             return null;

@@ -44,6 +44,8 @@ public sealed class GameCoversTests
     {
         Assert.Empty(GameCovers.SteamCoverUrls("{}"));
         Assert.Empty(GameCovers.SteamCoverUrls("""{"response":{}}"""));
+        Assert.Empty(GameCovers.SteamCoverUrls("[]"));
+        Assert.Empty(GameCovers.SteamCoverUrls("""{"response":5}"""));
     }
 
     [Fact]
@@ -58,6 +60,12 @@ public sealed class GameCoversTests
         Assert.Equal("https://store-images.s-microsoft.com/image/apps.43432.poster?w=600", GameCovers.MsPosterUrl(json));
         Assert.Null(GameCovers.MsPosterUrl("""{"Products":[{"LocalizedProperties":[{"Images":[{"ImagePurpose":"Logo","Uri":"//x/y"}]}]}]}"""));
         Assert.Null(GameCovers.MsPosterUrl("""{"Products":[]}"""));
+        // Itens que não são objeto são pulados, sem exceção.
+        Assert.Equal("https://store-images.s-microsoft.com/image/apps.9.poster?w=600", GameCovers.MsPosterUrl("""
+            {"Products":[7,"x",{"LocalizedProperties":[null,{"Images":[1,"y",{"ImagePurpose":"Poster","Uri":"//store-images.s-microsoft.com/image/apps.9.poster"}]}]}]}
+            """));
+        Assert.Null(GameCovers.MsPosterUrl("[]"));
+        Assert.Null(GameCovers.MsPosterUrl("""{"Products":[{"LocalizedProperties":"z"}]}"""));
         Assert.EndsWith("bigIds=9N1NLJK9SKRN&market=US&languages=en-US", GameCovers.MsRequestUrl("9N1NLJK9SKRN"));
     }
 
