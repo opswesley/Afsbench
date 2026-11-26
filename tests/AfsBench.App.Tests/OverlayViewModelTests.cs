@@ -61,7 +61,7 @@ public sealed class OverlayViewModelTests
 
     [Fact]
     public void Recording_ShowsTimer() =>
-        Assert.Equal("● GRAVANDO 00:42", Vm(OverlayDataBuilder.Sample with { Recording = TimeSpan.FromSeconds(42) }).RecordingText);
+        Assert.Equal("● Gravando 00:42", Vm(OverlayDataBuilder.Sample with { Recording = TimeSpan.FromSeconds(42) }).RecordingText);
 
     [Fact]
     public void FanText_ZeroRpm_IsParada() => Assert.Equal("PARADA", Vm(OverlayDataBuilder.Sample with { FanRpm = 0 }).FanText);

@@ -74,6 +74,20 @@ public sealed partial class GamesViewModel
     public bool HasIcon => Art is { IsCover: false };
     public bool NoArt => Art is null;
 
+    /// <summary>Ao abrir o Histórico, cada linha pega a capa do jogo (a Biblioteca carrega as imagens depois da tela).</summary>
+    partial void OnTabChanged(string value)
+    {
+        if (value != "historico" || FindArt is null)
+            return;
+        var cache = new Dictionary<string, GameArtImage?>(StringComparer.CurrentCultureIgnoreCase);
+        GameArtImage? Of(GameInfo g) => cache.TryGetValue(g.Name, out var a) ? a : cache[g.Name] = FindArt(g);
+        foreach (var c in Captures)
+            c.Art ??= Of(c.Info);
+        foreach (var r in Sessions)
+            if (r.Info is { } g)
+                r.Art ??= Of(g);
+    }
+
     /// <summary>Frase do título do aviso de gargalo.</summary>
     public static string BottleneckHeadline(Bottleneck kind) => kind switch
     {

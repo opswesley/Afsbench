@@ -22,54 +22,54 @@
     <Style Selector="Border.q:pointerover"><Setter Property="BorderBrush" Value="{StaticResource Afs.Accent}" /></Style>
     <Style Selector="ToolTip"><Setter Property="MaxWidth" Value="320" /></Style>
 
-    <!-- Jogos > Agora (visual novo): cartão .pc, ícones, faixa do gargalo (.bott), "ao vivo", campos (.in) e os
-         números das temperaturas no tamanho dos quadros. Presos em NowRoot para não mudar Overlay e Histórico. -->
-    <Style Selector="Grid#NowRoot TextBlock">
+    <!-- Jogos (visual novo): cartão .pc, ícones, faixa do gargalo (.bott), "ao vivo", campos (.in) e os números das
+         temperaturas no tamanho dos quadros. Valem para as três páginas (Grid.pg: Agora, Overlay e Histórico). -->
+    <Style Selector="Grid.pg TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
     </Style>
-    <Style Selector="Grid#NowRoot TextBlock.small">
+    <Style Selector="Grid.pg TextBlock.small">
       <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
     </Style>
-    <Style Selector="Grid#NowRoot Border.pc">
+    <Style Selector="Grid.pg Border.pc">
       <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
       <Setter Property="CornerRadius" Value="18" />
       <Setter Property="Padding" Value="18,16" />
     </Style>
-    <Style Selector="Grid#NowRoot Path.ic">
+    <Style Selector="Grid.pg Path.ic">
       <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
       <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
       <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Grid#NowRoot Path.rec">
+    <Style Selector="Grid.pg Path.rec">
       <Setter Property="Width" Value="14" /><Setter Property="Height" Value="14" /><Setter Property="Stretch" Value="Uniform" />
       <Setter Property="Fill" Value="{DynamicResource Afs.Bg}" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Grid#NowRoot Button.rdanger Path.ic">
+    <Style Selector="Grid.pg Button.rdanger Path.ic">
       <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /><Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" />
     </Style>
-    <Style Selector="Grid#NowRoot Button.big">
+    <Style Selector="Grid.pg Button.big">
       <Setter Property="Padding" Value="18,11" /><Setter Property="FontSize" Value="14" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Ellipse.live"><Setter Property="Fill" Value="{DynamicResource Afs.OkInk}" /></Style>
     <Style Selector="Ellipse.live.rec"><Setter Property="Fill" Value="{DynamicResource Afs.BadInk}" /></Style>
-    <Style Selector="Grid#NowRoot TextBlock.live">
+    <Style Selector="Grid.pg TextBlock.live">
       <Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /><Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="13" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Grid#NowRoot TextBlock.live.rec"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
-    <Style Selector="Grid#NowRoot Border.bott">
+    <Style Selector="Grid.pg TextBlock.live.rec"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
+    <Style Selector="Grid.pg Border.bott">
       <Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /><Setter Property="CornerRadius" Value="14" />
       <Setter Property="Padding" Value="16,12" />
     </Style>
-    <Style Selector="Grid#NowRoot Border.bott TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
-    <Style Selector="Grid#NowRoot Border.bott Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Grid.pg Border.bott TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <Style Selector="Grid.pg Border.bott Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" /></Style>
     <Style Selector="StackPanel.set"><Setter Property="Spacing" Value="6" /></Style>
     <Style Selector="StackPanel.set:disabled"><Setter Property="Opacity" Value="0.5" /></Style>
-    <Style Selector="Grid#NowRoot TextBlock.lb">
+    <Style Selector="Grid.pg TextBlock.lb">
       <Setter Property="FontSize" Value="12.5" /><Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="TextWrapping" Value="Wrap" />
     </Style>
-    <Style Selector="Grid#NowRoot Border.in">
+    <Style Selector="Grid.pg Border.in">
       <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="40" />
     </Style>
@@ -85,7 +85,7 @@
       <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
     </Style>
-    <Style Selector="Grid#NowRoot Button.soft"><Setter Property="MinHeight" Value="40" /></Style>
+    <Style Selector="Grid.pg Button.soft"><Setter Property="MinHeight" Value="40" /></Style>
     <!-- FPS agora: número maior (72) e a linha do último minuto com a altura que sobra no quadro -->
     <Style Selector="c|Tile.q.fps /template/ TextBlock#PART_Value">
       <Setter Property="FontSize" Value="72" /><Setter Property="LineHeight" Value="76" />
@@ -93,13 +93,52 @@
     <Style Selector="c|Tile.q.fps /template/ c|SparkLine#PART_Spark">
       <Setter Property="MaxHeight" Value="400" />
     </Style>
-    <Style Selector="Grid#NowRoot TextBlock.tv">
+    <Style Selector="Grid.pg TextBlock.tv">
       <Setter Property="FontSize" Value="52" /><Setter Property="FontWeight" Value="Bold" />
     </Style>
-    <Style Selector="Grid#NowRoot TextBlock.tu">
+    <Style Selector="Grid.pg TextBlock.tu">
       <Setter Property="FontSize" Value="18" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
       <Setter Property="VerticalAlignment" Value="Bottom" /><Setter Property="Margin" Value="0,0,0,8" />
     </Style>
+    <!-- Overlay: cartão de modelo (.mc, com borda na cor de destaque quando escolhido) e a estrela de favorito -->
+    <Style Selector="Border.mc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="8" /><Setter Property="BorderThickness" Value="2" /><Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.mc.sel"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Button.star">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource Afs.Game}" />
+      <Setter Property="FontSize" Value="18" /><Setter Property="Padding" Value="6,0" />
+    </Style>
+    <Style Selector="Button.star:pointerover /template/ ContentPresenter, Button.star:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="{DynamicResource Afs.Game}" />
+    </Style>
+    <!-- Histórico: linha da tabela (.tr), capa pequena (.cov), números (.n), anotação (.note) e o X de apagar (.ghost) -->
+    <Style Selector="Border.tr">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="14,8" />
+    </Style>
+    <Style Selector="Border.tr Border.tag"><Setter Property="CornerRadius" Value="12" /><Setter Property="Padding" Value="10,4" /></Style>
+    <Style Selector="Border.cov">
+      <Setter Property="CornerRadius" Value="8" /><Setter Property="ClipToBounds" Value="True" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+    </Style>
+    <Style Selector="TextBlock.n">
+      <Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid.pg TextBlock.n.avg"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Grid.pg TextBlock.n.low"><Setter Property="Opacity" Value="0.8" /></Style>
+    <Style Selector="TextBox.rin.note">
+      <Setter Property="Background" Value="{DynamicResource Afs.Bg}" /><Setter Property="CornerRadius" Value="9" />
+      <Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+      <Setter Property="Padding" Value="10,6" /><Setter Property="MinHeight" Value="34" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.rin.note:pointerover /template/ Border#PART_BorderElement, TextBox.rin.note:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+    <Style Selector="Button.ghost"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="8" /></Style>
+    <Style Selector="Button.ghost:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Afs.Card}" /></Style>
   </UserControl.Styles>
   <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
     <Panel>
@@ -108,7 +147,7 @@
            médio, 1% mais baixo, mínimo, máximo, thread mais usada, uso da placa e temperaturas); à direita os ajustes
            do jogo. A altura de NowRoot vem do código da tela: em 1920x1040 é a altura visível (não rola); em 1366 a
            página inteira rola. -->
-      <Grid Name="NowRoot" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8" IsVisible="{Binding IsNowTab}"
+      <Grid Name="NowRoot" Classes="pg" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8" IsVisible="{Binding IsNowTab}"
             TextElement.FontFamily="{DynamicResource Afs.Font}">
         <!-- Faixa do jogo -->
         <Border Name="GameStrip" Classes="pc" Padding="16,12">
@@ -131,7 +170,7 @@
               <TextBlock Classes="live num" Classes.rec="{Binding IsRecording}" Text="{Binding PlayingText}" />
             </StackPanel>
             <TextBlock Grid.Column="3" Classes="small" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,0,0"
-                       Text="{Binding Captures.Count, StringFormat={}{0} gravações salvas}" />
+                       Text="{Binding Captures.Count, Converter={x:Static vm:CountTextConverter.Instance}, ConverterParameter='gravação salva|gravações salvas'}" />
             <Border Grid.Column="3" Classes="tag" HorizontalAlignment="Right" VerticalAlignment="Center"
                     IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}">
               <TextBlock Text="{Binding Hint}" FontSize="12" TextWrapping="Wrap" />
@@ -231,7 +270,7 @@
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                       <ToggleSwitch Classes="rtoggle" IsChecked="{Binding OverlayEnabled}" OnContent="" OffContent="" MinWidth="0" />
                       <TextBlock Grid.Column="1" Text="{Binding SelectedStyleName, StringFormat='Mostrar, modelo {0}'}" VerticalAlignment="Center"
-                                 TextTrimming="CharacterEllipsis" />
+                                 TextWrapping="Wrap" />
                     </Grid>
                   </Border>
                   <Button Grid.Column="1" Classes="soft" Content="Trocar modelo" Command="{Binding ShowTabCommand}" CommandParameter="overlay" />
@@ -300,49 +339,124 @@
         </Grid>
       </Grid>
 
-      <StackPanel Spacing="14" Margin="0,0,0,20" IsVisible="{Binding !IsNowTab}">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Jogos" />
-        <TextBlock Classes="sub" Text="O FPS é medido sozinho quando um jogo abre. Use a tecla para gravar um benchmark." />
-      </StackPanel>
-
-      <!-- As abas (Agora, Overlay, Histórico) e o relatório de jogos ficam no topo e no dock da janela. -->
-
-      <!-- Aba Overlay -->
-      <StackPanel Spacing="14" IsVisible="{Binding IsOverlayTab}">
-        <!-- Overlay -->
-        <Border Classes="card">
-          <StackPanel Spacing="14">
-            <Grid ColumnDefinitions="*,Auto,Auto">
-              <StackPanel>
-                <TextBlock Classes="label" Text="OVERLAY NA TELA DO JOGO" />
-                <TextBlock Classes="muted" FontSize="13" TextWrapping="Wrap"
-                           Text="Marcado: fica sempre na tela, com ou sem jogo. Desmarcado: não aparece. O clique passa direto para o jogo (use janela sem bordas ou a tela cheia otimizada)." />
-              </StackPanel>
-              <Button Grid.Column="1" Content="MOSTRAR PRÉVIA (10 s)" Command="{Binding PreviewCommand}" VerticalAlignment="Center" Margin="16,0,10,0" />
-              <CheckBox Grid.Column="2" IsChecked="{Binding OverlayEnabled}" Content="Mostrar overlay na tela" FontWeight="SemiBold" VerticalAlignment="Center" />
+      <!-- Aba Overlay (docs/design-salvo/jogos/overlay-decisao.md): a mesma galeria com os 31 modelos, a estrela de favorito,
+           "Só favoritos" e os ajustes de hoje, com o visual novo. Em cima, dois cartões lado a lado (ligar e prévia, ajustes);
+           embaixo, a galeria na largura toda. A página rola. -->
+      <Grid Name="OverlayRoot" Classes="pg" RowDefinitions="Auto,Auto,Auto" RowSpacing="14" Margin="0,0,12,8" IsVisible="{Binding IsOverlayTab}"
+            TextElement.FontFamily="{DynamicResource Afs.Font}">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
+          <Border Classes="pc" Padding="20,18">
+            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="14">
+              <TextBlock Text="Overlay na tela do jogo" FontSize="16" FontWeight="Bold" />
+              <TextBlock Grid.Row="1" Classes="small" FontSize="13" TextWrapping="Wrap"
+                         Text="Ligado: fica sempre na tela, com ou sem jogo. Desligado: não aparece. O clique passa direto para o jogo (use janela sem bordas ou a tela cheia otimizada)." />
+              <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Border Classes="in">
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <ToggleSwitch Classes="rtoggle" IsChecked="{Binding OverlayEnabled}" OnContent="" OffContent="" MinWidth="0" />
+                    <TextBlock Grid.Column="1" Text="Mostrar overlay na tela" VerticalAlignment="Center" FontWeight="SemiBold" />
+                  </Grid>
+                </Border>
+                <Button Grid.Column="1" Classes="soft" Command="{Binding PreviewCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="ic" Data="{StaticResource Icon.play}" Width="16" Height="16" />
+                    <TextBlock Text="Mostrar prévia (10 s)" />
+                  </StackPanel>
+                </Button>
+              </Grid>
+              <!-- As teclas se trocam no painel de Configurações (pincel do dock, aba Teclas) -->
+              <TextBlock Grid.Row="3" Classes="small" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Bottom">
+                <Run Text="Teclas: mostrar ou esconder o overlay" />
+                <Run Text="{Binding OverlayKeyName}" FontWeight="SemiBold" />
+                <Run Text=" e gravar benchmark" />
+                <Run Text="{Binding KeyName}" FontWeight="SemiBold" />
+                <Run Text=". Troque em Configurações, no pincel do dock." />
+              </TextBlock>
             </Grid>
+          </Border>
 
-            <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Classes="label" Text="MODELO" VerticalAlignment="Center" />
-              <CheckBox Grid.Column="1" Content="Só favoritos" IsChecked="{Binding OnlyFavorites}" />
+          <Border Grid.Column="1" Classes="pc" Padding="20,18">
+            <StackPanel Spacing="14">
+              <TextBlock Text="Cor, posição e tamanho" FontSize="16" FontWeight="Bold" />
+              <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" ColumnSpacing="14">
+                <TextBlock Classes="lb" Text="Cor" VerticalAlignment="Center" />
+                <ItemsControl Grid.Column="1" ItemsSource="{Binding Accents}" VerticalAlignment="Center">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AccentOption">
+                      <Button Width="30" Height="30" CornerRadius="15" Background="{Binding Brush}" ToolTip.Tip="{Binding Name}"
+                              Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SetAccentCommand}" CommandParameter="{Binding Hex}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Grid.Column="2" Classes="lb" Text="Posição" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="3" ItemsSource="{Binding Corners}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
+                          SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Corner}" HorizontalAlignment="Stretch" />
+
+                <TextBlock Grid.Row="1" Classes="lb" Text="Tamanho" VerticalAlignment="Center" />
+                <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                  <Slider Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding OverlayScale}" />
+                  <TextBlock Grid.Column="1" Classes="num" VerticalAlignment="Center" Text="{Binding OverlayScale, StringFormat='{}{0:0.0}x'}" />
+                </Grid>
+
+                <TextBlock Grid.Row="2" Classes="lb" Text="Ventoinhas" VerticalAlignment="Center" />
+                <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
+                          SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
+
+                <TextBlock Grid.Row="3" Classes="lb" Text="Velocidade manual" VerticalAlignment="Center" />
+                <Slider Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding ManualFanPercent}" />
+              </Grid>
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- Modelo personalizado: o que aparece -->
+        <Border Grid.Row="1" Classes="pc" Padding="20,16" IsVisible="{Binding IsCustomStyle}">
+          <StackPanel Spacing="8">
+            <TextBlock Text="O que aparece no personalizado" FontSize="16" FontWeight="Bold" />
+            <ItemsControl ItemsSource="{Binding CustomItems}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="4" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CustomItemRow">
+                  <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Text}" Margin="0,0,12,4" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+
+        <!-- Galeria de modelos -->
+        <Border Grid.Row="2" Classes="pc" Padding="20,18">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel Spacing="2">
+                <TextBlock Text="Modelo" FontSize="16" FontWeight="Bold" />
+                <TextBlock Classes="small" FontSize="13" Text="Clique num modelo para usar. A estrela marca os favoritos." />
+              </StackPanel>
+              <Border Grid.Column="1" Classes="in" VerticalAlignment="Center">
+                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
+                  <ToggleSwitch Classes="rtoggle" IsChecked="{Binding OnlyFavorites}" OnContent="" OffContent="" MinWidth="0" />
+                  <TextBlock Grid.Column="1" Text="Só favoritos" VerticalAlignment="Center" FontWeight="SemiBold" />
+                </Grid>
+              </Border>
             </Grid>
             <ItemsControl ItemsSource="{Binding VisibleStyles}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:OverlayStyleOption">
-                  <Border Width="240" Margin="0,0,10,10" Padding="8" CornerRadius="10" Background="#0DFFFFFF"
-                          BorderThickness="2" BorderBrush="{Binding IsSelected, Converter={x:Static vm:SelectedBorder.Instance}}">
-                    <StackPanel Spacing="6">
-                      <Button Padding="0" Background="#FF0A0A10" HorizontalAlignment="Stretch" Height="150" ToolTip.Tip="Usar este modelo"
+                  <Border Classes="mc" Classes.sel="{Binding IsSelected}" Width="238" Margin="0,0,12,12">
+                    <StackPanel Spacing="8">
+                      <Button Padding="0" CornerRadius="10" Background="#FF0A0A10" HorizontalAlignment="Stretch" Height="150" ToolTip.Tip="Usar este modelo"
                               Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SelectStyleCommand}" CommandParameter="{Binding}">
                         <o:OverlayThumb StyleId="{Binding Id}" Margin="8"
                                         AccentHex="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).Accent}" />
                       </Button>
                       <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                        <Button Grid.Column="1" Content="{Binding IsFavorite, Converter={x:Static vm:StarConverter.Instance}}" FontSize="18" Background="Transparent"
-                                Foreground="#FFC93D" Padding="6,0" ToolTip.Tip="Favoritar"
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="4,0,0,0" />
+                        <Button Grid.Column="1" Classes="star" Content="{Binding IsFavorite, Converter={x:Static vm:StarConverter.Instance}}"
+                                ToolTip.Tip="Favoritar"
                                 Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).ToggleFavoriteCommand}" CommandParameter="{Binding}" />
                       </Grid>
                     </StackPanel>
@@ -350,148 +464,152 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-
-            <!-- Modelo personalizado: o que aparece -->
-            <StackPanel IsVisible="{Binding IsCustomStyle}" Spacing="8">
-              <TextBlock Classes="label" Text="O QUE APARECE NO PERSONALIZADO" />
-              <ItemsControl ItemsSource="{Binding CustomItems}">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:CustomItemRow">
-                    <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Text}" Margin="0,0,12,4" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-
-            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto">
-              <TextBlock Classes="label" Text="COR" VerticalAlignment="Center" Margin="0,0,14,0" />
-              <ItemsControl Grid.Column="1" ItemsSource="{Binding Accents}">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:AccentOption">
-                    <Button Width="30" Height="30" CornerRadius="15" Background="{Binding Brush}" ToolTip.Tip="{Binding Name}"
-                            Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).SetAccentCommand}" CommandParameter="{Binding Hex}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-              <TextBlock Grid.Column="2" Classes="label" Text="POSIÇÃO" VerticalAlignment="Center" Margin="20,0,14,0" />
-              <ComboBox Grid.Column="3" ItemsSource="{Binding Corners}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
-                        SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Corner}" HorizontalAlignment="Stretch" />
-
-              <TextBlock Grid.Row="1" Classes="label" Text="TAMANHO" VerticalAlignment="Center" Margin="0,12,14,0" />
-              <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,12,0,0" Spacing="10">
-                <Slider Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" Width="220" Value="{Binding OverlayScale}" />
-                <TextBlock Classes="mono" VerticalAlignment="Center" Text="{Binding OverlayScale, StringFormat='{}{0:0.0}x'}" />
-              </StackPanel>
-              <TextBlock Grid.Row="1" Grid.Column="2" Classes="label" Text="VENTOINHAS" VerticalAlignment="Center" Margin="20,12,14,0" />
-              <ComboBox Grid.Row="1" Grid.Column="3" Margin="0,12,0,0" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
-                        SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
-
-              <TextBlock Grid.Row="2" Grid.Column="2" Classes="muted" Text="Velocidade manual" VerticalAlignment="Center" Margin="20,12,14,0" />
-              <Slider Grid.Row="2" Grid.Column="3" Margin="0,12,0,0" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding ManualFanPercent}" />
-            </Grid>
-
-            <!-- As teclas agora se trocam no painel de Configurações (pincel do dock, aba Teclas) -->
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Classes="muted" Text="Teclas:" VerticalAlignment="Center" />
-              <TextBlock Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap">
-                <Run Text="mostrar ou esconder o overlay" />
-                <Run Text="{Binding OverlayKeyName}" FontWeight="SemiBold" />
-                <Run Text="- gravar benchmark" />
-                <Run Text="{Binding KeyName}" FontWeight="SemiBold" />
-                <Run Text="- troque em Configurações, no pincel do dock." />
-              </TextBlock>
-            </StackPanel>
           </StackPanel>
         </Border>
+      </Grid>
 
-      </StackPanel>
-
-      <!-- Aba Histórico -->
-      <StackPanel Spacing="14" IsVisible="{Binding IsHistoryTab}">
-        <TextBlock Classes="muted" TextWrapping="Wrap" FontSize="13"
-                   Text="Gravações: trechos que você mediu com a tecla, com a anotação da configuração (para comparar presets). Partidas: o resumo automático de cada vez que você jogou." />
-        <!-- Gravações -->
-        <Border Classes="card">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="label" Text="GRAVAÇÕES" />
-            <Grid ColumnDefinitions="90,*,110,*,64,64,64,52,40" Margin="0,0,0,2">
-              <TextBlock Classes="muted" FontSize="12" Text="DATA" />
-              <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="JOGO" />
-              <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="RESOLUÇÃO" />
-              <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="ANOTAÇÃO" />
+      <!-- Aba Histórico (docs/design-salvo/jogos/historico-tabelas.html, versão 1): as duas tabelas, uma embaixo da outra.
+           Gravações em cima (capa pequena, anotação que se edita, mín., médio, máx., 1% baixo) e Partidas embaixo (com o
+           gargalo em etiqueta laranja). Em tela alta a página tem a altura visível e cada tabela rola dentro do cartão. -->
+      <Grid Name="HistoryRoot" Classes="pg" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8" IsVisible="{Binding IsHistoryTab}"
+            TextElement.FontFamily="{DynamicResource Afs.Font}">
+        <Border Classes="pc" Padding="20,16">
+          <StackPanel Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,4">
+              <Path Classes="rec" Data="{StaticResource Icon.record}" Fill="{DynamicResource Afs.BadInk}" Width="16" Height="16" />
+              <TextBlock Text="Gravações" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+              <TextBlock Classes="small" Text="trechos que você mediu com a tecla, com a anotação da configuração" VerticalAlignment="Center" />
+            </StackPanel>
+            <Grid ColumnDefinitions="100,280,110,*,70,70,70,84,36" ColumnSpacing="14" Margin="14,0,26,0">
+              <TextBlock Classes="small" FontSize="12" Text="Data" />
+              <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
+              <TextBlock Grid.Column="2" Classes="small" FontSize="12" Text="Resolução" />
+              <TextBlock Grid.Column="3" Classes="small" FontSize="12" Text="Anotação" />
               <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
                 <Border Classes="q" ToolTip.Tip="{x:Static r:Terms.MinMax}"><TextBlock Text="?" /></Border>
-                <TextBlock Classes="muted" FontSize="12" Text="MÍN" VerticalAlignment="Center" />
+                <TextBlock Classes="small" FontSize="12" Text="Mín." VerticalAlignment="Center" />
               </StackPanel>
-              <TextBlock Grid.Column="5" Classes="muted" FontSize="12" Text="MÉD" HorizontalAlignment="Right" />
-              <TextBlock Grid.Column="6" Classes="muted" FontSize="12" Text="MÁX" HorizontalAlignment="Right" />
-              <TextBlock Grid.Column="7" Classes="muted" FontSize="11" Text="1% LOW" HorizontalAlignment="Right" VerticalAlignment="Center" />
-              <Border Grid.Column="8" Classes="q" HorizontalAlignment="Left" Margin="6,0,0,0" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}"><TextBlock Text="?" /></Border>
+              <TextBlock Grid.Column="5" Classes="small" FontSize="12" Text="Médio" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="6" Classes="small" FontSize="12" Text="Máx." HorizontalAlignment="Right" />
+              <StackPanel Grid.Column="7" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                <Border Classes="q" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}"><TextBlock Text="?" /></Border>
+                <TextBlock Classes="small" FontSize="12" Text="1% baixo" VerticalAlignment="Center" />
+              </StackPanel>
             </Grid>
-            <TextBlock Classes="muted" Text="Nenhuma gravação ainda." IsVisible="{Binding Captures.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
-            <ItemsControl ItemsSource="{Binding Captures}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:CaptureRow">
-                  <Grid ColumnDefinitions="90,*,110,*,64,64,64,52,40" Margin="0,4">
-                    <TextBlock Classes="mono" Text="{Binding Date}" VerticalAlignment="Center" FontSize="13" />
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                      <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="muted" FontSize="11" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Resolution}" VerticalAlignment="Center" FontSize="13" />
-                    <TextBox Grid.Column="3" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="ex.: meu preset ultra"
-                             Margin="0,0,10,0" MaxLength="200" />
-                    <TextBlock Grid.Column="4" Classes="big" FontSize="20" Text="{Binding Min}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="tnum" />
-                    <TextBlock Grid.Column="5" Classes="big" FontSize="20" Text="{Binding Average}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                               FontFeatures="tnum" Foreground="{StaticResource Afs.Accent}" />
-                    <TextBlock Grid.Column="6" Classes="big" FontSize="20" Text="{Binding Max}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="tnum" />
-                    <TextBlock Grid.Column="7" Classes="muted" FontSize="14" Text="{Binding Low}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="tnum"
-                               ToolTip.Tip="{x:Static r:Terms.OnePercentLow}" />
-                    <Button Grid.Column="8" Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Apagar esta gravação"
-                            Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).DeleteCaptureCommand}" CommandParameter="{Binding}" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <TextBlock Classes="small" FontSize="13" Margin="14,4" Text="Nenhuma gravação ainda. Aperte a tecla de gravar com o jogo aberto."
+                       IsVisible="{Binding Captures.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
+            <ScrollViewer Name="CapturesScroll" MaxHeight="300" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding Captures.Count, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=0}">
+              <ItemsControl ItemsSource="{Binding Captures}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CaptureRow">
+                    <Border Classes="tr" Margin="0,0,12,6">
+                      <Grid ColumnDefinitions="100,280,110,*,70,70,70,84,36" ColumnSpacing="14">
+                        <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
+                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                          <Border Classes="cov" Width="30" Height="40">
+                            <Panel>
+                              <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                              <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" />
+                              <Path Classes="ic" Data="{StaticResource Icon.gamepad}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" IsVisible="{Binding NoArt}" />
+                            </Panel>
+                          </Border>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="small" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                        </Grid>
+                        <TextBlock Grid.Column="2" Classes="num" Text="{Binding Resolution}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="3" Classes="rin note" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
+                                 PlaceholderText="ex.: meu preset ultra" MaxLength="200" />
+                        <TextBlock Grid.Column="4" Classes="n" Text="{Binding Min}" />
+                        <TextBlock Grid.Column="5" Classes="n avg" Text="{Binding Average}" />
+                        <TextBlock Grid.Column="6" Classes="n" Text="{Binding Max}" />
+                        <TextBlock Grid.Column="7" Classes="n low" Text="{Binding Low}" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}" />
+                        <Button Grid.Column="8" Classes="ghost" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Apagar esta gravação"
+                                Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).DeleteCaptureCommand}" CommandParameter="{Binding}">
+                          <Path Classes="ic" Data="{StaticResource Icon.x}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" />
+                        </Button>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
           </StackPanel>
         </Border>
 
-        <!-- Partidas -->
-        <Border Classes="card">
-          <StackPanel Spacing="8">
-            <TextBlock Classes="label" Text="HISTÓRICO DE PARTIDAS (RESUMO AUTOMÁTICO)" />
-            <TextBlock Classes="muted" Text="As partidas aparecem aqui sozinhas quando o jogo fecha (mínimo de 1 minuto jogado)." IsVisible="{Binding !Sessions.Count}" />
-            <ItemsControl ItemsSource="{Binding Sessions}">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:SessionRow">
-                  <Grid ColumnDefinitions="90,*,80,110,64,64,64,52" RowDefinitions="Auto,Auto" Margin="0,3">
-                    <TextBlock Classes="mono" Text="{Binding Date}" FontSize="13" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1">
-                      <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Classes="muted" FontSize="11" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="2" Classes="muted" Text="{Binding Duration}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="3" Classes="mono" Text="{Binding Resolution}" FontSize="13" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="4" Text="{Binding Min}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="tnum" />
-                    <TextBlock Grid.Column="5" Text="{Binding Average}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="tnum"
-                               Foreground="{StaticResource Afs.Accent}" FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="6" Text="{Binding Max}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="tnum" />
-                    <TextBlock Grid.Column="7" Classes="muted" Text="{Binding Low}" HorizontalAlignment="Right" VerticalAlignment="Center" FontFeatures="tnum"
-                               ToolTip.Tip="{x:Static r:Terms.OnePercentLow}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="7" FontSize="12" Foreground="#FFD27A" TextWrapping="Wrap" Margin="0,2,0,4"
-                               Text="{Binding Bottlenecks}" IsVisible="{Binding HasBottlenecks}" />
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
+        <Border Grid.Row="1" Name="SessionsCard" Classes="pc" Padding="20,16">
+          <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,4">
+              <Path Classes="ic" Data="{StaticResource Icon.clock}" Stroke="{DynamicResource Afs.AccentA}" />
+              <TextBlock Text="Partidas" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+              <TextBlock Classes="small" Text="resumo automático quando o jogo fecha (a partir de 1 minuto)" VerticalAlignment="Center" />
+            </StackPanel>
+            <Grid Grid.Row="1" ColumnDefinitions="100,280,100,110,70,70,70,84,*" ColumnSpacing="14" Margin="14,0,26,0">
+              <TextBlock Classes="small" FontSize="12" Text="Data" />
+              <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
+              <TextBlock Grid.Column="2" Classes="small" FontSize="12" Text="Duração" />
+              <TextBlock Grid.Column="3" Classes="small" FontSize="12" Text="Resolução" />
+              <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                <Border Classes="q" ToolTip.Tip="{x:Static r:Terms.MinMax}"><TextBlock Text="?" /></Border>
+                <TextBlock Classes="small" FontSize="12" Text="Mín." VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="5" Classes="small" FontSize="12" Text="Médio" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="6" Classes="small" FontSize="12" Text="Máx." HorizontalAlignment="Right" />
+              <StackPanel Grid.Column="7" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                <Border Classes="q" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}"><TextBlock Text="?" /></Border>
+                <TextBlock Classes="small" FontSize="12" Text="1% baixo" VerticalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Grid.Column="8" Classes="small" FontSize="12" Text="Gargalo" />
+            </Grid>
+            <TextBlock Grid.Row="2" Classes="small" FontSize="13" Margin="14,4" VerticalAlignment="Top"
+                       Text="As partidas aparecem aqui sozinhas quando o jogo fecha (mínimo de 1 minuto jogado)."
+                       IsVisible="{Binding Sessions.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
+            <ScrollViewer Grid.Row="2" Name="SessionsScroll" HorizontalScrollBarVisibility="Disabled"
+                          IsVisible="{Binding Sessions.Count, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=0}">
+              <ItemsControl ItemsSource="{Binding Sessions}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SessionRow">
+                    <Border Classes="tr" Margin="0,0,12,6">
+                      <Grid ColumnDefinitions="100,280,100,110,70,70,70,84,*" ColumnSpacing="14">
+                        <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
+                        <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                          <Border Classes="cov" Width="30" Height="40">
+                            <Panel>
+                              <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
+                              <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" />
+                              <Path Classes="ic" Data="{StaticResource Icon.gamepad}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" IsVisible="{Binding NoArt}" />
+                            </Panel>
+                          </Border>
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Classes="small" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" />
+                          </StackPanel>
+                        </Grid>
+                        <TextBlock Grid.Column="2" Text="{Binding Duration}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="3" Classes="num" Text="{Binding Resolution}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="4" Classes="n" Text="{Binding Min}" />
+                        <TextBlock Grid.Column="5" Classes="n avg" Text="{Binding Average}" />
+                        <TextBlock Grid.Column="6" Classes="n" Text="{Binding Max}" />
+                        <TextBlock Grid.Column="7" Classes="n low" Text="{Binding Low}" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}" />
+                        <StackPanel Grid.Column="8" VerticalAlignment="Center" Spacing="3">
+                          <Border Classes="tag warn" IsVisible="{Binding HasBottleneckTag}">
+                            <TextBlock Text="{Binding BottleneckTag}" FontSize="12" TextWrapping="Wrap" />
+                          </Border>
+                          <TextBlock Classes="small" Text="nenhum" IsVisible="{Binding NoBottleneckTag}" />
+                          <TextBlock Classes="small" Text="{Binding MonitorHint}" TextTrimming="CharacterEllipsis"
+                                     ToolTip.Tip="{Binding MonitorHint}" IsVisible="{Binding MonitorHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
         </Border>
-      </StackPanel>
-      </StackPanel>
+      </Grid>
     </Panel>
   </ScrollViewer>
 </UserControl>

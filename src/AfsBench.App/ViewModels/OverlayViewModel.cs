@@ -11,8 +11,10 @@ public sealed partial class OverlayViewModel : ObservableObject
 {
     private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
     private const string Dash = "-";
-    private static readonly IBrush WarningRed = new SolidColorBrush(Color.Parse("#FF4F6A"));
-    private static readonly IBrush WarningAmber = new SolidColorBrush(Color.Parse("#FFB020"));
+    // Pincéis de cada instância (não estáticos): um pincel é preso à thread que o criou, e o overlay e a miniatura
+    // nascem em threads diferentes (a tela, os testes).
+    private readonly IBrush warningRed = new SolidColorBrush(Color.Parse("#FF4F6A"));
+    private readonly IBrush warningAmber = new SolidColorBrush(Color.Parse("#FFB020"));
 
     [ObservableProperty] public partial string GpuName { get; private set; } = "GPU";
     [ObservableProperty] public partial string CpuName { get; private set; } = "CPU";
@@ -44,7 +46,7 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial string? WarningDetail { get; private set; }
     [ObservableProperty] public partial bool HasWarning { get; private set; }
     [ObservableProperty] public partial bool NoWarning { get; private set; } = true;
-    [ObservableProperty] public partial IBrush WarningBrush { get; private set; } = WarningAmber;
+    [ObservableProperty] public partial IBrush WarningBrush { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<double> FrameTimes { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<double> CoreLoads { get; private set; } = [];
     [ObservableProperty] public partial string Resolution { get; private set; } = "";
@@ -71,6 +73,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial bool ShowFans { get; private set; } = true;
 
     private string accentHex = OverlaySettings.DefaultAccent;
+
+    public OverlayViewModel() => WarningBrush = warningAmber;
 
     public void Apply(OverlayData d, OverlaySettings s)
     {
@@ -99,11 +103,11 @@ public sealed partial class OverlayViewModel : ObservableObject
         WarningDetail = d.Warning?.Detail;
         HasWarning = d.Warning is not null;
         NoWarning = d.Warning is null;
-        WarningBrush = d.Warning is { IsThermal: true } ? WarningRed : WarningAmber;
+        WarningBrush = d.Warning is { IsThermal: true } ? warningRed : warningAmber;
         FrameTimes = d.FrameTimes ?? [];
         CoreLoads = d.CoreLoads ?? [];
         Resolution = d.Game is { Width: { } w, Height: { } h } g ? $"{w}×{h}" + (g.RefreshHz is { } hz ? $" · {hz} HZ" : "") : "";
-        RecordingText = d.Recording is { } t ? $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
+        RecordingText = d.Recording is { } t ? $"● Gravando {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
         if (s.Style == "personalizado")
         {
             CustomLines = OverlayLines.Build(d, s.CustomItems, DateTime.Now);

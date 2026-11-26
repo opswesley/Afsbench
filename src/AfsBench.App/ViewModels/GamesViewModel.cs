@@ -7,9 +7,24 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
-/// <summary>Uma linha da tabela de gravações. Mudar a anotação grava na hora.</summary>
-public sealed partial class CaptureRow(CaptureRecord r, Action<CaptureRow> noteChanged) : ObservableObject
+/// <summary>Linha de tabela com a capa pequena do jogo (a da Biblioteca). Começa sem capa: o Histórico a preenche ao abrir.</summary>
+public abstract partial class ArtRow : ObservableObject
 {
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasIcon), nameof(NoArt))]
+    public partial GameArtImage? Art { get; set; }
+
+    public Avalonia.Media.IImage? CoverImage => Art is { IsCover: true } a ? a.Image : null;
+    public Avalonia.Media.IImage? IconImage => Art is { IsCover: false } a ? a.Image : null;
+    public bool HasCover => Art is { IsCover: true };
+    public bool HasIcon => Art is { IsCover: false };
+    public bool NoArt => Art is null;
+}
+
+/// <summary>Uma linha da tabela de gravações. Mudar a anotação grava na hora.</summary>
+public sealed partial class CaptureRow(CaptureRecord r, Action<CaptureRow> noteChanged) : ArtRow
+{
+    public GameInfo Info { get; } = r.Game;
     public string Id { get; } = r.Id;
     public string ExeName { get; } = r.Game.ExeName;
     public string Date { get; } = r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
@@ -57,10 +72,32 @@ public sealed record ReportGameChoice(string? Exe, string Label)
     public override string ToString() => Label;
 }
 
-public sealed record SessionRow(string Date, string Game, string Duration, string Resolution, string Min, string Average,
-    string Max, string Low, string Hardware, string Bottlenecks = "")
+public sealed class SessionRow(string date, string game, string duration, string resolution, string min, string average,
+    string max, string low, string hardware, string bottlenecks = "", GameInfo? info = null) : ArtRow
 {
+    public string Date { get; } = date;
+    public string Game { get; } = game;
+    public string Duration { get; } = duration;
+    public string Resolution { get; } = resolution;
+    public string Min { get; } = min;
+    public string Average { get; } = average;
+    public string Max { get; } = max;
+    public string Low { get; } = low;
+    public string Hardware { get; } = hardware;
+    public string Bottlenecks { get; } = bottlenecks;
+    public GameInfo? Info { get; } = info;
+
     public bool HasBottlenecks => Bottlenecks.Length > 0;
+
+    private IEnumerable<string> Parts => Bottlenecks.Split(" · ", StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Os gargalos de verdade (etiqueta laranja). "Sem gargalo claro" e a dica do monitor ficam de fora.</summary>
+    public string BottleneckTag => string.Join(" · ", Parts.Where(p => p != "Sem gargalo claro" && !p.StartsWith("Monitor em", StringComparison.Ordinal)));
+    public bool HasBottleneckTag => BottleneckTag.Length > 0;
+    public bool NoBottleneckTag => !HasBottleneckTag;
+
+    /// <summary>A dica do monitor (Hz), em texto pequeno embaixo.</summary>
+    public string? MonitorHint => Parts.FirstOrDefault(p => p.StartsWith("Monitor em", StringComparison.Ordinal));
 }
 
 /// <summary>
@@ -555,7 +592,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         return new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), r.Game.Name,
             d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
             Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
-            string.Join(" · ", r.Bottlenecks ?? []));
+            string.Join(" · ", r.Bottlenecks ?? []), r.Game);
     }
 
     internal static string Whole(double v) => Math.Round(v).ToString("0", CultureInfo.InvariantCulture);

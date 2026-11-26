@@ -16,6 +16,12 @@ public partial class GamesView : UserControl
     /// </summary>
     internal const double FitFrom = 700;
 
+    /// <summary>
+    /// Altura mínima para o Histórico caber sem rolar a página: as gravações (até 300 de lista) e as partidas
+    /// com umas 4 linhas. Abaixo disso a página rola e as tabelas ficam do tamanho que precisam.
+    /// </summary>
+    internal const double HistoryFitFrom = 680;
+
     public GamesView()
     {
         InitializeComponent();
@@ -29,6 +35,9 @@ public partial class GamesView : UserControl
     /// <summary>A aba Agora tem a altura da janela (não rola). Existe para os testes.</summary>
     internal bool FitsHeight { get; private set; }
 
+    /// <summary>O Histórico tem a altura da janela (as tabelas rolam por dentro). Existe para os testes.</summary>
+    internal bool HistoryFitsHeight { get; private set; }
+
     private void Ajustar()
     {
         var altura = Math.Max(0, Scroll.Viewport.Height - NowRoot.Margin.Top - NowRoot.Margin.Bottom);
@@ -39,5 +48,13 @@ public partial class GamesView : UserControl
             NowRoot.Height = cabe ? altura : double.NaN;
         }
         NowRoot.MinHeight = cabe ? 0 : altura;
+
+        var historicoCabe = altura >= HistoryFitFrom;
+        if (historicoCabe != HistoryFitsHeight || (historicoCabe && Math.Abs(HistoryRoot.Height - altura) > 0.5))
+        {
+            HistoryFitsHeight = historicoCabe;
+            HistoryRoot.Height = historicoCabe ? altura : double.NaN;
+        }
+        HistoryRoot.MinHeight = historicoCabe ? 0 : altura;
     }
 }
