@@ -1,86 +1,349 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
              x:Class="AfsBench.App.Views.CompareView"
-             x:DataType="vm:CompareViewModel">
+             x:DataType="vm:CompareViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Benchmarks > Resultados, "lado a lado com destaque" (docs/design-salvo/resultados/resultados-destaque.html).
+       Em cima a faixa com o aviso, o nome, Importar arquivo e Guardar situação de agora. Depois as duas situações
+       (A antes, B agora) com as 4 peças, a que mudou em amarelo, e a seta de inverter no meio. Embaixo a tabela em
+       duas colunas (processador, memória e placa de vídeo; disco e jogos): a linha que melhorou fica verde, a que
+       piorou vermelha e a igual (até 3%) apagada. Na latência e nos tempos, menos é melhor. -->
+  <UserControl.Resources>
+    <!-- Altura mínima de cada linha da tabela: o código da tela aumenta (até 64) para a tabela encher o cartão em
+         1920 e diminui (até 46) quando o aviso de administrador come a altura. -->
+    <x:Double x:Key="Cmp.RowMin">52</x:Double>
+  </UserControl.Resources>
   <UserControl.Styles>
-    <!-- Verde: a da direita é melhor; vermelho: pior; cinza: igual ou sem dado. -->
-    <Style Selector="TextBlock.change"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" /></Style>
-    <Style Selector="TextBlock.change.melhor"><Setter Property="Foreground" Value="#3DDC8A" /></Style>
-    <Style Selector="TextBlock.change.pior"><Setter Property="Foreground" Value="{StaticResource Afs.Danger}" /></Style>
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="TextBlock.small">
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Border.pc">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="18,16" />
+    </Style>
+    <Style Selector="Path.ic">
+      <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.tag > TextBlock">
+      <Setter Property="FontSize" Value="11" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Button.rprimary Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" /></Style>
+    <Style Selector="Button.rprimary TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" /></Style>
+
+    <!-- Situação (.sit): cartão inteiro clicável, filete de 5 à esquerda (A cinza, B na cor de destaque) -->
+    <Style Selector="Button.sit">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" /><Setter Property="CornerRadius" Value="18" />
+      <Setter Property="Padding" Value="20,16" /><Setter Property="BorderThickness" Value="5,0,0,0" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Muted}" /><Setter Property="Cursor" Value="Hand" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" /><Setter Property="VerticalContentAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Button.sit /template/ ContentPresenter, Button.sit:pointerover /template/ ContentPresenter, Button.sit:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Button.sit.b /template/ ContentPresenter, Button.sit.b:pointerover /template/ ContentPresenter, Button.sit.b:pressed /template/ ContentPresenter">
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+    <Style Selector="Button.sit:pointerover"><Setter Property="Opacity" Value="0.92" /></Style>
+    <Style Selector="TextBlock.sitName"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="Bold" /></Style>
+    <!-- Peça da situação (.part); a que mudou (.chg) fica em amarelo -->
+    <Style Selector="Border.part">
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="12,8" /><Setter Property="BorderThickness" Value="1.5" /><Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.part.chg">
+      <Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Warn}" />
+    </Style>
+    <Style Selector="Border.part.chg TextBlock.small"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
+    <!-- Lista da escolha da situação -->
+    <Style Selector="ListBox.pick">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.pick ListBoxItem"><Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="12,7" /></Style>
+
+    <!-- Tabela: cabeçalho do grupo com o ícone na cor da peça -->
+    <Style Selector="Border.gi"><Setter Property="CornerRadius" Value="9" /><Setter Property="Opacity" Value="0.18" /></Style>
+    <Style Selector="Border.gi.cpu"><Setter Property="Background" Value="{DynamicResource Afs.Cpu}" /></Style>
+    <Style Selector="Border.gi.ram"><Setter Property="Background" Value="{DynamicResource Afs.Ram}" /></Style>
+    <Style Selector="Border.gi.gpu"><Setter Property="Background" Value="{DynamicResource Afs.Gpu}" /></Style>
+    <Style Selector="Border.gi.disk"><Setter Property="Background" Value="{DynamicResource Afs.Disk}" /></Style>
+    <Style Selector="Border.gi.game"><Setter Property="Background" Value="{DynamicResource Afs.Game}" /></Style>
+    <Style Selector="Path.gi.cpu"><Setter Property="Stroke" Value="{DynamicResource Afs.Cpu}" /></Style>
+    <Style Selector="Path.gi.ram"><Setter Property="Stroke" Value="{DynamicResource Afs.Ram}" /></Style>
+    <Style Selector="Path.gi.gpu"><Setter Property="Stroke" Value="{DynamicResource Afs.Gpu}" /></Style>
+    <Style Selector="Path.gi.disk"><Setter Property="Stroke" Value="{DynamicResource Afs.Disk}" /></Style>
+    <Style Selector="Path.gi.game"><Setter Property="Stroke" Value="{DynamicResource Afs.Game}" /></Style>
+
+    <!-- Linha (.r1): fundo Afs.Field, canto 12. Mudou (.chg): fundo verde sumindo até 60% e filete de 4 verde;
+         piorou (.bad): o mesmo em vermelho. Igual (.same): números e barras apagados. -->
+    <Style Selector="Panel.r1 > Border.bg"><Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" /></Style>
+    <Style Selector="Panel.r1 > Border.tint">
+      <Setter Property="IsVisible" Value="False" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="OpacityMask">
+        <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+          <GradientStop Offset="0" Color="Black" />
+          <GradientStop Offset="0.6" Color="Transparent" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+    <Style Selector="Panel.r1 > Border.stripe">
+      <Setter Property="IsVisible" Value="False" /><Setter Property="CornerRadius" Value="12" /><Setter Property="BorderThickness" Value="4,0,0,0" />
+    </Style>
+    <Style Selector="Panel.r1.chg > Border.tint"><Setter Property="IsVisible" Value="True" /><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Panel.r1.chg > Border.stripe"><Setter Property="IsVisible" Value="True" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="Panel.r1.chg.bad > Border.tint"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Panel.r1.chg.bad > Border.stripe"><Setter Property="BorderBrush" Value="{DynamicResource Afs.Bad}" /></Style>
+    <Style Selector="TextBlock.nm"><Setter Property="FontSize" Value="14.5" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    <Style Selector="Panel.r1.same TextBlock.nm"><Setter Property="FontWeight" Value="Medium" /><Setter Property="Opacity" Value="0.8" /></Style>
+    <Style Selector="TextBlock.sc">
+      <Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="TextAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.sc.b"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+    <Style Selector="Panel.r1.same TextBlock.sc"><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+    <Style Selector="Panel.r1.same TextBlock.sc.b"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /><Setter Property="Opacity" Value="0.6" /></Style>
+    <Style Selector="Panel.r1.same c|CompareBars"><Setter Property="Opacity" Value="0.45" /></Style>
+    <!-- Pílula da diferença -->
+    <Style Selector="Border.pill">
+      <Setter Property="CornerRadius" Value="999" /><Setter Property="Padding" Value="10,4" /><Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.pill TextBlock"><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+    <Style Selector="Border.pill Path.ic"><Setter Property="Width" Value="14" /><Setter Property="Height" Value="14" /><Setter Property="StrokeThickness" Value="2.2" /></Style>
+    <Style Selector="Border.pill.up"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
+    <Style Selector="Border.pill.up TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="Border.pill.up Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Ok}" /></Style>
+    <Style Selector="Border.pill.down"><Setter Property="Background" Value="{DynamicResource Afs.BadSoft}" /></Style>
+    <Style Selector="Border.pill.down TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Bad}" /></Style>
+    <Style Selector="Border.pill.down Path.ic"><Setter Property="Stroke" Value="{DynamicResource Afs.Bad}" /></Style>
   </UserControl.Styles>
-  <ScrollViewer>
-    <StackPanel Spacing="14" Margin="0,0,0,20">
-      <StackPanel>
-        <TextBlock Classes="h1" Text="Resultados" />
-        <TextBlock Classes="sub" TextWrapping="Wrap"
-                   Text="Salve tudo o que o AfsBench mediu num arquivo e compare depois: o mesmo PC com HD e com SSD, antes e depois de trocar uma peça, ou outro PC. Nada vai para a internet." />
-      </StackPanel>
 
-      <Border Classes="card" Padding="16,12">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto" RowDefinitions="Auto,Auto">
-          <TextBlock Text="Nome desta situação:" VerticalAlignment="Center" Margin="0,0,12,0" />
-          <TextBox Grid.Column="1" Text="{Binding ExportName}" PlaceholderText="Ex.: Xeon com SSD" />
-          <Button Grid.Column="2" Classes="primary" Content="EXPORTAR" Command="{Binding ExportCommand}" Margin="12,0,0,0"
-                  ToolTip.Tip="Salva um arquivo .afsbench na pasta Documentos\AfsBench (sem números de série)" />
-          <Button Grid.Column="3" Content="IMPORTAR" Command="{Binding ImportCommand}" Margin="8,0,0,0"
-                  ToolTip.Tip="Abre um arquivo .afsbench de outra situação ou de outro PC" />
-          <TextBlock Grid.Row="1" Grid.ColumnSpan="4" Classes="muted" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
-                     Text="Dica: rode os benchmarks e jogue um pouco, exporte com um nome (ex.: &quot;com HD&quot;), troque a peça, rode de novo e compare." />
+  <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
+    <!-- A altura de Root vem do código da tela: em 1920x1040 é a altura visível e só a tabela rola (se for longa);
+         em 1366 a página inteira rola. -->
+    <Grid Name="Root" RowDefinitions="Auto,Auto,*" RowSpacing="14" Margin="0,0,12,8">
+      <!-- Faixa de cima: a frase da tela (ou o último aviso), o nome desta situação, Importar e Guardar -->
+      <Border Name="TopBar" Classes="pc" Padding="18,8" MinHeight="54">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="10">
+          <Panel VerticalAlignment="Center">
+            <TextBlock Name="Subtitle" Classes="small" FontSize="13" Text="{x:Static vm:CompareViewModel.Subtitle}" TextWrapping="Wrap"
+                       MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{x:Static vm:CompareViewModel.Subtitle}"
+                       IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+            <TextBlock Name="MessageText" Text="{Binding Message}" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                       TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Message}"
+                       IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </Panel>
+          <TextBox Grid.Column="1" Name="NameBox" Width="230" Text="{Binding ExportName}" MaxLength="60" VerticalAlignment="Center"
+                   PlaceholderText="Nome, ex.: Xeon com SSD" ToolTip.Tip="Nome desta situação (ex.: com HD, com SSD, memória a 2667)" />
+          <Button Grid.Column="2" Name="ImportButton" Classes="soft" Command="{Binding ImportCommand}" VerticalAlignment="Center"
+                  ToolTip.Tip="Abre um arquivo .afsbench de outra situação ou de outro PC (também dá para arrastar o arquivo para a janela)">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Path Classes="ic" Data="{StaticResource Icon.download}" />
+              <TextBlock Text="Importar arquivo" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="3" Name="SaveButton" Classes="rprimary" Command="{Binding ExportCommand}" VerticalAlignment="Center"
+                  ToolTip.Tip="Guarda tudo o que o AfsBench mediu com esse nome, para comparar depois, e salva uma cópia .afsbench em Documentos\AfsBench para levar a outro PC (sem números de série)">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Path Classes="ic" Data="{StaticResource Icon.save}" />
+              <TextBlock Text="Guardar situação de agora" />
+            </StackPanel>
+          </Button>
         </Grid>
       </Border>
 
-      <Border Classes="card" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" Padding="16,12">
-        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" />
-      </Border>
-
-      <Border Classes="card" Padding="16,12">
-        <Grid ColumnDefinitions="Auto,*,Auto,*,Auto">
-          <TextBlock Text="Comparar" VerticalAlignment="Center" Margin="0,0,12,0" />
-          <ComboBox Grid.Column="1" ItemsSource="{Binding Choices}" SelectedItem="{Binding Left}" HorizontalAlignment="Stretch" />
-          <TextBlock Grid.Column="2" Text="com" VerticalAlignment="Center" Margin="12,0" />
-          <ComboBox Grid.Column="3" ItemsSource="{Binding Choices}" SelectedItem="{Binding Right}" HorizontalAlignment="Stretch" />
-          <Button Grid.Column="4" Content="REMOVER" Command="{Binding DeleteCommand}" IsVisible="{Binding CanDelete}" Margin="12,0,0,0"
-                  ToolTip.Tip="Tira esse resultado importado da lista" />
-        </Grid>
-      </Border>
-
-      <Border Classes="card" IsVisible="{Binding !HasRows}" Padding="16,12">
-        <TextBlock Classes="muted" TextWrapping="Wrap"
-                   Text="Ainda não há o que comparar. Rode um benchmark ou jogue um pouco com o AfsBench aberto, e importe um arquivo de outra situação." />
-      </Border>
-
-      <ItemsControl ItemsSource="{Binding Groups}" IsVisible="{Binding HasRows}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:CompareGroup">
-            <Border Classes="card" Margin="0,0,0,12">
-              <StackPanel Spacing="6">
-                <TextBlock Classes="label" Text="{Binding Title}" />
-                <Grid ColumnDefinitions="2*,*,*,90" Margin="0,4,0,2">
-                  <TextBlock Classes="muted" FontSize="12" Text="" />
-                  <TextBlock Grid.Column="1" Classes="muted" FontSize="12" Text="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).Left.Label}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="2" Classes="muted" FontSize="12" Text="{Binding $parent[UserControl].((vm:CompareViewModel)DataContext).Right.Label}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="3" Classes="muted" FontSize="12" Text="Diferença" HorizontalAlignment="Right" />
-                </Grid>
-                <ItemsControl ItemsSource="{Binding Lines}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:CompareLine">
-                      <Grid ColumnDefinitions="2*,*,*,90" Margin="0,3">
-                        <TextBlock Text="{Binding Item}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Left}" />
-                        <TextBlock Grid.Column="2" Classes="mono" Text="{Binding Right}" />
-                        <TextBlock Grid.Column="3" Classes="change" HorizontalAlignment="Right" Text="{Binding Diff}"
-                                   Classes.melhor="{Binding Change, Converter={x:Static vm:ChangeIs.Melhor}}"
-                                   Classes.pior="{Binding Change, Converter={x:Static vm:ChangeIs.Pior}}" />
-                      </Grid>
+      <!-- As duas situações e a seta de inverter -->
+      <Grid Grid.Row="1" Name="Vs" ColumnDefinitions="*,70,*">
+        <Button Name="LeftCard" Classes="sit a" ToolTip.Tip="Clique para escolher outra situação A (a de antes)">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <StackPanel Spacing="10" Width="380">
+                <TextBlock Classes="small" Text="Situação A, a de antes" />
+                <ListBox Name="LeftPick" Classes="pick" ItemsSource="{Binding Choices}" SelectedItem="{Binding Left}" MaxHeight="360">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CompareChoice">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="small" Text="{Binding Tag}" />
+                      </StackPanel>
                     </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Name="LeftDelete" Classes="soft" HorizontalAlignment="Left" Command="{Binding DeleteCommand}" CommandParameter="{Binding Left}"
+                        IsVisible="{Binding Left.CanDelete, FallbackValue=False}" ToolTip.Tip="Tira essa situação da lista (o arquivo levado para outro lugar continua lá)">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Path Classes="ic" Data="{StaticResource Icon.x}" />
+                    <TextBlock Text="Tirar da lista" />
+                  </StackPanel>
+                </Button>
               </StackPanel>
-            </Border>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="10" DataContext="{Binding LeftSide}" x:DataType="vm:SituationView">
+            <Grid Name="LeftHead" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+              <TextBlock Name="LeftNameText" Classes="sitName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                         ToolTip.Tip="{Binding Name}" />
+              <Border Grid.Column="1" Name="LeftTag" Classes="tag" VerticalAlignment="Center"><TextBlock Text="{Binding Tag}" /></Border>
+              <TextBlock Grid.Column="3" Classes="small" Text="clique para trocar" VerticalAlignment="Center" />
+            </Grid>
+            <ItemsControl Grid.Row="1" Name="LeftParts" ItemsSource="{Binding Parts}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PartCell">
+                  <Border Classes="part" Classes.chg="{Binding Changed}" ToolTip.Tip="{Binding Tip}">
+                    <StackPanel>
+                      <TextBlock Classes="small" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Value}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+        </Button>
+
+        <Button Grid.Column="1" Name="SwapButton" Classes="soft" Padding="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Command="{Binding SwapCommand}" ToolTip.Tip="Inverter: troca A e B de lugar">
+          <Path Classes="ic" Data="{StaticResource Icon.swap}" Width="18" Height="18" />
+        </Button>
+
+        <Button Grid.Column="2" Name="RightCard" Classes="sit b" ToolTip.Tip="Clique para escolher outra situação B (a de agora)">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Spacing="10" Width="380">
+                <TextBlock Classes="small" Text="Situação B, a de agora" />
+                <ListBox Name="RightPick" Classes="pick" ItemsSource="{Binding Choices}" SelectedItem="{Binding Right}" MaxHeight="360">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CompareChoice">
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="small" Text="{Binding Tag}" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <Button Name="RightDelete" Classes="soft" HorizontalAlignment="Left" Command="{Binding DeleteCommand}" CommandParameter="{Binding Right}"
+                        IsVisible="{Binding Right.CanDelete, FallbackValue=False}" ToolTip.Tip="Tira essa situação da lista (o arquivo levado para outro lugar continua lá)">
+                  <StackPanel Orientation="Horizontal" Spacing="7">
+                    <Path Classes="ic" Data="{StaticResource Icon.x}" />
+                    <TextBlock Text="Tirar da lista" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+          <Grid RowDefinitions="Auto,Auto" RowSpacing="10" DataContext="{Binding RightSide}" x:DataType="vm:SituationView">
+            <Grid Name="RightHead" ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="10">
+              <TextBlock Name="RightNameText" Classes="sitName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                         ToolTip.Tip="{Binding Name}" />
+              <Border Grid.Column="1" Name="RightTag" Classes="tag" VerticalAlignment="Center"><TextBlock Text="{Binding Tag}" /></Border>
+              <TextBlock Grid.Column="3" Classes="small" Text="clique para trocar" VerticalAlignment="Center" />
+            </Grid>
+            <ItemsControl Grid.Row="1" Name="RightParts" ItemsSource="{Binding Parts}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="4" ColumnSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PartCell">
+                  <Border Classes="part" Classes.chg="{Binding Changed}" ToolTip.Tip="{Binding Tip}">
+                    <StackPanel>
+                      <TextBlock Classes="small" Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Value}" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+        </Button>
+      </Grid>
+
+      <!-- A tabela, teste por teste -->
+      <Border Grid.Row="2" Name="TableCard" Classes="pc" Padding="18,14">
+        <Panel>
+          <TextBlock Name="EmptyNote" Classes="small" FontSize="13" TextWrapping="Wrap" Text="{x:Static vm:CompareViewModel.EmptyText}"
+                     IsVisible="{Binding !HasRows}" />
+          <ScrollViewer Name="TableScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasRows}">
+            <Grid Name="Cols" ColumnDefinitions="*,22,*" RowDefinitions="Auto,Auto">
+              <StackPanel Name="LeftCol" Spacing="6">
+                <Grid ColumnDefinitions="200,*,120,120,160" ColumnSpacing="14" Margin="16,0">
+                  <TextBlock Classes="small" Text="Teste" />
+                  <TextBlock Grid.Column="2" Classes="small" Text="{Binding LeftName}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LeftName}" />
+                  <TextBlock Grid.Column="3" Classes="small" Text="{Binding RightName}" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource Afs.AccentA}" ToolTip.Tip="{Binding RightName}" />
+                  <TextBlock Grid.Column="4" Classes="small" Text="Diferença" TextAlignment="Right" />
+                </Grid>
+                <ItemsControl Name="LeftList" ItemsSource="{Binding LeftGroups}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Name="RightCol" Spacing="6">
+                <Grid ColumnDefinitions="200,*,120,120,160" ColumnSpacing="14" Margin="16,0">
+                  <TextBlock Classes="small" Text="Teste" />
+                  <TextBlock Grid.Column="2" Classes="small" Text="{Binding LeftName}" TextAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LeftName}" />
+                  <TextBlock Grid.Column="3" Classes="small" Text="{Binding RightName}" TextAlignment="Right" TextTrimming="CharacterEllipsis"
+                             Foreground="{DynamicResource Afs.AccentA}" ToolTip.Tip="{Binding RightName}" />
+                  <TextBlock Grid.Column="4" Classes="small" Text="Diferença" TextAlignment="Right" />
+                </Grid>
+                <ItemsControl Name="RightList" ItemsSource="{Binding RightGroups}" />
+              </StackPanel>
+            </Grid>
+          </ScrollViewer>
+        </Panel>
+      </Border>
+    </Grid>
   </ScrollViewer>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:CompareGroup">
+      <StackPanel Spacing="6">
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,2">
+          <Panel Width="30" Height="30">
+            <Border Classes="gi" Classes.cpu="{Binding IsCpu}" Classes.ram="{Binding IsRam}" Classes.gpu="{Binding IsGpu}"
+                    Classes.disk="{Binding IsDisk}" Classes.game="{Binding IsGame}" />
+            <Path Classes="ic gi" Classes.cpu="{Binding IsCpu}" Classes.ram="{Binding IsRam}" Classes.gpu="{Binding IsGpu}"
+                  Classes.disk="{Binding IsDisk}" Classes.game="{Binding IsGame}" HorizontalAlignment="Center"
+                  Data="{Binding Icon, Converter={x:Static c:IconKey.Instance}}" />
+          </Panel>
+          <TextBlock Classes="grp" Text="{Binding Title}" FontWeight="Bold" FontSize="14.5" VerticalAlignment="Center" />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Lines}">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CompareLine">
+              <Panel Classes="r1" Classes.same="{Binding IsSame}" Classes.chg="{Binding IsChanged}" Classes.bad="{Binding IsWorse}"
+                     MinHeight="{DynamicResource Cmp.RowMin}" ToolTip.Tip="{Binding Tip}">
+                <Border Classes="bg" />
+                <Border Classes="tint" />
+                <Border Classes="stripe" />
+                <Grid Margin="16,8" ColumnDefinitions="200,*,120,120,160" ColumnSpacing="14" VerticalAlignment="Center">
+                  <StackPanel VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Classes="nm" Text="{Binding Label}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="small" Text="{Binding Sub}" TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </StackPanel>
+                  <c:CompareBars Grid.Column="1" Left="{Binding LeftBar}" Right="{Binding RightBar}" VerticalAlignment="Center"
+                                 LeftBrush="{DynamicResource Afs.Muted}" RightBrush="{DynamicResource Afs.AccentA}" />
+                  <TextBlock Grid.Column="2" Classes="sc a"><Run Text="{Binding LeftNumber}" /><Run Text="{Binding Unit}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource Afs.Muted}" /></TextBlock>
+                  <TextBlock Grid.Column="3" Classes="sc b"><Run Text="{Binding RightNumber}" /><Run Text="{Binding Unit}" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource Afs.Muted}" /></TextBlock>
+                  <Border Grid.Column="4" Classes="pill" Classes.up="{Binding IsBetter}" Classes.down="{Binding IsWorse}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Path Classes="ic" Data="{StaticResource Icon.arrow-up}" IsVisible="{Binding IsBetter}" />
+                      <Path Classes="ic" Data="{StaticResource Icon.arrow-down}" IsVisible="{Binding IsWorse}" />
+                      <TextBlock Name="ChangeText" Text="{Binding ChangeText}" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
 </UserControl>
