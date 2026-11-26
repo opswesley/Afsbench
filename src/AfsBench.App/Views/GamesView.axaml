@@ -11,12 +11,12 @@
     <!-- "?" ao lado dos termos: passar o mouse mostra a explicação -->
     <Style Selector="Border.q">
       <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="CornerRadius" Value="8" />
-      <Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="{StaticResource Afs.Muted}" />
+      <Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Muted}" />
       <Setter Property="Background" Value="Transparent" /><Setter Property="Cursor" Value="Help" /><Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="ToolTip.ShowDelay" Value="100" />
     </Style>
     <Style Selector="Border.q > TextBlock">
-      <Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{StaticResource Afs.Muted}" />
+      <Setter Property="FontSize" Value="10" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
       <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.q:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
@@ -72,18 +72,6 @@
     <Style Selector="Grid.pg Border.in">
       <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="40" />
-    </Style>
-    <Style Selector="TextBox.rin">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="40" />
-      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="TextBox.rin:pointerover /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
-    </Style>
-    <Style Selector="TextBox.rin:focus /template/ Border#PART_BorderElement">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
     </Style>
     <Style Selector="Grid.pg Button.soft"><Setter Property="MinHeight" Value="40" /></Style>
     <!-- FPS agora: número maior (72) e a linha do último minuto com a altura que sobra no quadro -->

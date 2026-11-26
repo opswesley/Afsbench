@@ -165,4 +165,16 @@
     <Setter Property="Background" Value="{DynamicResource Afs.Text}" />
     <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
   </Style>
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="40" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
+  </Style>
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+  </Style>
 </Styles>

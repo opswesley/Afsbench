@@ -398,4 +398,60 @@ public sealed class ConferenciaFinalTests
             Assert.True(comSemLeitura.Contains(aba), $"{aba}: não mostrou \"sem leitura\"");
         SemFalhas(falhas);
     }), TestContext.Current.CancellationToken);
+
+    // Campos de texto sem fundo próprio: pegam o pincel Afs.Field do estilo global do Rework, nos dois modos e ao trocar o tema ao vivo.
+    [Fact]
+    public Task CamposDeTexto_UsamOFundoDoVisualNovo_NosDoisModosEAoTrocarAoVivo() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        var app = Application.Current!;
+        using var mundo = NovoMundo(semLeitura: false);
+        var abas = new[] { "Resultados", "Rede", "Benchmarks", "Biblioteca" };
+        var minimo = new Dictionary<string, int> { ["Resultados"] = 1, ["Rede"] = 4, ["Benchmarks"] = 0, ["Biblioteca"] = 2 };
+        foreach (var inicio in new[] { "escuro", "claro" })
+        {
+            ThemeManager.Apply("noite", inicio, systemIsLight: false);
+            var janela = NovoShell(mundo, 1920, 1040, admin: true);
+            try
+            {
+                mundo.Biblioteca.Drop([@"C:\Jogos\Novo Jogo\novo.exe"]);
+                var shell = (ShellViewModel)janela.DataContext!;
+                foreach (var nome in abas)
+                {
+                    var area = shell.Areas.First(a => a.Tabs.Any(t => t.Title == nome));
+                    shell.SelectedArea = area;
+                    shell.SelectedTab = area.Tabs.First(t => t.Title == nome);
+                    Atualizar(janela);
+                    if (nome == "Biblioteca")
+                    {
+                        mundo.Biblioteca.EditProfileCommand.Execute(mundo.Biblioteca.Games.First(g => g.Name == "Counter-Strike 2"));
+                        Atualizar(janela);
+                    }
+                    foreach (var modo in new[] { inicio, inicio == "escuro" ? "claro" : "escuro" })
+                    {
+                        // A segunda volta troca o tema com a tela aberta.
+                        ThemeManager.Apply("noite", modo, systemIsLight: false);
+                        Atualizar(janela);
+                        var campo = (SolidColorBrush)app.FindResource("Afs.Field")!;
+                        var seus = janela.GetVisualDescendants().OfType<TextBox>()
+                            .Where(t => t.IsEffectivelyVisible && t.Bounds.Width > 0 && t.FindAncestorOfType<AutoCompleteBox>() is null && t.Background is ISolidColorBrush { Color.A: > 0 }).ToList();
+                        Assert.True(seus.Count >= minimo[nome], $"{nome}/{modo}: só {seus.Count} campo(s) com o fundo do estilo");
+                        foreach (var t in seus)
+                            Assert.True(ReferenceEquals(t.Background, campo), $"{nome}/{modo} (começou {inicio}): campo \"{t.PlaceholderText}\" sem o pincel Afs.Field");
+                        if (inicio == modo)
+                        {
+                            var (bmp, _) = MachineArtTests.Renderizar(janela, 1920, 1040);
+                            MachineArtTests.Salvar(bmp, $"campos/{Slug(nome)}-1920-noite-{modo}");
+                            bmp.Dispose();
+                        }
+                    }
+                    ThemeManager.Apply("noite", inicio, systemIsLight: false);
+                }
+            }
+            finally
+            {
+                janela.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+    }), TestContext.Current.CancellationToken);
 }
