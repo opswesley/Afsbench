@@ -475,13 +475,21 @@ public partial class App : Application
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para anotar o perfil da placa"); }
             });
             var gpuVm = new GpuViewModel(() => hardware.Inventory, GpuCaps.Read, () => nvml?.Details(), Post) { Tuning = tuning };
+            // Capas do FPS esperado: a da Biblioteca; senão a guardada em "capas"; senão baixa a oficial uma vez e guarda.
+            var covers = new GameCoverProvider(name => library.ArtFor(name), new CoverCache(paths.CoversDir), new WebCoverDownloader());
             var estimate = new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))])
                 {
                     Database = fpsDb.Load,
-                    // Capas ou tabela: a escolha fica nas configurações. As capas são as da Biblioteca (já carregadas).
+                    // Capas ou tabela: a escolha fica nas configurações.
                     LoadView = () => settingsStore.Load().EstimateView,
                     SaveView = v => settingsStore.Save(settingsStore.Load() with { EstimateView = v }),
-                    LoadArt = name => library.ArtFor(name),
+                    LoadArt = covers.Find,
+                    // Espera a Biblioteca terminar de carregar: o que ela já tem não precisa ser baixado.
+                    FetchArt = async name =>
+                    {
+                        await libraryLoaded.ContinueWith(_ => { }, TaskScheduler.Default);
+                        return await covers.FetchAsync(name);
+                    },
                     Layout = () => layoutService.Current,
                     // O banco exportado leva as partidas deste PC e as já importadas (o arquivo principal pode morar no HD externo).
                     ExportDatabase = () => BundleStore.Write(ResultBundle.Create($"Banco de FPS {Environment.MachineName}", DateTimeOffset.Now,

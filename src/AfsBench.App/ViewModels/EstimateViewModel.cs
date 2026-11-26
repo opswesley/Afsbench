@@ -78,6 +78,12 @@ public sealed partial class EstimateViewModel : ObservableObject
     /// <summary>Imagem do jogo pelo nome (a da Biblioteca); montado no App. Null ou sem imagem = letra grande.</summary>
     public Func<string, GameArtImage?>? LoadArt { get; init; }
 
+    /// <summary>
+    /// Busca em segundo plano a capa de um jogo que ficou sem imagem (true = já dá para ler pelo <see cref="LoadArt"/>);
+    /// montado no App. Quando chega, só aquele cartão troca a letra pela capa.
+    /// </summary>
+    public Func<string, Task<bool>>? FetchArt { get; init; }
+
     /// <summary>Layout da máquina (os Hz do monitor principal vêm daqui); montado no App.</summary>
     public Func<MachineLayout?>? Layout { get; init; }
 
@@ -328,6 +334,7 @@ public sealed partial class EstimateViewModel : ObservableObject
         foreach (var r in rows)
             Rows.Add(r with { BarMax = barMax });
         ApplyFilter();
+        FetchMissingArt();
     }
 
     private EstimateRow Row(string name, string genre, double avg, double low, string limiter, string source, FpsSource kind) =>
@@ -355,6 +362,50 @@ public sealed partial class EstimateViewModel : ObservableObject
         for (var i = 0; i < Rows.Count; i++)
             Rows[i] = Rows[i] with { Art = SafeArt(Rows[i].Name) };
         ApplyFilter();
+        FetchMissingArt();
+    }
+
+    private readonly HashSet<string> fetching = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Pede a capa dos jogos que estão só com a letra (um pedido por jogo de cada vez, sem travar a tela).</summary>
+    private void FetchMissingArt()
+    {
+        if (FetchArt is null)
+            return;
+        foreach (var name in Rows.Where(r => r.NoArt).Select(r => r.Name).ToList())
+        {
+            if (fetching.Add(name))
+                _ = FetchArtAsync(name);
+        }
+    }
+
+    private async Task FetchArtAsync(string name)
+    {
+        bool ok;
+        try { ok = await FetchArt!(name); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or OperationCanceledException) { ok = false; }
+        finally { fetching.Remove(name); }
+        if (ok)
+            ShowArt(name);
+    }
+
+    /// <summary>Troca a letra pela capa só no cartão do jogo (busca, ordem e rolagem ficam como estão).</summary>
+    private void ShowArt(string name)
+    {
+        var art = SafeArt(name);
+        if (art is null)
+            return;
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            var old = Rows[i];
+            if (!old.NoArt || !string.Equals(old.Name, name, StringComparison.OrdinalIgnoreCase))
+                continue;
+            var row = old with { Art = art };
+            Rows[i] = row;
+            var j = Shown.IndexOf(old);
+            if (j >= 0)
+                Shown[j] = row;
+        }
     }
 
     [ObservableProperty] public partial string FactorText { get; private set; } = "";

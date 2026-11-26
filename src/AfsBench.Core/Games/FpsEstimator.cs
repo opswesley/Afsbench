@@ -7,7 +7,14 @@ namespace AfsBench.Core.Games;
 /// Jogo do catálogo. Valores de referência APROXIMADOS (de benchmarks públicos): GpuRef = FPS médio em 1080p/Alto numa
 /// RTX 4070 (índice 100); CpuCap = teto de FPS pelo processador num Ryzen 7 7700X (índice 100); EngineCap = trava do jogo.
 /// </summary>
-public sealed record CatalogGame(string Name, string Genre, double GpuRef, double CpuCap, double EngineCap = 0);
+public sealed record CatalogGame(string Name, string Genre, double GpuRef, double CpuCap, double EngineCap = 0)
+{
+    /// <summary>Id do jogo na Steam: a capa vertical oficial vem de lá (veja <see cref="GameCovers"/>).</summary>
+    public int? SteamAppId { get; init; }
+
+    /// <summary>Id na Microsoft Store, para os jogos que não estão na Steam.</summary>
+    public string? MsStoreId { get; init; }
+}
 
 public enum FpsLimiter { Gpu, Cpu, Engine, UserCap }
 
@@ -26,38 +33,38 @@ public static class FpsEstimator
 
     public static IReadOnlyList<CatalogGame> Games { get; } =
     [
-        new("Counter-Strike 2", "FPS competitivo", 340, 420),
-        new("VALORANT", "FPS competitivo", 600, 650),
-        new("Fortnite", "Battle royale", 160, 250),
-        new("League of Legends", "MOBA", 420, 480),
-        new("Dota 2", "MOBA", 260, 280),
-        new("Apex Legends", "Battle royale", 220, 300),
-        new("PUBG: Battlegrounds", "Battle royale", 180, 220),
-        new("Call of Duty: Black Ops 6", "FPS", 140, 220),
-        new("Call of Duty: Warzone", "Battle royale", 130, 200),
-        new("Battlefield 6", "FPS", 120, 170),
-        new("Rainbow Six Siege", "FPS tático", 350, 430),
-        new("Overwatch 2", "FPS heroico", 280, 380),
-        new("Marvel Rivals", "FPS heroico", 110, 160),
-        new("Rocket League", "Esporte", 400, 450),
-        new("EA Sports FC 25", "Esporte", 220, 260),
-        new("Minecraft", "Sandbox", 300, 340),
-        new("GTA V", "Mundo aberto", 160, 190),
-        new("Red Dead Redemption 2", "Mundo aberto", 95, 160),
-        new("Cyberpunk 2077", "RPG mundo aberto", 95, 150),
-        new("The Witcher 3: Wild Hunt", "RPG", 120, 160),
-        new("Elden Ring", "RPG de ação", 110, 140, 60),
-        new("Baldur's Gate 3", "RPG", 110, 120),
-        new("Hogwarts Legacy", "RPG de ação", 90, 120),
-        new("Starfield", "RPG espacial", 65, 90),
-        new("Black Myth: Wukong", "Ação", 70, 140),
-        new("Alan Wake 2", "Terror / ação", 60, 140),
-        new("God of War Ragnarök", "Ação", 110, 170),
-        new("Forza Horizon 5", "Corrida", 140, 200),
-        new("Helldivers 2", "Cooperativo", 90, 110),
-        new("Monster Hunter Wilds", "Ação", 60, 85),
-        new("Assassin's Creed Shadows", "Ação mundo aberto", 65, 110),
-        new("Borderlands 4", "Looter shooter", 55, 110),
+        new("Counter-Strike 2", "FPS competitivo", 340, 420) { SteamAppId = 730 },
+        new("VALORANT", "FPS competitivo", 600, 650) { MsStoreId = "9N1NLJK9SKRN" },
+        new("Fortnite", "Battle royale", 160, 250) { MsStoreId = "BT5P2X999VH2" },
+        new("League of Legends", "MOBA", 420, 480) { MsStoreId = "9PB301R051CQ" },
+        new("Dota 2", "MOBA", 260, 280) { SteamAppId = 570 },
+        new("Apex Legends", "Battle royale", 220, 300) { SteamAppId = 1172470 },
+        new("PUBG: Battlegrounds", "Battle royale", 180, 220) { SteamAppId = 578080 },
+        new("Call of Duty: Black Ops 6", "FPS", 140, 220) { SteamAppId = 4384550 },
+        new("Call of Duty: Warzone", "Battle royale", 130, 200) { SteamAppId = 1962663 },
+        new("Battlefield 6", "FPS", 120, 170) { SteamAppId = 2807960 },
+        new("Rainbow Six Siege", "FPS tático", 350, 430) { SteamAppId = 359550 },
+        new("Overwatch 2", "FPS heroico", 280, 380) { SteamAppId = 2357570 },
+        new("Marvel Rivals", "FPS heroico", 110, 160) { SteamAppId = 2767030 },
+        new("Rocket League", "Esporte", 400, 450) { SteamAppId = 252950 },
+        new("EA Sports FC 25", "Esporte", 220, 260) { SteamAppId = 2669320 },
+        new("Minecraft", "Sandbox", 300, 340) { MsStoreId = "9NBLGGH2JHXJ" },
+        new("GTA V", "Mundo aberto", 160, 190) { SteamAppId = 271590 },
+        new("Red Dead Redemption 2", "Mundo aberto", 95, 160) { SteamAppId = 1174180 },
+        new("Cyberpunk 2077", "RPG mundo aberto", 95, 150) { SteamAppId = 1091500 },
+        new("The Witcher 3: Wild Hunt", "RPG", 120, 160) { SteamAppId = 292030 },
+        new("Elden Ring", "RPG de ação", 110, 140, 60) { SteamAppId = 1245620 },
+        new("Baldur's Gate 3", "RPG", 110, 120) { SteamAppId = 1086940 },
+        new("Hogwarts Legacy", "RPG de ação", 90, 120) { SteamAppId = 990080 },
+        new("Starfield", "RPG espacial", 65, 90) { SteamAppId = 1716740 },
+        new("Black Myth: Wukong", "Ação", 70, 140) { SteamAppId = 2358720 },
+        new("Alan Wake 2", "Terror / ação", 60, 140) { MsStoreId = "9PNZH065X7PV" },
+        new("God of War Ragnarök", "Ação", 110, 170) { SteamAppId = 2322010 },
+        new("Forza Horizon 5", "Corrida", 140, 200) { SteamAppId = 1551360 },
+        new("Helldivers 2", "Cooperativo", 90, 110) { SteamAppId = 553850 },
+        new("Monster Hunter Wilds", "Ação", 60, 85) { SteamAppId = 2246340 },
+        new("Assassin's Creed Shadows", "Ação mundo aberto", 65, 110) { SteamAppId = 3159330 },
+        new("Borderlands 4", "Looter shooter", 55, 110) { SteamAppId = 1285190 },
     ];
 
     /// <summary>Desempenho relativo em jogos (raster, 1080p), RTX 4070 = 100. Aproximado.</summary>
