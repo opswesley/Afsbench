@@ -130,6 +130,8 @@
               <Ellipse Classes="live" Classes.rec="{Binding IsRecording}" Width="8" Height="8" />
               <TextBlock Classes="live num" Classes.rec="{Binding IsRecording}" Text="{Binding PlayingText}" />
             </StackPanel>
+            <TextBlock Grid.Column="3" Classes="small" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,0,0"
+                       Text="{Binding Captures.Count, StringFormat={}{0} gravações salvas}" />
             <Border Grid.Column="3" Classes="tag" HorizontalAlignment="Right" VerticalAlignment="Center"
                     IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}">
               <TextBlock Text="{Binding Hint}" FontSize="12" TextWrapping="Wrap" />
@@ -207,7 +209,8 @@
           </Grid>
 
           <!-- Ajustes deste jogo -->
-          <Border Grid.Column="1" Name="Settings" Classes="pc" Padding="20,18">
+          <Grid Grid.Column="1" RowDefinitions="Auto,*" RowSpacing="14">
+          <Border Name="Settings" Classes="pc" Padding="20,18">
             <StackPanel Spacing="16">
               <TextBlock Text="Ajustes deste jogo" FontSize="16" FontWeight="Bold" />
 
@@ -269,6 +272,31 @@
               </StackPanel>
             </StackPanel>
           </Border>
+          <Border Grid.Row="1" Name="Recent" Classes="pc" Padding="20,16">
+            <Grid RowDefinitions="Auto,*" RowSpacing="10">
+              <TextBlock Text="Últimas gravações" FontSize="16" FontWeight="Bold" />
+              <TextBlock Grid.Row="1" Classes="small" FontSize="13" TextWrapping="Wrap" Text="Nenhuma gravação ainda. Aperte Gravar com o jogo aberto." IsVisible="{Binding Captures.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
+              <ScrollViewer Grid.Row="1" Name="RecentScroll" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding Captures.Count, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=0}">
+                <ItemsControl ItemsSource="{Binding Captures}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CaptureRow">
+                      <Grid ColumnDefinitions="*,Auto" Margin="0,0,14,10">
+                        <StackPanel>
+                          <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="small" Text="{Binding Date}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                          <TextBlock Classes="num" HorizontalAlignment="Right" Text="{Binding Average, StringFormat={}{0} fps}" />
+                          <TextBlock Classes="small" HorizontalAlignment="Right" Text="{Binding Low, StringFormat=1% mais baixo {0}}" />
+                        </StackPanel>
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+          </Grid>
         </Grid>
       </Grid>
 
@@ -404,7 +432,7 @@
               <TextBlock Grid.Column="7" Classes="muted" FontSize="11" Text="1% LOW" HorizontalAlignment="Right" VerticalAlignment="Center" />
               <Border Grid.Column="8" Classes="q" HorizontalAlignment="Left" Margin="6,0,0,0" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}"><TextBlock Text="?" /></Border>
             </Grid>
-            <TextBlock Classes="muted" Text="Nenhuma gravação ainda." IsVisible="{Binding !Captures.Count}" />
+            <TextBlock Classes="muted" Text="Nenhuma gravação ainda." IsVisible="{Binding Captures.Count, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=0}" />
             <ItemsControl ItemsSource="{Binding Captures}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CaptureRow">

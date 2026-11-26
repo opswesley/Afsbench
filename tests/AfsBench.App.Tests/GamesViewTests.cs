@@ -51,6 +51,8 @@ public sealed class GamesViewTests
         {
             Warning = new BottleneckVerdict(Bottleneck.Cpu, "LIMITADO PELA CPU", "UMA THREAD NO MÁXIMO"),
         });
+        for (var i = 0; i < 8; i++)
+            vm.OnCaptureSaved(new CaptureRecord("c" + i, Cs2, null, "RTX 5060", "Xeon E5-2667 v4", DateTimeOffset.Now.AddHours(-i - 1), DateTimeOffset.Now.AddHours(-i - 1).AddSeconds(60), Resumo));
         var sorte = new Random(3);
         for (var i = 0; i < GamesViewModel.LastMinutePoints; i++)
             vm.FpsSpark.Push(260 + sorte.Next(-40, 90));
@@ -91,14 +93,20 @@ public sealed class GamesViewTests
         var baixo = pagina.TranslatePoint(new Point(0, pagina.Bounds.Height), janela)!.Value.Y;
         var gravar = view.FindControl<Button>("RecordButton")!;
         var ajustes = view.FindControl<Border>("Settings")!;
+        var recentes = view.FindControl<Border>("Recent")!;
         var tiles = view.GetVisualDescendants().OfType<Tile>().ToList();
         Assert.Equal(7, tiles.Count);
         if (cabe)
         {
             Assert.True(scroll.Extent.Height <= scroll.Viewport.Height + 0.5, $"{nome}: a página rola ({scroll.Extent.Height} de {scroll.Viewport.Height})");
             Assert.True(gravar.TranslatePoint(new Point(0, gravar.Bounds.Height), janela)!.Value.Y <= baixo);
-            // Sem faixa vazia: os quadros e os ajustes chegam até o fim da página.
-            foreach (var c in new Control[] { view.FindControl<Grid>("Tiles")!, ajustes })
+            // Sem faixa vazia: os quadros e as gravações chegam até o fim da página; os ajustes ficam na altura deles
+            // (o cartão não é esticado: o conteúdo usa quase tudo) e as gravações aparecem com linhas.
+            var conteudo = ((Control)ajustes.Child!).Bounds.Height + ajustes.Padding.Top + ajustes.Padding.Bottom;
+            Assert.True(conteudo >= ajustes.Bounds.Height - 2, $"{nome}: ajustes usam {conteudo} de {ajustes.Bounds.Height}");
+            Assert.True(recentes.Bounds.Height >= 150 && view.FindControl<ScrollViewer>("RecentScroll")!.IsEffectivelyVisible, $"{nome}: gravações com {recentes.Bounds.Height}");
+
+            foreach (var c in new Control[] { view.FindControl<Grid>("Tiles")!, recentes })
             {
                 var y = c.TranslatePoint(new Point(0, c.Bounds.Height), janela)!.Value.Y;
                 Assert.True(baixo - y <= 12, $"{nome}: {c.Name} termina em {y}, a página em {baixo}");

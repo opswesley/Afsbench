@@ -458,8 +458,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         SessionLow = summary is null ? "-" : Whole(summary.OnePercentLow);
         Status = live switch
         {
-            { CaptureElapsed: { } t } => $"● GRAVANDO {(int)t.TotalMinutes:00}:{t.Seconds:00}",
-            { Game: { } g } => string.Join(" · ", new[] { $"Jogando: {g.Name}", ResolutionText(g), g.RefreshHz is { } hz ? $"{hz} Hz" : "" }
+            { CaptureElapsed: { } t } => $"Gravando {(int)t.TotalMinutes:00}:{t.Seconds:00}",
+            { Game: { } g } => string.Join(", ", new[] { $"Jogando: {g.Name}", ResolutionText(g), g.RefreshHz is { } hz ? $"{hz} Hz" : "" }
                 .Where(p => p.Length > 0)),
             _ => "Nenhum jogo detectado",
         };

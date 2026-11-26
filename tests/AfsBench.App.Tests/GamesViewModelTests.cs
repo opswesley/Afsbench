@@ -83,7 +83,7 @@ public sealed class GamesViewModelTests : IDisposable
     {
         var vm = Vm();
         vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, Fps, TimeSpan.FromSeconds(42)));
-        Assert.Equal("● GRAVANDO 00:42", vm.Status);
+        Assert.Equal("Gravando 00:42", vm.Status);
         Assert.Equal("142", vm.CurrentFps);
         Assert.Equal("MÍN 97 · MÉD 131 · MÁX 168 · 1% LOW 88", vm.SessionLine);
     }
@@ -126,7 +126,7 @@ public sealed class GamesViewModelTests : IDisposable
     {
         var vm = Vm();
         vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
-        Assert.Equal("Jogando: Cyberpunk 2077 · 1920×1080 · 144 Hz", vm.Status);
+        Assert.Equal("Jogando: Cyberpunk 2077, 1920×1080, 144 Hz", vm.Status);
     }
 
     [Fact]
