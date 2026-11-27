@@ -15,7 +15,9 @@ public sealed class HardwareErrorLog : IHardwareErrorSource
         var t = since.UtcDateTime.ToString("o");
         try
         {
-            return Count($"*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and TimeCreated[@SystemTime>='{t}']]]")
+            // WHEA só conta se for Crítico (1) ou Erro (2): erro corrigido (PCIe, cache) vem como Aviso/Informação,
+            // o hardware já resolveu sozinho e não é motivo para abortar o teste.
+            return Count($"*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2) and TimeCreated[@SystemTime>='{t}']]]")
                  + Count($"*[System[((Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=153)) or (Provider[@Name='Display'] and EventID=4101) or Provider[@Name='amdkmdag']) and TimeCreated[@SystemTime>='{t}']]]");
         }
         catch (EventLogException)

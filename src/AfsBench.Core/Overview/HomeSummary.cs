@@ -120,11 +120,22 @@ public static partial class HomeSummary
         {
             var all = slots.Select(s => s.Label[0]).Distinct().Count();
             var inUse = used.Select(s => s.Label[0]).Distinct().Count();
+            var perChannel = used.GroupBy(s => s.Label[0]).ToList();
+            if (inUse >= all && perChannel.Select(g => g.Count()).Distinct().Count() > 1)
+                return new(HintLevel.Warn, $"{Pentes(used.Count, same)}: {Channels(inUse)} desbalanceado ({string.Join(", ", perChannel.Select(g => $"{g.Count()} no canal {g.Key}"))}). " +
+                    "Parte da memória roda em canal único; com a mesma quantidade de pentes em cada canal fica mais rápida.");
             if (inUse >= all)
                 return new(HintLevel.Ok, $"{Pentes(used.Count, same)}: {Channels(inUse)} completo.");
             // O slot livre de outro canal, de preferência com o mesmo número dos pentes que já estão lá.
             var free = slots.Where(s => !s.Used && used.All(u => u.Label[0] != s.Label[0]))
                 .OrderBy(s => used.Any(u => u.Label[1] == s.Label[1]) ? 0 : 1).First();
+            if (used.Count > inUse)
+            {
+                // Mais de um pente no mesmo canal: o conselho é mudar um de lugar, não comprar outro.
+                var crowded = perChannel.First(g => g.Count() > 1).Last();
+                return new(HintLevel.Warn, $"{Pentes(used.Count, same)} no mesmo canal ({Channels(inUse)}). Mudando o pente do {crowded.Label} " +
+                    $"para o {free.Label}, vira {Channels(inUse + 1)} e a memória fica mais rápida, sem comprar nada.");
+            }
             return new(HintLevel.Warn, $"{Pentes(used.Count, false)} em {Canais(inUse)} ({Channels(inUse)}). Com um {used.Count + 1}º pente " +
                 $"igual no {free.Label}, vira {Channels(inUse + 1)} e a memória fica mais rápida.");
         }
@@ -279,7 +290,7 @@ public static partial class HomeSummary
     /// <summary>Dica dos Hz do monitor principal.</summary>
     public static Hint? RefreshHint(MonitorRow? main) => main switch
     {
-        { NowHz: { } now, MaxHz: { } max } when max > now => new(HintLevel.Warn, $"Dá para subir para {max} Hz nas configurações de vídeo do Windows."),
+        { NowHz: { } now, MaxHz: { } max } when now > 1 && max - now > 1 => new(HintLevel.Warn, $"Dá para subir para {max} Hz nas configurações de vídeo do Windows."),
         { NowHz: not null, MaxHz: not null } => new(HintLevel.Ok, "Já está na taxa máxima do monitor."),
         _ => null,
     };

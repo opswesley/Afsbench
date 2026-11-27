@@ -68,4 +68,14 @@ public sealed class PcHealthTests
         var items = Check(Inv(ramRated: 2400, ramNow: 2400, hz: 75, maxHz: 75));
         Assert.DoesNotContain(items, i => i.Title is "Monitor" or "Memória RAM");
     }
+
+    [Theory]
+    [InlineData(59, 60)]
+    [InlineData(143, 144)]
+    [InlineData(1, 60)]
+    public void Monitor_MesmaTaxaOuAbsurda_NaoAvisa(int now, int max)
+    {
+        var items = Check(Inv(ramRated: 2400, ramNow: 2400, hz: now, maxHz: max));
+        Assert.DoesNotContain(items, i => i.Title == "Monitor");
+    }
 }

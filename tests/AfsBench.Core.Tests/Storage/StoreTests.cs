@@ -43,7 +43,7 @@ public sealed class StoreTests : IDisposable
         Directory.CreateDirectory(paths.Root);
         File.WriteAllText(paths.InventoryFile, "{ isso não é json");
         Assert.Null(store.Load());
-        Assert.Single(Directory.GetFiles(paths.Root, "inventory.corrompido-*.json"));
+        Assert.Single(Directory.GetFiles(paths.Root, "inventory.json.corrompido-*"));
         Assert.False(File.Exists(paths.InventoryFile));
     }
 
@@ -53,7 +53,7 @@ public sealed class StoreTests : IDisposable
         Directory.CreateDirectory(paths.Root);
         File.WriteAllText(paths.InventoryFile, "{}");
         Assert.Null(store.Load());
-        Assert.Single(Directory.GetFiles(paths.Root, "inventory.corrompido-*.json"));
+        Assert.Single(Directory.GetFiles(paths.Root, "inventory.json.corrompido-*"));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class StoreTests : IDisposable
         store.Save(SampleInventory.Create());
         using (new FileStream(paths.InventoryFile, FileMode.Open, FileAccess.Read, FileShare.None))
             Assert.Null(store.Load());
-        Assert.Empty(Directory.GetFiles(paths.Root, "inventory.corrompido-*.json"));
+        Assert.Empty(Directory.GetFiles(paths.Root, "inventory.json.corrompido-*"));
         Assert.NotNull(store.Load());
     }
 
@@ -131,5 +131,16 @@ public sealed class StoreTests : IDisposable
         var s = settingsStore.Load();
         Assert.Equal(1000, s.MonitoringIntervalMs);
         Assert.Equal("escuro", s.Theme);
+    }
+
+    [Fact]
+    public void ArquivoCorrompido_VaiParaExtensaoNaoJson_ENaoViraLoop()
+    {
+        Directory.CreateDirectory(paths.Root);
+        var f = paths.SettingsFile;
+        File.WriteAllText(f, "{ nao e json");
+        settingsStore.Load(); settingsStore.Load();
+        Assert.False(File.Exists(f));
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(f)!, Path.GetFileName(f) + ".corrompido-*"));
     }
 }

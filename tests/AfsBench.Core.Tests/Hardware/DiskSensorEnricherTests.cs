@@ -93,6 +93,18 @@ public class DiskSensorEnricherTests
         var disk = DiskSensorEnricher.Enrich(Inventory(Ssd() with { TemperatureC = 30 }), snapshot).Disks[0];
         Assert.Equal(30, disk.TemperatureC);
     }
+
+    [Fact]
+    public void Enrich_DoisDiscosDoMesmoModelo_NaoTrocaNemAtribui()
+    {
+        var snapshot = new SensorSnapshot(DateTimeOffset.Now,
+        [
+            Disk("GIGABYTE GP-GSTFS31480GNTD", SensorKind.Temperature, "Temperature", 33, "/ssd/0"),
+            Disk("GIGABYTE GP-GSTFS31480GNTD", SensorKind.Temperature, "Temperature", 70, "/ssd/1"),
+        ]);
+        var result = DiskSensorEnricher.Enrich(Inventory(Ssd(), Ssd() with { SerialNumber = "SN2" }), snapshot);
+        Assert.All(result.Disks, d => Assert.Null(d.TemperatureC));
+    }
 }
 
 public class DiskHealthTests

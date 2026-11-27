@@ -19,7 +19,7 @@ public static class StoreLibrary
         void Try(Func<IEnumerable<LibraryGame>> source)
         {
             try { all.AddRange(source()); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException or ArgumentException or NotSupportedException) { }
         }
         Try(Steam);
         Try(Epic);
@@ -65,10 +65,14 @@ public static class StoreLibrary
     {
         var p = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")?.GetValue("SteamPath") as string
                 ?? Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam")?.GetValue("InstallPath") as string;
-        if (p is null)
+        if (string.IsNullOrWhiteSpace(p))
             return null;
-        p = Path.GetFullPath(p.Replace('/', '\\'));
-        return Directory.Exists(p) ? p : null;
+        try
+        {
+            p = Path.GetFullPath(p.Replace('/', '\\'));
+            return Directory.Exists(p) ? p : null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return null; }
     }
 
     private static List<string> SteamLibraries(string steam)
@@ -79,11 +83,15 @@ public static class StoreLibrary
         {
             foreach (var c in root.Children)
             {
-                if (c.Get("path") is not { } p)
-                    continue;
-                var full = Path.GetFullPath(p.Replace('/', '\\'));
-                if (Directory.Exists(full) && !list.Contains(full, StringComparer.OrdinalIgnoreCase))
-                    list.Add(full);
+                if (string.IsNullOrWhiteSpace(c.Get("path")))
+                    continue; // caminho vazio ou inválido: pula só essa biblioteca
+                try
+                {
+                    var full = Path.GetFullPath(c.Get("path")!.Replace('/', '\\'));
+                    if (Directory.Exists(full) && !list.Contains(full, StringComparer.OrdinalIgnoreCase))
+                        list.Add(full);
+                }
+                catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { }
             }
         }
         return list;
@@ -154,13 +162,15 @@ public static class StoreLibrary
     /// </summary>
     private static IEnumerable<LibraryGame> Minecraft()
     {
+        var hasJava = false;
         foreach (var root in new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles })
         {
             var exe = Path.Combine(Environment.GetFolderPath(root), "Minecraft Launcher", "MinecraftLauncher.exe");
             if (File.Exists(exe))
             {
                 yield return new LibraryGame(Path.GetDirectoryName(exe)!, "Minecraft", "Minecraft Launcher", exe);
-                yield break;
+                hasJava = true;
+                break;
             }
         }
         var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages");
@@ -170,6 +180,8 @@ public static class StoreLibrary
             ("Microsoft.MinecraftUWP_8wekyb3d8bbwe", "Minecraft Bedrock", "App"),
         })
         {
+            if (hasJava && name == "Minecraft")
+                continue; // o launcher Java já entrou; o Bedrock é outro jogo e entra sempre
             var dir = Path.Combine(packages, folder);
             if (Directory.Exists(dir))
                 yield return new LibraryGame(dir, name, "Microsoft Store", $@"shell:AppsFolder\{folder}!{app}");

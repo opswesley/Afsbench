@@ -29,8 +29,12 @@ public static class DiskSensorEnricher
         for (var i = 0; i < inventory.Disks.Count; i++)
         {
             var model = inventory.Disks[i].Model.Trim();
-            var byName = devices.FirstOrDefault(d => !used.Contains(d) &&
-                string.Equals(d[0].ComponentName.Trim(), model, StringComparison.OrdinalIgnoreCase));
+            bool SameModel(string other) => string.Equals(other.Trim(), model, StringComparison.OrdinalIgnoreCase);
+            // Dois discos do mesmo modelo: o nome não diz qual é qual (temperatura e vida trocariam de lugar). Sem serial
+            // nos sensores, só liga por nome quando o modelo é único dos dois lados; senão fica para o tamanho.
+            var byName = inventory.Disks.Count(x => SameModel(x.Model)) == 1 && devices.Count(d => SameModel(d[0].ComponentName)) == 1
+                ? devices.FirstOrDefault(d => !used.Contains(d) && SameModel(d[0].ComponentName))
+                : null;
             if (byName is not null)
             {
                 matches[i] = byName;

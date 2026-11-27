@@ -69,7 +69,7 @@ public static class InventoryPresenter
             string.Join(' ', new[] { m.Manufacturer, m.Model }.Where(s => s is not null)) is { Length: > 0 } name ? name : "Monitor",
         [
             Row("Resolução", $"{m.Width} × {m.Height}"),
-            Row("Taxa de atualização", m.MaxRefreshHz > m.CurrentRefreshHz
+            Row("Taxa de atualização", m.CanRaiseRefresh()
                 ? $"{m.CurrentRefreshHz} Hz (aceita até {m.MaxRefreshHz} Hz)"
                 : $"{m.CurrentRefreshHz} Hz"),
             Row("Ligado em", m.AdapterName),

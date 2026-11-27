@@ -169,4 +169,31 @@ public sealed class HomeSummaryTests
     [InlineData("12th Gen Intel(R) Core(TM) i5-1235U", "Core i5-1235U")]
     [InlineData(null, "Processador")]
     public void CpuTitle_NomeCurto(string? name, string title) => Assert.Equal(title, HomeSummary.CpuTitle(name));
+
+    [Fact]
+    public void ChannelHint_TresPentesA1A2B1_Desbalanceado()
+    {
+        var s = HomeSummary.Slots([Stick("DIMM_A1"), Stick("DIMM_A2"), Stick("DIMM_B1")], 4);
+        var h = HomeSummary.ChannelHint(s, laptop: false);
+        Assert.Equal(HintLevel.Warn, h!.Level);
+        Assert.Contains("desbalanceado", h.Text);
+        Assert.DoesNotContain("completo", h.Text);
+    }
+
+    [Fact]
+    public void ChannelHint_DoisNoMesmoCanal_SugereMudarUmDeLugar()
+    {
+        var s = HomeSummary.Slots([Stick("DIMM_A1"), Stick("DIMM_A2")], 4);
+        var h = HomeSummary.ChannelHint(s, laptop: false);
+        Assert.Equal(HintLevel.Warn, h!.Level);
+        Assert.Contains("Mudando o pente", h.Text);
+        Assert.DoesNotContain("º pente", h.Text);
+    }
+
+    [Fact]
+    public void RefreshHint_59Hz_Aceita60_NaoAvisa()
+    {
+        var h = HomeSummary.RefreshHint(new HomeSummary.MonitorRow("M", null, "1 x 1", 59, 60, false));
+        Assert.Equal(HintLevel.Ok, h!.Level);
+    }
 }

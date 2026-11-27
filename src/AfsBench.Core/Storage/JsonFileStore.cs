@@ -57,9 +57,12 @@ public static class JsonFileStore
     private static void QuarantineCorrupted(string path)
     {
         var stamp = DateTime.Now.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
-        var target = Path.Combine(
-            Path.GetDirectoryName(path)!,
-            $"{Path.GetFileNameWithoutExtension(path)}.corrompido-{stamp}.json");
+        // Extensão não é .json: senão os carregadores que listam *.json pegam o arquivo de novo e ele é posto de lado a cada leitura
+        var name = Path.GetFileNameWithoutExtension(path);
+        var old = name.IndexOf(".corrompido-", StringComparison.Ordinal);
+        if (old >= 0)
+            name = name[..old]; // arquivo de versão antiga que ainda termina em .json: não deixa o nome crescer
+        var target = Path.Combine(Path.GetDirectoryName(path)!, $"{name}.json.corrompido-{stamp}");
         try { File.Move(path, target, overwrite: true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }

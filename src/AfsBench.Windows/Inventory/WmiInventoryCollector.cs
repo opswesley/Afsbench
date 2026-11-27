@@ -118,14 +118,17 @@ public sealed class WmiInventoryCollector(DisplayCollector displays, ILogger<Wmi
             .Select(d =>
             {
                 reliability.TryGetValue(Str(d, "DeviceId") ?? "", out var r);
+                var media = WmiMappings.DiskMediaType(d["MediaType"] as ushort? ?? 0);
+                // Disco que não informa desgaste costuma devolver 0, o que viraria "Vida 100%": só vale 0 em SSD confirmado
+                var wear = r.Wear is 0 && media != "SSD" ? null : r.Wear;
                 return new DiskInfo(
                     Str(d, "FriendlyName") ?? "Disco desconhecido",
                     Str(d, "SerialNumber"),
                     (long)(d["Size"] as ulong? ?? 0),
-                    WmiMappings.DiskMediaType(d["MediaType"] as ushort? ?? 0),
+                    media,
                     WmiMappings.DiskBusType(d["BusType"] as ushort? ?? 0),
                     WmiMappings.DiskHealth(d["HealthStatus"] as ushort? ?? ushort.MaxValue),
-                    r.Temperature, r.PowerOnHours, r.Wear);
+                    r.Temperature, r.PowerOnHours, wear);
             })
             .ToList();
     }

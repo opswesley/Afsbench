@@ -95,7 +95,7 @@ public static class FpsEstimator
     /// <summary>Desempenho relativo em jogos limitados pelo processador, Ryzen 7 7700X = 100. Aproximado.</summary>
     public static IReadOnlyList<(string Key, double Index)> CpuTable { get; } =
     [
-        ("9950X3D", 138), ("9800X3D", 140), ("7950X3D", 126), ("7800X3D", 128), ("5800X3D", 95), ("5700X3D", 90),
+        ("9950X3D", 138), ("9800X3D", 140), ("7950X3D", 126), ("7900X3D", 127), ("7800X3D", 128), ("5800X3D", 95), ("5700X3D", 90),
         ("9950X", 112), ("9900X", 110), ("9700X", 108), ("9600X", 104), ("7950X", 104), ("7900X", 102), ("7700X", 100),
         ("7700", 97), ("7600X", 96), ("7600", 93), ("5950X", 82), ("5900X", 81), ("5800X", 80), ("5700X", 77), ("5600X", 76), ("5600", 73),
         ("5500", 68), ("5600G", 66), ("4500", 62), ("3700X", 67), ("3600", 65), ("3300X", 60), ("2600", 52), ("1700", 46), ("1600", 45),
@@ -135,7 +135,30 @@ public static class FpsEstimator
     private static string Norm(string s) => string.Join(' ', s.Replace("(R)", "").Replace("(TM)", "").Split(' ', StringSplitOptions.RemoveEmptyEntries)).ToUpperInvariant();
 
     private static string? KeyOf(IReadOnlyList<(string Key, double Index)> table, string name) =>
-        table.Where(t => name.Contains(t.Key, StringComparison.OrdinalIgnoreCase)).OrderByDescending(t => t.Key.Length).Select(t => t.Key).FirstOrDefault();
+        table.Where(t => Matches(table, name, t.Key)).OrderByDescending(t => t.Key.Length).Select(t => t.Key).FirstOrDefault();
+
+    /// <summary>
+    /// Chave da tabela dentro do nome. Na tabela de processadores as chaves são só números ("7700"): Ryzen exige a
+    /// palavra "Ryzen" e fim de palavra (i7-7700 não é Ryzen 7 7700); Intel só vale fora de Ryzen e sem número colado.
+    /// </summary>
+    private static bool Matches(IReadOnlyList<(string Key, double Index)> table, string name, string key)
+    {
+        if (!ReferenceEquals(table, CpuTable) || !char.IsDigit(key[0]))
+            return name.Contains(key, StringComparison.OrdinalIgnoreCase);
+        var intel = key.EndsWith('K') || key.All(char.IsDigit) && key.Length == 5 || key == "9400";
+        if (intel == name.Contains("Ryzen", StringComparison.OrdinalIgnoreCase))
+            return false;
+        for (var i = name.IndexOf(key, StringComparison.OrdinalIgnoreCase); i >= 0; i = name.IndexOf(key, i + 1, StringComparison.OrdinalIgnoreCase))
+        {
+            var before = i == 0 || !char.IsLetterOrDigit(name[i - 1]);
+            var end = i + key.Length;
+            // Intel aceita sufixo de letras (12400F, 13600KF); Ryzen exige fim de palavra
+            var after = end >= name.Length || (intel ? !char.IsDigit(name[end]) : !char.IsLetterOrDigit(name[end]));
+            if (before && after)
+                return true;
+        }
+        return false;
+    }
 
     public static double? GpuPerf(string gpuName) => Lookup(GpuTable, gpuName) ?? Lookup(GpuTable, ShortGpuName(gpuName));
     public static double? CpuPerf(string cpuName) => Lookup(CpuTable, cpuName);
@@ -154,7 +177,7 @@ public static class FpsEstimator
     /// <summary>A chave mais longa contida no nome vence ("RTX 5070 Ti" antes de "RTX 5070").</summary>
     private static double? Lookup(IReadOnlyList<(string Key, double Index)> table, string name)
     {
-        var hit = table.Where(t => name.Contains(t.Key, StringComparison.OrdinalIgnoreCase)).OrderByDescending(t => t.Key.Length).FirstOrDefault();
+        var hit = table.Where(t => Matches(table, name, t.Key)).OrderByDescending(t => t.Key.Length).FirstOrDefault();
         return hit.Key is null ? null : hit.Index;
     }
 

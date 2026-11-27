@@ -121,4 +121,15 @@ public class PartArtSpecTests
         Assert.Equal("", gpu.Label);
         Assert.False(gpu.Integrated);
     }
+
+    [Theory]
+    [InlineData("Intel(R) Arc(TM) A770 Graphics", 16L * GB, false)]
+    [InlineData("Intel(R) Arc(TM) B580 Graphics", 12L * GB, false)]
+    [InlineData("Radeon RX Vega 56", 8L * GB, false)]
+    [InlineData("Radeon RX Vega 64", 8L * GB, false)]
+    [InlineData("Intel(R) Arc(TM) Graphics", 128L * 1024 * 1024, true)]
+    [InlineData("AMD Radeon(TM) Graphics", 512L * 1024 * 1024, true)]
+    [InlineData("AMD Radeon(TM) Vega 8 Graphics", 512L * 1024 * 1024, true)]
+    public void Gpu_ArcEVegaDedicadas(string name, long vram, bool integrated) =>
+        Assert.Equal(integrated, PartArtSpec.Gpu(name, vram).Integrated);
 }

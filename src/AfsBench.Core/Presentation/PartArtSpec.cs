@@ -52,8 +52,11 @@ public static class PartArtSpec
     public static GpuArtSpec Gpu(string? name, long? vramBytes)
     {
         string nome = name?.Trim() ?? "";
-        bool integrada = Integradas.Any(p => nome.Contains(p, StringComparison.OrdinalIgnoreCase))
-                         || vramBytes is null or <= 0;
+        // Arc A/B com número e RX Vega 56/64 são placas dedicadas, mesmo com "Graphics" ou "Vega" no nome.
+        bool dedicada = Regex.IsMatch(nome, @"\bArc\b.*\b[AB]\d{3}\b", RegexOptions.IgnoreCase)
+                        || Regex.IsMatch(nome, @"\bRX\s+Vega\s+(56|64)\b", RegexOptions.IgnoreCase);
+        bool integrada = !dedicada && (Integradas.Any(p => nome.Contains(p, StringComparison.OrdinalIgnoreCase))
+                         || vramBytes is null or <= 0);
         int ventoinhas = TresVentoinhas.Any(m => nome.Contains(m, StringComparison.Ordinal)) ? 3 : 2;
 
         GpuVendor fabricante =

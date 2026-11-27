@@ -49,7 +49,7 @@ public static class PcHealth
                     ? new(HealthLevel.Atencao, "Driver de vídeo", $"O driver da {gpu.Name} é de {date.ToString("dd/MM/yyyy", PtBr)}. Vale atualizar: driver novo costuma corrigir travadas e ganhar FPS em jogo recente.")
                     : new(HealthLevel.Ok, "Driver de vídeo", $"Driver de {date.ToString("dd/MM/yyyy", PtBr)}, recente."));
             }
-            foreach (var m in inv.Monitors.Where(m => m.MaxRefreshHz > m.CurrentRefreshHz))
+            foreach (var m in inv.Monitors.Where(m => m.CanRaiseRefresh()))
                 items.Add(new(HealthLevel.Atencao, "Monitor", $"O monitor está em {m.CurrentRefreshHz} Hz, mas aceita {m.MaxRefreshHz} Hz. Dá para subir nas configurações de vídeo do Windows, sem gastar nada."));
             if (inv.Memory.FirstOrDefault(m => m.SpeedMts is { } rated && m.ConfiguredSpeedMts is { } now2 && now2 < rated) is { } slow)
                 items.Add(new(HealthLevel.Atencao, "Memória RAM",
@@ -76,9 +76,9 @@ public static class PcHealth
         var bad = inv.Disks.Where(d => d.HealthStatus is "Atenção" or "Crítico").ToList();
         foreach (var d in bad)
             yield return new(HealthLevel.Problema, "Disco", $"O disco {d.Model} avisa problema ({d.HealthStatus}). Faça backup do que importa.");
-        foreach (var d in inv.Disks.Where(d => d.LifePercent is < 20 && !bad.Contains(d)))
+        foreach (var d in inv.Disks.Where(d => d.LifePercent is <= DiskHealth.AttentionLifePercent && !bad.Contains(d)))
             yield return new(HealthLevel.Atencao, "Disco", $"O SSD {d.Model} está com {d.LifePercent}% de vida. Ainda funciona, mas vale planejar a troca e manter backup.");
-        if (bad.Count == 0 && inv.Disks.All(d => d.LifePercent is null or >= 20) && inv.Disks.Count > 0)
+        if (bad.Count == 0 && inv.Disks.All(d => d.LifePercent is null or > DiskHealth.AttentionLifePercent) && inv.Disks.Count > 0)
         {
             var ssd = inv.Disks.Where(d => d.LifePercent is not null).Select(d => $"SSD com {d.LifePercent}% de vida");
             yield return new(HealthLevel.Ok, "Discos", string.Join(", ", new[] { $"{inv.Disks.Count} disco(s) sem aviso de problema" }.Concat(ssd)) + ".");

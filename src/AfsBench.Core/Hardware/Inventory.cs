@@ -56,4 +56,8 @@ public sealed record GpuInfo(string Name, string? PnpDeviceId, long? VramBytes, 
 
 public sealed record MonitorInfo(
     string? Manufacturer, string? Model, string? SerialNumber, int Width, int Height,
-    int CurrentRefreshHz, int MaxRefreshHz, string? AdapterName);
+    int CurrentRefreshHz, int MaxRefreshHz, string? AdapterName)
+{
+    /// <summary>O monitor aceita mais Hz que o atual? O Windows dá o Hz inteiro (59,94 vira 59): até 1 Hz de diferença é a mesma taxa, e 1 Hz ou menos (sessão remota, VM) não é taxa real.</summary>
+    public bool CanRaiseRefresh() => CurrentRefreshHz > 1 && MaxRefreshHz - CurrentRefreshHz > 1;
+}

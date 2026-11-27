@@ -52,4 +52,22 @@ public sealed class FpsEstimatorTests
         Assert.Equal(120, e.Avg);
         Assert.Equal(FpsLimiter.UserCap, e.Limiter);
     }
+
+    [Theory]
+    [InlineData("Intel(R) Core(TM) i7-7700 CPU @ 3.60GHz", null)]
+    [InlineData("Intel(R) Core(TM) i5-7600 CPU @ 3.50GHz", null)]
+    [InlineData("AMD Ryzen 7 7700 8-Core Processor", "7700")]
+    [InlineData("AMD Ryzen 5 7600 6-Core Processor", "7600")]
+    [InlineData("AMD Ryzen 9 7900X3D 12-Core Processor", "7900X3D")]
+    [InlineData("Intel(R) Core(TM) i5-12400F", "12400")]
+    [InlineData("Intel(R) Core(TM) i5-12600 ", null)]
+    [InlineData("Intel(R) Core(TM) i7-7700K CPU @ 4.20GHz", "7700K")]
+    public void CpuKey_NaoMisturaIntelComRyzen(string name, string? key) => Assert.Equal(key, FpsEstimator.CpuKey(name));
+
+    [Fact]
+    public void CpuPerf_7900X3D_FicaEntre7800X3DE7950X3D()
+    {
+        var v = FpsEstimator.CpuPerf("AMD Ryzen 9 7900X3D 12-Core Processor");
+        Assert.InRange(v!.Value, 126, 128);
+    }
 }
