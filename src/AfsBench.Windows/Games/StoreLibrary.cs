@@ -63,8 +63,9 @@ public static class StoreLibrary
 
     private static string? SteamPath()
     {
-        var p = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam")?.GetValue("SteamPath") as string
-                ?? Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam")?.GetValue("InstallPath") as string;
+        using var cu = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
+        using var lm = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Valve\Steam");
+        var p = cu?.GetValue("SteamPath") as string ?? lm?.GetValue("InstallPath") as string;
         if (string.IsNullOrWhiteSpace(p))
             return null;
         try
@@ -81,13 +82,11 @@ public static class StoreLibrary
         if (ReadSmall(Path.Combine(steam, "steamapps", "libraryfolders.vdf")) is { } text
             && VdfReader.Parse(text).Child("libraryfolders") is { } root)
         {
-            foreach (var c in root.Children)
+            foreach (var raw in LibraryPaths(root))
             {
-                if (string.IsNullOrWhiteSpace(c.Get("path")))
-                    continue; // caminho vazio ou inválido: pula só essa biblioteca
                 try
                 {
-                    var full = Path.GetFullPath(c.Get("path")!.Replace('/', '\\'));
+                    var full = Path.GetFullPath(raw.Replace('/', '\\'));
                     if (Directory.Exists(full) && !list.Contains(full, StringComparer.OrdinalIgnoreCase))
                         list.Add(full);
                 }
@@ -95,6 +94,20 @@ public static class StoreLibrary
             }
         }
         return list;
+    }
+
+    /// <summary>
+    /// Caminhos das bibliotecas do libraryfolders.vdf. Formato novo: blocos "0", "1" com a chave "path". Formato antigo:
+    /// "1" "D:\Jogos" direto, sem subchave (chaves não numéricas, como "TimeNextStatsReport", saem).
+    /// </summary>
+    public static IEnumerable<string> LibraryPaths(VdfNode root)
+    {
+        foreach (var c in root.Children)
+            if (c.Get("path") is { } p && !string.IsNullOrWhiteSpace(p))
+                yield return p;
+        foreach (var kv in root.Strings)
+            if (kv.Key.Length > 0 && kv.Key.All(char.IsAsciiDigit) && !string.IsNullOrWhiteSpace(kv.Value))
+                yield return kv.Value;
     }
 
     private static IEnumerable<LibraryGame> Epic()

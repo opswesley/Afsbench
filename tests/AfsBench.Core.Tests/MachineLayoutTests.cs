@@ -9,6 +9,10 @@ public class MachineLayoutTests
         Assert.Equal("DisplayPort", MachineLayout.ConnectionName(4, ["HDMI", "DisplayPort"]));
 
     [Fact]
+    public void ConnectionName_TipoOutro_NaoViraTelaDoNotebook() =>
+        Assert.Equal("Outra", MachineLayout.ConnectionName(-1, ["HDMI", "DisplayPort"]));
+
+    [Fact]
     public void ConnectionName_Hdmi() =>
         Assert.Equal("HDMI", MachineLayout.ConnectionName(5, ["HDMI", "DisplayPort"]));
 

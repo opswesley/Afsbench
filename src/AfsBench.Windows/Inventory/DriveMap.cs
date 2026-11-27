@@ -49,13 +49,18 @@ public static partial class DriveMap
         try
         {
             var disks = new Dictionary<string, (string?, string?)>(StringComparer.OrdinalIgnoreCase);
-            using (var s = new ManagementObjectSearcher("SELECT DeviceID, Model, InterfaceType, PNPDeviceID FROM Win32_DiskDrive"))
+            var usbDisks = UsbDiskNumbers();
+            using (var s = new ManagementObjectSearcher("SELECT DeviceID, Index, Model, InterfaceType, PNPDeviceID FROM Win32_DiskDrive"))
                 foreach (var d in s.Get().Cast<ManagementObject>())
                 {
                     using (d)
                     {
                         var bus = d["InterfaceType"]?.ToString();
-                        if (d["PNPDeviceID"]?.ToString()?.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase) == true)
+                        if (d["PNPDeviceID"]?.ToString() is { } pnp && (pnp.StartsWith("USBSTOR", StringComparison.OrdinalIgnoreCase)
+                                || pnp.Contains("UASPSTOR", StringComparison.OrdinalIgnoreCase)))
+                            bus = "USB";
+                        // UASP aparece como SCSI no Win32_DiskDrive: o armazenamento do Windows sabe que o barramento é USB.
+                        else if (d["Index"] is uint idx && usbDisks.Contains(idx))
                             bus = "USB";
                         if (d["DeviceID"]?.ToString() is { } id)
                             disks[id] = (d["Model"]?.ToString()?.Trim(), bus);
@@ -78,6 +83,22 @@ public static partial class DriveMap
         }
         catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { }
         return map;
+    }
+
+    /// <summary>Números dos discos no barramento USB (BusType 7) segundo o armazenamento do Windows; vazio se não der para ler.</summary>
+    private static HashSet<uint> UsbDiskNumbers()
+    {
+        var set = new HashSet<uint>();
+        try
+        {
+            using var s = new ManagementObjectSearcher(@"rootMicrosoftWindowsStorage", "SELECT Number, BusType FROM MSFT_Disk");
+            foreach (var d in s.Get().Cast<ManagementObject>())
+                using (d)
+                    if (d["BusType"] is uint bt && WmiMappings.DiskBusType((ushort)bt) == "USB" && d["Number"] is uint n)
+                        set.Add(n);
+        }
+        catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { }
+        return set;
     }
 
     /// <summary>Referência WMI para o DeviceID, com as barras dobradas desfeitas (o WMI escapa cada barra).</summary>

@@ -87,7 +87,7 @@ public static partial class MachineArtSpec
         if (Regex.IsMatch(n, @"\bThreadripper\b", RegexOptions.IgnoreCase)) return null;
         // Ryzen de desktop (sem H, HS, HX ou U no fim do modelo): o primeiro dígito do modelo diz a geração.
         if (Regex.Match(n, @"\bRyzen\b.*?\b(\d)\d{3}([A-Z0-9]*)\b", RegexOptions.IgnoreCase) is { Success: true } r
-            && !Regex.IsMatch(r.Groups[2].Value, @"^(H|HS|HX|U)$", RegexOptions.IgnoreCase))
+            && !Regex.IsMatch(r.Groups[2].Value, @"^(H|HS|HX|U)(3D)?$", RegexOptions.IgnoreCase))
             return r.Groups[1].Value[0] switch { >= '1' and <= '5' => "AM4", '7' or '9' => "AM5", _ => null };
         return null;
     }

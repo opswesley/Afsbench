@@ -57,7 +57,8 @@ public sealed record MachineLayout
     {
         var raw = videoOutputTechnology switch
         {
-            < 0 => Internal,
+            -1 => "Outra", // tipo "other": não dá para afirmar que é a tela do notebook.
+            < 0 => Internal, // bit INTERNAL (0x80000000) do Windows.
             0 => "VGA",
             4 => "DVI",
             5 => "HDMI",
@@ -67,7 +68,7 @@ public sealed record MachineLayout
             15 => "Miracast",
             _ => "Outra",
         };
-        if (raw == Internal || gpuOutputs.Count == 0 || gpuOutputs.Contains(raw, StringComparer.OrdinalIgnoreCase))
+        if (raw is Internal or "Outra" || gpuOutputs.Count == 0 || gpuOutputs.Contains(raw, StringComparer.OrdinalIgnoreCase))
             return raw;
         return AdapterTargets.FirstOrDefault(t => gpuOutputs.Contains(t, StringComparer.OrdinalIgnoreCase)) ?? raw;
     }
