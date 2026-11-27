@@ -196,6 +196,9 @@ public sealed partial class OverviewViewModel(
         UpdateLive(snapshot, push: true);
     }
 
+    /// <summary>A leitura dos sensores parou: os números ao vivo viram "sem leitura".</summary>
+    public void MarkNoReading() => UpdateLive(new SensorSnapshot(DateTimeOffset.UtcNow, []), push: false);
+
     /// <summary>Refaz tudo que não é leitura ao vivo. Chamado também quando o layout da máquina muda.</summary>
     public void Refresh()
     {

@@ -156,7 +156,8 @@ public sealed partial class HardwareViewModel(
         var saved = store.Load();
         if (saved is null)
         {
-            StatusText = "Nenhuma análise ainda. Clique em Ler de novo.";
+            // Primeira vez: lê sozinho, para a aba da placa e a proteção não ficarem vazias.
+            await AnalyzeAsync();
             return;
         }
 

@@ -194,7 +194,7 @@ public partial class App : Application
                 r.Game.Name, r.Fps.Min, r.Fps.Average, r.Fps.Max);
             gameTracker.Trace += line => gameLog.LogInformation("{Line}", line);
             var gameNames = GamePartNames;
-            overlay = new OverlayController(gameTracker, settingsStore, () => engine?.Latest, gameNames, Post);
+            overlay = new OverlayController(gameTracker, settingsStore, () => IsSensorStale() ? null : engine?.Latest, gameNames, Post);
             var games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview)
             {
                 // Relatório só de jogos (um ou todos), salvo junto com os outros relatórios.
@@ -267,8 +267,18 @@ public partial class App : Application
                 r.Name, r.Outcome, r.Score?.ToString("0") ?? "-", r.VariationPct?.ToString("0.0") ?? "-", r.CpuMaxC?.ToString("0") ?? "-",
                 r.GpuMaxC?.ToString("0") ?? "-", r.Reason is { } why ? " | " + why : "");
             // Partidas de programas que não são jogo (salvas antes de entrarem na lista, ou marcadas com NÃO É JOGO) ficam fora do relatório.
-            bool IsGame(GameInfo g) => !GameDetector.DefaultExcluded.Contains(g.ExeName)
-                                       && !settingsStore.Load().IgnoredGames.Contains(g.ExeName, StringComparer.OrdinalIgnoreCase);
+            // A lista de ignorados vem de uma leitura só, guardada por 2 s (uma por item lia o arquivo de novo e podia falhar).
+            bool IsGame(GameInfo g)
+            {
+                if (GameDetector.DefaultExcluded.Contains(g.ExeName))
+                    return false;
+                lock (ignoredLock)
+                {
+                    if (DateTime.UtcNow - ignoredSnap.At > TimeSpan.FromSeconds(2))
+                        ignoredSnap = (DateTime.UtcNow, new HashSet<string>(settingsStore.Load().IgnoredGames, StringComparer.OrdinalIgnoreCase));
+                    return !ignoredSnap.Set.Contains(g.ExeName);
+                }
+            }
             // Modo jogo: se o AfsBench caiu (ou o PC travou) com ele ligado, volta tudo ao normal antes de qualquer coisa.
             optimizationLog = loggerFactory.CreateLogger<OptimizationSession>();
             optimization = new OptimizationSession(new OptimizationJournalStore(paths), WindowsTweaks.All(), new BackgroundApps(), TimeProvider.System);
@@ -640,6 +650,12 @@ public partial class App : Application
 
             // Janela primeiro; inventário e sensores carregam em segundo plano (meta: abrir em < 1 s).
             _ = hardware.InitializeAsync();
+            // Leitura velha (sem snapshot novo há mais de 3 s ou 2 falhas seguidas): Início e Placa mostram "sem leitura".
+            _ = new System.Threading.Timer(_ =>
+            {
+                if (IsSensorStale())
+                    Post(() => { overview.MarkNoReading(); gpuVm.MarkNoReading(); });
+            }, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1));
             _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
             {
                 runner.Feed(snapshot);
@@ -660,6 +676,18 @@ public partial class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    private int sensorFailures;
+    private (DateTime At, HashSet<string> Set) ignoredSnap = (DateTime.MinValue, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+    private readonly object ignoredLock = new();
+
+    /// <summary>Sem leitura nova há mais de 3 s, ou 2 falhas seguidas (só depois que o monitor começou).</summary>
+    private bool IsSensorStale()
+    {
+        if (engine is not { Latest: { } last })
+            return false;
+        return Volatile.Read(ref sensorFailures) >= 2 || DateTimeOffset.UtcNow - last.At > TimeSpan.FromSeconds(3);
+    }
+
     private void StartMonitoring(SensorsViewModel sensors, AppSettings settings, ILogger log, Action<SensorSnapshot> onSnapshot)
     {
         try
@@ -669,6 +697,8 @@ public partial class App : Application
                 log.LogInformation("Driver PawnIO não instalado: sensores de CPU e placa-mãe indisponíveis");
             engine = new MonitoringEngine(provider, loggerFactory!.CreateLogger<MonitoringEngine>(), TimeProvider.System);
             sensors.Attach(engine);
+            engine.PollFailed += n => Volatile.Write(ref sensorFailures, n);
+            engine.SnapshotReady += _ => Volatile.Write(ref sensorFailures, 0);
             engine.SnapshotReady += onSnapshot;
             engine.Start(TimeSpan.FromMilliseconds(settings.MonitoringIntervalMs));
         }

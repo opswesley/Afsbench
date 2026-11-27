@@ -241,7 +241,8 @@ public sealed partial class GpuTuningViewModel : ObservableObject
         }
         var plan = GpuProfiles.Plan(kind, l);
         var problems = t.Apply(plan);
-        journal(kind != GpuProfileKind.Padrao);
+        // Padrão com erro: o perfil antigo pode ter ficado na placa, então a marca continua.
+        journal(kind != GpuProfileKind.Padrao || problems.Count > 0);
         if (problems.Count == 0)
             lastApplied = kind;
         Message = problems.Count == 0

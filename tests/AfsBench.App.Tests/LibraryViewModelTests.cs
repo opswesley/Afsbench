@@ -142,4 +142,34 @@ public sealed class LibraryViewModelTests
         Assert.Equal("284 FPS", cs2.FpsText);
         Assert.Null(vm.Games.Single(g => g.Name == "GTA V").FpsText);
     }
+
+    [Fact]
+    public async Task Play_QueFalha_NaoLigaOOverlay()
+    {
+        var overlayOn = 0;
+        var vm = new LibraryViewModel(() => [new(@"C:\Jogos\A", "A", "Steam", "steam://rungameid/1")], () => [], _ => "falhou", () => overlayOn++, null);
+        await vm.RefreshAsync();
+        await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
+        Assert.Equal(0, overlayOn);
+    }
+
+    [Fact]
+    public async Task Refresh_PedidoDuranteLeitura_RepeteEMostraOJogoNovo()
+    {
+        var manual = new List<LibraryGame>();
+        var gate = new ManualResetEventSlim();
+        var first = true;
+        var vm = new LibraryViewModel(() =>
+        {
+            var snapshot = manual.ToList();
+            if (first) { first = false; gate.Wait(); }
+            return snapshot;
+        }, () => [], _ => null, () => { }, null);
+        var running = vm.RefreshAsync();
+        manual.Add(new LibraryGame(@"D:\X", "X", LibraryRow.ManualStore, @"D:\X\x.exe", Manual: true));
+        await vm.RefreshAsync(); // chega no meio da leitura: fica para depois
+        gate.Set();
+        await running;
+        Assert.Single(vm.Games);
+    }
 }
