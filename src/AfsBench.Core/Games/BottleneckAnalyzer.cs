@@ -127,6 +127,10 @@ public sealed class BottleneckAnalyzer(int? refreshHz, int? maxRefreshHz, int? d
             return new(Bottleneck.Cpu, "LIMITADO PELA CPU", last.BusiestCore is { } name ? $"{name} NO MÁXIMO" : "UM NÚCLEO NO MÁXIMO");
         if (gpu < 75 && cpuTotal >= 65)
             return new(Bottleneck.Cpu, "LIMITADO PELA CPU", "PROCESSADOR TODO OCUPADO");
+        // Placa sem leitura de uso: só um núcleo colado no máximo com FPS baixo vira veredito de CPU, e o texto
+        // avisa que a placa não pôde ser conferida (pode ser a GPU também).
+        if (gpu is null && core >= 95 && fps is < 45)
+            return new(Bottleneck.Cpu, "LIMITADO PELA CPU", (last.BusiestCore is { } n2 ? $"{n2} NO MÁXIMO" : "UM NÚCLEO NO MÁXIMO") + " · SEM LEITURA DA PLACA");
         if (ram >= 92)
             return new(Bottleneck.Ram, "RAM CHEIA", "FECHE PROGRAMAS");
         if (fps is { } f && fpsValues.Count >= MinSamples && fpsValues.Max() - fpsValues.Min() <= 3

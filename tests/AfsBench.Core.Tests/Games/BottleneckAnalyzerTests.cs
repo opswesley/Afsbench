@@ -211,4 +211,23 @@ public sealed class BottleneckAnalyzerTests
         for (var i = 0; i < 20; i++) a.Add(S(fps: 80 + i % 5 * 6, gpu: 70, core: 60));
         Assert.Equal(["Sem gargalo claro"], a.Summary());
     }
+
+    [Fact]
+    public void Cpu_WithoutGpuReading_SaysSoHonestly()
+    {
+        var a = new BottleneckAnalyzer(60, 60);
+        for (var i = 0; i < 10; i++)
+            a.Add(new BottleneckSample(30, null, 98, 50, 50, null, 55, 83, 85));
+        Assert.Equal(Bottleneck.Cpu, a.Current!.Kind);
+        Assert.Contains("SEM LEITURA DA PLACA", a.Current!.Detail);
+    }
+
+    [Fact]
+    public void Cpu_WithoutGpuReading_HighFps_IsNotCpu()
+    {
+        var a = new BottleneckAnalyzer(144, 144);
+        for (var i = 0; i < 10; i++)
+            a.Add(new BottleneckSample(100 + i % 3 * 8, null, 98, 50, 50, null, 55, 83, 85));
+        Assert.NotEqual(Bottleneck.Cpu, a.Current?.Kind);
+    }
 }

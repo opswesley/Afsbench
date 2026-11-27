@@ -262,6 +262,12 @@ public sealed class GameTracker(
                 trace = $"Jogando: {session.Game.ExeName} (pid {activePid}), FPS agora {FpsLastSecond(activePid):0}, eventos perdidos: {frames.LostEvents}";
             if (foreground is not null && ignored.Contains(foreground.ProcessName))
                 foreground = null;
+            // Jogo fora do primeiro plano (minimizado, Alt+Tab): buracos de quadros desse período são pausa, não travada.
+            if (session is not null && foreground?.Pid != activePid)
+            {
+                session.Fps.NoteBackground();
+                capture?.Fps.NoteBackground();
+            }
             var ev = detector.Tick(time.GetUtcNow(), foreground, FpsLastSecond, IsAlive);
             switch (ev)
             {

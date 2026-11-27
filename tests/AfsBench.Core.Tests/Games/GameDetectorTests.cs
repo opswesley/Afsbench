@@ -34,9 +34,9 @@ public sealed class GameDetectorTests
     }
 
     [Fact]
-    public void NeverStartsBelowTwentyFps()
+    public void NeverStartsBelowEightFps()
     {
-        fps[Game] = 15;
+        fps[Game] = 5;
         for (var i = 0; i < 30; i++) Assert.Null(Tick(GameApp));
     }
 
@@ -97,4 +97,48 @@ public sealed class GameDetectorTests
     [InlineData("parsecd")]
     [InlineData("mstsc")]
     public void RemoteDesktopApps_AreNotGames(string exe) => Assert.Contains(exe, GameDetector.DefaultExcluded);
+
+    [Fact]
+    public void StartsAtTenFps_ForWeakPcs()
+    {
+        fps[Game] = 10;
+        for (var i = 0; i < 4; i++) Assert.Null(Tick(GameApp));
+        Assert.Equal(new GameEvent.Started(Game, "game"), Tick(GameApp));
+    }
+
+    [Fact]
+    public void Minimized_KeepsSessionForMinutes_ButStopsAfterFive()
+    {
+        StartGame();
+        fps[Game] = 0;
+        var desktop = new ForegroundApp(Other, "explorer");
+        for (var i = 0; i < 200; i++) Assert.Null(Tick(desktop));
+        Assert.Equal(Game, detector.ActivePid);
+        fps[Game] = 60;
+        Assert.Null(Tick(desktop));
+        fps[Game] = 0;
+        for (var i = 0; i < 299; i++) Assert.Null(Tick(desktop));
+        Assert.Equal(new GameEvent.Stopped(Game), Tick(desktop));
+    }
+
+    [Fact]
+    public void NewGameInForeground_ReplacesBackgroundGame()
+    {
+        StartGame();
+        fps[Game] = 60;
+        fps[Other] = 60;
+        var next = new ForegroundApp(Other, "other");
+        for (var i = 0; i < 4; i++) Assert.Null(Tick(next));
+        Assert.Equal(new GameEvent.Stopped(Game), Tick(next));
+        Assert.Equal(new GameEvent.Started(Other, "other"), Tick(next));
+    }
+
+    [Fact]
+    public void LowFpsForegroundApp_DoesNotReplaceRunningGame()
+    {
+        StartGame();
+        fps[Other] = 12;
+        for (var i = 0; i < 20; i++) Assert.Null(Tick(new ForegroundApp(Other, "other")));
+        Assert.Equal(Game, detector.ActivePid);
+    }
 }

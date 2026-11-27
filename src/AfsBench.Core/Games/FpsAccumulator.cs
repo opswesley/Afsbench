@@ -10,8 +10,9 @@ public sealed record FpsSummary(double Min, double Average, double Max, double O
 /// <summary>
 /// Estatísticas de FPS de uma partida ou captura, a partir dos instantes em que cada quadro foi entregue.
 /// Mínimo e máximo são a pior e a melhor média de 1 s (um soluço sozinho não vira o mínimo).
-/// Segundos muito fora do normal da partida (bem abaixo: carregamento; bem acima: menu sem limite de FPS) ficam de
-/// fora de todos os números. Travadinhas curtas dentro de um segundo normal continuam contando no 1% low.
+/// Segundos muito acima do normal (menu sem limite de FPS) ficam de fora de todos os números; segundos muito abaixo
+/// (carregamento) só ficam de fora nos primeiros LoadingWindowSeconds. Travadas contam, inclusive congelamentos
+/// de 1 a 8 s com o jogo em primeiro plano; só buracos com o jogo em segundo plano ou acima de 8 s são pausa.
 /// </summary>
 public sealed class FpsAccumulator(TimeSpan ignoreFirst)
 {
@@ -42,6 +43,17 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
     /// <summary>Intervalo a partir do qual a falta de quadros é pausa (jogo minimizado ou carregando), não travada.</summary>
     public const double PauseMs = 1000;
 
+    /// <summary>Buraco sem quadros maior que isso é sempre pausa, mesmo com o jogo em primeiro plano.</summary>
+    public const double LongPauseMs = 8000;
+
+    /// <summary>Só os primeiros segundos da partida podem ser descartados como carregamento (queda a menos de 30% do típico).</summary>
+    public const int LoadingWindowSeconds = 60;
+
+    private bool backgroundSinceLast;
+
+    /// <summary>Avisa que o jogo não está em primeiro plano agora (minimizado, Alt+Tab): o próximo buraco sem quadros vira pausa.</summary>
+    public void NoteBackground() => backgroundSinceLast = true;
+
     public TimeSpan Measured => start is { } s ? TimeSpan.FromMilliseconds(last - s - paused) : TimeSpan.Zero;
 
     public void AddPresent(double timestampMs)
@@ -58,9 +70,12 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
             return;
 
         var ms = timestampMs - last;
-        // Mais de 1 s sem quadro: o jogo parou de desenhar (Alt+Tab, carregamento). É pausa, não travada:
-        // não entra no mínimo, no 1%/0,1% low nem no tempo medido.
-        if (ms > PauseMs)
+        // Pausa (fora do mínimo, do 1%/0,1% low e do tempo medido) só quando o jogo saiu do primeiro plano
+        // desde o último quadro (NoteBackground) ou o buraco é longo demais para ser travada (carregamento,
+        // suspensão). Um congelamento de 1 s a 8 s com o jogo em primeiro plano é travada de verdade e conta.
+        var wasBackground = backgroundSinceLast;
+        backgroundSinceLast = false;
+        if (ms > PauseMs && (wasBackground || ms > LongPauseMs))
         {
             paused += ms;
             last = timestampMs;
@@ -101,7 +116,16 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
         for (var k = 0; k < complete; k++)
         {
             var n = perSecond[k];
-            if (n >= low && n <= high && n > 0)
+            // Segundo sem nenhum quadro: congelamento real em primeiro plano (as pausas já saíram do tempo).
+            if (n == 0)
+            {
+                keptSeconds++;
+                min = 0;
+                continue;
+            }
+            // O corte por "carregamento" (queda forte) só vale no começo da partida; depois, queda é queda de verdade.
+            var tooLow = k < LoadingWindowSeconds && n < low && !HasLongFrame(offset, n);
+            if (!tooLow && n <= high)
             {
                 keptSeconds++;
                 min = Math.Min(min, n);
@@ -122,6 +146,15 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
             return null;
         return new FpsSummary(min, frames * 1000 / totalMs, max, LowFps(frames, 0.01), LowFps(frames, 0.001),
             TimeSpan.FromMilliseconds(elapsedMs) - TimeSpan.FromSeconds(complete - keptSeconds), TimeSpan.FromSeconds(complete - keptSeconds));
+    }
+
+    /// <summary>Tem quadro de 1 s ou mais no trecho: é congelamento do jogo, não tela de carregamento.</summary>
+    private bool HasLongFrame(int offset, int n)
+    {
+        for (var i = offset; i < offset + n; i++)
+            if (frameMs[i] >= PauseMs)
+                return true;
+        return false;
     }
 
     /// <summary>Faixa de quadros por segundo que conta como jogo, a partir da mediana dos segundos da partida.</summary>
