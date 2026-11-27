@@ -262,4 +262,13 @@ public sealed class CompareViewModelTests : IDisposable
         vm.DeleteCommand.Execute(vm.Right);
         Assert.Equal(2, vm.Choices.Count);
     }
+
+    [Fact]
+    public void Diff_AteTresPorCento_MostraZero_ComoAEtiquetaIgual()
+    {
+        var line = new CompareLine(new CompareRow("g", "i", "100", "102", 2.0, false));
+        Assert.Equal("0%", line.Diff);
+        Assert.Equal("igual", line.ChangeText);
+        Assert.Equal("+5%", new CompareLine(new CompareRow("g", "i", "100", "105", 5.0, false)).Diff);
+    }
 }

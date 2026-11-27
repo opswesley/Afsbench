@@ -366,14 +366,21 @@ public sealed partial class EstimateViewModel : ObservableObject
     }
 
     private readonly HashSet<string> fetching = new(StringComparer.OrdinalIgnoreCase);
+    // Jogos cuja capa falhou (nome -> hora em ms): ficam 2 minutos sem nova tentativa.
+    private readonly Dictionary<string, long> failedArt = new(StringComparer.OrdinalIgnoreCase);
+    internal const long FailedArtRetryMs = 120_000;
 
     /// <summary>Pede a capa dos jogos que estão só com a letra (um pedido por jogo de cada vez, sem travar a tela).</summary>
     private void FetchMissingArt()
     {
         if (FetchArt is null)
             return;
+        var now = Environment.TickCount64;
         foreach (var name in Rows.Where(r => r.NoArt).Select(r => r.Name).ToList())
         {
+            // Falhou há pouco (sem internet, por exemplo): não tenta de novo a cada filtro.
+            if (failedArt.TryGetValue(name, out var failedAt) && now - failedAt < FailedArtRetryMs)
+                continue;
             if (fetching.Add(name))
                 _ = FetchArtAsync(name);
         }
@@ -386,7 +393,12 @@ public sealed partial class EstimateViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or OperationCanceledException) { ok = false; }
         finally { fetching.Remove(name); }
         if (ok)
+        {
+            failedArt.Remove(name);
             ShowArt(name);
+        }
+        else
+            failedArt[name] = Environment.TickCount64;
     }
 
     /// <summary>Troca a letra pela capa só no cartão do jogo (busca, ordem e rolagem ficam como estão).</summary>

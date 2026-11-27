@@ -62,6 +62,27 @@ public sealed class SettingsPanelTests
     }
 
     [Fact]
+    public void ErroAoSalvar_SomeQuandoOUsuarioMudaAlgo()
+    {
+        var vm = new SettingsPanelViewModel(new AppSettings(), (_, _) => { }, _ => throw new IOException("preso"));
+        vm.ApplyCommand.Execute(null);
+        Assert.Contains("Não foi possível salvar", vm.Note);
+        vm.Choose("vidro");
+        Assert.DoesNotContain("Não foi possível salvar", vm.Note);
+    }
+
+    [Fact]
+    public void Esc_SegundoEscRapido_NaoEEngolido()
+    {
+        var vm = Vm();
+        vm.ChangeCaptureKeyCommand.Execute(null);
+        Assert.True(vm.OnKey(KeyNames.Escape));
+        Assert.True(vm.TakeEscape());
+        Thread.Sleep(350);
+        Assert.False(vm.TakeEscape()); // passou da janela: o Esc seguinte fecha a gaveta
+    }
+
+    [Fact]
     public void Apply_ErroAoSalvar_ContinuaAbertoEAvisa()
     {
         var vm = new SettingsPanelViewModel(new AppSettings(), (_, _) => { }, _ => throw new IOException("preso"));

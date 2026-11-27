@@ -9,9 +9,18 @@ internal sealed class FakeCollector : IInventoryCollector
     public HardwareInventory? Next { get; set; }
     public bool Throw { get; set; }
 
-    public Task<HardwareInventory> CollectAsync(CancellationToken ct) =>
-        Throw ? Task.FromException<HardwareInventory>(new InvalidOperationException("WMI fora do ar"))
-              : Task.FromResult(Next ?? throw new InvalidOperationException("Next não definido"));
+    public int Calls { get; private set; }
+    /// <summary>Se definido, a coleta só termina quando ele for liberado.</summary>
+    public TaskCompletionSource? Gate { get; set; }
+
+    public async Task<HardwareInventory> CollectAsync(CancellationToken ct)
+    {
+        Calls++;
+        if (Gate is not null)
+            await Gate.Task;
+        return Throw ? throw new InvalidOperationException("WMI fora do ar")
+                     : Next ?? throw new InvalidOperationException("Next não definido");
+    }
 }
 
 internal sealed class FakeDriverInstaller : AfsBench.Core.Drivers.IDriverInstaller

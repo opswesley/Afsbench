@@ -41,7 +41,7 @@ public sealed record CompareLine(CompareRow Row)
     public string Item => Row.Item;
     public string Left => Row.Left;
     public string Right => Row.Right;
-    public string Diff => Row.DiffPct is { } d ? (Math.Abs(d) < 1 ? "igual" : (d > 0 ? "+" : "") + Math.Round(d).ToString("0") + "%") : "-";
+    public string Diff => Row.DiffPct is { } d ? (Math.Abs(d) < 3 ? "0%" : (d > 0 ? "+" : "") + Math.Round(d).ToString("0") + "%") : "-";
     /// <summary>Melhor, Pior, Igual ou SemDado (para a cor, via ChangeIs). Até 3% para cima ou para baixo é igual.</summary>
     public string Change => Row.DiffPct is not { } d ? "SemDado" : Math.Abs(d) < 3 ? "Igual" : d > 0 ? "Melhor" : "Pior";
 

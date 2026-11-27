@@ -239,6 +239,7 @@ public sealed partial class ShellViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            cts.Dispose();
             return;
         }
         if (!cts.IsCancellationRequested && ReferenceEquals(reportClear, cts))
@@ -246,6 +247,9 @@ public sealed partial class ShellViewModel : ObservableObject
             reportClear = null;
             ReportText = null;
         }
+        // Quem substituiu esta fonte já a cancelou e tirou do campo; aqui ninguém mais a usa.
+        if (!ReferenceEquals(reportClear, cts))
+            cts.Dispose();
     }
 
     /// <summary>

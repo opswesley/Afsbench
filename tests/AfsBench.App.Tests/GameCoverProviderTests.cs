@@ -144,6 +144,22 @@ public sealed class GameCoverProviderTests : IDisposable
     }
 
     [Fact]
+    public void EstimateScreen_SemInternet_NaoTentaDeNovoACadaFiltro()
+    {
+        var pedidos = 0;
+        var vm = new EstimateViewModel(() => null, () => [], () => [])
+        {
+            LoadArt = _ => null,
+            FetchArt = _ => { pedidos++; return Task.FromResult(false); },
+        };
+        vm.Refresh();
+        var first = pedidos;
+        Assert.True(first > 0);
+        vm.RefreshArt();
+        Assert.Equal(first, pedidos); // falhou há pouco: espera a pausa
+    }
+
+    [Fact]
     public async Task EstimateScreen_ShowsTheLetterThenTheCover()
     {
         var gate = new TaskCompletionSource<bool>();

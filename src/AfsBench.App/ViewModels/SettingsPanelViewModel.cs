@@ -154,6 +154,15 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
 
     private string? error;
 
+    // Some o aviso de erro assim que o usuário muda algo ou tenta de novo.
+    private void ClearError()
+    {
+        if (error is null)
+            return;
+        error = null;
+        OnPropertyChanged(nameof(Note));
+    }
+
     /// <summary>Texto embaixo dos cartões: explica a prévia ou o erro ao salvar.</summary>
     public string Note => error
         ?? (IsPreview
@@ -182,6 +191,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     {
         if (!AppSettings.Ambientes.Contains(ambiente))
             return;
+        ClearError();
         Ambiente = ambiente;
         foreach (var c in Cards)
             c.IsSelected = c.Id == ambiente;
@@ -194,6 +204,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     {
         if (!Modes.Contains(mode))
             return;
+        ClearError();
         Mode = mode;
         var light = ThemeManager.IsLight(Mode, SystemIsLight());
         foreach (var c in Cards)
@@ -214,7 +225,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     private int captureKey, overlayKey;
     // Hora (em ms) em que um Esc da escuta do teclado cancelou a espera: o mesmo Esc não fecha a gaveta.
     private long escapeAt = long.MinValue;
-    private const long EscapeWindowMs = 1000;
+    private const long EscapeWindowMs = 300; // curto: um segundo Esc rápido não pode ser engolido
 
     [ObservableProperty] public partial string CaptureKeyName { get; private set; }
     [ObservableProperty] public partial string OverlayKeyName { get; private set; }
@@ -334,6 +345,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     [RelayCommand]
     private void Apply()
     {
+        ClearError();
         StopWaiting();
         try
         {

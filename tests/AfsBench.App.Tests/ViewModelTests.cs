@@ -266,6 +266,40 @@ public sealed class HardwareViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task RefreshDrives_PedidoDuranteALeitura_RodaDeNovoDepois()
+    {
+        var calls = 0;
+        using var gate = new ManualResetEventSlim(false);
+        var hw = new HardwareViewModel(collector, store, NullLogger<HardwareViewModel>.Instance)
+        {
+            ReadDrives = () =>
+            {
+                if (Interlocked.Increment(ref calls) == 1)
+                    gate.Wait();
+                return [];
+            },
+        };
+        var first = hw.RefreshDrivesAsync();
+        await hw.RefreshDrivesAsync(); // chega com a primeira ainda lendo: fica pendente
+        gate.Set();
+        await first;
+        Assert.Equal(2, calls);
+    }
+
+    [Fact]
+    public async Task Analyze_DuasVezesJuntas_RodaUmaSo_EAVerificacaoRapidaVelhaEDescartada()
+    {
+        collector.Next = Samples.Inventory();
+        collector.Gate = new TaskCompletionSource();
+        var a = vm.AnalyzeCommand.ExecuteAsync(null);
+        await vm.AnalyzeCommand.ExecuteAsync(null); // o segundo é ignorado enquanto o primeiro roda
+        Assert.Equal(1, collector.Calls);
+        collector.Gate.SetResult();
+        await a;
+        Assert.Equal(1, collector.Calls);
+    }
+
+    [Fact]
     public async Task Analyze_UsesLatestDiskSensors()
     {
         var model = Samples.Inventory().Disks[0].Model;

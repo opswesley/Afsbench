@@ -138,13 +138,35 @@ public sealed partial class HardwareViewModel(
     {
         if (ReadDrives is null)
             return;
+        // Pedido durante uma leitura: roda de novo quando ela acabar (dois pendrives seguidos não ficam de fora).
+        if (drivesRunning)
+        {
+            drivesPending = true;
+            return;
+        }
+        drivesRunning = true;
         try
         {
-            Drives = await Task.Run(ReadDrives);
-            Refresh();
+            do
+            {
+                drivesPending = false;
+                try
+                {
+                    Drives = await Task.Run(ReadDrives);
+                    Refresh();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para ler as unidades"); }
+            } while (drivesPending);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log.LogWarning(ex, "Não deu para ler as unidades"); }
+        finally
+        {
+            drivesRunning = false;
+        }
     }
+
+    private bool drivesRunning, drivesPending;
+    // Sobe a cada análise: a verificação rápida que começou antes dela descarta o resultado velho.
+    private int analyzeGen;
 
     /// <summary>
     /// Mostra o inventário salvo na hora; depois, em segundo plano, confere se alguma peça mudou.
@@ -164,7 +186,10 @@ public sealed partial class HardwareViewModel(
         try
         {
             Show(saved);
+            var gen = analyzeGen;
             var current = await collector.CollectAsync(CancellationToken.None);
+            if (gen != analyzeGen || IsBusy)
+                return;
             // Seção que falhou agora não é "peça removida": fica fora da comparação.
             var skip = current.FailedSections;
             HardwareChanged = HardwareFingerprint.Compute(current, skip) != HardwareFingerprint.Compute(saved, skip);
@@ -179,6 +204,9 @@ public sealed partial class HardwareViewModel(
     [RelayCommand]
     private async Task AnalyzeAsync()
     {
+        if (IsBusy)
+            return;
+        analyzeGen++;
         IsBusy = true;
         StatusText = "Analisando o hardware…";
         _ = RefreshDrivesAsync();
