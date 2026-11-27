@@ -125,8 +125,17 @@ public static partial class LaunchArgs
     }
 
     /// <summary>Soma um atalho aos extras sem repetir.</summary>
-    public static string AddToken(string extra, string token) =>
-        extra.Contains(token, StringComparison.OrdinalIgnoreCase) ? extra : (extra.Trim() + " " + token).Trim();
+    public static string AddToken(string extra, string token)
+    {
+        if (extra.Contains(token, StringComparison.OrdinalIgnoreCase))
+            return extra;
+        // -vulkan e -force-vulkan fazem o mesmo: se um já está, não soma o outro.
+        string[] vulkan = ["-vulkan", "-force-vulkan"];
+        if (vulkan.Contains(token, StringComparer.OrdinalIgnoreCase)
+            && extra.Split(' ', StringSplitOptions.RemoveEmptyEntries).Any(t => vulkan.Contains(t, StringComparer.OrdinalIgnoreCase)))
+            return extra;
+        return (extra.Trim() + " " + token).Trim();
+    }
 
     /// <summary>Linha de argumentos do perfil (modo de tela, resolução, Hz e extras) no jeito da engine.</summary>
     public static string Build(LaunchProfile profile, string style)

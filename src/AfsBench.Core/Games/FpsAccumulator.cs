@@ -37,6 +37,10 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
     private double? start;
     private double last;
     private double paused;
+    // Quadro anterior ao último, e se o último foi um quadro normal (não pausa): usados p/ aceitar quadro fora de ordem.
+    private double prev;
+    private bool lastIsFrame;
+    private int lastSecond;
     private int cachedSeconds = -1;
     private FpsSummary? cached;
 
@@ -67,7 +71,18 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
             return;
         }
         if (timestampMs <= last)
+        {
+            // Quadro fora de ordem (o ETW pode entregar um pouco atrás): divide o último intervalo em dois,
+            // desde que caia dentro dele e no mesmo segundo. Senão descarta, para não bagunçar as estatísticas.
+            if (lastIsFrame && timestampMs > prev && frameMs.Count > 0 && SecondOf(timestampMs, s) == lastSecond)
+            {
+                frameMs[^1] = (float)(timestampMs - prev);
+                frameMs.Add((float)(last - timestampMs));
+                perSecond[lastSecond]++;
+                prev = timestampMs;
+            }
             return;
+        }
 
         var ms = timestampMs - last;
         // Pausa (fora do mínimo, do 1%/0,1% low e do tempo medido) só quando o jogo saiu do primeiro plano
@@ -79,18 +94,25 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
         {
             paused += ms;
             last = timestampMs;
+            lastIsFrame = false;
             return;
         }
         frameMs.Add((float)ms);
+        prev = last;
         last = timestampMs;
+        lastIsFrame = true;
 
         // Quadro conta no segundo em que terminou: (k s, k+1 s]. Os quadros ficam em ordem, então os de cada
         // segundo são um trecho contínuo de frameMs.
-        var second = Math.Max(0, (int)Math.Ceiling((timestampMs - s - paused) / 1000 - 1e-9) - 1);
+        var second = SecondOf(timestampMs, s);
         while (perSecond.Count <= second)
             perSecond.Add(0);
         perSecond[second]++;
+        lastSecond = second;
     }
+
+    private int SecondOf(double timestampMs, double s) =>
+        Math.Max(0, (int)Math.Ceiling((timestampMs - s - paused) / 1000 - 1e-9) - 1);
 
     /// <summary>Resumo, ou null se ainda não há 1 s completo de jogo medido.</summary>
     public FpsSummary? Summary()

@@ -94,4 +94,11 @@ public sealed class LaunchProfileTests
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
+
+    [Fact]
+    public void AddToken_DoesNotAddVulkanTwice()
+    {
+        Assert.Equal("-force-vulkan", LaunchArgs.AddToken("-force-vulkan", "-vulkan"));
+        Assert.Equal("-novid -vulkan", LaunchArgs.AddToken("-novid -vulkan", "-force-vulkan"));
+    }
 }

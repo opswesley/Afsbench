@@ -51,5 +51,21 @@ public class GameWindowInfoStoreTests
     }
 
     [Fact]
+    public async Task Describe_WaitsForTheWarmUp_SoItKeepsTheStoreName()
+    {
+        var me = System.Diagnostics.Process.GetCurrentProcess();
+        var folder = Path.GetDirectoryName(me.MainModule!.FileName)!;
+        var info = new GameWindowInfo(() =>
+        {
+            Thread.Sleep(300);
+            return [new AfsBench.Core.Games.LibraryGame(folder, "Jogo da Loja", "Steam")];
+        });
+        var warm = Task.Run(info.WarmUp, TestContext.Current.CancellationToken);
+        await Task.Delay(100, TestContext.Current.CancellationToken); // o WarmUp já está lendo a biblioteca
+        Assert.Equal("Jogo da Loja", info.Describe(me.Id, me.ProcessName).Name);
+        await warm;
+    }
+
+    [Fact]
     public void StoreLibrary_Scan_DoesNotThrow() => Assert.NotNull(StoreLibrary.Scan());
 }

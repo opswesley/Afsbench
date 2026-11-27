@@ -23,10 +23,9 @@ public static partial class ExeNameCleaner
         s = Separators().Replace(s, " ").Trim();
         if (s.Length == 0)
             return exeName;
-        // Só mexe em maiúsculas quando o nome veio todo em minúsculas (siglas como RDR2 ficam como estão).
-        return s == s.ToLowerInvariant() || s.Contains(' ')
-            ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(s.ToLowerInvariant())
-            : s;
+        // Só capitaliza as palavras que vieram todas em minúsculas; siglas e nomes já com maiúsculas (FIFA, RDR2) ficam como estão.
+        return string.Join(' ', s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(t =>
+            t == t.ToLowerInvariant() ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(t) : t));
     }
 
     [GeneratedRegex(@"[-_ .]?(win64|win32|shipping|pc|runtime|x64|x86|dx11|dx12|vulkan|launcher|retail|release)$", RegexOptions.IgnoreCase)]
