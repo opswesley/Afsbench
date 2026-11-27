@@ -89,7 +89,7 @@
       </DockPanel>
 
       <Border Name="SemBateria" Classes="rcard" IsVisible="{Binding !Cards.Count}">
-        <TextBlock Classes="small" FontSize="13" Text="Nenhuma bateria encontrada (PC de mesa)." />
+        <TextBlock Classes="small" FontSize="13" Text="{Binding EmptyText}" />
       </Border>
 
       <ItemsControl Name="Lista" ItemsSource="{Binding Cards}">

@@ -163,9 +163,11 @@
               <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
                          Text="Chipset, áudio, rede e BIOS vêm do fabricante da placa; o Windows Update cobre o resto." />
               <Border Classes="drow" Padding="12,6">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                   <TextBlock Classes="small" Text="Placa" VerticalAlignment="Center" />
                   <TextBlock Name="PlacaNome" Grid.Column="1" Text="{Binding BoardText}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextAlignment="Right" />
+                  <Button Name="BtnTentarDeNovo" Grid.Column="2" Classes="soft" Content="Tentar de novo" Command="{Binding RetryLoadCommand}"
+                          IsVisible="{Binding LoadFailed}" />
                 </Grid>
               </Border>
               <Border Classes="drow" Padding="12,6">

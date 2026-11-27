@@ -67,6 +67,8 @@ public sealed partial class BatteryViewModel(Func<IReadOnlyList<BatteryReport>> 
 {
     public ObservableCollection<BatteryCard> Cards { get; } = [];
     [ObservableProperty] public partial bool IsBusy { get; private set; }
+    /// <summary>Frase da caixa vazia: "nenhuma bateria" ou o motivo de não ter conseguido ler.</summary>
+    [ObservableProperty] public partial string EmptyText { get; private set; } = "Nenhuma bateria encontrada (PC de mesa).";
 
     [RelayCommand]
     public async Task RefreshAsync()
@@ -80,6 +82,14 @@ public sealed partial class BatteryViewModel(Func<IReadOnlyList<BatteryReport>> 
             Cards.Clear();
             foreach (var r in list)
                 Cards.Add(new BatteryCard(r));
+            EmptyText = "Nenhuma bateria encontrada (PC de mesa).";
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException
+                                       or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException
+                                       or NotSupportedException or TimeoutException)
+        {
+            Cards.Clear();
+            EmptyText = "Não deu para ler a bateria agora. Toque em Atualizar para tentar de novo.";
         }
         finally
         {
