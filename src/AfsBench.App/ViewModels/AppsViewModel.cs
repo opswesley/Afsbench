@@ -541,7 +541,12 @@ public sealed partial class AppsViewModel : ObservableObject
             }
             Message = "Pronto. Veja o resultado ao lado de cada programa.";
         }
-        catch (OperationCanceledException) { Message = "Parado."; }
+        catch (OperationCanceledException)
+        {
+            Message = "Parado.";
+            foreach (var r in Catalog.Where(r => r.Status == "instalando..."))
+                r.Status = "parado";
+        }
         finally { End(); }
     }
 
@@ -587,7 +592,12 @@ public sealed partial class AppsViewModel : ObservableObject
             }
             Message = "Pronto. Alguns programas pedem para fechar e abrir de novo.";
         }
-        catch (OperationCanceledException) { Message = "Parado."; }
+        catch (OperationCanceledException)
+        {
+            Message = "Parado.";
+            foreach (var r in rows.Where(r => r.Status == "atualizando..."))
+                r.Status = "parado";
+        }
         finally { End(); }
     }
 

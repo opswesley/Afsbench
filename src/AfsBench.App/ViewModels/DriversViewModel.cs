@@ -62,6 +62,7 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     private readonly IDriverService drivers = service ?? new DriverService();
     private CancellationTokenSource? cts;
     private bool loaded;
+    private bool loading;
 
     public ObservableCollection<GpuDriverRow> Gpus { get; } = [];
     public ObservableCollection<WuRow> WindowsUpdate { get; } = [];
@@ -82,6 +83,8 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     [ObservableProperty] public partial string? Message { get; private set; }
     [ObservableProperty] public partial double Progress { get; private set; }
     [ObservableProperty] public partial string BoardText { get; private set; } = "Lendo a placa-mãe...";
+    /// <summary>A leitura inicial falhou: a tela mostra o botão "Tentar de novo".</summary>
+    [ObservableProperty] public partial bool LoadFailed { get; private set; }
     [ObservableProperty] public partial string BiosText { get; private set; } = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NoSupport))] public partial bool BoardKnown { get; private set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NoSupport))] public partial string? SupportUrl { get; private set; }
@@ -114,10 +117,28 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     /// <summary>Lê tudo que é só leitura (placas, placa-mãe, drivers instalados, última cópia) na primeira vez que a aba abre.</summary>
     public async Task LoadAsync()
     {
-        if (loaded)
+        if (loaded || loading)
             return;
+        loading = true;
+        (IReadOnlyList<GpuDriverStatus> Gpus, BoardInfo Board, IReadOnlyList<DriverRow> List, BackupInfo? Backup) read;
+        try
+        {
+            read = await Task.Run(() => (drivers.ReadGpus(), drivers.ReadBoard(), drivers.Inventory(), drivers.LastBackup()));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException
+                                       or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException
+                                       or NotSupportedException or TimeoutException)
+        {
+            // Falhou: mostra o aviso e deixa tentar de novo pelo botão.
+            BoardText = "Não deu para ler a placa-mãe e os drivers.";
+            LoadFailed = true;
+            loading = false;
+            return;
+        }
+        loading = false;
         loaded = true;
-        var (gpus, board, list, backup) = await Task.Run(() => (drivers.ReadGpus(), drivers.ReadBoard(), drivers.Inventory(), drivers.LastBackup()));
+        LoadFailed = false;
+        var (gpus, board, list, backup) = read;
         Gpus.Clear();
         OtherGpus.Clear();
         foreach (var g in gpus)
@@ -136,6 +157,9 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
         BackupText = BackupLine(backup);
     }
 
+    [RelayCommand]
+    private Task RetryLoadAsync() => LoadAsync();
+
     /// <summary>"última cópia: 15/11/2026, 38 drivers"; null se nunca copiou.</summary>
     internal static string? BackupLine(BackupInfo? b) => b is null ? null
         : $"última cópia: {b.When:dd/MM/yyyy}, {(b.Count == 1 ? "1 driver" : $"{b.Count} drivers")}";
@@ -145,13 +169,20 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     {
         if (!Begin())
             return;
+        var studio = Studio;
         try
         {
             row.Message = "Consultando...";
             if (row.Status.Vendor == "NVIDIA")
-                await drivers.CheckNvidiaAsync(row.Status, Studio, cts!.Token);
+                await drivers.CheckNvidiaAsync(row.Status, studio, cts!.Token);
             else
                 await drivers.CheckAmdAsync(row.Status, cts!.Token);
+            if (studio != Studio)
+            {
+                // Trocou Game Ready / Studio durante a consulta: o resultado é do outro tipo, descarta.
+                row.Reset();
+                return;
+            }
             var st = row.Status;
             row.Latest = st.Latest.Length > 0 ? st.Latest : null;
             row.LatestSub = st.Latest.Length == 0 ? null
@@ -162,6 +193,7 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
             row.CanInstall = st.CanAutoInstall && (st.UpdateAvailable || st.Vendor == "AMD");
         }
         catch (OperationCanceledException) { row.Message = "Parado."; }
+        catch (Exception ex) when (NetErrors.Is(ex)) { row.Message = NetErrors.Offline; }
         finally { End(); }
     }
 
@@ -175,7 +207,7 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
             Message = await drivers.DownloadAndLaunchAsync(row.Status, (text, p) => Dispatch(() => { Message = text; Progress = p; }), cts!.Token);
         }
         catch (OperationCanceledException) { Message = "Download parado."; }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
             Message = "Não deu para instalar: " + ex.Message;
         }
