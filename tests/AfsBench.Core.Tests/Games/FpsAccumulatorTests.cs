@@ -60,13 +60,14 @@ public sealed class FpsAccumulatorTests
     }
 
     [Fact]
-    public void PausesLongerThanOneSecond_AreNotCounted()
+    public void PausesInBackground_AreNotCounted()
     {
         // Alt+Tab ou tela de carregamento parada: o jogo para de desenhar por 5 s. Isso não é travada de jogo.
         var acc = new FpsAccumulator(TimeSpan.Zero);
         var t = 0.0;
         acc.AddPresent(t);
         Feed(acc, ref t, 60, 5);
+        acc.NoteBackground();
         t += 5000;
         acc.AddPresent(t);
         Feed(acc, ref t, 60, 5);
@@ -91,7 +92,6 @@ public sealed class FpsAccumulatorTests
             Feed(acc, ref t, 60, 9);
             Feed(acc, ref t, 45, 1);
         }
-        Feed(acc, ref t, 5, 5);
 
         var s = acc.Summary()!;
         Assert.InRange(s.Average, 57, 60);
@@ -99,7 +99,7 @@ public sealed class FpsAccumulatorTests
         Assert.InRange(s.Min, 44, 46);
         Assert.InRange(s.OnePercentLow, 44, 46);
         Assert.Equal(100, s.Measured.TotalSeconds, 1);
-        Assert.Equal(35, s.Excluded!.Value.TotalSeconds, 1);
+        Assert.Equal(30, s.Excluded!.Value.TotalSeconds, 1);
     }
 
     [Fact]
@@ -144,4 +144,48 @@ public sealed class FpsAccumulatorTests
     [Fact]
     public void CurrentFps_TooFewFrames_IsNull() =>
         Assert.Null(FpsAccumulator.CurrentFps([1000], 1000));
+
+    [Fact]
+    public void ForegroundFreeze_CountsAsStutter()
+    {
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        var t = 0.0;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 60, 5);
+        t += 3000;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 60, 5);
+        var s = acc.Summary()!;
+        Assert.Equal(0, s.Min);
+        Assert.True(s.OnePercentLow < 30, $"1% low {s.OnePercentLow}");
+        Assert.Equal(13, s.Measured.TotalSeconds, 0.5);
+    }
+
+    [Fact]
+    public void VeryLongGap_IsPauseEvenInForeground()
+    {
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        var t = 0.0;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 60, 5);
+        t += 20000;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 60, 5);
+        var s = acc.Summary()!;
+        Assert.Equal(60, s.Min, 1);
+        Assert.Equal(10, s.Measured.TotalSeconds, 0.2);
+    }
+
+    [Fact]
+    public void DropsAfterLoadingWindow_AreNotHidden()
+    {
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        var t = 0.0;
+        acc.AddPresent(t);
+        Feed(acc, ref t, 60, 70);
+        Feed(acc, ref t, 10, 3);
+        Feed(acc, ref t, 60, 10);
+        var s = acc.Summary()!;
+        Assert.InRange(s.Min, 9, 11);
+    }
 }

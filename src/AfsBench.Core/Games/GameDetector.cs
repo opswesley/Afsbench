@@ -9,15 +9,22 @@ public abstract record GameEvent
 }
 
 /// <summary>
-/// Decide quando um jogo começou e terminou. Começa: processo em primeiro plano entregando 20 FPS ou mais
-/// por 5 s seguidos. Termina: 10 s sem quadros ou o processo fechou. Sair do primeiro plano (Alt+Tab)
-/// ou cair abaixo de 20 FPS depois de começar não encerra.
+/// Decide quando um jogo começou e terminou. Começa: processo em primeiro plano entregando 8 FPS ou mais
+/// por 5 s seguidos (PC fraco pode rodar abaixo de 20; o que filtra não-jogo é a lista de excluídos,
+/// o primeiro plano e os 5 s seguidos). Termina: 10 s sem quadros com o jogo em primeiro plano, 5 min sem
+/// quadros com ele minimizado/em segundo plano, ou o processo fechou. Sair do primeiro plano (Alt+Tab) ou cair
+/// de FPS depois de começar não encerra. Outro processo que fica em primeiro plano a 20 FPS ou mais por 5 s
+/// substitui o jogo atual (o atual termina e o novo começa no tick seguinte).
 /// </summary>
 public sealed class GameDetector(IReadOnlySet<string> excluded)
 {
-    public const double MinFps = 20;
+    public const double MinFps = 8;
+    /// <summary>FPS mínimo de um processo em primeiro plano para tomar o lugar de um jogo já em andamento.</summary>
+    public const double SwitchMinFps = 20;
     public static readonly TimeSpan StartAfter = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan StopAfter = TimeSpan.FromSeconds(10);
+    /// <summary>Tempo sem quadros tolerado com o jogo fora do primeiro plano (minimizado) e o processo vivo.</summary>
+    public static readonly TimeSpan BackgroundStopAfter = TimeSpan.FromMinutes(5);
 
     public static IReadOnlySet<string> DefaultExcluded { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
@@ -54,12 +61,32 @@ public sealed class GameDetector(IReadOnlySet<string> excluded)
         {
             if (fpsLastSecond(active) > 0)
                 lastFrames = now;
-            if (!processAlive(active) || now - lastFrames >= StopAfter)
+            var isForeground = foreground?.Pid == active;
+            var limit = isForeground ? StopAfter : BackgroundStopAfter;
+            if (!processAlive(active) || now - lastFrames >= limit)
             {
                 ActivePid = null;
                 candidate = null;
                 return new GameEvent.Stopped(active);
             }
+            // Outro jogo em primeiro plano e desenhando: o atual termina e o novo começa no tick seguinte
+            // (o candidato é mantido de propósito).
+            if (!isForeground && foreground is not null && !excluded.Contains(foreground.ProcessName)
+                && fpsLastSecond(foreground.Pid) >= SwitchMinFps)
+            {
+                if (candidate != foreground.Pid)
+                {
+                    candidate = foreground.Pid;
+                    candidateSince = now;
+                }
+                if (now - candidateSince >= StartAfter - TimeSpan.FromSeconds(1))
+                {
+                    ActivePid = null;
+                    return new GameEvent.Stopped(active);
+                }
+            }
+            else
+                candidate = null;
             return null;
         }
 
