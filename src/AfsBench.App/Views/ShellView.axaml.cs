@@ -8,6 +8,14 @@ public partial class ShellView : Window
 {
     public ShellView() => InitializeComponent();
 
+    // Como administrador, a barra de tarefas mostrava o ícone genérico de janela no lugar do "A".
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (OperatingSystem.IsWindows() && TryGetPlatformHandle() is { } handle)
+            AfsBench.Windows.WindowIcon.ApplyToTaskbar(handle.Handle);
+    }
+
     // Em tela estreita o dock mostra só os ícones.
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
