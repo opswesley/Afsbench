@@ -15,5 +15,7 @@ public sealed class ExeNameCleanerTests
     [InlineData("eldenring", "Eldenring")]
     [InlineData("my_cool-game_x64", "My Cool Game")]
     [InlineData("-PC", "-PC")]
+    [InlineData("FIFA_23", "FIFA 23")]
+    [InlineData("my_FIFA_game", "My FIFA Game")]
     public void Clean(string exe, string expected) => Assert.Equal(expected, ExeNameCleaner.Clean(exe));
 }

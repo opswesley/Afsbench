@@ -62,21 +62,30 @@ public sealed partial class GameWindowInfo(Func<IReadOnlyList<LibraryGame>>? sca
     /// <summary>Lê as bibliotecas das lojas antes do primeiro jogo (fora do caminho de quem detecta o jogo).</summary>
     public void WarmUp()
     {
-        lastScan = DateTime.UtcNow;
-        library = new GameLibraryIndex((scanLibrary ?? StoreLibrary.Scan)());
+        lock (scanLock)
+        {
+            lastScan = DateTime.UtcNow;
+            library = new GameLibraryIndex((scanLibrary ?? StoreLibrary.Scan)());
+        }
     }
+
+    private readonly object scanLock = new();
 
     private string? StoreName(string? exePath)
     {
         if (exePath is null)
             return null;
-        if (library?.NameFor(exePath) is { } found)
-            return found;
-        if (DateTime.UtcNow - lastScan < RescanEvery)
-            return null;
-        lastScan = DateTime.UtcNow;
-        library = new GameLibraryIndex((scanLibrary ?? StoreLibrary.Scan)());
-        return library.NameFor(exePath);
+        // O lock faz quem detecta o jogo logo na abertura esperar o WarmUp terminar, em vez de ficar sem nome da loja.
+        lock (scanLock)
+        {
+            if (library?.NameFor(exePath) is { } found)
+                return found;
+            if (library is not null && DateTime.UtcNow - lastScan < RescanEvery)
+                return null;
+            lastScan = DateTime.UtcNow;
+            library = new GameLibraryIndex((scanLibrary ?? StoreLibrary.Scan)());
+            return library.NameFor(exePath);
+        }
     }
 
     public GameInfo Describe(int pid, string processName)

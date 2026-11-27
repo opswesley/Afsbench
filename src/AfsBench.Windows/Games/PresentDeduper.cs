@@ -14,7 +14,30 @@ public sealed class PresentDeduper
     private readonly System.Collections.Concurrent.ConcurrentDictionary<int, double> lastBlit = new();
     private readonly System.Collections.Concurrent.ConcurrentDictionary<int, double> lastFlip = new();
 
-    public void ApiPresent(int pid, double timestampMs) => lastApi[pid] = timestampMs;
+    /// <summary>Processo sem aviso há mais que isso sai dos mapas (o PID pode até ser reaproveitado).</summary>
+    public const double EvictAfterMs = 60_000;
+    private double lastSweep;
+
+    public void ApiPresent(int pid, double timestampMs)
+    {
+        lastApi[pid] = timestampMs;
+        Sweep(timestampMs);
+    }
+
+    /// <summary>Tira dos mapas os processos que não aparecem há 60 s (no máximo uma varredura a cada 10 s).</summary>
+    private void Sweep(double now)
+    {
+        if (now - lastSweep < 10_000)
+            return;
+        lastSweep = now;
+        foreach (var map in new[] { lastApi, lastKernel, lastBlit, lastFlip })
+            foreach (var (pid, t) in map)
+                if (now - t > EvictAfterMs)
+                    map.TryRemove(pid, out _);
+    }
+
+    /// <summary>Quantos processos estão sendo lembrados (para teste).</summary>
+    public int TrackedCount => lastApi.Keys.Concat(lastKernel.Keys).Concat(lastBlit.Keys).Concat(lastFlip.Keys).Distinct().Count();
 
     /// <summary>O processo já entregou quadros pelo DXGI/D3D9 (lido fora da thread do ETW).</summary>
     public bool SawApi(int pid) => lastApi.ContainsKey(pid);
@@ -23,6 +46,7 @@ public sealed class PresentDeduper
     public bool KernelPresent(int pid, double timestampMs)
     {
         lastKernel[pid] = timestampMs;
+        Sweep(timestampMs);
         return !lastApi.TryGetValue(pid, out var t) || timestampMs - t > ApiQuietMs;
     }
 

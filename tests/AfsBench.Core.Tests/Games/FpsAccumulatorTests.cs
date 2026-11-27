@@ -188,4 +188,19 @@ public sealed class FpsAccumulatorTests
         var s = acc.Summary()!;
         Assert.InRange(s.Min, 9, 11);
     }
+
+    [Fact]
+    public void OutOfOrderFrame_IsAcceptedAndSplitsTheLastInterval()
+    {
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        for (var i = 0; i <= 2000; i += 10)
+            acc.AddPresent(i);
+        var before = acc.Summary()!;
+        acc.AddPresent(1995); // atrasado, dentro do último intervalo (1990..2000)
+        var after = acc.Summary();
+        Assert.Equal(TimeSpan.FromSeconds(2), acc.Measured);
+        Assert.NotNull(before);
+        Assert.NotNull(after);
+        Assert.Equal(before.Min, after.Min, 1);
+    }
 }

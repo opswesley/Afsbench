@@ -64,4 +64,16 @@ public class PresentDeduperApiTests
         d.KernelPresent(10, 4000);
         Assert.True(d.Composed(10));
     }
+
+    [Fact]
+    public void EvictsProcessesNotSeenForAWhile()
+    {
+        var d = new PresentDeduper();
+        d.ApiPresent(1, 0);
+        d.KernelPresent(2, 0);
+        Assert.Equal(2, d.TrackedCount);
+        d.ApiPresent(3, 70_000);
+        Assert.Equal(1, d.TrackedCount);
+        Assert.False(d.SawApi(1));
+    }
 }
