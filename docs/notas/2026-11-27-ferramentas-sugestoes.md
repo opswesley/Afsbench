@@ -370,3 +370,27 @@ Faltam três coisas que existem no resto do AfsBench:
   - nenhum aparelho com problema;
   - espaço no disco das gravações;
   - temperatura parada normal.
+
+## 8. Ideias extras (fora do ResetExplode e das Ferramentas)
+
+Sugeridas em 27/11, ainda não escolhidas. Mais votadas para começar: 9 (barato, usa o que já existe), 5 (combina com a Rede para live) e 1 (vira conteúdo).
+
+**Peças usadas (rende conteúdo para a live também)**
+1. **Laudo de peça usada:** teste guiado para placa de vídeo, RAM ou SSD comprados usados. Junta estresse curto, erros, saúde do disco e a nota comparada com a média do modelo. No fim gera um laudo em imagem para mostrar na live ou mandar para quem vendeu.
+2. **Teste da memória da placa de vídeo (VRAM):** hoje só a RAM é testada. VRAM com defeito dá artefato e travamento. O OCCT tem um teste assim.
+3. **Teste de monitor:** pixel morto, rastro de imagem e confirmar se os Hz são reais (o Windows pode mostrar 75 Hz e o monitor pular quadros). Bom para monitor usado.
+4. **Teste de periféricos:** taxa de atualização do mouse, teclas do teclado e drift do analógico do controle.
+
+**Para a live**
+5. **Ler o OBS de verdade:** pelo obs-websocket (já vem no OBS), mostrar no AfsBench e no overlay os quadros perdidos da live e o bitrate real, com aviso na hora se começar a perder quadros. Junta com a Rede para live.
+6. **Overlay como fonte do OBS:** o overlay aparecer como fonte dentro do OBS, em vez de janela por cima do jogo (pendente desde antes).
+7. **Card para postar:** imagem vertical 9:16 com o resultado do benchmark ou teste, pronta para o TikTok (pendente desde antes).
+8. **Teste do microfone para live:** medidor de volume e de ruído de fundo antes de entrar ao vivo.
+
+**Comparar o PC com ele mesmo**
+9. **Aviso de "hora de limpar o PC":** comparar a temperatura do mesmo teste ao longo dos meses. Se hoje o processador esquenta 8 °C a mais que há 3 meses no mesmo teste, avisar: poeira ou pasta térmica. Usa dados que o programa já guarda.
+10. **Lembrete de rodar os benchmarks:** uma vez por mês ou depois de trocar o driver, para o histórico não ter buracos.
+
+**Organização**
+11. **Versão nos arquivos exportados:** .afsbench e banco de FPS com a versão do programa, para um arquivo antigo não quebrar quando o formato mudar (pendente desde antes).
+12. **Cópia do projeto fora do PC:** repositório privado no GitHub. Hoje, se o disco morrer, o código e o histórico vão junto.
