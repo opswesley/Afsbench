@@ -84,6 +84,9 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Carrega a imagem do jogo (roda fora da tela); null = sem imagem. Montado no App.</summary>
     public Func<LibraryGame, GameArtImage?>? LoadArt { get; init; }
     private readonly Dictionary<string, GameArtImage?> art = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DateTime> artFailedAt = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly TimeSpan ArtRetryAfter = TimeSpan.FromMinutes(2);
+    private bool refreshAgain;
 
     /// <summary>Perfil sendo editado (null = editor fechado).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsEditing))] public partial LaunchProfileEditor? Editor { get; private set; }
@@ -183,10 +186,17 @@ public sealed partial class LibraryViewModel : ObservableObject
     public async Task RefreshAsync()
     {
         if (IsBusy)
+        {
+            // Pedido no meio de uma leitura (ex.: jogo adicionado): repete ao terminar.
+            refreshAgain = true;
             return;
+        }
         IsBusy = true;
         try
         {
+          do
+          {
+            refreshAgain = false;
             var (games, played) = await Task.Run(() => (scan(), sessions()));
             all = [.. games
                 .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
@@ -198,13 +208,25 @@ public sealed partial class LibraryViewModel : ObservableObject
             if (LoadArt is not null)
             {
                 // As imagens chegam depois da lista (as que já foram lidas ficam guardadas).
-                var missing = all.Select(r => r.Game).Where(g => !art.ContainsKey(LaunchProfile.KeyOf(g))).ToList();
+                var now = DateTime.UtcNow;
+                var missing = all.Select(r => r.Game).Where(g =>
+                {
+                    var k = LaunchProfile.KeyOf(g);
+                    return !art.ContainsKey(k) || (art[k] is null && now - artFailedAt.GetValueOrDefault(k) > ArtRetryAfter);
+                }).ToList();
                 var loaded = await Task.Run(() => missing.Select(g => (Key: LaunchProfile.KeyOf(g), Art: SafeArt(g))).ToList());
                 foreach (var (key, a) in loaded)
+                {
                     art[key] = a;
+                    if (a is null)
+                        artFailedAt[key] = now; // tenta de novo mais tarde
+                    else
+                        artFailedAt.Remove(key);
+                }
                 all = [.. all.Select(r => r with { Art = art.GetValueOrDefault(LaunchProfile.KeyOf(r.Game)) })];
                 Filter();
             }
+          } while (refreshAgain);
         }
         finally
         {
@@ -215,8 +237,6 @@ public sealed partial class LibraryViewModel : ObservableObject
     [RelayCommand]
     private async Task PlayAsync(LibraryRow row)
     {
-        if (WithOverlay)
-            enableOverlay();
         if (WithGameMode && turnOnGameMode is not null)
             await turnOnGameMode();
         var profile = GetProfile?.Invoke(row.Game) ?? new LaunchProfile();
@@ -228,6 +248,9 @@ public sealed partial class LibraryViewModel : ObservableObject
             Message = $"Não deu para abrir {row.Name}: {error}.";
             return;
         }
+        // Só liga o overlay depois que o jogo abriu de fato.
+        if (WithOverlay)
+            enableOverlay();
         Message = $"Abrindo {row.Name}" + (row.Game.LaunchUri is { } u && u.Contains("://") ? $" pela {row.Store}" : "")
                   + (profile.IsDefault ? "" : " com o perfil") + "..." + string.Concat(notes.Select(n => $" Aviso: {n}."));
         // Só acompanha quando tem o que fazer depois de abrir.

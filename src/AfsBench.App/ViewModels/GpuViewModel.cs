@@ -119,14 +119,22 @@ public sealed partial class GpuViewModel(
         FanSpark.Push(fan);
         PowerHistory.Push(power);
         // A ficha só uma vez, quando o inventário já existe (a leitura do DirectX leva alguns décimos de segundo).
-        if (inventory() is { } inv && Interlocked.CompareExchange(ref loading, 1, 0) == 0)
+        if (!sheetDone && DateTime.UtcNow >= nextSheetTry && inventory() is { } inv && Interlocked.CompareExchange(ref loading, 1, 0) == 0)
             _ = Task.Run(() =>
             {
+              try
+              {
                 var gpu = inv.Gpus.OrderByDescending(g => g.VramBytes ?? 0).FirstOrDefault();
                 var c = caps(gpu?.Name);
                 NvmlDetails? n = null;
-                try { n = gpu?.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) == true ? nvml() : null; }
+                var isNvidia = gpu?.Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) == true;
+                try { n = isNvidia ? nvml() : null; }
                 catch (Exception ex) when (ex is not OutOfMemoryException) { }
+                // O driver da NVIDIA pode abrir tarde: PCIe, limite de energia e VBIOS ficam faltando; tenta de novo (poucas vezes).
+                var missing = isNvidia && (n is null || n.PcieGen is null || n.PowerLimitW is null || string.IsNullOrEmpty(n.Vbios));
+                var attempt = Interlocked.Increment(ref sheetAttempts);
+                sheetDone = !missing || attempt >= MaxSheetAttempts;
+                nextSheetTry = DateTime.UtcNow + SheetRetryEvery;
                 var sections = Build(gpu, c, n);
                 var vramBytes = c?.DedicatedVramBytes is > 0 ? c.DedicatedVramBytes : gpu?.VramBytes;
                 var (shortName, brand) = SplitName(gpu?.Name, vramBytes);
@@ -140,8 +148,27 @@ public sealed partial class GpuViewModel(
                     Subtitle = gpu is null ? "Nenhuma placa de vídeo encontrada." : "Ao vivo e a ficha completa, no estilo do GPU-Z.";
                     Sections = sections;
                 });
+              }
+              catch (Exception ex) when (ex is not OutOfMemoryException)
+              {
+                // Falhou: mostra o aviso e tenta de novo daqui a pouco (com limite).
+                var attempt = Interlocked.Increment(ref sheetAttempts);
+                sheetDone = attempt >= MaxSheetAttempts;
+                nextSheetTry = DateTime.UtcNow + SheetRetryEvery;
+                post(() => Subtitle = sheetDone ? "Não deu para ler a placa de vídeo." : "Não deu para ler a placa. Tentando de novo...");
+              }
+              finally { Interlocked.Exchange(ref loading, 0); }
             });
     }
+
+    private volatile bool sheetDone;
+    private int sheetAttempts;
+    private DateTime nextSheetTry = DateTime.MinValue;
+    private const int MaxSheetAttempts = 6;
+    private static readonly TimeSpan SheetRetryEvery = TimeSpan.FromSeconds(20);
+
+    /// <summary>A leitura dos sensores parou: os quadros ao vivo mostram "sem leitura" (a ficha continua).</summary>
+    public void MarkNoReading() => Add(new SensorSnapshot(DateTimeOffset.UtcNow, []));
 
     // Número inteiro com ponto no milhar ("2.610"); null quando não há leitura.
     private static string? Num(double? v) => v is { } x && double.IsFinite(x) ? x.ToString("N0", PtBr) : null;

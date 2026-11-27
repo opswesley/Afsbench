@@ -78,7 +78,22 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
     public bool IsOn => store.Exists;
     public OptimizationJournal? Current => store.Load();
 
+    // Apply e Restore nunca rodam juntos: fechar o app no meio do Apply espera ele acabar e só então desfaz.
+    private readonly object gate = new();
+
     public OptimizationReport Apply(IEnumerable<string> tweakIds, IEnumerable<RunningApp> toClose)
+    {
+        lock (gate)
+            return ApplyCore(tweakIds, toClose);
+    }
+
+    public OptimizationReport Restore()
+    {
+        lock (gate)
+            return RestoreCore();
+    }
+
+    private OptimizationReport ApplyCore(IEnumerable<string> tweakIds, IEnumerable<RunningApp> toClose)
     {
         if (IsOn)
             throw new InvalidOperationException("O modo jogo já está ligado.");
@@ -120,7 +135,7 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
     }
 
     /// <summary>Desfaz tudo o que está no diário e apaga o diário. Sem diário, não faz nada.</summary>
-    public OptimizationReport Restore()
+    private OptimizationReport RestoreCore()
     {
         if (!IsOn)
             return new OptimizationReport([], []);

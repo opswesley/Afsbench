@@ -236,12 +236,12 @@ public sealed class HardwareViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Init_NothingSaved_AsksToAnalyze()
+    public async Task Init_NothingSaved_AnalyzesAutomatically()
     {
         collector.Next = Samples.Inventory();
         await vm.InitializeAsync();
-        Assert.Null(vm.Inventory);
-        Assert.Equal("Nenhuma análise ainda. Clique em Ler de novo.", vm.StatusText);
+        Assert.NotNull(vm.Inventory);
+        Assert.StartsWith("Análise concluída", vm.StatusText);
     }
 
     [Fact]
