@@ -81,7 +81,7 @@ public static partial class DriverUpdates
         try
         {
             if (!string.IsNullOrEmpty(s))
-                return ManagementDateTimeConverter.ToDateTime(s).ToString("dd/MM/yyyy");
+                return ManagementDateTimeConverter.ToDateTime(s).ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
         }
         catch (ArgumentOutOfRangeException) { }
         return "-";
@@ -503,7 +503,7 @@ public static partial class DriverUpdates
     /// <summary>Copia todos os drivers de terceiros para uma pasta (pnputil), para reinstalar depois de formatar.</summary>
     public static async Task<string> BackupAsync(Action<string> progress, CancellationToken ct)
     {
-        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AfsBench-Drivers", DateTime.Now.ToString("yyyyMMdd-HHmm"));
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AfsBench-Drivers", DateTime.Now.ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(dir);
         var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "pnputil.exe"), $"/export-driver * \"{dir}\"")
         { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };

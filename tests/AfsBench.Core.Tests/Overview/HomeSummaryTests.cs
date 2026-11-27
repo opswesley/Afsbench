@@ -156,6 +156,16 @@ public sealed class HomeSummaryTests
     }
 
     [Fact]
+    public void Monitors_JuntaPeloNomeMesmoComOrdemDiferente()
+    {
+        var rows = HomeSummary.Monitors(
+            [new MonitorInfo("AOC", "24G2", null, 1920, 1080, 144, 144, null), new MonitorInfo("LG", "27GL", null, 2560, 1440, 60, 60, null)],
+            [new MonitorLink("LG 27GL", "HDMI", 60, 75, false), new MonitorLink("AOC 24G2", "DisplayPort", 144, 144, false)]);
+        Assert.Equal(("AOC 24G2", "DisplayPort", 144), (rows[0].Name, rows[0].Connection, rows[0].NowHz));
+        Assert.Equal(("LG 27GL", "HDMI", 60), (rows[1].Name, rows[1].Connection, rows[1].NowHz));
+    }
+
+    [Fact]
     public void DriverText_NvidiaVersaoDoPainel()
     {
         Assert.Equal("581.57, de 22/07/2026", HomeSummary.DriverText("NVIDIA GeForce RTX 5060", "32.0.15.8157", new DateOnly(2026, 7, 22)));

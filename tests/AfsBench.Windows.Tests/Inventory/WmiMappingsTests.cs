@@ -4,7 +4,7 @@ namespace AfsBench.Windows.Tests.Inventory;
 
 public class WmiMappingsTests
 {
-    [Theory, InlineData(24u, "DDR3"), InlineData(26u, "DDR4"), InlineData(34u, "DDR5"), InlineData(0u, null), InlineData(99u, null)]
+    [Theory, InlineData(24u, "DDR3"), InlineData(26u, "DDR4"), InlineData(34u, "DDR5"), InlineData(27u, "LPDDR"), InlineData(30u, "LPDDR4"), InlineData(35u, "LPDDR5"), InlineData(0u, null), InlineData(99u, null)]
     public void MemoryType_Maps(uint code, string? expected) => Assert.Equal(expected, WmiMappings.MemoryType(code));
 
     [Theory, InlineData((ushort)3, "HDD"), InlineData((ushort)4, "SSD"), InlineData((ushort)0, null)]

@@ -80,6 +80,10 @@ public sealed class VdfNode
     public VdfNode? Child(string key) =>
         Items.FirstOrDefault(i => i.Key.Equals(key, StringComparison.OrdinalIgnoreCase) && i.Value is VdfNode).Value as VdfNode;
 
+    /// <summary>Pares chave e valor de texto deste nó (sem os blocos).</summary>
+    public IEnumerable<KeyValuePair<string, string>> Strings =>
+        Items.Where(i => i.Value is string).Select(i => new KeyValuePair<string, string>(i.Key, (string)i.Value));
+
     public IEnumerable<VdfNode> Children => Items.Select(i => i.Value).OfType<VdfNode>();
 }
 

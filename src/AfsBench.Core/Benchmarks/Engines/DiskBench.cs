@@ -58,7 +58,7 @@ public static class DiskBench
                 RandomAccess.Write(h, seq, off);
                 progress("Escrita sequencial (1 MB)", 0.00 + 0.25 * off / fileBytes);
             }
-            double seqWrite = fileMb / sw.Elapsed.TotalSeconds;
+            double seqWrite = fileBytes / 1e6 / sw.Elapsed.TotalSeconds; // MB decimal, como o fabricante anuncia
 
             // ---------- Sequencial: leitura ----------
             sw.Restart();
@@ -68,7 +68,7 @@ public static class DiskBench
                 RandomAccess.Read(h, seq, off);
                 progress("Leitura sequencial (1 MB)", 0.25 + 0.25 * off / fileBytes);
             }
-            double seqRead = fileMb / sw.Elapsed.TotalSeconds;
+            double seqRead = fileBytes / 1e6 / sw.Elapsed.TotalSeconds;
 
             long slots = fileBytes / Small;
 

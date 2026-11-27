@@ -263,17 +263,51 @@ public static partial class HomeSummary
     public sealed record MonitorRow(string Name, string? Connection, string Resolution, int? NowHz, int? MaxHz, bool Internal);
 
     /// <summary>
-    /// Junta os monitores do layout (ligação e Hz) com os do inventário (nome e resolução), pela ordem. Sem layout,
+    /// Junta os monitores do layout (ligação e Hz) com os do inventário (nome e resolução), pelo nome. Sem layout,
     /// usa só o inventário (sem a ligação).
     /// </summary>
     public static IReadOnlyList<MonitorRow> Monitors(IReadOnlyList<MonitorInfo> inventory, IReadOnlyList<MonitorLink>? layout)
     {
         var rows = new List<MonitorRow>();
-        var count = Math.Max(inventory.Count, layout?.Count ?? 0);
-        for (var i = 0; i < count; i++)
+        // Casa cada monitor do inventário com o do layout pelo modelo (nome); o que sobrar casa pela ordem.
+        var pairs = new List<(MonitorInfo? Inv, MonitorLink? Link)>();
+        var used = new bool[layout?.Count ?? 0];
+        var match = new int[inventory.Count];
+        for (var i = 0; i < inventory.Count; i++)
         {
-            var inv = i < inventory.Count ? inventory[i] : null;
-            var link = layout is not null && i < layout.Count ? layout[i] : null;
+            match[i] = -1;
+            var model = inventory[i].Model?.Trim();
+            if (layout is null || string.IsNullOrEmpty(model))
+                continue;
+            for (var j = 0; j < layout.Count; j++)
+                if (!used[j] && layout[j].Name.Contains(model, StringComparison.OrdinalIgnoreCase))
+                {
+                    match[i] = j;
+                    used[j] = true;
+                    break;
+                }
+        }
+        var free = 0;
+        for (var i = 0; i < inventory.Count; i++)
+        {
+            if (match[i] < 0)
+            {
+                while (free < used.Length && used[free])
+                    free++;
+                if (free < used.Length)
+                {
+                    match[i] = free;
+                    used[free] = true;
+                }
+            }
+            pairs.Add((inventory[i], match[i] >= 0 ? layout![match[i]] : null));
+        }
+        for (var j = 0; j < used.Length; j++)
+            if (!used[j])
+                pairs.Add((null, layout![j]));
+        for (var i = 0; i < pairs.Count; i++)
+        {
+            var (inv, link) = pairs[i];
             var name = inv is not null && !string.IsNullOrWhiteSpace(inv.Model)
                 ? $"{inv.Manufacturer} {inv.Model}".Trim()
                 : link?.Name is { Length: > 0 } n ? n : $"Monitor {i + 1}";
