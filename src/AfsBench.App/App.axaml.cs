@@ -123,10 +123,12 @@ public partial class App : Application
             cpuRamLoad = new CpuRamStress(MemoryStatus.AvailablePhysicalBytes);
             gpuLoad = new GpuBurn();
             var runner = new TestRunner(cpuRamLoad, gpuLoad, new HardwareErrorLog(), TimeProvider.System);
+            // Proteção de temperatura dos testes de memória (Testes > Memória RAM e Estabilidade da memória).
+            var memoryGuard = new MemoryGuard(() => engine?.Latest, TimeProvider.System);
             var results = new ResultStore(paths);
             var testLog = loggerFactory.CreateLogger<TestRunner>();
             tests = new TestsViewModel(runner, new SettingsStore(paths),
-                () => hardware.Inventory?.Gpus.FirstOrDefault()?.PnpDeviceId, Post,
+                () => GpuTarget.Pick(hardware.Inventory)?.PnpDeviceId, Post,
                 result =>
                 {
                     var file = results.Save(result);
@@ -135,6 +137,7 @@ public partial class App : Application
             {
                 // Benchmark (ou a Estabilidade da memória) e o teste da memória: o teste ao vivo espera.
                 BusyElsewhere = () => benchmarks?.IsRunning == true || memory?.IsChecking == true || memory?.IsMeasuring == true,
+                GpuName = () => GpuTarget.Pick(hardware.Inventory)?.Name,
             };
             var progressTick = 0;
             runner.Progress += p =>
@@ -153,6 +156,7 @@ public partial class App : Application
                 (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post)
             {
                 AvailableBytes = MemoryStatus.AvailablePhysicalBytes,
+                Guard = memoryGuard,
                 LoadLast = memoryChecks.Load,
                 SaveLast = memoryChecks.Save,
                 // Benchmark e teste de memória juntos atrapalham os dois (a banda mede a memória que o teste ocupa).
@@ -231,13 +235,13 @@ public partial class App : Application
                 ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
             // Estabilidade: o mesmo TestRunner dos Testes ao vivo (o mesmo motor e a mesma guarda, já recebendo as leituras).
             // O teste da memória é o mesmo da tela Memória RAM, e o resultado vale também como o último teste de lá.
-            var stabilityRunner = new StabilityRunner(runner);
+            var stabilityRunner = new StabilityRunner(runner) { MemoryGuard = memoryGuard };
             var stabilityLog = loggerFactory.CreateLogger("Estabilidade");
             benchmarks = new BenchmarksViewModel(benchRunner, new BenchmarkStore(paths), EngineFor, BenchLimits, GamePartNames,
                 () => tests.GpuProtected, () => runner.IsRunning || memory?.IsChecking == true || memory?.IsMeasuring == true, Post)
             {
                 Stability = stabilityRunner,
-                StabilityOptions = () => new RunOptions(GpuProtected: tests.GpuProtected),
+                StabilityOptions = () => new RunOptions(GpuProtected: tests.GpuProtected, GpuAdapterName: GpuTarget.Pick(hardware.Inventory)?.Name),
                 MemoryCheck = (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct),
                 SaveMemoryCheck = memoryChecks.Save,
                 Inventory = () => hardware.Inventory,
@@ -640,6 +644,7 @@ public partial class App : Application
             {
                 runner.Feed(snapshot);
                 benchRunner.Feed(snapshot);
+                memoryGuard.Feed(snapshot);
                 gameTracker.OnSnapshot(snapshot);
                 Post(() =>
                 {

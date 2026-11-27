@@ -64,7 +64,9 @@ public sealed class BenchmarkRunner(TimeProvider time)
     private void StopForSafety(string reason)
     {
         stopReason ??= reason;
-        safety?.Cancel();
+        // CancelAsync: a thread dos sensores não fica parada esperando o teste de GPU fechar (até 3 s).
+        if (safety is { IsCancellationRequested: false } s)
+            _ = s.CancelAsync();
     }
 
     public async Task<BenchmarkResult> RunAsync(BenchmarkDefinition def, IBenchmarkEngine engine, GuardLimits limits,

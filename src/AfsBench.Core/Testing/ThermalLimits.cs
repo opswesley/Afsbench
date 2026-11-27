@@ -14,6 +14,10 @@ public static class ThermalLimits
     public const double GpuDefaultC = 83;
     public const double WarningBandC = 5;
 
+    /// <summary>TjMax que dá para acreditar (processadores reais ficam entre uns 85 e 110 °C).</summary>
+    public const double MinTjMaxC = 70;
+    public const double MaxTjMaxC = 115;
+
     private const string DistanceSuffix = " Distance to TjMax";
 
     /// <summary>TjMax da CPU (Intel): temperatura de um núcleo + a distância dele até o TjMax. null se a CPU não informa.</summary>
@@ -23,8 +27,11 @@ public static class ThermalLimits
         foreach (var distance in cpu.Where(r => r.Name.EndsWith(DistanceSuffix, StringComparison.Ordinal) && r.Value is not null))
         {
             var core = cpu.FirstOrDefault(r => r.Name == distance.Name[..^DistanceSuffix.Length] && r.Value is not null);
-            if (core is not null)
-                return Math.Round(core.Value!.Value + distance.Value!.Value);
+            if (core is null)
+                continue;
+            // Valor fora do que existe (sensor maluco) desligaria a proteção: vale o limite padrão.
+            var tj = Math.Round(core.Value!.Value + distance.Value!.Value);
+            return tj is >= MinTjMaxC and <= MaxTjMaxC ? tj : null;
         }
         return null;
     }

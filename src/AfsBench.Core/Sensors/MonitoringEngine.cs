@@ -91,6 +91,13 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
         var snapshot = new SensorSnapshot(time.GetUtcNow(), readings);
         Latest = snapshot;
         History.Add(snapshot);
-        SnapshotReady?.Invoke(snapshot);
+        // Cada tela recebe a leitura à parte: um erro numa delas não pode matar o laço dos sensores.
+        if (SnapshotReady is not { } handlers)
+            return;
+        foreach (var handler in handlers.GetInvocationList())
+        {
+            try { ((Action<SensorSnapshot>)handler)(snapshot); }
+            catch (Exception ex) { log.LogError(ex, "Erro ao entregar a leitura de sensores"); }
+        }
     }
 }

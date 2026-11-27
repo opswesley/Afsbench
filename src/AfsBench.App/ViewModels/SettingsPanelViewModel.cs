@@ -91,7 +91,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
 
         var intervals = new List<IntervalChoice>
         {
-            new(250, "0,25 s"), new(500, "0,5 s"), new(1000, "1 s"), new(2000, "2 s"), new(5000, "5 s"),
+            new(250, "0,25 s"), new(500, "0,5 s"), new(1000, "1 s"),
         };
         // Um valor salvo que não está na lista entra nela, para a escolha não sumir.
         if (intervals.All(i => i.Ms != this.current.MonitoringIntervalMs))

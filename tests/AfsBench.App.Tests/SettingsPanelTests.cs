@@ -123,9 +123,9 @@ public sealed class SettingsPanelTests
     [Fact]
     public void Geral_IntervaloEAvisosUsb_VaoNoSalvar()
     {
-        var vm = Vm(new AppSettings { MonitoringIntervalMs = 1500, DeviceToasts = true });
+        var vm = Vm(new AppSettings { MonitoringIntervalMs = 750, DeviceToasts = true });
         // Valor que não está na lista entra nela, para não sumir.
-        Assert.Equal(1500, vm.Interval.Ms);
+        Assert.Equal(750, vm.Interval.Ms);
         vm.Interval = vm.Intervals.Single(i => i.Ms == 500);
         vm.DeviceToasts = false;
         vm.ApplyCommand.Execute(null);

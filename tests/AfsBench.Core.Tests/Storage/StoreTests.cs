@@ -107,7 +107,7 @@ public sealed class StoreTests : IDisposable
     {
         Directory.CreateDirectory(paths.Root);
         File.WriteAllText(paths.SettingsFile, """{"MonitoringIntervalMs": 999999}""");
-        Assert.Equal(5000, settingsStore.Load().MonitoringIntervalMs);
+        Assert.Equal(1000, settingsStore.Load().MonitoringIntervalMs);
     }
 
     [Fact]

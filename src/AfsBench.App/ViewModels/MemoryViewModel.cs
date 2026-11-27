@@ -346,6 +346,9 @@ public sealed partial class MemoryViewModel(
             RefreshFree();
             return;
         }
+        // Sem a proteção completa (só nos testes do programa): pelo menos para no limite.
+        if (Guard is not null)
+            return;
         var limit = ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null);
         if (SensorPicker.CpuTemp(s) is { } t && t >= limit)
         {
@@ -353,6 +356,12 @@ public sealed partial class MemoryViewModel(
             checkCts.Cancel();
         }
     }
+
+    /// <summary>
+    /// Proteção de temperatura do teste (recebe as leituras direto dos sensores): confere antes de começar, para no
+    /// limite, sem leitura da CPU ou quando as leituras param.
+    /// </summary>
+    public MemoryGuard? Guard { get; init; }
 
     private bool CanMeasure() => !IsMeasuring && !IsChecking;
 
@@ -402,6 +411,15 @@ public sealed partial class MemoryViewModel(
             CheckResultText = BusyMessage;
             return;
         }
+        var own = new CancellationTokenSource();
+        var token = own.Token;
+        if (Guard is { } guard && guard.Begin(own.Token, out token) is { } refusal)
+        {
+            own.Dispose();
+            CheckVerdict = null;
+            CheckResultText = refusal;
+            return;
+        }
         IsChecking = true;
         stopReason = null;
         CheckVerdict = null;
@@ -412,11 +430,21 @@ public sealed partial class MemoryViewModel(
         CheckStatusText = "Reservando memória…";
         ResetTiles(SelectedPasses);
         Badge("Tudo certo até aqui", Zone.Ok);
-        checkCts = new CancellationTokenSource();
+        checkCts = own;
         var progress = new Progress(p => postToUi(() => ShowProgress(p)));
         try
         {
-            var r = await runCheck(SelectedPasses, progress, checkCts.Token);
+            MemoryCheckResult r;
+            try
+            {
+                r = await runCheck(SelectedPasses, progress, token);
+            }
+            finally
+            {
+                Guard?.End();
+            }
+            if (Guard?.StopReason is { } why)
+                stopReason = why;
             ShowResult(r);
         }
         catch (Exception)

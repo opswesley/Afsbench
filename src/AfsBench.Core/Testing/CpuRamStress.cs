@@ -76,8 +76,10 @@ public sealed class CpuRamStress(Func<long> availableMemoryBytes, int? cpuThread
         if (cts is null)
             return;
         cts.Cancel();
+        // Um prazo só para todos (antes eram até 3 s por núcleo, um depois do outro).
+        var deadline = Environment.TickCount64 + 3000;
         foreach (var t in threads)
-            t.Join(3000);
+            t.Join((int)Math.Max(0, deadline - Environment.TickCount64));
         threads.Clear();
         cts.Dispose();
         cts = null;

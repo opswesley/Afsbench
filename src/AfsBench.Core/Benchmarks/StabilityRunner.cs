@@ -126,14 +126,26 @@ public sealed class StabilityRunner(TestRunner runner, TimeProvider? time = null
         if (IsRunning || runner.IsRunning)
             throw new InvalidOperationException("Já existe um teste rodando.");
         IsRunning = true;
+        var started = clock.GetUtcNow();
         try
         {
-            var started = clock.GetUtcNow();
-            var r = await check(MemoryPasses, progress ?? NoProgress.Instance, ct).ConfigureAwait(false);
+            var token = ct;
+            // Mesma proteção de temperatura do teste da tela Memória RAM (a CPU esquenta: o controlador de memória fica nela).
+            if (MemoryGuard is { } mg && mg.Begin(ct, out token) is { } refusal)
+                return FromMemory(new MemoryCheckResult(0, 0, MemoryPasses, 0, [], true, TimeSpan.Zero), started, clock.GetUtcNow(), parts, refusal);
+            MemoryCheckResult r;
+            try
+            {
+                r = await check(MemoryPasses, progress ?? NoProgress.Instance, token).ConfigureAwait(false);
+            }
+            finally
+            {
+                MemoryGuard?.End();
+            }
             var ended = clock.GetUtcNow();
             if (!r.Cancelled && r.TestedBytes > 0)
                 saveLast?.Invoke(new MemoryCheckRecord(ended, r.PassesDone, r.Errors, r.TestedBytes, r.Duration));
-            return FromMemory(r, started, ended, parts);
+            return FromMemory(r, started, ended, parts, MemoryGuard?.StopReason);
         }
         finally
         {
@@ -141,13 +153,21 @@ public sealed class StabilityRunner(TestRunner runner, TimeProvider? time = null
         }
     }
 
-    /// <summary>Resultado do teste de memória para o histórico: sem erro até o fim = nota em minutos.</summary>
-    public static BenchmarkResult FromMemory(MemoryCheckResult r, DateTimeOffset started, DateTimeOffset ended, (string? Cpu, string? Gpu) parts)
+    /// <summary>Proteção de temperatura da Estabilidade da memória (null = sem proteção, só nos testes do programa).</summary>
+    public MemoryGuard? MemoryGuard { get; init; }
+
+    /// <summary>
+    /// Resultado do teste de memória para o histórico: sem erro até o fim = nota em minutos.
+    /// <paramref name="guardStop"/>: a proteção parou ou não deixou começar (temperatura ou falta de leitura).
+    /// </summary>
+    public static BenchmarkResult FromMemory(MemoryCheckResult r, DateTimeOffset started, DateTimeOffset ended, (string? Cpu, string? Gpu) parts,
+        string? guardStop = null)
     {
         var def = BenchmarkCatalog.RamStability;
         var minutes = Math.Round(Math.Max(0, r.Duration.TotalMinutes), 1);
         var (outcome, reason) =
             r.Errors > 0 ? (TestOutcome.Abortado, $"{r.Errors} erro{(r.Errors == 1 ? "" : "s")} de memória: a memória tem defeito ou está instável.")
+            : guardStop is not null ? (TestOutcome.Abortado, guardStop)
             : r.Cancelled ? (TestOutcome.Interrompido, "Parado por você.")
             : r.TestedBytes <= 0 || r.PassesDone <= 0 ? (TestOutcome.Erro, "Pouca memória livre para o teste.")
             : (TestOutcome.Concluido, (string?)null);

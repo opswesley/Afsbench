@@ -10,10 +10,22 @@ public static class SensorPicker
         Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Temperature && !r.Name.Contains("Distance", StringComparison.Ordinal));
 
     /// <summary>Temperatura do núcleo da GPU. Memória e hotspot trabalham mais quentes e têm outros limites.</summary>
-    public static double? GpuTemp(SensorSnapshot s) =>
-        Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && r.Name == "GPU Core")
-        ?? Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature
-                       && !r.Name.Contains("Memory", StringComparison.Ordinal) && !r.Name.Contains("Hot", StringComparison.Ordinal));
+    public static double? GpuTemp(SensorSnapshot s) => GpuTemp(s, null);
+
+    /// <summary>
+    /// Temperatura do núcleo da placa <paramref name="gpuName"/> (a que está sendo testada). Com duas placas, a
+    /// leitura da outra não pode esconder a falta da leitura desta. Se nenhum sensor tem esse nome, usa todas.
+    /// </summary>
+    public static double? GpuTemp(SensorSnapshot s, string? gpuName)
+    {
+        var only = !string.IsNullOrWhiteSpace(gpuName) && s.Readings.Any(r => r.ComponentType == "GPU" && SameGpu(r.ComponentName, gpuName!));
+        bool Of(SensorReading r) => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && (!only || SameGpu(r.ComponentName, gpuName!));
+        return Max(s, r => Of(r) && r.Name == "GPU Core")
+            ?? Max(s, r => Of(r) && !r.Name.Contains("Memory", StringComparison.Ordinal) && !r.Name.Contains("Hot", StringComparison.Ordinal));
+    }
+
+    private static bool SameGpu(string component, string gpuName) =>
+        component.Length > 0 && (component.Contains(gpuName, StringComparison.OrdinalIgnoreCase) || gpuName.Contains(component, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Hotspot (ponto mais quente do chip). As RTX 50 não informam mais: a NVIDIA tirou esse sensor.</summary>
     public static double? GpuHotSpot(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && r.Name.Contains("Hot", StringComparison.Ordinal));

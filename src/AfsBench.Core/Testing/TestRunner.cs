@@ -185,7 +185,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                             hwCheck = Task.Run(() => hardwareErrors.CountSince(startedAt), CancellationToken.None);
 
                         decision = guard!.Evaluate(new GuardReadings(
-                            SensorPicker.CpuTemp(snap), SensorPicker.GpuTemp(snap), cpuRam.MemoryErrors, hwErrors, gpu.ClosedByUser, cpuRam.CpuErrors));
+                            SensorPicker.CpuTemp(snap), SensorPicker.GpuTemp(snap, options.GpuAdapterName), cpuRam.MemoryErrors, hwErrors, gpu.ClosedByUser, cpuRam.CpuErrors));
                         if (decision.Level == GuardLevel.Stop)
                             return decision.Message == SafetyGuard.GpuWindowClosedMessage
                                 ? await Stopped(TestOutcome.Abortado, decision.Message).ConfigureAwait(false)
@@ -233,7 +233,8 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
         }
     }
 
-    private static string? Preflight(TestLoads loads, RunOptions options, SensorSnapshot snap, GuardLimits limits)
+    /// <summary>Confere antes de ligar a carga: placa protegida, leitura de temperatura e folga até o limite. null = pode começar.</summary>
+    public static string? Preflight(TestLoads loads, RunOptions options, SensorSnapshot snap, GuardLimits limits)
     {
         if (loads.Gpu && options.GpuProtected)
             return "A placa de vídeo está marcada como protegida. Teste de GPU bloqueado.";
@@ -241,7 +242,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
         var cpuTemp = SensorPicker.CpuTemp(snap);
         if (loads.HeatsCpu && cpuTemp is null)
             return "Sem leitura de temperatura da CPU. Abra o AfsBench como administrador e confira o driver PawnIO.";
-        var gpuTemp = SensorPicker.GpuTemp(snap);
+        var gpuTemp = SensorPicker.GpuTemp(snap, options.GpuAdapterName);
         if (loads.Gpu && gpuTemp is null)
             return "Sem leitura de temperatura da GPU. Teste de GPU bloqueado.";
 
@@ -261,8 +262,13 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
 
     private void StopLoads()
     {
-        try { cpuRam.Stop(); } catch (Exception) { /* parar tudo é mais importante que relatar */ }
-        try { gpu.Stop(); } catch (Exception) { }
+        // As duas cargas param ao mesmo tempo: a placa não espera os núcleos da CPU terminarem (e vice-versa).
+        var gpuStop = Task.Run(() =>
+        {
+            try { gpu.Stop(); } catch (Exception) { /* parar tudo é mais importante que relatar */ }
+        });
+        try { cpuRam.Stop(); } catch (Exception) { }
+        gpuStop.Wait();
     }
 
     private void Report(TestStage stage, TimeSpan stageRemaining, TimeSpan totalRemaining, GuardDecision guard,

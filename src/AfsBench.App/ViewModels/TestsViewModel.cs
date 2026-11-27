@@ -292,6 +292,9 @@ public sealed partial class TestsViewModel : ObservableObject
     [ObservableProperty] public partial string GpuPowerSub { get; private set; } = "";
     [ObservableProperty] public partial string CpuClockSub { get; private set; } = "";
 
+    /// <summary>Nome da placa que os testes de GPU usam (a carga e a proteção de temperatura acompanham ela).</summary>
+    public Func<string?>? GpuName { get; init; }
+
     /// <summary>Marca a placa de vídeo atual como protegida (teste de GPU bloqueado nela). Fica salvo.</summary>
     public bool GpuProtected
     {
@@ -360,7 +363,7 @@ public sealed partial class TestsViewModel : ObservableObject
             TestResult result;
             try
             {
-                result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected), cts.Token)
+                result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected, GpuAdapterName: GpuName?.Invoke()), cts.Token)
                     with { CpuPowerUnreliable = powerCheck.Unreliable };
             }
             catch (InvalidOperationException)

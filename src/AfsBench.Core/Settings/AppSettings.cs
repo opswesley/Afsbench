@@ -6,7 +6,8 @@ public sealed record ManualGame(string Name, string Path, string? Store = null);
 public sealed record AppSettings
 {
     public const int MinIntervalMs = 250;
-    public const int MaxIntervalMs = 5000;
+    /// <summary>A proteção dos testes depende das leituras: mais devagar que 1 s ela demora a agir.</summary>
+    public const int MaxIntervalMs = 1000;
     private static readonly string[] Themes = ["escuro", "claro", "sistema"];
 
     /// <summary>Jeitos de mostrar o FPS esperado (o padrão é o primeiro).</summary>
