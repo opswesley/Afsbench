@@ -193,10 +193,11 @@ public static class Winget
         if (!SafeId(id))
             return (false, "ID de pacote estranho, não instalei.");
         var (code, output) = await RunAsync(
-            $"{(upgrade ? "upgrade" : "install")} --id {id} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", ct);
+            $"{(upgrade ? "upgrade" : "install")} --id {id} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", ct, installs: true);
         return code switch
         {
             0 => (true, upgrade ? "Atualizado." : "Instalado."),
+            TimedOut => (false, output),
             unchecked((int)0x8A15002B) or unchecked((int)0x8A150061) => (true, upgrade ? "Já estava na versão nova." : "Já estava instalado."),
             unchecked((int)0x8A150014) => (false, "Pacote não encontrado no winget."),
             unchecked((int)0x8A150008) => (false, "Falha no download: confira a internet e tente de novo."),
@@ -263,7 +264,17 @@ public static class Winget
         return list;
     }
 
-    private static async Task<(int Code, string Output)> RunAsync(string args, CancellationToken ct)
+    /// <summary>Tempo máximo de uma consulta (lista, busca) e de uma instalação pelo winget.</summary>
+    public static readonly TimeSpan QueryTimeout = TimeSpan.FromMinutes(3), InstallTimeout = TimeSpan.FromMinutes(30);
+
+    /// <summary>Código devolvido quando o winget passou do tempo e foi encerrado.</summary>
+    public const int TimedOut = -2;
+
+    /// <summary>
+    /// Roda o winget. Parar ou passar do tempo encerra o winget; numa instalação, só ele: o instalador que já começou
+    /// termina sozinho, em vez de ser cortado no meio e deixar o programa meio instalado.
+    /// </summary>
+    private static async Task<(int Code, string Output)> RunAsync(string args, CancellationToken ct, bool installs = false)
     {
         if (ExePath is not { } exe)
             return (-1, "O winget não está neste Windows. Atualize o \"Instalador de Aplicativo\" na Microsoft Store.");
@@ -273,17 +284,22 @@ public static class Winget
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
         };
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("Não foi possível iniciar o winget.");
-        var outTask = p.StandardOutput.ReadToEndAsync(ct);
-        var errTask = p.StandardError.ReadToEndAsync(ct);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        limit.CancelAfter(installs ? InstallTimeout : QueryTimeout);
+        var outTask = p.StandardOutput.ReadToEndAsync(limit.Token);
+        var errTask = p.StandardError.ReadToEndAsync(limit.Token);
         try
         {
-            await p.WaitForExitAsync(ct);
+            await p.WaitForExitAsync(limit.Token);
         }
         catch (OperationCanceledException)
         {
-            try { p.Kill(true); }
-            catch (InvalidOperationException) { }
-            throw;
+            try { p.Kill(entireProcessTree: !installs); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            ct.ThrowIfCancellationRequested();
+            return (TimedOut, installs
+                ? "O winget demorou demais e foi parado. Se o instalador já tinha começado, ele termina sozinho."
+                : "O winget demorou demais para responder.");
         }
         return (p.ExitCode, await outTask + await errTask);
     }

@@ -256,7 +256,8 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
         var chosen = WindowsUpdate.Where(w => w.IsChecked).Select(w => w.Driver).ToList();
         if (chosen.Count == 0 || !Begin())
             return;
-        try { Message = await drivers.InstallWindowsUpdateAsync(chosen, text => Dispatch(() => Message = text)); }
+        try { Message = await drivers.InstallWindowsUpdateAsync(chosen, text => Dispatch(() => Message = text), cts!.Token); }
+        catch (OperationCanceledException) { Message = "Parado antes de instalar. Nada foi instalado."; }
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
         {
             Message = "Não deu para instalar: " + ex.Message;

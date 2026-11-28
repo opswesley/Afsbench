@@ -86,7 +86,7 @@ public sealed class DriversViewTests
             return Task.FromResult<IReadOnlyList<WuDriver>>([new("Realtek Audio 6.0.9600", 24_000_000, new object()), new("Intel Management Engine", 12_000_000, new object())]);
         }
 
-        public Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress)
+        public Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress, CancellationToken ct)
         {
             Pedidos.Add("windows-update-instalar:" + string.Join("|", items.Select(i => i.Title)));
             return Task.FromResult("Instalado (falso).");

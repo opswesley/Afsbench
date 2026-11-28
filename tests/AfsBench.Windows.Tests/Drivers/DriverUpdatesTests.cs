@@ -56,4 +56,21 @@ public sealed class DriverUpdatesTests
         Assert.True(c.AlmostFull);
         Assert.Equal("Interno · NTFS · ST2000DM008", c.Meta);
     }
+
+    // O Windows só cria um ponto a cada 24 h e, quando já tem um, sai "com sucesso" sem criar: a tela não pode dizer "criado".
+    [Fact]
+    public void RestorePoint_OnlySaysCreatedWhenItWas()
+    {
+        Assert.Equal("Ponto de restauração criado.", DriverUpdates.RestorePointMessage(0));
+        Assert.Contains("24 horas", DriverUpdates.RestorePointMessage(3));
+        Assert.Contains("não criado", DriverUpdates.RestorePointMessage(1));
+    }
+
+    // Site da NVIDIA/AMD parado: a consulta desiste em segundos, não em 30 minutos.
+    [Fact]
+    public void Lookup_GivesUpQuickly()
+    {
+        Assert.True(DriverUpdates.LookupTimeout <= TimeSpan.FromMinutes(1));
+        Assert.Contains("NVIDIA não respondeu", DriverUpdates.NoAnswer("NVIDIA"));
+    }
 }

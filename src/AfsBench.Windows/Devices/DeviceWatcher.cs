@@ -66,10 +66,19 @@ public sealed class DeviceWatcher : IDisposable
             var size = info.IsReady ? $" · {Units.FormatBytes(info.TotalSize)}, {Units.FormatBytes(info.AvailableFreeSpace)} livres" : "";
             Notice?.Invoke(new DeviceNotice("Unidade conectada", $"{label} ({drive}){size}", true));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ManagementException or FormatException) { }
+        // Roda numa thread do WMI: qualquer erro aqui derrubaria o programa inteiro, então o aviso só é pulado.
+        catch (Exception) { }
     }
 
     private void CompareUsb()
+    {
+        lock (compareGate)
+            CompareUsbLocked();
+    }
+
+    private readonly object compareGate = new();
+
+    private void CompareUsbLocked()
     {
         try
         {
@@ -85,7 +94,8 @@ public sealed class DeviceWatcher : IDisposable
             else if (Best(removed) is { } r)
                 Notice?.Invoke(new DeviceNotice("Dispositivo USB removido", r, false));
         }
-        catch (ManagementException) { }
+        // Roda no timer, fora da interface: erro do WMI, do COM ou de um dispositivo saindo no meio da leitura só pula este aviso.
+        catch (Exception) { }
     }
 
     /// <summary>O nome mais útil de um grupo: o primeiro que não é genérico; senão o primeiro mesmo.</summary>

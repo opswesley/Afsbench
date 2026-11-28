@@ -16,7 +16,7 @@ public interface IDriverService
     Task CheckAmdAsync(GpuDriverStatus gpu, CancellationToken ct);
     Task<string> DownloadAndLaunchAsync(GpuDriverStatus gpu, Action<string, double> progress, CancellationToken ct);
     Task<IReadOnlyList<WuDriver>> SearchWindowsUpdateAsync();
-    Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress);
+    Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress, CancellationToken ct);
     Task<string> BackupAsync(Action<string> progress, CancellationToken ct);
 
     /// <summary>Abre um endereço https no navegador (só https).</summary>
@@ -35,7 +35,7 @@ public sealed class DriverService : IDriverService
     public Task<string> DownloadAndLaunchAsync(GpuDriverStatus gpu, Action<string, double> progress, CancellationToken ct) =>
         DriverUpdates.DownloadAndLaunchAsync(gpu, progress, ct);
     public Task<IReadOnlyList<WuDriver>> SearchWindowsUpdateAsync() => DriverUpdates.SearchWindowsUpdateAsync();
-    public Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress) => DriverUpdates.InstallWindowsUpdateAsync(items, progress);
+    public Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress, CancellationToken ct) => DriverUpdates.InstallWindowsUpdateAsync(items, progress, ct);
     public Task<string> BackupAsync(Action<string> progress, CancellationToken ct) => DriverUpdates.BackupAsync(progress, ct);
 
     /// <summary>Abre o site pelo Explorer: o navegador abre como usuário comum, não como administrador.</summary>

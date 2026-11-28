@@ -66,7 +66,8 @@ public static partial class DriverUpdates
 
     private static HttpClient CreateClient()
     {
-        var c = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+        // Tempo até o servidor começar a responder. O download em si (centenas de MB) corre sem esse limite e para no Cancelar.
+        var c = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AfsBench");
         return c;
     }
@@ -191,6 +192,10 @@ public static partial class DriverUpdates
     public static async Task CheckNvidiaAsync(GpuDriverStatus g, bool studio, CancellationToken ct)
     {
         g.Latest = g.DownloadUrl = g.SizeText = "";
+        var user = ct;
+        using var lookup = CancellationTokenSource.CreateLinkedTokenSource(user);
+        lookup.CancelAfter(LookupTimeout);
+        ct = lookup.Token;
         try
         {
             var (psid, pfid) = await ResolveNvidiaIdsAsync(g.GpuName, ct);
@@ -211,7 +216,8 @@ public static partial class DriverUpdates
             g.SizeText = size ?? "";
             g.Message = g.UpdateAvailable ? $"Há um driver mais novo: {g.Latest} (instalado: {g.Installed})." : $"Você já está com o mais novo ({g.Installed}).";
         }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) when (user.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { g.Message = NoAnswer("NVIDIA"); }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidOperationException or FormatException or System.Xml.XmlException)
         {
             g.Message = "Não deu para consultar a NVIDIA: " + ex.Message;
@@ -225,6 +231,10 @@ public static partial class DriverUpdates
     public static async Task CheckAmdAsync(GpuDriverStatus g, CancellationToken ct)
     {
         g.Latest = g.DownloadUrl = g.SizeText = "";
+        var user = ct;
+        using var lookup = CancellationTokenSource.CreateLinkedTokenSource(user);
+        lookup.CancelAfter(LookupTimeout);
+        ct = lookup.Token;
         try
         {
             if (AmdPage(g.GpuName) is not { } page)
@@ -250,9 +260,15 @@ public static partial class DriverUpdates
             g.Latest = v.Success ? v.Groups[1].Value : Path.GetFileNameWithoutExtension(hit.Value);
             g.Message = $"AMD Software Adrenalin {g.Latest} disponível para o seu modelo. Compare com a versão do AMD Software (o Windows mostra {g.Installed}).";
         }
-        catch (OperationCanceledException) { throw; }
+        catch (OperationCanceledException) when (user.IsCancellationRequested) { throw; }
+        catch (OperationCanceledException) { g.Message = NoAnswer("AMD"); }
         catch (HttpRequestException ex) { g.Message = "Não deu para consultar a AMD: " + ex.Message; }
     }
+
+    /// <summary>Quanto a consulta de versão (NVIDIA, AMD) espera o site responder antes de desistir.</summary>
+    public static readonly TimeSpan LookupTimeout = TimeSpan.FromSeconds(30);
+
+    public static string NoAnswer(string vendor) => $"O site da {vendor} não respondeu em {LookupTimeout.TotalSeconds:0} s. Tente de novo mais tarde ou use a página oficial.";
 
     /// <summary>Página oficial do modelo AMD ("Radeon RX 5500 XT" vira .../radeon-rx-5000-series/amd-radeon-rx-5500-xt.html).</summary>
     public static string? AmdPage(string gpuName)
@@ -413,19 +429,42 @@ public static partial class DriverUpdates
         try
         {
             var ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
-            var psi = new ProcessStartInfo(ps,
-                "-NoProfile -NonInteractive -Command \"Checkpoint-Computer -Description 'AfsBench - antes do driver' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\"")
-            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
+            var script = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(RestorePointScript));
+            var psi = new ProcessStartInfo(ps, $"-NoProfile -NonInteractive -EncodedCommand {script}") { UseShellExecute = false, CreateNoWindow = true };
             using var p = Process.Start(psi)!;
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            await p.WaitForExitAsync(cts.Token);
-            return p.ExitCode == 0 ? "Ponto de restauração criado." : "Ponto de restauração não criado (proteção do sistema desligada ou já criado hoje).";
+            try { await p.WaitForExitAsync(cts.Token); }
+            catch (OperationCanceledException)
+            {
+                try { p.Kill(entireProcessTree: true); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                return "Ponto de restauração não criado (o Windows demorou demais).";
+            }
+            return RestorePointMessage(p.ExitCode);
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or OperationCanceledException or InvalidOperationException)
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
             return "Ponto de restauração não criado.";
         }
     }
+
+    // O Windows cria no máximo um ponto a cada 24 horas e, quando já tem um, só avisa e sai "com sucesso" sem criar.
+    // Por isso o script compara o número do ponto mais novo antes e depois: 0 = criou, 3 = não criou, 1 = erro.
+    private const string RestorePointScript = """
+        $ErrorActionPreference = 'Stop'
+        function Last { @(Get-ComputerRestorePoint -ErrorAction SilentlyContinue | ForEach-Object { $_.SequenceNumber } | Measure-Object -Maximum).Maximum }
+        $before = Last
+        Checkpoint-Computer -Description 'AfsBench - antes do driver' -RestorePointType MODIFY_SETTINGS -WarningAction SilentlyContinue
+        $after = Last
+        if ($after -gt $before) { exit 0 } else { exit 3 }
+        """;
+
+    /// <summary>O que dizer pelo código de saída do script do ponto de restauração.</summary>
+    public static string RestorePointMessage(int exitCode) => exitCode switch
+    {
+        0 => "Ponto de restauração criado.",
+        3 => "Ponto de restauração não criado: o Windows só cria um a cada 24 horas e já existe um recente.",
+        _ => "Ponto de restauração não criado (a proteção do sistema pode estar desligada).",
+    };
 
     /// <summary>Placa-mãe, BIOS e a página de suporte do fabricante. Só leitura.</summary>
     public static BoardInfo ReadBoard()
@@ -481,7 +520,11 @@ public static partial class DriverUpdates
         return list;
     });
 
-    public static Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress) => Task.Run(() =>
+    /// <summary>
+    /// Baixa e instala os drivers escolhidos. Parar vale até o fim do download (o que já baixou fica no cache do
+    /// Windows); a instalação em si nunca é interrompida no meio. Só instala o que baixou de verdade.
+    /// </summary>
+    public static Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress, CancellationToken ct) => Task.Run(() =>
     {
         var session = NewCom("Microsoft.Update.Session");
         var coll = NewCom("Microsoft.Update.UpdateColl");
@@ -492,19 +535,35 @@ public static partial class DriverUpdates
             catch (System.Runtime.InteropServices.COMException) { }
             coll.Add(u);
         }
+        ct.ThrowIfCancellationRequested();
         progress("Baixando drivers do Windows Update...");
         var dl = session.CreateUpdateDownloader();
         dl.Updates = coll;
-        dl.Download();
-        progress("Instalando...");
+        var dlRes = dl.Download();
+        ct.ThrowIfCancellationRequested();
+        var ready = NewCom("Microsoft.Update.UpdateColl");
+        var failed = 0;
+        foreach (var d in items)
+        {
+            dynamic u = d.Update;
+            if ((bool)u.IsDownloaded)
+                ready.Add(u);
+            else
+                failed++;
+        }
+        if ((int)ready.Count == 0)
+            return $"O download pelo Windows Update não deu certo (código {(int)dlRes.ResultCode}). Nada foi instalado; tente de novo mais tarde.";
+        progress("Instalando... (não desligue o PC)");
         var inst = session.CreateUpdateInstaller();
-        inst.Updates = coll;
+        inst.Updates = ready;
         var res = inst.Install();
         var code = (int)res.ResultCode; // 2 = sucesso, 3 = sucesso com erros
         var reboot = (bool)res.RebootRequired;
         var r = code is 2 or 3 ? "Instalação concluída." : $"A instalação terminou com o código {code}.";
+        if (failed > 0)
+            r += failed == 1 ? " 1 driver não baixou e ficou de fora." : $" {failed} drivers não baixaram e ficaram de fora.";
         return r + (reboot ? " Reinicie o PC para terminar." : "");
-    });
+    }, CancellationToken.None);
 
     // ---------------- Backup ----------------
 
@@ -518,10 +577,23 @@ public static partial class DriverUpdates
         using var p = Process.Start(psi)!;
         var n = 0;
         string? line;
-        while ((line = await p.StandardOutput.ReadLineAsync(ct)) is not null)
-            if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
-                progress($"Copiando drivers... {++n}");
-        await p.WaitForExitAsync(ct);
+        try
+        {
+            while ((line = await p.StandardOutput.ReadLineAsync(ct)) is not null)
+                if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
+                    progress($"Copiando drivers... {++n}");
+            await p.WaitForExitAsync(ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // Parar encerra o pnputil (ele só copia arquivos; nada do sistema muda) e apaga a cópia pela metade,
+            // para ela não aparecer como "última cópia" depois.
+            try { p.Kill(entireProcessTree: true); p.WaitForExit(5000); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            try { Directory.Delete(dir, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            throw;
+        }
         var folders = Directory.GetDirectories(dir).Length;
         return folders > 0 ? $"{(folders == 1 ? "1 driver salvo" : $"{folders} drivers salvos")} em {dir}" : "Nada foi copiado.";
     }

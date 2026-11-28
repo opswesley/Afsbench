@@ -135,12 +135,13 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - ~~Textos de .afsbench importado não são limpos; campo vazio pode travar~~
 
 **USB e Drivers**
-- Alguns erros ao ler USB derrubam o programa
-- "Ponto de restauração criado" mesmo quando o Windows não criou
-- Cancelar no winget mata o instalador no meio; winget sem tempo limite
-- Busca de driver NVIDIA/AMD pode esperar 30 minutos
-- Windows Update sem conferir download e sem cancelar
-- Cancelar a cópia de drivers não para o pnputil
+(Corrigidos em 28/11; falta conferir no programa de verdade)
+- ~~Alguns erros ao ler USB derrubam o programa~~ (qualquer erro só pula aquele aviso)
+- ~~"Ponto de restauração criado" mesmo quando o Windows não criou~~ (confere o número do ponto antes e depois)
+- ~~Cancelar no winget mata o instalador no meio; winget sem tempo limite~~ (Parar encerra só o winget, o instalador termina; 3 min nas consultas, 30 min nas instalações)
+- ~~Busca de driver NVIDIA/AMD pode esperar 30 minutos~~ (desiste em 30 s)
+- ~~Windows Update sem conferir download e sem cancelar~~ (só instala o que baixou; Parar vale até o fim do download, a instalação nunca é cortada)
+- ~~Cancelar a cópia de drivers não para o pnputil~~ (para e apaga a cópia pela metade)
 
 **Licenças: adiado, só quando for distribuir** (decidido em 28/11)
 - ~~Lista de créditos incompleta no TERCEIROS.md~~ (completada em 28/11: faltavam Vortice, HidSharp, DiskInfoToolkit, SkiaSharp, ANGLE e outros)

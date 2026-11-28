@@ -86,7 +86,7 @@ public sealed class ToolsErrorStateTests
         public Task CheckAmdAsync(GpuDriverStatus gpu, CancellationToken ct) => Task.CompletedTask;
         public Task<string> DownloadAndLaunchAsync(GpuDriverStatus gpu, Action<string, double> progress, CancellationToken ct) => Task.FromResult("");
         public Task<IReadOnlyList<WuDriver>> SearchWindowsUpdateAsync() => Task.FromResult<IReadOnlyList<WuDriver>>([]);
-        public Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress) => Task.FromResult("");
+        public Task<string> InstallWindowsUpdateAsync(IReadOnlyList<WuDriver> items, Action<string> progress, CancellationToken ct) => Task.FromResult("");
         public Task<string> BackupAsync(Action<string> progress, CancellationToken ct) => Task.FromResult("");
         public void OpenUrl(string url) { }
     }

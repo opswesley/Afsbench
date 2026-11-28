@@ -631,7 +631,7 @@ public partial class App : Application
                             });
                             devices.Start();
                         }
-                        catch (Exception ex) when (ex is System.Management.ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
+                        catch (Exception ex)
                         {
                             log.LogWarning(ex, "Aviso de USB indisponível");
                         }
