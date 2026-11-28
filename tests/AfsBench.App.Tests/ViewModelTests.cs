@@ -18,6 +18,36 @@ public sealed class ShellViewModelTests : IDisposable
 
     private static SensorsViewModel Sens() => new(a => a());
 
+    // Tela de carregamento: a barra sobe com cada etapa, mostra a que falta e some quando todas terminam.
+    [Fact]
+    public void Loading_AdvancesByStep_AndHidesWhenDone()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens());
+        Assert.False(shell.LoadingVisible);
+        shell.BeginLoading([("sensores", "Abrindo os sensores", 60), ("pecas", "Lendo as peças", 40)]);
+        Assert.True(shell.LoadingVisible);
+        Assert.Equal(0, shell.LoadingPercent);
+        Assert.Equal("Abrindo os sensores", shell.LoadingText);
+        shell.LoadingStepDone("sensores");
+        shell.LoadingStepDone("sensores"); // repetida não conta duas vezes
+        shell.LoadingStepDone("outra");    // desconhecida é ignorada
+        Assert.Equal(60, shell.LoadingPercent);
+        Assert.Equal("Lendo as peças", shell.LoadingText);
+        shell.LoadingStepDone("pecas");
+        Assert.False(shell.LoadingVisible);
+        Assert.Equal(100, shell.LoadingPercent);
+    }
+
+    // Passou do tempo: a tela sai mesmo com etapa faltando (o resto termina por trás).
+    [Fact]
+    public void Loading_FinishHidesEvenIfStepsRemain()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens());
+        shell.BeginLoading([("sensores", "Abrindo os sensores", 100)]);
+        shell.FinishLoading();
+        Assert.False(shell.LoadingVisible);
+    }
+
     [Fact] public void Shell_NotAdmin_ShowsWarning() => Assert.True(new ShellViewModel(() => false, Hw(), Sens()).ShowAdminWarning);
     [Fact]
     public async Task Shell_Report_SavesAndReveals_OrSaysItFailed()

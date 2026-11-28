@@ -327,6 +327,32 @@ public sealed class ConferenciaFinalTests
         Assert.True(falhas.Count == 0, $"{falhas.Count} problema(s):\n" + string.Join("\n", falhas.Take(80)));
     }
 
+    // Tela "Carregando" da abertura: desenha por cima de tudo, com a barra e a etapa que falta.
+    [Fact]
+    public Task Abertura_TelaDeCarregamento_Desenha() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+        using var mundo = NovoMundo(semLeitura: false);
+        var janela = NovoShell(mundo, 1366, 768, admin: true);
+        try
+        {
+            var shell = (ShellViewModel)janela.DataContext!;
+            shell.BeginLoading([("sensores", "Abrindo os sensores do PC (leva alguns segundos)...", 60), ("pecas", "Lendo as peças do PC...", 40)]);
+            janela.Show();
+            Dispatcher.UIThread.RunJobs();
+            var (bmp, pintados) = MachineArtTests.Renderizar(janela, 1366, 768);
+            Assert.True(pintados > 1366 * 768 / 2);
+            MachineArtTests.Salvar(bmp, "final/abertura-carregando-1366-noite-escuro");
+            bmp.Dispose();
+            Assert.True(janela.FindControl<Border>("Loading")!.IsVisible);
+        }
+        finally
+        {
+            janela.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
+    }), TestContext.Current.CancellationToken);
+
     [Fact]
     public Task Telas_TodasConferidas_NosCincoAmbientes_ClaroEEscuro() => TileTests.Sessao.Dispatch(() => ComRework(() =>
     {

@@ -273,6 +273,28 @@
       <!-- Gaveta de Configurações (pincel do dock). Fechar sem Aplicar conta como Cancelar. -->
       <c:Drawer Title="Configurações" IsOpen="{Binding IsSettingsOpen}" Content="{Binding Settings}"
                 Dismissed="OnSettingsDismissed" />
+
+      <!-- Tela de carregamento da abertura: cobre os segundos em que os sensores e as peças ainda estão sendo lidos. -->
+      <Border Name="Loading" Background="{DynamicResource Afs.Bg}" IsVisible="{Binding LoadingVisible}"
+              TextElement.FontFamily="{DynamicResource Afs.Font}">
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14" Width="360">
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
+            <Image Source="/Assets/afsbench.ico" Width="36" Height="36" />
+            <TextBlock Text="AFS BENCH" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Afs.Text}" />
+          </StackPanel>
+          <TextBlock Text="Carregando..." HorizontalAlignment="Center" FontSize="15"
+                     Foreground="{DynamicResource Afs.Text}" />
+          <ProgressBar Minimum="0" Maximum="100" Value="{Binding LoadingPercent}" Height="8" MinHeight="8" CornerRadius="4"
+                       Foreground="{DynamicResource Afs.AccentA}" Background="{DynamicResource Afs.Card}" />
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding LoadingText}" FontSize="12" Foreground="{DynamicResource Afs.Muted}"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" Text="{Binding LoadingPercent, StringFormat={}{0:0}%}" FontSize="12"
+                       Foreground="{DynamicResource Afs.Muted}" />
+          </Grid>
+        </StackPanel>
+      </Border>
     </Grid>
   </DockPanel>
 </Window>

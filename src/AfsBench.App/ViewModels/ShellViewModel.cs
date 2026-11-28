@@ -172,6 +172,54 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Menu pequeno do ícone de relatório no dock.</summary>
     [ObservableProperty] public partial bool ReportMenuOpen { get; set; }
 
+    // ---- Tela de carregamento na abertura: cobre os segundos em que os sensores e as peças ainda estão sendo lidos ----
+
+    /// <summary>A tela "Carregando" está por cima (só na abertura).</summary>
+    [ObservableProperty] public partial bool LoadingVisible { get; private set; }
+    /// <summary>De 0 a 100.</summary>
+    [ObservableProperty] public partial double LoadingPercent { get; private set; }
+    [ObservableProperty] public partial string LoadingText { get; private set; } = "";
+
+    private readonly HashSet<string> loadingDone = [];
+    private IReadOnlyList<(string Key, string Text, int Weight)> loadingSteps = [];
+
+    /// <summary>
+    /// Mostra a tela de carregamento com as etapas (chave, texto mostrado enquanto ela carrega, peso na barra).
+    /// Ela some quando todas terminam (<see cref="LoadingStepDone"/>) ou em <see cref="FinishLoading"/>.
+    /// </summary>
+    public void BeginLoading(IReadOnlyList<(string Key, string Text, int Weight)> steps)
+    {
+        loadingSteps = steps;
+        loadingDone.Clear();
+        LoadingVisible = steps.Count > 0;
+        UpdateLoading();
+    }
+
+    /// <summary>Uma etapa terminou (chave desconhecida ou repetida é ignorada).</summary>
+    public void LoadingStepDone(string key)
+    {
+        if (!LoadingVisible || !loadingSteps.Any(s => s.Key == key) || !loadingDone.Add(key))
+            return;
+        if (loadingSteps.All(s => loadingDone.Contains(s.Key)))
+            FinishLoading();
+        else
+            UpdateLoading();
+    }
+
+    /// <summary>Tira a tela de carregamento (tudo pronto ou passou do tempo: o que faltar termina por trás).</summary>
+    public void FinishLoading()
+    {
+        LoadingPercent = 100;
+        LoadingVisible = false;
+    }
+
+    private void UpdateLoading()
+    {
+        var total = Math.Max(1, loadingSteps.Sum(s => s.Weight));
+        LoadingPercent = Math.Round(100.0 * loadingSteps.Where(s => loadingDone.Contains(s.Key)).Sum(s => s.Weight) / total);
+        LoadingText = loadingSteps.FirstOrDefault(s => !loadingDone.Contains(s.Key)).Text ?? "Quase pronto...";
+    }
+
     private void OnTabChanged(NavTab value)
     {
         lastTab[SelectedArea] = value;

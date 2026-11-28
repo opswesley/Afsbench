@@ -670,6 +670,9 @@ public partial class App : Application
             }, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1));
             void StartSensors() => _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
             {
+                // Primeira leitura: a etapa "sensores" da tela de carregamento termina.
+                if (Interlocked.Exchange(ref firstReading, 1) == 0)
+                    Post(() => shell.LoadingStepDone("sensores"));
                 runner.Feed(snapshot);
                 benchRunner.Feed(snapshot);
                 memoryGuard.Feed(snapshot);
@@ -711,6 +714,14 @@ public partial class App : Application
             {
                 var windowMs = Program.MsSinceProcessStart;
                 windowOpenedMs = windowMs;
+                // Tela "Carregando" com a barra: some quando as etapas terminam, ou em 25 s (o que faltar termina por trás).
+                shell.BeginLoading([
+                    ("sensores", "Abrindo os sensores do PC (leva alguns segundos)...", 60),
+                    ("pecas", "Lendo as peças do PC...", 20),
+                    ("jogos", "Preparando a medição de FPS...", 10),
+                    ("resto", "Terminando...", 10),
+                ]);
+                DispatcherTimer.RunOnce(shell.FinishLoading, TimeSpan.FromSeconds(25), DispatcherPriority.Background);
                 Action Once(string name, Action step)
                 {
                     var done = 0;
@@ -733,8 +744,16 @@ public partial class App : Application
                 var sensorsStep = Once("sensores", () =>
                 {
                     StartSensors();
-                    // O inventário salvo aparece já; a conferência pelo Windows espera 10 s.
-                    _ = hardware.InitializeAsync(TimeSpan.FromSeconds(10));
+                    // As peças aparecem (inventário salvo ou lido agora): a etapa "pecas" da tela de carregamento termina.
+                    hardware.PropertyChanged += (_, e) =>
+                    {
+                        if (e.PropertyName == nameof(HardwareViewModel.Inventory) && hardware.Inventory is not null)
+                            shell.LoadingStepDone("pecas");
+                    };
+                    // O inventário salvo aparece já; a conferência pelo Windows espera 3 s (a tela de carregamento cobre a abertura).
+                    _ = hardware.InitializeAsync(TimeSpan.FromSeconds(3));
+                    if (hardware.Inventory is not null)
+                        shell.LoadingStepDone("pecas");
                     // Janela minimizada ou teste que começa/termina: acerta o ritmo dos sensores.
                     if (desktop.MainWindow is { } main)
                         main.PropertyChanged += (_, e) =>
@@ -753,6 +772,7 @@ public partial class App : Application
                         gameLog.LogWarning("{Status}", games.Status);
                     captureKeys.Start();
                     OpenNvml();
+                    shell.LoadingStepDone("jogos");
                 });
                 var devicesStep = Once("USB e verificações", () =>
                 {
@@ -760,6 +780,7 @@ public partial class App : Application
                     CleanDownloads();
                     RestorePlan();
                     RefreshBattery();
+                    shell.LoadingStepDone("resto");
                 });
                 var libraryStep = Once("biblioteca", LoadLibrary);
                 var layoutStep = Once("mapa da máquina", () =>
@@ -776,11 +797,13 @@ public partial class App : Application
                     if (e.PropertyName == nameof(ShellViewModel.CurrentPage) && machineLayout is { } layout)
                         layout.LiveActive = shell.CurrentPage is OverviewViewModel or HardwareViewModel;
                 };
+                // Com a tela de carregamento por cima, não precisa esperar: tudo começa em seguida, só em ordem
+                // (os sensores, que levam mais, primeiro; os passos pesados rodam em segundo plano).
                 Later(TimeSpan.Zero, DispatcherPriority.Background, sensorsStep);
-                Later(TimeSpan.FromMilliseconds(1200), DispatcherPriority.Background, gamesStep);
-                Later(TimeSpan.FromMilliseconds(3000), DispatcherPriority.ContextIdle, devicesStep);
-                Later(TimeSpan.FromMilliseconds(5000), DispatcherPriority.ContextIdle, libraryStep);
-                Later(TimeSpan.FromMilliseconds(9000), DispatcherPriority.ContextIdle, layoutStep);
+                Later(TimeSpan.FromMilliseconds(200), DispatcherPriority.Background, gamesStep);
+                Later(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, devicesStep);
+                Later(TimeSpan.FromMilliseconds(600), DispatcherPriority.Background, libraryStep);
+                Later(TimeSpan.FromMilliseconds(800), DispatcherPriority.Background, layoutStep);
             }
         }
 
@@ -788,6 +811,7 @@ public partial class App : Application
     }
 
     private int sensorFailures;
+    private int firstReading;
     private (DateTime At, HashSet<string> Set) ignoredSnap = (DateTime.MinValue, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     private readonly object ignoredLock = new();
 
