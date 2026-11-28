@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using AfsBench.Windows.Processes;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -193,22 +193,9 @@ public sealed class DnsSwitcher
     /// <summary>Programas do Windows pelo caminho completo (nunca pelo PATH).</summary>
     private static (int, string) RunTool(string exe, string args)
     {
-        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), args)
-        {
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-        };
-        using var p = Process.Start(psi)!;
-        // A leitura corre à parte: lida antes da espera, um netsh travado prendia a tela para sempre (o limite nunca contava).
-        var stdout = p.StandardOutput.ReadToEndAsync();
-        var stderr = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(15_000))
-        {
-            try { p.Kill(entireProcessTree: true); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-            return (-1, "o Windows demorou demais para responder");
-        }
-        p.WaitForExit();
-        return (p.ExitCode, stdout.GetAwaiter().GetResult() + stderr.GetAwaiter().GetResult());
+        // Saída lida enquanto espera: um netsh travado prendia a tela para sempre (o limite nunca contava).
+        var r = ExternalTool.Run(exe, args, TimeSpan.FromSeconds(15));
+        return r.TimedOut ? (-1, "o Windows demorou demais para responder") : (r.ExitCode, r.Output);
     }
 
     /// <summary>Conexões ligadas com roteador (as que levam à internet), com o DNS de agora.</summary>

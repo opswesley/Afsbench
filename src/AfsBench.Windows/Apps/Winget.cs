@@ -1,6 +1,6 @@
 // Adaptado de ResetExplode (MIT): AppInstaller.cs (catálogo pós-formatação, "já instalado" pelo registro e instalação
 // silenciosa pelo winget). Novo aqui: a lista de atualizações (winget upgrade) e o leitor da tabela do winget.
-using System.Diagnostics;
+using AfsBench.Windows.Processes;
 using System.Text;
 using Microsoft.Win32;
 
@@ -278,30 +278,13 @@ public static class Winget
     {
         if (ExePath is not { } exe)
             return (-1, "O winget não está neste Windows. Atualize o \"Instalador de Aplicativo\" na Microsoft Store.");
-        var psi = new ProcessStartInfo(exe, args)
-        {
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
-        };
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException("Não foi possível iniciar o winget.");
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(installs ? InstallTimeout : QueryTimeout);
-        var outTask = p.StandardOutput.ReadToEndAsync(limit.Token);
-        var errTask = p.StandardError.ReadToEndAsync(limit.Token);
-        try
-        {
-            await p.WaitForExitAsync(limit.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            try { p.Kill(entireProcessTree: !installs); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-            ct.ThrowIfCancellationRequested();
+        var r = await ExternalTool.RunAsync(exe, args, installs ? InstallTimeout : QueryTimeout, ct,
+            new ToolOptions(KillTree: !installs, Encoding: Encoding.UTF8));
+        if (r.TimedOut)
             return (TimedOut, installs
                 ? "O winget demorou demais e foi parado. Se o instalador já tinha começado, ele termina sozinho."
                 : "O winget demorou demais para responder.");
-        }
-        return (p.ExitCode, await outTask + await errTask);
+        return (r.ExitCode, r.Output);
     }
 
     /// <summary>Última linha útil da saída (sem as barras de progresso).</summary>

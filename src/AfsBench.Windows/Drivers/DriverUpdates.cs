@@ -3,6 +3,7 @@
 // assinatura conferida com o arquivo travado até o instalador abrir, programas do Windows pelo caminho completo.
 using System.Diagnostics;
 using System.Management;
+using AfsBench.Windows.Processes;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
@@ -430,16 +431,10 @@ public static partial class DriverUpdates
         {
             var ps = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
             var script = Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(RestorePointScript));
-            var psi = new ProcessStartInfo(ps, $"-NoProfile -NonInteractive -EncodedCommand {script}") { UseShellExecute = false, CreateNoWindow = true };
-            using var p = Process.Start(psi)!;
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            try { await p.WaitForExitAsync(cts.Token); }
-            catch (OperationCanceledException)
-            {
-                try { p.Kill(entireProcessTree: true); } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            var r = await ExternalTool.RunAsync(ps, $"-NoProfile -NonInteractive -EncodedCommand {script}", TimeSpan.FromSeconds(60));
+            if (r.TimedOut)
                 return "Ponto de restauração não criado (o Windows demorou demais).";
-            }
-            return RestorePointMessage(p.ExitCode);
+            return RestorePointMessage(r.ExitCode);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -567,32 +562,41 @@ public static partial class DriverUpdates
 
     // ---------------- Backup ----------------
 
+    private static readonly TimeSpan BackupTimeout = TimeSpan.FromMinutes(30);
+
+    private static void TryDeleteDir(string dir)
+    {
+        try { Directory.Delete(dir, recursive: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     /// <summary>Copia todos os drivers de terceiros para uma pasta (pnputil), para reinstalar depois de formatar.</summary>
     public static async Task<string> BackupAsync(Action<string> progress, CancellationToken ct)
     {
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "AfsBench-Drivers", DateTime.Now.ToString("yyyyMMdd-HHmm", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(dir);
-        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "pnputil.exe"), $"/export-driver * \"{dir}\"")
-        { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-        using var p = Process.Start(psi)!;
         var n = 0;
-        string? line;
+        ToolResult r;
         try
         {
-            while ((line = await p.StandardOutput.ReadLineAsync(ct)) is not null)
-                if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
-                    progress($"Copiando drivers... {++n}");
-            await p.WaitForExitAsync(ct);
+            r = await ExternalTool.RunAsync("pnputil.exe", $"/export-driver * \"{dir}\"", BackupTimeout, ct,
+                new ToolOptions(OnLine: line =>
+                {
+                    if (line.Contains(".inf", StringComparison.OrdinalIgnoreCase))
+                        progress($"Copiando drivers... {++n}");
+                }));
         }
         catch (OperationCanceledException)
         {
             // Parar encerra o pnputil (ele só copia arquivos; nada do sistema muda) e apaga a cópia pela metade,
             // para ela não aparecer como "última cópia" depois.
-            try { p.Kill(entireProcessTree: true); p.WaitForExit(5000); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-            try { Directory.Delete(dir, recursive: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            TryDeleteDir(dir);
             throw;
+        }
+        if (r.TimedOut)
+        {
+            TryDeleteDir(dir);
+            return "A cópia dos drivers demorou demais e foi parada.";
         }
         var folders = Directory.GetDirectories(dir).Length;
         return folders > 0 ? $"{(folders == 1 ? "1 driver salvo" : $"{folders} drivers salvos")} em {dir}" : "Nada foi copiado.";
