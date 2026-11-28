@@ -354,9 +354,8 @@ public partial class App : Application
             overview.Chipset = () => OcGuide.Chipset(hardware.Inventory?.Board.Model, pciIds.IsValueCreated ? pciIds.Value : []);
             overview.Battery = () => batteryVm?.Cards.FirstOrDefault()?.Report.Metrics ?? [];
             machineLayout.Changed += _ => Dispatcher.UIThread.Post(overview.Refresh);
-            // USB e rede do mapa só são relidos com o Início na tela (ao abrir, relê na hora).
-            machineLayout.LiveActive = overview.IsShown;
-            overview.ShownChanged += shown => layoutService.LiveActive = shown;
+            // USB e rede do mapa só são relidos com o Início ou o Hardware na tela (que mostram isso); ao abrir, relê na hora.
+            machineLayout.LiveActive = true;
             // As fichas de Hardware > Peças usam o mesmo layout (PCIe, rede, monitores, instalação).
             hardware.Layout = () => layoutService.Current;
             hardware.Chipset = overview.Chipset;
@@ -774,6 +773,8 @@ public partial class App : Application
                 {
                     if (e.PropertyName == nameof(ShellViewModel.CurrentPage) && shell.CurrentPage is LibraryViewModel or EstimateViewModel or GamesViewModel)
                         libraryStep();
+                    if (e.PropertyName == nameof(ShellViewModel.CurrentPage) && machineLayout is { } layout)
+                        layout.LiveActive = shell.CurrentPage is OverviewViewModel or HardwareViewModel;
                 };
                 Later(TimeSpan.Zero, DispatcherPriority.Background, sensorsStep);
                 Later(TimeSpan.FromMilliseconds(1200), DispatcherPriority.Background, gamesStep);

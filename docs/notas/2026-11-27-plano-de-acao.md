@@ -209,27 +209,29 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 ## 10. Ainda falta: desempenho e estrutura (QA de 28/11)
 Detalhes em `2026-11-28-qa-desempenho-estrutura.md`.
 
+(28/11: feitos os itens riscados; pacote caiu de ~339 MB para ~181 MB. Modo leve: chave em Ajustes > Geral, desligado por padrão.)
+
 **Rápido e sem risco**
-- Tirar os 105 MB de arquivos de depuração do pacote
-- Remover o histórico de 600 leituras guardado sem uso
-- Completar o .gitignore e limpar cópias de trabalho e branches (com confirmação)
+- ~~Tirar os 105 MB de arquivos de depuração do pacote~~
+- ~~Remover o histórico de 600 leituras guardado sem uso~~
+- ~~Completar o .gitignore e limpar cópias de trabalho e branches (com confirmação)~~
 - Tirar a cópia do ResetExplode do git (deixar só link e crédito)
 
 **PC fraco**
-- Overlay redesenhando 30 vezes por segundo por causa da ventoinha animada
-- Brilho com desfoque nos números do overlay
-- "Modo leve" (sem efeitos) nas Configurações e no overlay
-- Aba Sensores trabalhando mesmo escondida
-- Biblioteca desenhando todas as capas com sombra; capas presas na memória
-- Sensores lidos a cada 1 s mesmo minimizado
-- Início e mapa da máquina fazendo leituras pesadas a cada 30 s
-- Captura de FPS com 64 MB reservados o tempo todo
-- Busca pesada de processos ao abrir um jogo
-- Overlay consultando a janela do jogo e pedindo "fique por cima" a cada atualização
+- ~~Overlay redesenhando 30 vezes por segundo por causa da ventoinha animada~~
+- ~~Brilho com desfoque nos números do overlay~~
+- ~~"Modo leve" (sem efeitos) nas Configurações e no overlay~~
+- ~~Aba Sensores trabalhando mesmo escondida~~
+- ~~Biblioteca desenhando todas as capas com sombra; capas presas na memória~~
+- ~~Sensores lidos a cada 1 s mesmo minimizado~~
+- ~~Início e mapa da máquina fazendo leituras pesadas a cada 30 s~~
+- ~~Captura de FPS com 64 MB reservados o tempo todo~~
+- ~~Busca pesada de processos ao abrir um jogo~~
+- ~~Overlay consultando a janela do jogo e pedindo "fique por cima" a cada atualização~~
 
 **Abrir mais rápido**
-- Tudo começa ao mesmo tempo ao abrir
-- Histórico de jogos lido de 2 a 4 vezes na abertura
+- ~~Tudo começa ao mesmo tempo ao abrir~~
+- ~~Histórico de jogos lido de 2 a 4 vezes na abertura~~
 
 **Organização do código**
 - Peça única para rodar programas externos (resolve vários "sem tempo limite")
