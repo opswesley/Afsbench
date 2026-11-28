@@ -18,48 +18,61 @@ public sealed class ShellViewModelTests : IDisposable
 
     private static SensorsViewModel Sens() => new(a => a());
 
-    // Tela de carregamento: a barra sobe com cada etapa, mostra a que falta e some quando todas terminam.
+    // Passos de 100 ms (como o App faz), devolvendo o maior pulo visto entre um passo e outro.
+    private static double Ticks(ShellViewModel shell, ref double ms, double seconds)
+    {
+        var maxJump = 0.0;
+        for (var end = ms + seconds * 1000; ms < end && shell.LoadingVisible; ms += 100)
+        {
+            var before = shell.LoadingPercent;
+            shell.LoadingTick(TimeSpan.FromMilliseconds(ms));
+            Assert.True(shell.LoadingPercent >= before, $"voltou em {ms} ms");
+            maxJump = Math.Max(maxJump, shell.LoadingPercent - before);
+        }
+        return maxJump;
+    }
+
+    // Tela de carregamento: as etapas prontas não fazem a barra pular; ela sobe aos poucos, mostra a etapa que falta
+    // e, com tudo pronto, completa e some.
     [Fact]
-    public void Loading_AdvancesByStep_AndHidesWhenDone()
+    public void Loading_RisesGradually_AndHidesWhenDone()
     {
         var shell = new ShellViewModel(() => true, Hw(), Sens());
         Assert.False(shell.LoadingVisible);
-        shell.BeginLoading([("sensores", "Abrindo os sensores", 60), ("pecas", "Lendo as peças", 40)]);
+        shell.BeginLoading([("sensores", "Abrindo os sensores", 60), ("pecas", "Lendo as peças", 40)], TimeSpan.FromSeconds(10));
         Assert.True(shell.LoadingVisible);
         Assert.Equal(0, shell.LoadingPercent);
-        Assert.Equal("Abrindo os sensores", shell.LoadingText);
-        shell.LoadingStepDone("sensores");
-        shell.LoadingStepDone("sensores"); // repetida não conta duas vezes
-        shell.LoadingStepDone("outra");    // desconhecida é ignorada
-        Assert.Equal(60, shell.LoadingPercent);
-        Assert.Equal("Lendo as peças", shell.LoadingText);
         shell.LoadingStepDone("pecas");
+        shell.LoadingStepDone("pecas"); // repetida não conta duas vezes
+        shell.LoadingStepDone("outra"); // desconhecida é ignorada
+        Assert.Equal(0, shell.LoadingPercent); // sem pulo: só sobe com o tempo
+        Assert.Equal("Abrindo os sensores", shell.LoadingText);
+        var ms = 0.0;
+        var jump = Ticks(shell, ref ms, 2);
+        Assert.True(jump <= ShellViewModel.LoadingStepMax + 1e-9, $"pulou {jump}");
+        Assert.InRange(shell.LoadingPercent, 20, 40);
+        shell.LoadingStepDone("sensores");
+        Assert.True(shell.LoadingVisible); // ainda completa a barra antes de sair
+        Ticks(shell, ref ms, 1);
         Assert.False(shell.LoadingVisible);
         Assert.Equal(100, shell.LoadingPercent);
     }
 
-    // A barra anda com o tempo enquanto espera os sensores (não fica parada em 40%), nunca volta e só chega a 100 no fim.
+    // Esperando os sensores além do normal: a barra continua subindo devagar, nunca volta e não chega a 100 sozinha.
     [Fact]
-    public void Loading_AdvancesWithTime_WhileWaiting()
+    public void Loading_KeepsCreeping_WhileWaiting()
     {
         var shell = new ShellViewModel(() => true, Hw(), Sens());
         shell.BeginLoading([("sensores", "Abrindo os sensores", 60), ("pecas", "Lendo as peças", 40)], TimeSpan.FromSeconds(10));
         shell.LoadingStepDone("pecas");
-        Assert.Equal(40, shell.LoadingPercent);
-        var last = shell.LoadingPercent;
-        foreach (var s in new[] { 5, 7, 9, 10, 15, 60 })
-        {
-            shell.LoadingTick(TimeSpan.FromSeconds(s));
-            Assert.True(shell.LoadingPercent >= last, $"voltou em {s} s");
-            last = shell.LoadingPercent;
-        }
+        var ms = 0.0;
+        Ticks(shell, ref ms, 60);
+        Assert.True(shell.LoadingVisible);
         Assert.True(shell.LoadingPercent is > 90 and < 100, $"{shell.LoadingPercent}");
         Assert.Equal(45, Math.Round(100 * ShellViewModel.TimeShare(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10))));
-        shell.LoadingStepDone("sensores");
-        Assert.False(shell.LoadingVisible);
     }
 
-    // Passou do tempo: a tela sai mesmo com etapa faltando (o resto termina por trás).
+    // Passou do tempo: a tela sai na hora, mesmo com etapa faltando (o resto termina por trás).
     [Fact]
     public void Loading_FinishHidesEvenIfStepsRemain()
     {

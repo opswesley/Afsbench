@@ -198,18 +198,36 @@ public sealed partial class ShellViewModel : ObservableObject
         loadingElapsed = TimeSpan.Zero;
         if (expected is { } e && e > TimeSpan.Zero)
             loadingExpected = e;
+        loadingTarget = 0;
+        loadingFinishing = false;
         LoadingPercent = 0;
         LoadingVisible = steps.Count > 0;
         UpdateLoading();
     }
 
-    /// <summary>Passou tempo desde o começo da abertura (chamado pelo App umas 10 vezes por segundo): a barra anda.</summary>
+    /// <summary>Quanto a barra sobe, no máximo, a cada passo (10 por segundo): 15% por segundo, sem pulos.</summary>
+    public const double LoadingStepMax = 1.5;
+
+    /// <summary>No fim (tudo pronto), a barra completa rápido: 100% em menos de meio segundo.</summary>
+    public const double LoadingFinishStep = 15;
+
+    private double loadingTarget;
+    private bool loadingFinishing;
+
+    /// <summary>
+    /// Passou tempo desde o começo da abertura (chamado pelo App 10 vezes por segundo): a barra sobe aos poucos até
+    /// onde o tempo e as etapas prontas deixam, nunca pulando. Com tudo pronto, completa e a tela sai.
+    /// </summary>
     public void LoadingTick(TimeSpan elapsed)
     {
         if (!LoadingVisible)
             return;
         loadingElapsed = elapsed;
         UpdateLoading();
+        var step = loadingFinishing ? LoadingFinishStep : LoadingStepMax;
+        LoadingPercent = Math.Min(loadingTarget, LoadingPercent + step);
+        if (loadingFinishing && LoadingPercent >= 100)
+            LoadingVisible = false;
     }
 
     /// <summary>
@@ -227,13 +245,12 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (!LoadingVisible || !loadingSteps.Any(s => s.Key == key) || !loadingDone.Add(key))
             return;
-        if (loadingSteps.All(s => loadingDone.Contains(s.Key)))
-            FinishLoading();
-        else
-            UpdateLoading();
+        // Tudo pronto: a barra completa nos próximos passos (sem pular de uma vez) e a tela sai.
+        loadingFinishing = loadingSteps.All(s => loadingDone.Contains(s.Key));
+        UpdateLoading();
     }
 
-    /// <summary>Tira a tela de carregamento (tudo pronto ou passou do tempo: o que faltar termina por trás).</summary>
+    /// <summary>Tira a tela de carregamento na hora (passou do tempo: o que faltar termina por trás).</summary>
     public void FinishLoading()
     {
         LoadingPercent = 100;
@@ -242,11 +259,17 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private void UpdateLoading()
     {
+        if (loadingFinishing)
+        {
+            loadingTarget = 100;
+            LoadingText = "Pronto!";
+            return;
+        }
         var total = Math.Max(1, loadingSteps.Sum(s => s.Weight));
         var done = 100.0 * loadingSteps.Where(s => loadingDone.Contains(s.Key)).Sum(s => s.Weight) / total;
-        // O tempo leva a barra até perto do fim; as etapas que terminam garantem pelo menos a parte delas. Nunca volta.
+        // Até onde a barra pode ir: o tempo leva até perto do fim, e as etapas prontas garantem pelo menos a parte delas.
         var byTime = 100.0 * TimeShare(loadingElapsed, loadingExpected);
-        LoadingPercent = Math.Max(LoadingPercent, Math.Min(99, Math.Round(Math.Max(done, byTime))));
+        loadingTarget = Math.Max(loadingTarget, Math.Min(99, Math.Max(done, byTime)));
         LoadingText = loadingSteps.FirstOrDefault(s => !loadingDone.Contains(s.Key)).Text ?? "Quase pronto...";
     }
 
