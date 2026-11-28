@@ -85,7 +85,7 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - ~~Desligar o "modo jogo" estraga a configuração do mouse (valores devolvidos na ordem errada)~~ (28/11)
 - ~~O programa pode fechar sozinho sem registro: falta uma proteção geral contra erros~~ (28/11: erro inesperado vai para o log, aparece um aviso no canto da tela e o programa continua aberto)
   - Ainda falta: os botões que só tratam um tipo de erro (Testes, Programas, Biblioteca, Otimização) mostrarem a mensagem certa na própria tela
-- Ao fechar, um erro no meio pula o resto da limpeza (e a leitura dos sensores não tem tempo limite)
+- ~~Ao fechar, um erro no meio pula o resto da limpeza (e a leitura dos sensores não tem tempo limite)~~ (28/11: cada passo roda sozinho, os que podem travar têm tempo limite, e a DLL da NVIDIA só é liberada depois dos sensores)
 - Brecha de segurança: winget e instaladores rodados como administrador de pastas que qualquer programa pode trocar
 - Limites de temperatura abaixo de 50 °C são subidos para 50 °C sem avisar (não é perigoso, só a tela mostra um valor e o programa usa outro; corrigir avisando "o mínimo é 50 °C" ou não deixando escolher menos)
 
