@@ -174,7 +174,7 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 ## 8. Ainda falta: testes e organização
 - ~~Testes que faltam: processo de GPU, captura de FPS, PawnIO, driver reiniciando, fechamento, sensor absurdo, RAM baixa, arquivo importado malfeito~~ (28/11; o de sensor absurdo achou um bug: NaN, 0 ou 255 enganavam a proteção de temperatura. Corrigido.)
 - ~~Uns 15 testes que às vezes falham com o PC ocupado~~ (folgas de tempo maiores, sem perder o que conferem)
-- Sem cópia do git fora do PC (se o disco morrer, perde tudo): **decisão do Lucas**
+- Sem cópia do git fora do PC (se o disco morrer, perde tudo): Lucas decidiu ver depois (28/11)
 - Branches antigas para apagar (fase1, fase3, fase4, fase6, as fix/* de 27/11, as worktree-agent-*) e as cópias de trabalho em `D:\Afsbench-wt` e `.claude\worktrees`: **precisa da confirmação do Lucas**
 - ~~Sem README; .gitignore não ignora logs~~ (README.md e CLAUDE.md criados)
 
