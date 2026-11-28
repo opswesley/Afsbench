@@ -1,0 +1,205 @@
+using AfsBench.App.Logging;
+using AfsBench.App.Overlay;
+using AfsBench.App.ViewModels;
+using AfsBench.App.Views;
+using AfsBench.Core.Formatting;
+using AfsBench.Core.Games;
+using AfsBench.Core.Hardware;
+using AfsBench.Core.Reports;
+using AfsBench.Core.Sensors;
+using AfsBench.Core.Settings;
+using AfsBench.Core.Storage;
+using AfsBench.Core.Testing;
+using AfsBench.Windows;
+using AfsBench.Windows.Drivers;
+using AfsBench.Windows.Games;
+using AfsBench.Windows.Inventory;
+using AfsBench.Windows.Sensors;
+using AfsBench.Windows.Testing;
+using AfsBench.Core.Benchmarks;
+using AfsBench.Core.Sharing;
+using AfsBench.Core.Benchmarks.Engines;
+using AfsBench.Windows.Benchmarks;
+using AfsBench.Core.Optimization;
+using AfsBench.Windows.Optimization;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
+
+namespace AfsBench.App;
+
+public partial class App
+{
+    /// <summary>Pastas, configurações, log e proteção contra erro não tratado: a primeira coisa que sobe.</summary>
+    private void InitCoreServices()
+    {
+        paths = AppPaths.Default;
+        settings = new SettingsStore(paths).Load();
+        loggerFactory = LoggerFactory.Create(b => b.AddProvider(new FileLoggerProvider(paths.LogsDir)));
+        log = loggerFactory.CreateLogger<App>();
+        // Erro que nenhuma tela tratou: vai para o log e vira um aviso, em vez de o programa sumir sem registro.
+        AfsBench.App.Logging.CrashGuard.Install(loggerFactory.CreateLogger("Erros"), message =>
+        {
+            toast ??= new AfsBench.App.Devices.ToastWindow();
+            toast.Notify("Algo deu errado", $"O AfsBench continuou aberto e anotou o erro no log. ({message})", "Icon.alert");
+        });
+        // Explorer pelo caminho completo (C:\Windows\explorer.exe), nunca procurado pelo PATH.
+        explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        log.LogInformation("AfsBench iniciado (administrador: {Elevated})", AdminStatus.IsElevated());
+    }
+
+    // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
+    private void RevealInExplorer(string file)
+    {
+        try { System.Diagnostics.Process.Start(explorerPath, $"/select,\"{file}\""); }
+        catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
+    }
+
+    // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os
+    // endereços fixos do SocialLinks passam; o endereço vai como um argumento só, sem montar linha de comando.
+    private void OpenSocialUrl(Uri url)
+    {
+        if (!AfsBench.Core.Social.SocialLinks.IsAllowed(url))
+            return;
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(explorerPath) { UseShellExecute = false };
+            psi.ArgumentList.Add(url.AbsoluteUri);
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+        }
+        catch (Exception ex) { log.LogWarning(ex, "Não foi possível abrir {Url}", url); }
+    }
+
+    // Instaladores de aberturas anteriores que não foram apagados (o programa fechou no meio, por exemplo).
+    // (roda no passo "depois" da abertura escalonada, não junto com a janela)
+    private void CleanDownloads() => _ = Task.Run(() => AfsBench.Windows.Security.ProtectedFolder.CleanLeftovers(AfsBench.Windows.Drivers.DriverUpdates.DownloadFolder));
+
+    private void Post(Action a)
+    {
+        // Mede quanto a tela demora para atender: se passar de 1 s, os números da live travam.
+        var queued = Environment.TickCount64;
+        Dispatcher.UIThread.Post(() =>
+        {
+            var waited = Environment.TickCount64 - queued;
+            if (waited > 1000 && Environment.TickCount64 - lastUiWarning > 10_000)
+            {
+                lastUiWarning = Environment.TickCount64;
+                uiLog.LogWarning("Tela atrasada: atualização esperou {Waited} ms", waited);
+            }
+            a();
+        });
+    }
+
+    // Nome da placa: a que está trabalhando agora (integrada + dedicada), senão a primeira do inventário.
+    private (string? Gpu, string? Cpu) GamePartNames() =>
+        ((engine?.Latest is { } snap ? SensorPicker.MainGpuName(snap) : null) ?? hardware.Inventory?.Gpus.FirstOrDefault()?.Name,
+         hardware.Inventory?.Cpus.FirstOrDefault()?.Name);
+
+    private void WarmGameWindows() => _ = Task.Run(gameWindows.WarmUp); // lê Steam, Epic, GOG e Ubisoft em segundo plano
+
+    // Disco e carregamento: na unidade do Windows usa a pasta do AfsBench; em outra unidade, uma pasta própria nela.
+    private string BenchDir(string? root, string name) =>
+        root is null || root.Equals(Path.GetPathRoot(paths.Root), StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(paths.Root, name)
+            : Path.Combine(root, "AfsBench-" + name);
+
+    private IBenchmarkEngine EngineFor(BenchmarkDefinition d, string? drive, long diskMb) =>
+        d == BenchmarkCatalog.CpuMulti ? new CpuRenderEngine(Environment.ProcessorCount)
+        : d == BenchmarkCatalog.CpuSingle ? new CpuRenderEngine(1)
+        : d == BenchmarkCatalog.CpuGame ? new CpuGameEngine()
+        : d == BenchmarkCatalog.GpuScene ? new GpuChildEngine(GpuChild.Scene, Environment.ProcessPath!, GpuTarget.Pick(hardware.Inventory)?.Name)
+        : d == BenchmarkCatalog.GpuRt ? new GpuChildEngine(GpuChild.Raytrace, Environment.ProcessPath!, GpuTarget.Pick(hardware.Inventory)?.Name)
+        : d == BenchmarkCatalog.MapLoad ? new MapLoadEngine(BenchDir(drive, "bench-carregamento"))
+        : d == BenchmarkCatalog.RamBandwidth ? MemorySpeedEngine.Bandwidth()
+        : d == BenchmarkCatalog.RamLatency ? MemorySpeedEngine.Latency()
+        : new DiskEngine(BenchDir(drive, "bench-disco"), diskMb);
+
+    private GuardLimits BenchLimits() => new(
+        ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
+
+    // Partidas de programas que não são jogo (salvas antes de entrarem na lista, ou marcadas com NÃO É JOGO) ficam fora do relatório.
+    // A lista de ignorados vem de uma leitura só, guardada por 2 s (uma por item lia o arquivo de novo e podia falhar).
+    private bool IsGame(GameInfo g)
+    {
+        if (GameDetector.DefaultExcluded.Contains(g.ExeName))
+            return false;
+        lock (ignoredLock)
+        {
+            if (DateTime.UtcNow - ignoredSnap.At > TimeSpan.FromSeconds(2))
+                ignoredSnap = (DateTime.UtcNow, new HashSet<string>(settingsStore.Load().IgnoredGames, StringComparer.OrdinalIgnoreCase));
+            return !ignoredSnap.Set.Contains(g.ExeName);
+        }
+    }
+
+    // Jogos das lojas mais os adicionados à mão (abrem pelo Explorer, como os outros).
+    private IReadOnlyList<LibraryGame> LibraryScan() =>
+    [
+        .. StoreLibrary.Scan(),
+        .. settingsStore.Load().ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name,
+            m.Store ?? LibraryRow.ManualStore, m.Path, Manual: true)),
+    ];
+
+    private void WarmPciIds() => _ = Task.Run(() => pciIds.Value);
+
+    // Compatibilidade de overclock na BIOS para o relatório completo.
+    private OcGuideResult OcReport()
+    {
+        var inv = hardware.Inventory ?? new InventoryStore(paths).Load();
+        var board = inv?.Board;
+        return OcGuide.Build(inv?.Cpus.FirstOrDefault()?.Name, board?.Manufacturer, board?.Model,
+            OcGuide.Chipset(board?.Model, pciIds.Value), BatteryPresence.HasBattery());
+    }
+
+    // Plano de energia que ficou trocado por um JOGAR (o AfsBench caiu ou fechou com o jogo aberto): volta.
+    private void RestorePlan() => _ = Task.Run(launcher.RestorePlanIfMarked);
+
+    private async Task<string?> PickExe(string title)
+    {
+        if (desktop.MainWindow?.StorageProvider is not { } sp)
+            return null;
+        var picked = await sp.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Programa") { Patterns = ["*.exe"] }],
+        });
+        return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+    }
+
+    private async Task<string?> PickBundle()
+    {
+        if (desktop.MainWindow?.StorageProvider is not { } sp)
+            return null;
+        var picked = await sp.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+        {
+            Title = "Importar resultado do AfsBench",
+            AllowMultiple = false,
+            FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Resultado do AfsBench") { Patterns = ["*" + ResultBundle.Extension] }],
+        });
+        return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+    }
+
+    private void RefreshBattery() => _ = batteryVm?.RefreshAsync();
+
+    private void LoadLibrary() => _ = library.RefreshAsync().ContinueWith(_ => libraryReady.TrySetResult(), TaskScheduler.Default);
+
+    private (DateTime At, HashSet<string> Set) ignoredSnap = (DateTime.MinValue, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+    private readonly object ignoredLock = new();
+
+    private void LogOptimization(string what, OptimizationReport r) =>
+        optimizationLog?.LogInformation("{What}: {Done}{Warnings}", what, string.Join("; ", r.Done),
+            r.Warnings.Count > 0 ? " | avisos: " + string.Join(" ", r.Warnings) : "");
+
+    /// <summary>Pixels BGRA do ícone viram uma imagem da tela.</summary>
+    private static Avalonia.Media.Imaging.WriteableBitmap ToBitmap(IconPixels px)
+    {
+        var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(px.Width, px.Height), new Vector(96, 96),
+            Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
+        using var fb = bmp.Lock();
+        for (var y = 0; y < px.Height; y++)
+            System.Runtime.InteropServices.Marshal.Copy(px.Bgra, y * px.Width * 4, fb.Address + y * fb.RowBytes, px.Width * 4);
+        return bmp;
+    }
+}
