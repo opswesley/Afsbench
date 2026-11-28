@@ -68,6 +68,19 @@ public class MonitoringEngineTests
     }
 
     [Fact]
+    public async Task Engine_SetInterval_ChangesPaceWhileRunning()
+    {
+        await using var engine = CreateEngine();
+        engine.SetInterval(TimeSpan.FromSeconds(3)); // antes de começar: sem efeito
+        Assert.Equal(TimeSpan.Zero, engine.Interval);
+        engine.Start(TimeSpan.FromSeconds(1));
+        engine.SetInterval(TimeSpan.FromSeconds(3));
+        Assert.Equal(TimeSpan.FromSeconds(3), engine.Interval);
+        engine.SetInterval(TimeSpan.Zero); // inválido: ignorado
+        Assert.Equal(TimeSpan.FromSeconds(3), engine.Interval);
+    }
+
+    [Fact]
     public async Task Engine_PublishesSnapshotEachTick()
     {
         await using var engine = CreateEngine();

@@ -172,7 +172,7 @@ public sealed partial class HardwareViewModel(
     /// Mostra o inventário salvo na hora; depois, em segundo plano, confere se alguma peça mudou.
     /// Se mudou, só avisa — quem decide analisar de novo é o usuário.
     /// </summary>
-    public async Task InitializeAsync()
+    public async Task InitializeAsync(TimeSpan verifyDelay = default)
     {
         _ = RefreshDrivesAsync();
         var saved = store.Load();
@@ -186,7 +186,10 @@ public sealed partial class HardwareViewModel(
         try
         {
             Show(saved);
+            // A conferência completa pelo Windows (WMI) pesa no disco: na abertura espera um pouco, depois da janela e dos sensores.
             var gen = analyzeGen;
+            if (verifyDelay > TimeSpan.Zero)
+                await Task.Delay(verifyDelay);
             var current = await collector.CollectAsync(CancellationToken.None);
             if (gen != analyzeGen || IsBusy)
                 return;

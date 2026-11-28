@@ -11,6 +11,9 @@ internal sealed partial class GameJsonContext : JsonSerializerContext;
 /// <summary>Partidas e capturas em %LocalAppData%\AfsBench\jogos, um JSON por registro (o id é o nome do arquivo).</summary>
 public sealed class GameStore(AppPaths paths)
 {
+    private readonly HistoryCache<GameSessionRecord> sessionsCache = new();
+    private readonly HistoryCache<CaptureRecord> capturesCache = new();
+
     public string SessionsDir => Path.Combine(paths.Root, "jogos", "sessoes");
     public string CapturesDir => Path.Combine(paths.Root, "jogos", "capturas");
 
@@ -24,6 +27,7 @@ public sealed class GameStore(AppPaths paths)
     {
         var file = File(SessionsDir, r.Id);
         JsonFileStore.Save(file, r, GameJsonContext.Default.GameSessionRecord);
+        sessionsCache.Invalidate();
         return file;
     }
 
@@ -31,16 +35,18 @@ public sealed class GameStore(AppPaths paths)
     {
         var file = File(CapturesDir, r.Id);
         JsonFileStore.Save(file, r, GameJsonContext.Default.CaptureRecord);
+        capturesCache.Invalidate();
         return file;
     }
 
+    /// <summary>Lida uma vez e guardada: salvar ou apagar invalida, e mudança de arquivo na pasta (importação) também.</summary>
     public IReadOnlyList<GameSessionRecord> LoadSessions() =>
-        Load(SessionsDir, f => JsonFileStore.TryLoad(f, GameJsonContext.Default.GameSessionRecord))
-            .OrderByDescending(r => r.StartedAt).ToList();
+        sessionsCache.Get(() => Stamp(SessionsDir), () => Load(SessionsDir, f => JsonFileStore.TryLoad(f, GameJsonContext.Default.GameSessionRecord))
+            .OrderByDescending(r => r.StartedAt).ToList());
 
     public IReadOnlyList<CaptureRecord> LoadCaptures() =>
-        Load(CapturesDir, f => JsonFileStore.TryLoad(f, GameJsonContext.Default.CaptureRecord))
-            .OrderByDescending(r => r.StartedAt).ToList();
+        capturesCache.Get(() => Stamp(CapturesDir), () => Load(CapturesDir, f => JsonFileStore.TryLoad(f, GameJsonContext.Default.CaptureRecord))
+            .OrderByDescending(r => r.StartedAt).ToList());
 
     public void UpdateNote(string captureId, string? note)
     {
@@ -54,7 +60,12 @@ public sealed class GameStore(AppPaths paths)
         var file = File(CapturesDir, captureId);
         if (System.IO.File.Exists(file))
             System.IO.File.Delete(file);
+        capturesCache.Invalidate();
     }
+
+    /// <summary>Hora de alteração da pasta: muda quando um arquivo entra, sai ou é trocado.</summary>
+    private static string? Stamp(string dir) =>
+        Directory.Exists(dir) ? Directory.GetLastWriteTimeUtc(dir).Ticks.ToString() : null;
 
     private static string File(string dir, string id) => Path.Combine(dir, Path.GetFileName(id) + ".json");
 
