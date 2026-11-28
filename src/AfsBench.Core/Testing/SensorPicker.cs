@@ -7,7 +7,7 @@ public static class SensorPicker
 {
     /// <summary>Temperatura mais alta entre os núcleos e o encapsulamento da CPU (a "distância até o TjMax" não é temperatura).</summary>
     public static double? CpuTemp(SensorSnapshot s) =>
-        Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Temperature && !r.Name.Contains("Distance", StringComparison.Ordinal));
+        Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Temperature && !r.Name.Contains("Distance", StringComparison.Ordinal) && PlausibleTemp(r.Value));
 
     /// <summary>Temperatura do núcleo da GPU. Memória e hotspot trabalham mais quentes e têm outros limites.</summary>
     public static double? GpuTemp(SensorSnapshot s) => GpuTemp(s, null);
@@ -19,7 +19,7 @@ public static class SensorPicker
     public static double? GpuTemp(SensorSnapshot s, string? gpuName)
     {
         var only = !string.IsNullOrWhiteSpace(gpuName) && s.Readings.Any(r => r.ComponentType == "GPU" && SameGpu(r.ComponentName, gpuName!));
-        bool Of(SensorReading r) => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && (!only || SameGpu(r.ComponentName, gpuName!));
+        bool Of(SensorReading r) => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && PlausibleTemp(r.Value) && (!only || SameGpu(r.ComponentName, gpuName!));
         return Max(s, r => Of(r) && r.Name == "GPU Core")
             ?? Max(s, r => Of(r) && !r.Name.Contains("Memory", StringComparison.Ordinal) && !r.Name.Contains("Hot", StringComparison.Ordinal));
     }
@@ -75,11 +75,17 @@ public static class SensorPicker
     public static double? RamUsedGb(SensorSnapshot s) => Max(s, r => r.ComponentId == "/ram" && r.Kind == SensorKind.Data && r.Name == "Memory Used");
     public static double? VramUsedMb(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.SmallData && r.Name == "GPU Memory Used");
 
+    /// <summary>
+    /// Temperatura que pode ser de verdade num chip ligado (acima de 0 °C e até 150 °C). Sensor com defeito manda 0,
+    /// -128, 255 ou NaN: esses ficam de fora, para não esconder a leitura boa dos outros núcleos nem enganar a proteção.
+    /// </summary>
+    public static bool PlausibleTemp(double? v) => v is { } t && double.IsFinite(t) && t > 0 && t <= 150;
+
     private static double? Max(SensorSnapshot s, Func<SensorReading, bool> filter)
     {
         double? max = null;
         foreach (var r in s.Readings)
-            if (filter(r) && r.Value is { } v && (max is null || v > max))
+            if (filter(r) && r.Value is { } v && double.IsFinite(v) && (max is null || v > max))
                 max = v;
         return max;
     }

@@ -7,7 +7,7 @@ public class CpuRamStressTests
 {
     private static async Task WaitUntil(Func<bool> condition)
     {
-        for (var i = 0; i < 300 && !condition(); i++)
+        for (var i = 0; i < 2000 && !condition(); i++) // até 20 s com o PC ocupado; só espera o necessário
             await Task.Delay(10, TestContext.Current.CancellationToken);
     }
 

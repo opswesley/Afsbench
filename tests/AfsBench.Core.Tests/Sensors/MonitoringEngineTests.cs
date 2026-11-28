@@ -62,7 +62,7 @@ public class MonitoringEngineTests
 
     private static async Task WaitUntil(Func<bool> condition)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        var deadline = DateTime.UtcNow.AddSeconds(20); // folga para PC ocupado: só espera o necessário
         while (!condition() && DateTime.UtcNow < deadline)
             await Task.Delay(5, TestContext.Current.CancellationToken);
     }

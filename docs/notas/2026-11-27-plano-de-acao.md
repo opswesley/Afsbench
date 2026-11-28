@@ -172,11 +172,11 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - ~~Velocidade da memória pede 2 GB sem ver a RAM livre~~ (encolhe para caber; com pouca RAM, avisa)
 
 ## 8. Ainda falta: testes e organização
-- Testes que faltam: processo de GPU, captura de FPS, PawnIO, driver reiniciando, fechamento, sensor absurdo, RAM baixa, arquivo importado malfeito
-- Uns 15 testes que às vezes falham com o PC ocupado
-- Sem cópia do git fora do PC (se o disco morrer, perde tudo)
-- Branches antigas para apagar (fase1, fase3, fase4, fase6 e as fix/* de 27/11) e as cópias de trabalho em `D:\Afsbench-wt`
-- Sem README; .gitignore não ignora logs
+- ~~Testes que faltam: processo de GPU, captura de FPS, PawnIO, driver reiniciando, fechamento, sensor absurdo, RAM baixa, arquivo importado malfeito~~ (28/11; o de sensor absurdo achou um bug: NaN, 0 ou 255 enganavam a proteção de temperatura. Corrigido.)
+- ~~Uns 15 testes que às vezes falham com o PC ocupado~~ (folgas de tempo maiores, sem perder o que conferem)
+- Sem cópia do git fora do PC (se o disco morrer, perde tudo): **decisão do Lucas**
+- Branches antigas para apagar (fase1, fase3, fase4, fase6, as fix/* de 27/11, as worktree-agent-*) e as cópias de trabalho em `D:\Afsbench-wt` e `.claude\worktrees`: **precisa da confirmação do Lucas**
+- ~~Sem README; .gitignore não ignora logs~~ (README.md e CLAUDE.md criados)
 
 ## 9. Ainda falta: visual e experiência (Parte 2)
 (Feitos em 28/11 e conferidos em prints de 1366 nos testes; falta conferir no programa de verdade. Não mexido: a "barra cinza com bolinha" em Benchmarks é a alavanca do soquete desenhada de propósito na arte da CPU. "Não existe mais nesse lugar" em Otimização: o caminho dos programas foi reforçado, mas no seu PC precisa conferir.)

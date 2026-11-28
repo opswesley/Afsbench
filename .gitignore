@@ -5,3 +5,8 @@ publish/
 *.user
 TestResults/
 .superpowers/
+# Logs, temporários e cópias de trabalho dos agentes
+*.log
+*.tmp
+.claude/worktrees/
+.claude/settings.local.json

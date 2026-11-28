@@ -346,6 +346,16 @@ public sealed class GameTrackerTests : IDisposable
         Assert.Equal("game", tracker.Live.Game?.ExeName);
     }
 
+    // A captura de FPS caiu e não voltou: o rastreador avisa (a tela de Jogos mostra), em vez de ficar sem FPS calado.
+    [Fact]
+    public void FrameSourceStops_TrackerTellsTheScreen()
+    {
+        string? reason = null;
+        tracker.FramesStopped += r => reason = r;
+        frames.Fail("a captura do Windows foi fechada");
+        Assert.Equal("a captura do Windows foi fechada", reason);
+    }
+
     private sealed class FakeFrames : IFrameSource
     {
         public event Action<int, double>? Present;
@@ -357,6 +367,8 @@ public sealed class GameTrackerTests : IDisposable
         public bool? ComposedByWindows(int pid) => Composed;
         public string? Start() => null;
         public void Emit(int pid, double t) => Present?.Invoke(pid, t);
+        public event Action<string>? Stopped;
+        public void Fail(string reason) => Stopped?.Invoke(reason);
         public void Dispose() { }
     }
 

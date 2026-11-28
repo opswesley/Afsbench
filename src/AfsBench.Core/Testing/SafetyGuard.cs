@@ -57,7 +57,8 @@ public sealed class SafetyGuard(TestLoads loads, GuardLimits limits)
 
     private static GuardDecision? Check(string part, double? temp, double limit, ref int missing, List<string> warnings)
     {
-        if (temp is not { } t)
+        // Valor impossível (NaN, 0, 255) conta como sem leitura: senão ele nunca passa do limite e a proteção fica cega.
+        if (temp is not { } t || !SensorPicker.PlausibleTemp(t))
         {
             missing++;
             if (missing >= MaxMissingReadings)

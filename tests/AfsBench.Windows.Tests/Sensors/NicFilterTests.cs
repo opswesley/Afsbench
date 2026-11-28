@@ -112,7 +112,7 @@ public class NicFilterTests
         var watch = Stopwatch.StartNew();
         var readings = new List<SensorReading>();
         LhmSensorProvider.ReadAll([cpu, nic], f, readings);
-        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), $"esperou {watch.Elapsed}");
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), $"esperou {watch.Elapsed}"); // a rede travada seguraria 10 s
         Assert.Equal(40, Assert.Single(readings).Value);
         release.Set();
     }

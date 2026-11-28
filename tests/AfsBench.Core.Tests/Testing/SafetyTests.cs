@@ -136,4 +136,28 @@ public class SafetyGuardTests
         Assert.Equal("O Windows registrou 1 erro de hardware durante o teste.", Guard().Evaluate(Read(hwErrors: 1)).Message);
 
     [Fact] public void GpuWindowClosed_Stops() => Assert.Equal(GuardLevel.Stop, Guard(gpu: true).Evaluate(Read(gpuClosed: true)).Level);
+
+    // Sensor com defeito (NaN, 0, 255): antes NaN nunca passava do limite e o teste seguia sem proteção.
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(0.0)]
+    [InlineData(-128.0)]
+    [InlineData(255.0)]
+    public void AbsurdReading_CountsAsMissing_AndStopsOnSecond(double absurd)
+    {
+        var g = Guard();
+        Assert.Equal(GuardLevel.Warning, g.Evaluate(Read(cpu: absurd)).Level);
+        Assert.Equal(GuardLevel.Stop, g.Evaluate(Read(cpu: absurd)).Level);
+    }
+
+    // Um núcleo com defeito não esconde a leitura boa dos outros.
+    [Fact]
+    public void OneBrokenCore_DoesNotHideTheOthers()
+    {
+        var s = ThermalLimitsTests.Snap(
+            ThermalLimitsTests.R("a", "CPU", SensorKind.Temperature, "CPU Core #1", double.NaN),
+            ThermalLimitsTests.R("b", "CPU", SensorKind.Temperature, "CPU Core #2", 255),
+            ThermalLimitsTests.R("c", "CPU", SensorKind.Temperature, "CPU Core #3", 78));
+        Assert.Equal(78, SensorPicker.CpuTemp(s));
+    }
 }

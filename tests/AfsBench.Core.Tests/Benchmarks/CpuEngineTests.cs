@@ -11,7 +11,7 @@ public sealed class CpuEngineTests
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var pass = new CpuRenderEngine(1).RunPass(TimeSpan.FromMilliseconds(400), CancellationToken.None);
         Assert.True(pass.Score > 0);
-        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"demorou {sw.Elapsed}");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(10), $"demorou {sw.Elapsed}"); // folga para PC ocupado
     }
 
     [Fact]
@@ -20,7 +20,7 @@ public sealed class CpuEngineTests
         using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(100));
         var sw = System.Diagnostics.Stopwatch.StartNew();
         new CpuRenderEngine(2).RunPass(TimeSpan.FromSeconds(30), cts.Token);
-        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"demorou {sw.Elapsed}");
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(8), $"demorou {sw.Elapsed}"); // sem parar, levaria 30 s
     }
 
     [Fact]
