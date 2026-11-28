@@ -1,0 +1,193 @@
+# Plano de ação do AfsBench (27/11/2026)
+
+Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risco = ainda falta.
+"Falta conferir no PC" = corrigido no código e nos testes, mas ainda não testado no programa de verdade.
+
+## Resumo
+- Feito hoje: os 8 graves da proteção de temperatura, todos os médios e os baixos da Parte 3, e o ícone na barra de tarefas.
+- Falta: quase tudo das Partes 1 e 2 (a primeira QA), mais testar no PC o que foi corrigido.
+
+---
+
+## 1. Proteção de temperatura (Parte 3, graves)
+- ~~Estabilidade da memória (Benchmarks > Memória) sem proteção de temperatura~~
+- ~~Teste da Memória RAM com proteção mais fraca (sensor sumindo, sem conferir antes de começar)~~
+- ~~"Proteger a placa de vídeo" marcava sempre a primeira placa da lista~~
+- ~~Com duas placas, a proteção podia ler a temperatura da placa errada~~
+- ~~Um erro na leitura dos sensores matava a leitura para sempre~~
+- ~~Intervalo de leitura longo deixava a proteção lenta (agora vai no máximo até 1 s)~~
+- ~~Parar CPU e placa juntas era lento~~
+- ~~Parada por temperatura num benchmark de GPU travava os sensores por até 3 s~~
+- ~~TjMax absurdo do sensor (ex.: 200 °C) virava o limite (agora usa 85 °C)~~
+
+## 2. Médios (Parte 3)
+**Leitura e dados**
+- ~~Intel lido como Ryzen no FPS esperado (i7-7700 virava Ryzen 7 7700)~~
+- ~~Arquivo corrompido renomeado de novo a cada leitura~~
+- ~~Pasta da Steam vazia apagava todos os jogos da Biblioteca~~
+- ~~Minecraft Bedrock sumia com o launcher antigo~~
+- ~~Aviso falso de monitor (59,94 Hz "aceita 60 Hz", "está em 1 Hz")~~
+- ~~Dicas de canais de memória erradas~~
+- ~~Saúde do disco: "Vida 100%" sem leitura, SSDs iguais trocando dados, limite de 20% diferente~~
+- ~~Erros de hardware "corrigidos" (WHEA informativo) paravam o teste~~
+- ~~Intel Arc e Radeon Vega tratadas como vídeo integrado~~
+- ~~Jogo abaixo de 20 FPS nunca detectado~~
+- ~~Minimizar o jogo por 10 s dividia a partida em duas~~
+- ~~Jogo em segundo plano impedia detectar um jogo novo~~
+- ~~Travadas de mais de 1 s e segundos muito baixos sumiam do mínimo e do 1% baixo~~
+- ~~"LIMITADO PELA CPU" nunca aparecia em placas sem leitura de uso~~
+
+**Telas presas ou erradas**
+- ~~DNS: linhas presas em "testando..." e aplicar durante o teste sem aviso~~
+- ~~Drivers: Game Ready e Studio misturados, "Lendo a placa-mãe..." para sempre, "Verificar" sem internet derrubava~~
+- ~~Rede e Bateria derrubavam o programa sem internet ou com bateria com defeito~~
+- ~~Programas: linha presa em "instalando..." depois de Parar~~
+- ~~Biblioteca: jogo adicionado sem cartão, capa que falhou nunca mais buscada, overlay ligado se o jogo não abrisse~~
+- ~~Placa de vídeo: "Lendo a placa..." para sempre e dados da NVIDIA "sem leitura" a sessão toda~~
+- ~~Perfil da placa: erro parcial apagava a anotação de volta~~
+- ~~Primeira abertura: aba Placa de vídeo e proteção vazias~~
+- ~~Sensor parado: Início, Placa de vídeo e overlay mostravam o último valor como ao vivo~~
+- ~~Fechar durante "Ligar modo jogo" deixava ajustes aplicados~~
+- ~~Relatório e Biblioteca liam as configurações do disco fora da hora~~
+
+## 3. Baixos (Parte 3)
+- ~~Comparar: "igual" ao lado de "+2%"~~
+- ~~Configurações: mensagem de erro presa e segundo Esc engolido~~
+- ~~Hardware: "Ler de novo" atropelando e pendrive fora da lista~~
+- ~~Dois monitores com Hz e nome trocados; tipo "outro" virando "Tela do notebook"~~
+- ~~FPS esperado sem internet baixando capas a cada filtro~~
+- ~~"-vulkan" não adicionado quando já existia "-force-vulkan"~~
+- Hz escolhidos ignorados em jogos Unity e Unreal (não tem jeito confiável, ficou de fora)
+- ~~"FIFA_23" virando "Fifa 23"; nome do .exe no lugar do nome da loja~~
+- ~~Velocidade de disco em MiB/s mostrada como MB/s (agora igual aos fabricantes)~~
+- ~~Memória LPDDR não reconhecida~~
+- ~~Disco USB rápido (UASP) aparecendo como "Interno"~~ (falta conferir com um disco de verdade)
+- ~~RX 7900 GRE com a ficha da 7900 XTX; Ryzen HX3D de notebook como AM5~~
+- ~~Steam: formato antigo do libraryfolders.vdf e chave do registro aberta~~
+- ~~Captura de FPS: quadros fora de ordem descartados e lista que nunca limpava~~
+- ~~Canceladores nunca fechados; datas no formato regional na cópia de drivers~~
+
+## 4. Outros feitos hoje
+- ~~Sem ícone do AfsBench na barra de tarefas~~
+- ~~Pasta `publish\AfsBench` gerada de novo com tudo isso~~
+
+---
+
+## 5. Ainda falta: graves da primeira QA (Parte 1)
+- Desligar o "modo jogo" estraga a configuração do mouse (valores devolvidos na ordem errada)
+- O programa pode fechar sozinho sem registro (falta uma proteção geral contra erros; vários botões só tratam um tipo de erro)
+- Ao fechar, um erro no meio pula o resto da limpeza (e a leitura dos sensores não tem tempo limite)
+- Brecha de segurança: winget e instaladores rodados como administrador de pastas que qualquer programa pode trocar
+- Limites de temperatura abaixo de 50 °C são subidos para 50 °C sem avisar
+
+## 6. Ainda falta: médios da primeira QA (Parte 1)
+**Rede (DNS)**
+- Troca de DNS que falha no meio deixa placas com DNS diferentes
+- "Voltar ao original" para na primeira placa com erro
+- Backup do DNS pode corromper se faltar energia
+- netsh travado congela a tela para sempre
+- "Ruim, perde pacotes" quando só um servidor bloqueia ping
+
+**Otimização**
+- Item que não desfaz apaga a anotação mesmo assim
+- "Fechar apps em segundo plano" fecha programas de outra pasta ou de outro usuário
+- "Atualizar" durante o modo jogo libera os outros botões
+- HAGS ausente aparece como "desligado"
+- Valor do registro que não é número é apagado ao desfazer
+
+**Jogos**
+- Desmarcar todas as opções do perfil deixa mudanças antigas no Windows
+- Com dois jogos abertos, fechar o primeiro volta o plano de energia
+- Programas auxiliares (OBS) fechados mesmo se já estavam abertos antes
+- Partidas longas deixam o programa cada vez mais pesado
+- Leitura da NVIDIA atrasa a contagem de quadros
+- Cada tecla apertada lê o arquivo de configurações do disco
+- Captura de FPS do Windows pode ficar ligada depois de um travamento
+- Erro na captura de FPS desliga a captura sem avisar
+- Clique duplo em JOGAR abre o jogo duas vezes
+- Busca do processo pode pegar um auxiliar do launcher
+
+**Testes e Benchmarks**
+- Com pouca RAM livre, o teste de memória dá "0 erros" sem testar nada
+- Benchmarks não conferem a temperatura antes de começar
+- Driver de vídeo reiniciando no meio do teste de GPU: 100% de um núcleo ou nota 0
+- Parar num benchmark de GPU congela a janela por até 3 s
+- Acentos quebrados nas mensagens de erro do teste de GPU
+- Notebook com duas placas: o benchmark ignora a placa escolhida
+- Fechar o programa pode travar 5 s esperando o benchmark
+- Testes de estabilidade de GPU longos enchem a memória
+
+**Dados e arquivos**
+- Antivírus segurando as configurações faz o programa apagar as suas configurações
+- Salvamento seguro pode deixar o arquivo vazio se faltar energia
+- .afsbench importado mantém os números de série
+- Textos de .afsbench importado não são limpos; campo vazio pode travar
+
+**USB e Drivers**
+- Alguns erros ao ler USB derrubam o programa
+- "Ponto de restauração criado" mesmo quando o Windows não criou
+- Cancelar no winget mata o instalador no meio; winget sem tempo limite
+- Busca de driver NVIDIA/AMD pode esperar 30 minutos
+- Windows Update sem conferir download e sem cancelar
+- Cancelar a cópia de drivers não para o pnputil
+
+**Licenças (antes de distribuir)**
+- Pacote sem os textos das licenças do PawnIO (GPL) e do LibreHardwareMonitor (MPL)
+- TERCEIROS.md não vai no pacote
+- AfsBench sem licença própria e sem README
+
+## 7. Ainda falta: menores da primeira QA (Parte 1)
+- Log cresce sem limite e grava no disco a cada linha
+- Teste de velocidade da memória não para ao fechar
+- Sensores montam a tela mesmo com a aba escondida
+- Duas exportações no mesmo minuto se sobrescrevem
+- Atalhos de jogos com nomes parecidos se sobrescrevem
+- Nomes como "CON" ou "NUL" quebram a importação do banco de FPS
+- Consultas ao Windows sem tempo limite
+- PawnIO "instalado" mesmo parado
+- Sensor que não abre na partida nunca tenta de novo
+- Capas aceitam qualquer arquivo como imagem
+- Datas nos nomes de arquivo no formato regional
+- Velocidade da memória pede 2 GB sem ver a RAM livre
+- Scripts: medir-desempenho.ps1 sem administrador falha; publicar.ps1 apaga a versão antiga antes de compilar
+
+## 8. Ainda falta: testes e organização
+- Testes que faltam: processo de GPU, captura de FPS, PawnIO, driver reiniciando, fechamento, sensor absurdo, RAM baixa, arquivo importado malfeito
+- Uns 15 testes que às vezes falham com o PC ocupado
+- Sem cópia do git fora do PC (se o disco morrer, perde tudo)
+- Branches antigas para apagar (fase1, fase3, fase4, fase6 e as fix/* de hoje)
+- Sem README; .gitignore não ignora logs
+
+## 9. Ainda falta: visual e experiência (Parte 2)
+**Navegação**
+- Dock sem nomes em janela 1366
+- Três chaves de overlay em lugares diferentes sem explicar a diferença
+- Memória RAM não diz que a medição de velocidade foi para Benchmarks
+- Tema claro/escuro só dentro do pincel
+- Relatórios só no ícone de arquivo sem nome
+- Lista de momentos de gargalo e resumo da última partida sumiram de Jogos > Agora
+- "Saúde do PC" virou só uma etiqueta sem dizer onde clicar
+
+**Por tela**
+- Início: buraco escuro no gráfico logo ao abrir
+- Testes > Ao vivo: descrições cortadas com "..."
+- Memória RAM: "sem leitura" antes de começar parece erro; "ainda vai rodar" repetido 15 vezes
+- Benchmarks: "Rodar todos" e "Rodar os 3 testes de nota" confusos; barra cinza solta; X de apagar colado na nota
+- Jogos > Agora: cortes em 1366; "Gravação salva" sem ter gravado
+- Jogos > Overlay: "Velocidade manual" ativa com "Automático"; galeria de 30 modelos empurra o resto
+- Jogos > Histórico: campo de anotação pesado; X colado no 1% baixo
+- Jogos > Biblioteca: capas quebradas; "Overlay ao jogar" parece ser do jogo selecionado
+- Otimização: todos os programas como "não existe mais nesse lugar"; "Ligar modo jogo" longe da lista
+
+**Pendentes antigos**
+- Anel fino e texto descendo ao focar a busca
+- Texto de exemplo fraco no tema claro
+- Campo "De onde veio" com a borda antiga
+- Impressão do relatório com o azul antigo
+
+## 10. Conferir no PC (só você consegue)
+- Os testes de temperatura param certo (Memória RAM, estabilidade da memória, PC inteiro)
+- A proteção marca a placa de vídeo certa
+- As telas de Drivers, Rede, Bateria, Biblioteca e Placa de vídeo sem internet
+- Detecção de jogo leve (abaixo de 20 FPS) e jogo minimizado
+- Itens da Parte 2 marcados "conferir no PC": programas da inicialização, capas quebradas, barra solta no Benchmarks
