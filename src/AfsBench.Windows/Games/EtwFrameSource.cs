@@ -30,9 +30,15 @@ public sealed class EtwFrameSource : IFrameSource
     public bool? ComposedByWindows(int pid) => dedupe.Composed(pid);
 
     private TraceEventSession? session;
-    private Thread? thread;
+    private volatile bool disposed;
+    private int restarts;
+
+    /// <summary>Quantas vezes a captura tenta voltar sozinha depois de cair, antes de avisar.</summary>
+    public const int MaxRestarts = 3;
 
     public event Action<int, double>? Present;
+
+    public event Action<string>? Stopped;
 
     public long LostEvents
     {
@@ -43,30 +49,38 @@ public sealed class EtwFrameSource : IFrameSource
         }
     }
 
+    public EtwFrameSource()
+    {
+        // A sessão de captura do Windows vive fora do programa: se o AfsBench cair por um erro, ela é fechada aqui
+        // mesmo assim (encerrado à força pelo Gerenciador de Tarefas, a próxima abertura derruba a que sobrou).
+        AppDomain.CurrentDomain.UnhandledException += (_, _) => Dispose();
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => Dispose();
+    }
+
     public string? Start()
     {
-        if (thread is { IsAlive: true })
+        if (session is not null)
             return null;
+        return StartSession();
+    }
+
+    private string? StartSession()
+    {
         try
         {
             // Create derruba uma sessão antiga com o mesmo nome (programa fechado à força).
             // Buffer maior e só os eventos de "quadro entregue": com todos os eventos do DXGI ligados
             // o Windows descarta parte deles quando há vários programas desenhando (live com OBS, navegador...).
-            session = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true, BufferSizeMB = 64 };
-            session.EnableProvider(DxgiProvider, TraceEventLevel.Informational, ulong.MaxValue,
+            var s = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true, BufferSizeMB = 64 };
+            session = s;
+            s.EnableProvider(DxgiProvider, TraceEventLevel.Informational, ulong.MaxValue,
                 new TraceEventProviderOptions { EventIDsToEnable = [DxgiPresentStart] });
-            session.EnableProvider(D3D9Provider, TraceEventLevel.Informational, ulong.MaxValue,
+            s.EnableProvider(D3D9Provider, TraceEventLevel.Informational, ulong.MaxValue,
                 new TraceEventProviderOptions { EventIDsToEnable = [D3D9PresentStart] });
-            session.EnableProvider(DxgKrnlProvider, TraceEventLevel.Informational, DxgKrnlKeywords,
+            s.EnableProvider(DxgKrnlProvider, TraceEventLevel.Informational, DxgKrnlKeywords,
                 new TraceEventProviderOptions { EventIDsToEnable = [DxgKrnlPresentInfo, DxgKrnlBlitInfo, DxgKrnlFlipInfo] });
-            session.Source.AllEvents += OnEvent;
-            var s = session;
-            thread = new Thread(() =>
-            {
-                try { s.Source.Process(); }
-                catch (Exception) { /* sessão fechada: nada a fazer */ }
-            }) { IsBackground = true, Name = "ETW quadros" };
-            thread.Start();
+            s.Source.AllEvents += OnEvent;
+            new Thread(() => Listen(s)) { IsBackground = true, Name = "ETW quadros" }.Start();
             return null;
         }
         catch (Exception ex)
@@ -75,6 +89,36 @@ public sealed class EtwFrameSource : IFrameSource
             session = null;
             return ex.Message;
         }
+    }
+
+    /// <summary>
+    /// Escuta até a sessão fechar. Se ela cair sem o AfsBench pedir (erro do Windows, outra ferramenta derrubou), tenta
+    /// voltar algumas vezes; não dando, avisa pelo <see cref="Stopped"/> em vez de ficar sem FPS calado.
+    /// </summary>
+    private void Listen(TraceEventSession s)
+    {
+        string reason;
+        try
+        {
+            s.Source.Process();
+            reason = "a captura do Windows foi fechada";
+        }
+        catch (Exception ex)
+        {
+            reason = ex.Message;
+        }
+        if (disposed)
+            return;
+        try { s.Dispose(); } catch (Exception) { /* já fechada */ }
+        if (ReferenceEquals(session, s))
+            session = null;
+        if (Interlocked.Increment(ref restarts) <= MaxRestarts)
+        {
+            Thread.Sleep(1000);
+            if (!disposed && StartSession() is null)
+                return;
+        }
+        Stopped?.Invoke(reason);
     }
 
     private void OnEvent(TraceEvent e)
@@ -99,9 +143,19 @@ public sealed class EtwFrameSource : IFrameSource
 
     public void Dispose()
     {
-        try { session?.Source.StopProcessing(); }
-        catch (Exception) { /* já parada */ }
-        session?.Dispose();
+        disposed = true;
+        StopSession();
+    }
+
+    private void StopSession()
+    {
+        var s = session;
         session = null;
+        if (s is null)
+            return;
+        try { s.Source.StopProcessing(); }
+        catch (Exception) { /* já parada */ }
+        try { s.Dispose(); }
+        catch (Exception) { /* já fechada */ }
     }
 }

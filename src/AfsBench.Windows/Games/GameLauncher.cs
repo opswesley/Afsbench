@@ -48,12 +48,18 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
         if (target is null)
             return new("não achei o executável do jogo na pasta dele", notes);
 
-        if (!p.IsDefault && exe is not null)
+        // Sempre, mesmo com o perfil todo desmarcado: desmarcar tem de tirar o que o AfsBench gravou antes no Windows.
+        if (exe is not null)
             ApplyExeSettings(exe, p);
         if (p.HighPerfPlan && SwitchPlan() is { } planNote)
             notes.Add(planNote);
-        foreach (var h in p.Helpers.Where(h => File.Exists(h.Path)))
+        // Auxiliar já aberto antes (o OBS que você abriu): não abre de novo e não é fechado junto com o jogo.
+        foreach (var h in p.Helpers.Where(h => File.Exists(h.Path) && !IsRunning(h.Path)))
+        {
             Open(h.Path);
+            lock (openedHelpers)
+                openedHelpers.Add(h.Path);
+        }
 
         var args = LaunchArgs.Build(p, p.Style == "auto" ? GuessStyle(game.InstallDir) : p.Style);
         if (args.Length > 0)
@@ -150,14 +156,21 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
 
     // ---------------- Depois de abrir ----------------
 
+    // Auxiliares que o próprio AfsBench abriu (só esses fecham junto com o jogo) e jogos abertos pelo JOGAR agora.
+    private readonly HashSet<string> openedHelpers = new(StringComparer.OrdinalIgnoreCase);
+    private int watching;
+
     /// <summary>
     /// Espera o processo do jogo aparecer (até 3 min), põe a prioridade e acompanha até fechar. Ao fechar volta o plano de
-    /// energia e pede para fechar os auxiliares marcados. Jogo que não apareceu: os ajustes ficam até fechar o AfsBench.
+    /// energia (só quando não há outro jogo aberto pelo JOGAR) e pede para fechar os auxiliares que o AfsBench abriu.
+    /// Jogo que não apareceu: os ajustes ficam até fechar o AfsBench.
     /// </summary>
     public async Task WatchAsync(LibraryGame game, LaunchProfile profile, Action<string> status, CancellationToken ct)
     {
         var p = profile.Normalize();
         var exe = MainExe(game);
+        Interlocked.Increment(ref watching);
+        var restore = false;
         try
         {
             Process? proc = null;
@@ -190,17 +203,32 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
                     proc = FindGameProcess(game.InstallDir, exe);
                 }
             }
-            RestorePlanIfMarked();
+            restore = true;
             CloseHelpers(p);
-            status($"{game.Name} fechado." + (p.HighPerfPlan ? " O plano de energia voltou ao de antes." : ""));
         }
         catch (OperationCanceledException) { }
+        finally
+        {
+            // Com outro jogo ainda aberto, o plano de energia continua em Alto desempenho até o último fechar.
+            var last = Interlocked.Decrement(ref watching) == 0;
+            if (restore)
+            {
+                if (last)
+                    RestorePlanIfMarked();
+                status($"{game.Name} fechado." + (p.HighPerfPlan ? last ? " O plano de energia voltou ao de antes." : " O plano de energia volta quando o outro jogo fechar." : ""));
+            }
+        }
     }
 
-    private static void CloseHelpers(LaunchProfile p)
+    private void CloseHelpers(LaunchProfile p)
     {
         foreach (var h in p.Helpers.Where(h => h.CloseWithGame))
         {
+            lock (openedHelpers)
+            {
+                if (!openedHelpers.Remove(h.Path))
+                    continue; // você já tinha aberto antes do jogo: fica aberto
+            }
             foreach (var pr in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(h.Path)))
             {
                 try
@@ -214,28 +242,70 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
         }
     }
 
+    /// <summary>O programa (pelo caminho do arquivo) já está aberto?</summary>
+    private static bool IsRunning(string path)
+    {
+        var running = false;
+        foreach (var pr in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(path)))
+        {
+            try { running |= string.Equals(pr.MainModule?.FileName, path, StringComparison.OrdinalIgnoreCase); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+            finally { pr.Dispose(); }
+        }
+        return running;
+    }
+
+    /// <summary>Um processo achado na pasta do jogo, para escolher qual é o jogo.</summary>
+    public sealed record GameProcessCandidate(string Path, bool IsMainExe, bool HasWindow, long MemoryBytes);
+
+    /// <summary>
+    /// Qual dos processos da pasta é o jogo: o .exe principal; senão os que não são auxiliares (crash reporter, anti-cheat,
+    /// instalador), com janela primeiro e depois o que usa mais memória. Antes pegava o primeiro da pasta, que podia ser
+    /// um auxiliar do launcher que fecha logo e encerrava a observação antes da hora. -1 = nenhum serve.
+    /// </summary>
+    public static int PickGameProcess(IReadOnlyList<GameProcessCandidate> candidates)
+    {
+        var best = -1;
+        for (var i = 0; i < candidates.Count; i++)
+        {
+            var c = candidates[i];
+            if (c.IsMainExe)
+                return i;
+            if (IgnoredExe.Any(x => System.IO.Path.GetFileName(c.Path).Contains(x, StringComparison.OrdinalIgnoreCase)))
+                continue;
+            if (best < 0 || (c.HasWindow, c.MemoryBytes).CompareTo((candidates[best].HasWindow, candidates[best].MemoryBytes)) > 0)
+                best = i;
+        }
+        return best;
+    }
+
     private static Process? FindGameProcess(string dir, string? exe)
     {
         var prefix = dir.TrimEnd('\\') + "\\";
-        Process? found = null;
+        var procs = new List<Process>();
+        var candidates = new List<GameProcessCandidate>();
         foreach (var pr in Process.GetProcesses())
         {
-            var keep = false;
             try
             {
-                if (found is null && pr.MainModule?.FileName is { } path
+                if (pr.MainModule?.FileName is { } path
                     && ((exe is not null && path.Equals(exe, StringComparison.OrdinalIgnoreCase))
                         || path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
                 {
-                    found = pr;
-                    keep = true;
+                    candidates.Add(new GameProcessCandidate(path, exe is not null && path.Equals(exe, StringComparison.OrdinalIgnoreCase),
+                        pr.MainWindowHandle != 0, pr.WorkingSet64));
+                    procs.Add(pr);
+                    continue;
                 }
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
-            if (!keep)
-                pr.Dispose();
+            pr.Dispose();
         }
-        return found;
+        var pick = PickGameProcess(candidates);
+        for (var i = 0; i < procs.Count; i++)
+            if (i != pick)
+                procs[i].Dispose();
+        return pick >= 0 ? procs[pick] : null;
     }
 
     // ---------------- Abrir ----------------

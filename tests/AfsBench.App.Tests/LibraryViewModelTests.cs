@@ -62,6 +62,7 @@ public sealed class LibraryViewModelTests
         var saved = new Dictionary<string, LaunchProfile>();
         LaunchProfile? launchedWith = null;
         var plainLaunches = 0;
+        var tick = 0;
         var watched = 0;
         var cs2 = new LibraryGame(@"C:\Steam\cs2", "Counter-Strike 2", "Steam", "steam://rungameid/730");
         var vm = new LibraryViewModel(() => [cs2], () => [], _ => { plainLaunches++; return null; }, () => { }, null)
@@ -70,6 +71,7 @@ public sealed class LibraryViewModelTests
             SaveProfile = (g, p) => { if (p.IsDefault) saved.Remove(LaunchProfile.KeyOf(g)); else saved[LaunchProfile.KeyOf(g)] = p; },
             LaunchWithProfile = (g, p) => { launchedWith = p; return (null, ["teste"]); },
             Watch = (g, p, s) => { watched++; s("fechado"); return Task.CompletedTask; },
+            Now = () => DateTime.UtcNow.AddSeconds(10 * ++tick),
         };
         await vm.RefreshAsync();
         vm.EditProfileCommand.Execute(vm.Games[0]);
@@ -99,6 +101,23 @@ public sealed class LibraryViewModelTests
         Assert.False(vm.Games[0].HasProfile);
         await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
         Assert.Equal(1, plainLaunches); // sem perfil: abre do jeito de sempre
+    }
+
+    // Clique duplo em JOGAR: abre uma vez só; passado o tempo, abre de novo normalmente.
+    [Fact]
+    public async Task Play_DoubleClick_OpensOnce()
+    {
+        var launches = 0;
+        var now = DateTime.UtcNow;
+        var cs2 = new LibraryGame(@"C:\Steam\cs2", "Counter-Strike 2", "Steam", "steam://rungameid/730");
+        var vm = new LibraryViewModel(() => [cs2], () => [], _ => { launches++; return null; }, () => { }, null) { Now = () => now };
+        await vm.RefreshAsync();
+        await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
+        await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
+        Assert.Equal(1, launches);
+        now += LibraryViewModel.PlayAgainAfter;
+        await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
+        Assert.Equal(2, launches);
     }
 
     [Fact]

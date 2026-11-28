@@ -203,4 +203,20 @@ public sealed class FpsAccumulatorTests
         Assert.NotNull(after);
         Assert.Equal(before.Min, after.Min, 1);
     }
+
+    // Partida longa: a tela recebe o resumo de tempos em tempos (não refaz a partida inteira a cada segundo), mas o
+    // resumo para salvar é sempre o de agora.
+    [Fact]
+    public void LongSession_LiveSummaryRefreshesLessOften_ButSavingIsExact()
+    {
+        var acc = new FpsAccumulator(TimeSpan.Zero);
+        double t = 0;
+        Feed(acc, ref t, 60, 3000);
+        var live = acc.Summary()!;
+        Feed(acc, ref t, 120, 3);
+        Assert.Same(live, acc.Summary()); // 3 s depois, numa partida de 50 min: ainda o mesmo
+        var exact = acc.Summary(exact: true)!;
+        Assert.True(exact.Max > live.Max);
+        Assert.True(exact.Measured > live.Measured);
+    }
 }

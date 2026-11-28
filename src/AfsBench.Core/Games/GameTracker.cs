@@ -10,6 +10,9 @@ public interface IFrameSource : IDisposable
     /// <summary>(pid, instante do quadro em ms, no relógio da própria fonte).</summary>
     event Action<int, double>? Present;
 
+    /// <summary>A captura caiu depois de começar e não voltou (com o motivo). Fontes que nunca caem não precisam dele.</summary>
+    event Action<string>? Stopped { add { } remove { } }
+
     /// <summary>Começa a escutar; devolve null ou o motivo da falha.</summary>
     string? Start();
 
@@ -131,9 +134,13 @@ public sealed class GameTracker(
 
     public LiveGameState Live { get; private set; } = LiveGameState.Idle;
 
+    /// <summary>A medição de FPS parou no meio e não voltou sozinha (com o motivo). Chega fora da thread da interface.</summary>
+    public event Action<string>? FramesStopped;
+
     public string? Start()
     {
         frames.Present += OnPresent;
+        frames.Stopped += reason => FramesStopped?.Invoke(reason);
         var error = frames.Start();
         if (error is null)
             timer = time.CreateTimer(_ => Tick(), null, TickInterval, TickInterval);
@@ -168,11 +175,18 @@ public sealed class GameTracker(
 
     public void OnSnapshot(SensorSnapshot s)
     {
+        // A leitura da NVIDIA fica fora da trava: a contagem de quadros nunca espera por ela.
+        bool? throttle = null, powerLimited = null;
+        if (session is not null)
+        {
+            throttle = GpuThermalThrottle?.Invoke();
+            powerLimited = GpuPowerLimited?.Invoke();
+        }
         lock (gate)
         {
             session?.Stats.Add(s);
             if (session is not null)
-                session.Bottlenecks.Add(Sample(s, perPid.TryGetValue(activePid, out var p) ? p.LastFps : 0));
+                session.Bottlenecks.Add(Sample(s, perPid.TryGetValue(activePid, out var p) ? p.LastFps : 0, throttle, powerLimited));
             capture?.Stats.Add(s);
         }
     }
@@ -341,7 +355,7 @@ public sealed class GameTracker(
         session = null;
         activePid = 0;
         recent.Clear();
-        if (run?.Fps.Summary() is not { } fps || fps.Measured < MinSession)
+        if (run?.Fps.Summary(exact: true) is not { } fps || fps.Measured < MinSession)
             return null;
         var (gpu, cpu) = hardware();
         return new GameSessionRecord(GameStore.NewId(run.StartedAt, run.Game.ExeName), run.Game, gpu, cpu,
@@ -355,7 +369,7 @@ public sealed class GameTracker(
     {
         var run = capture;
         capture = null;
-        if (run?.Fps.Summary() is not { } fps || fps.Measured < MinCapture)
+        if (run?.Fps.Summary(exact: true) is not { } fps || fps.Measured < MinCapture)
             return null;
         var (gpu, cpu) = hardware();
         return new CaptureRecord(GameStore.NewId(run.StartedAt, run.Game.ExeName), run.Game, run.Note, gpu, cpu,
@@ -378,7 +392,7 @@ public sealed class GameTracker(
         };
     }
 
-    private BottleneckSample Sample(SensorSnapshot s, double fps)
+    private BottleneckSample Sample(SensorSnapshot s, double fps, bool? throttle, bool? powerLimited)
     {
         var vramUsed = SensorPicker.VramUsedMb(s);
         var vramTotal = SensorPicker.VramTotalMb(s);
@@ -386,7 +400,7 @@ public sealed class GameTracker(
             vramUsed is { } u && vramTotal is > 0 and { } t ? u / t * 100 : null, SensorPicker.RamLoad(s),
             SensorPicker.GpuTemp(s), SensorPicker.CpuTemp(s),
             ThermalLimits.GpuLimit(null), ThermalLimits.CpuLimit(ThermalLimits.DetectCpuTjMax(s), null), SensorPicker.CpuLoad(s),
-            SensorPicker.CpuBusiestCore(s), GpuThermalThrottle?.Invoke(), time.GetUtcNow(), GpuPowerLimited?.Invoke());
+            SensorPicker.CpuBusiestCore(s), throttle, time.GetUtcNow(), powerLimited);
     }
 
     /// <summary>Tempos entre os últimos quadros (ms), do mais antigo para o mais novo.</summary>

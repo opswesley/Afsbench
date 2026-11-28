@@ -114,14 +114,23 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
     private int SecondOf(double timestampMs, double s) =>
         Math.Max(0, (int)Math.Ceiling((timestampMs - s - paused) / 1000 - 1e-9) - 1);
 
-    /// <summary>Resumo, ou null se ainda não há 1 s completo de jogo medido.</summary>
-    public FpsSummary? Summary()
+    /// <summary>A tela recalcula a partida inteira no máximo a cada (segundos medidos / isto) segundos.</summary>
+    public const int LiveRefreshDivisor = 300;
+
+    /// <summary>
+    /// Resumo, ou null se ainda não há 1 s completo de jogo medido. Para a tela (exact = false), em partida longa o
+    /// resumo é refeito de tempos em tempos (1 s nos primeiros 5 min, 12 s com 1 h, 60 s com 5 h): refazer a partida
+    /// inteira a cada segundo pesava cada vez mais. Para salvar (exact = true), é sempre o de agora.
+    /// </summary>
+    public FpsSummary? Summary(bool exact = false)
     {
         if (start is not { } s || last - s - paused < 1000)
             return null;
         var complete = Math.Min(perSecond.Count, (int)((last - s - paused) / 1000));
         // Só muda quando fecha um segundo novo; o rastreador pede o resumo duas vezes por segundo.
         if (complete == cachedSeconds)
+            return cached;
+        if (!exact && cached is not null && complete - cachedSeconds < Math.Max(1, complete / LiveRefreshDivisor))
             return cached;
         cachedSeconds = complete;
         return cached = Compute(complete, last - s - paused);

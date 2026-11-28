@@ -285,6 +285,9 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     // ---- Teclas (gravar e overlay) ----
     // A escolha das teclas fica no painel de Configurações (aba Teclas); aqui só mostra e usa.
 
+    // As teclas ficam guardadas aqui (e mudam no RefreshKeys): antes cada tecla apertada no PC lia o arquivo do disco.
+    private int captureVk = settings.Load().CaptureKey, overlayVk = settings.Load().OverlayKey;
+
     [ObservableProperty] public partial string KeyName { get; private set; } = KeyNames.Of(settings.Load().CaptureKey);
     [ObservableProperty] public partial string OverlayKeyName { get; private set; } = KeyNames.Of(settings.Load().OverlayKey);
 
@@ -292,6 +295,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     public void RefreshKeys()
     {
         var s = settings.Load();
+        captureVk = s.CaptureKey;
+        overlayVk = s.OverlayKey;
         KeyName = KeyNames.Of(s.CaptureKey);
         OverlayKeyName = KeyNames.Of(s.OverlayKey);
     }
@@ -302,10 +307,9 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     /// </summary>
     public void OnKey(int vk)
     {
-        var keys = settings.Load();
-        if (vk == keys.CaptureKey)
+        if (vk == captureVk)
             ToggleCaptureCommand.Execute(null);
-        else if (vk == keys.OverlayKey)
+        else if (vk == overlayVk)
             OverlayEnabled = !OverlayEnabled;
     }
 
@@ -375,6 +379,12 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         tracker.Updated += live => post(() => Apply(live));
         tracker.CaptureSaved += r => post(() => OnCaptureSaved(r));
         tracker.SessionSaved += r => post(() => { Sessions.Insert(0, ToRow(r)); RefreshRowArt(); RefreshReportGames(); });
+        // A captura caiu no meio e não voltou: avisa na tela, em vez de ficar sem FPS calado.
+        tracker.FramesStopped += reason => post(() =>
+        {
+            unavailable = true;
+            Status = $"Medição de FPS parou: {reason}. Feche e abra o AfsBench para voltar a medir.";
+        });
         if (tracker.Start() is { } error)
         {
             unavailable = true;

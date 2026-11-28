@@ -107,16 +107,17 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - ~~Valor do registro que não é número é apagado ao desfazer~~ (volta com o tipo original)
 
 **Jogos**
-- Desmarcar todas as opções do perfil deixa mudanças antigas no Windows
-- Com dois jogos abertos, fechar o primeiro volta o plano de energia
-- Programas auxiliares (OBS) fechados mesmo se já estavam abertos antes
-- Partidas longas deixam o programa cada vez mais pesado
-- Leitura da NVIDIA atrasa a contagem de quadros
-- Cada tecla apertada lê o arquivo de configurações do disco
-- Captura de FPS do Windows pode ficar ligada depois de um travamento
-- Erro na captura de FPS desliga a captura sem avisar
-- Clique duplo em JOGAR abre o jogo duas vezes
-- Busca do processo pode pegar um auxiliar do launcher
+(Corrigidos em 28/11; falta conferir no programa de verdade)
+- ~~Desmarcar todas as opções do perfil deixa mudanças antigas no Windows~~
+- ~~Com dois jogos abertos, fechar o primeiro volta o plano de energia~~ (volta só quando o último fecha)
+- ~~Programas auxiliares (OBS) fechados mesmo se já estavam abertos antes~~ (só fecha o que o AfsBench abriu)
+- ~~Partidas longas deixam o programa cada vez mais pesado~~ (a tela recalcula de tempos em tempos; o salvo é exato)
+- ~~Leitura da NVIDIA atrasa a contagem de quadros~~ (conferido: o FPS não saía errado, cada quadro tem a hora certa; mesmo assim a leitura saiu da trava)
+- ~~Cada tecla apertada lê o arquivo de configurações do disco~~
+- ~~Captura de FPS do Windows pode ficar ligada depois de um travamento~~ (fecha em erro e ao sair; fechado à força, a próxima abertura derruba a que sobrou)
+- ~~Erro na captura de FPS desliga a captura sem avisar~~ (tenta voltar 3 vezes; senão avisa na tela de Jogos)
+- ~~Clique duplo em JOGAR abre o jogo duas vezes~~
+- ~~Busca do processo pode pegar um auxiliar do launcher~~
 
 **Testes e Benchmarks**
 (Corrigidos em 28/11; falta conferir no programa de verdade)

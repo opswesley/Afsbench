@@ -78,4 +78,18 @@ public sealed class GameLauncherTests : IDisposable
         Assert.DoesNotContain("\\", GameLauncher.SafeFileName(@"..\..\Windows\x"));
         Assert.Equal("jogo", GameLauncher.SafeFileName("..."));
     }
+
+    // O jogo é o .exe principal; sem ele, um processo com janela que não é auxiliar (o crash reporter do launcher fecha
+    // logo e encerrava a observação antes da hora).
+    [Fact]
+    public void PickGameProcess_PrefersTheGameOverHelpers()
+    {
+        GameLauncher.GameProcessCandidate C(string name, bool main = false, bool window = false, long mem = 100) =>
+            new(@"C:\Jogos\X\" + name, main, window, mem);
+        Assert.Equal(1, GameLauncher.PickGameProcess([C("CrashReporter.exe", window: true, mem: 900), C("Game.exe", main: true)]));
+        Assert.Equal(1, GameLauncher.PickGameProcess([C("crashpad_handler.exe", mem: 900), C("Game-Win64.exe", window: true)]));
+        Assert.Equal(1, GameLauncher.PickGameProcess([C("Helper.exe", mem: 50), C("Big.exe", mem: 5000)]));
+        Assert.Equal(-1, GameLauncher.PickGameProcess([C("UnityCrashHandler64.exe")]));
+        Assert.Equal(-1, GameLauncher.PickGameProcess([]));
+    }
 }

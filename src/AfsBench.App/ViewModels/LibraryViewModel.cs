@@ -234,9 +234,22 @@ public sealed partial class LibraryViewModel : ObservableObject
         }
     }
 
+    /// <summary>JOGAR de novo no mesmo jogo antes disso é ignorado (clique duplo abria o jogo duas vezes).</summary>
+    public static readonly TimeSpan PlayAgainAfter = TimeSpan.FromSeconds(5);
+
+    private readonly Dictionary<string, DateTime> lastPlay = [];
+
+    /// <summary>Relógio do "acabou de abrir" (os testes trocam).</summary>
+    public Func<DateTime> Now { get; init; } = () => DateTime.UtcNow;
+
     [RelayCommand]
     private async Task PlayAsync(LibraryRow row)
     {
+        var key = LaunchProfile.KeyOf(row.Game);
+        var now = Now();
+        if (lastPlay.TryGetValue(key, out var at) && now - at < PlayAgainAfter)
+            return;
+        lastPlay[key] = now;
         if (WithGameMode && turnOnGameMode is not null)
             await turnOnGameMode();
         var profile = GetProfile?.Invoke(row.Game) ?? new LaunchProfile();
