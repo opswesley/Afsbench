@@ -75,25 +75,23 @@ public sealed partial class BatteryViewModel(Func<IReadOnlyList<BatteryReport>> 
     {
         if (IsBusy)
             return;
-        IsBusy = true;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var list = await Task.Run(read);
-            Cards.Clear();
-            foreach (var r in list)
-                Cards.Add(new BatteryCard(r));
-            EmptyText = "Nenhuma bateria encontrada (PC de mesa).";
-        }
-        catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException
-                                       or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException
-                                       or NotSupportedException or TimeoutException)
-        {
-            Cards.Clear();
-            EmptyText = "Não deu para ler a bateria agora. Toque em Atualizar para tentar de novo.";
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            try
+            {
+                var list = await Task.Run(read);
+                Cards.Clear();
+                foreach (var r in list)
+                    Cards.Add(new BatteryCard(r));
+                EmptyText = "Nenhuma bateria encontrada (PC de mesa).";
+            }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException
+                                           or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.COMException
+                                           or NotSupportedException or TimeoutException)
+            {
+                Cards.Clear();
+                EmptyText = "Não deu para ler a bateria agora. Toque em Atualizar para tentar de novo.";
+            }
+        }, m => EmptyText = m, "ler a bateria", b => IsBusy = b);
     }
 }
