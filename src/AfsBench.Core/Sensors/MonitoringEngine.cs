@@ -12,6 +12,7 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
     public const int HistoryCapacity = 600;
 
     private CancellationTokenSource? cts;
+    private PeriodicTimer? pollTimer;
     private Task? loop;
     private int consecutiveFailures;
 
@@ -31,7 +32,22 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
 
         cts = new CancellationTokenSource();
         var timer = new PeriodicTimer(interval, time);
+        pollTimer = timer;
+        Interval = interval;
         loop = Task.Run(() => RunAsync(timer, cts.Token));
+    }
+
+    /// <summary>Intervalo de leitura em uso agora (muda com <see cref="SetInterval"/>).</summary>
+    public TimeSpan Interval { get => TimeSpan.FromTicks(Volatile.Read(ref intervalTicks)); private set => Volatile.Write(ref intervalTicks, value.Ticks); }
+    private long intervalTicks;
+
+    /// <summary>Troca o intervalo com o monitor rodando (vale a partir da próxima espera). Sem efeito se não começou.</summary>
+    public void SetInterval(TimeSpan interval)
+    {
+        if (interval <= TimeSpan.Zero || pollTimer is not { } timer)
+            return;
+        try { timer.Period = interval; Interval = interval; }
+        catch (ObjectDisposedException) { }
     }
 
     public async Task StopAsync()
@@ -46,6 +62,7 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
         cts.Dispose();
         cts = null;
         loop = null;
+        pollTimer = null;
     }
 
     public async ValueTask DisposeAsync() => await StopAsync().ConfigureAwait(false);
@@ -67,7 +84,9 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
     private void Tick()
     {
         var started = time.GetUtcNow();
-        if (lastTick is { } last && started - last > SlowPoll + SlowPoll)
+        // Com o intervalo mais lento (janela minimizada) a folga acompanha, para não avisar atraso à toa.
+        var allowed = TimeSpan.FromTicks(Math.Max((SlowPoll + SlowPoll).Ticks, (Interval + SlowPoll).Ticks));
+        if (lastTick is { } last && started - last > allowed)
             log.LogWarning("Leitura de sensores atrasou: {Gap:0.0} s desde a anterior", (started - last).TotalSeconds);
         lastTick = started;
 

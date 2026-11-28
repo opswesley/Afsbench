@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <AssemblyName>AfsBench</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Ícone A (roxo, linha de montanha): .exe, barra de tarefas e Explorer. -->
@@ -25,4 +25,10 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
+  <!-- Os .pdb nativos do SkiaSharp e do HarfBuzz (105 MB) vêm como conteúdo dos pacotes: fora da pasta publicada. -->
+  <Target Name="SemPdbNoPacote" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
+    </ItemGroup>
+  </Target>
 </Project>

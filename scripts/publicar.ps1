@@ -9,7 +9,8 @@ $out = Join-Path $root "publish\$Pasta"
 $novo = "$out.novo"
 if (Test-Path $novo) { Remove-Item $novo -Recurse -Force }
 dotnet publish (Join-Path $root 'src\AfsBench.App\AfsBench.App.csproj') -c Release -r win-x64 --self-contained true `
-    -p:PublishReadyToRun=true -o $novo
+    -p:PublishReadyToRun=true `
+    -p:DebugType=none -p:DebugSymbols=false -o $novo
 if ($LASTEXITCODE -ne 0) {
     if (Test-Path $novo) { Remove-Item $novo -Recurse -Force }
     throw "dotnet publish falhou ($LASTEXITCODE); a versão anterior em $out ficou como estava"

@@ -59,6 +59,7 @@ public partial class App : Application
     public MachineLayoutService? MachineLayout => machineLayout;
 
     private long initializeMs;
+    private long windowOpenedMs;
 
     public override void Initialize()
     {
@@ -109,7 +110,8 @@ public partial class App : Application
                 () => engine?.Latest) { ReadDrives = AfsBench.Windows.Inventory.DriveMap.Read };
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
             // Instaladores de aberturas anteriores que não foram apagados (o programa fechou no meio, por exemplo).
-            _ = Task.Run(() => AfsBench.Windows.Security.ProtectedFolder.CleanLeftovers(AfsBench.Windows.Drivers.DriverUpdates.DownloadFolder));
+            // (roda no passo "depois" da abertura escalonada, não junto com a janela)
+            void CleanDownloads() => _ = Task.Run(() => AfsBench.Windows.Security.ProtectedFolder.CleanLeftovers(AfsBench.Windows.Drivers.DriverUpdates.DownloadFolder));
             var pawnIo = new PawnIoInstaller(AppContext.BaseDirectory, loggerFactory.CreateLogger<PawnIoInstaller>());
             var uiLog = loggerFactory.CreateLogger("Interface");
             var lastUiWarning = 0L;
@@ -178,13 +180,13 @@ public partial class App : Application
                 ((engine?.Latest is { } snap ? SensorPicker.MainGpuName(snap) : null) ?? hardware.Inventory?.Gpus.FirstOrDefault()?.Name,
                  hardware.Inventory?.Cpus.FirstOrDefault()?.Name);
             var gameWindows = new GameWindowInfo();
-            _ = Task.Run(gameWindows.WarmUp); // lê Steam, Epic, GOG e Ubisoft em segundo plano
+            void WarmGameWindows() => _ = Task.Run(gameWindows.WarmUp); // lê Steam, Epic, GOG e Ubisoft em segundo plano
             gameTracker = new GameTracker(new EtwFrameSource(), gameWindows, gameStore, settingsStore.Load,
                 GamePartNames, TimeProvider.System);
             // Motivo real do corte de clock (NVIDIA): o gargalo térmico deixa de ser só pela temperatura.
             var tracker = gameTracker;
             gpuProfileFile = Path.Combine(paths.Root, "gpu-perfil.txt");
-            _ = Task.Run(() =>
+            void OpenNvml() => _ = Task.Run(() =>
             {
                 nvml = NvmlReader.TryOpen();
                 if (nvml is { } reader)
@@ -329,8 +331,8 @@ public partial class App : Application
             if (BatteryPresence.HasBattery())
             {
                 batteryVm = new BatteryViewModel(BatteryInfo.Read);
-                _ = batteryVm.RefreshAsync();
             }
+            void RefreshBattery() => _ = batteryVm?.RefreshAsync();
             // Jogos das lojas mais os adicionados à mão (abrem pelo Explorer, como os outros).
             IReadOnlyList<LibraryGame> LibraryScan() =>
             [
@@ -341,12 +343,11 @@ public partial class App : Application
             var steamDir = new Lazy<string?>(GameArt.SteamDir);
             // IDs PCI para o guia de overclock (o chipset): lidos uma vez, em segundo plano.
             var pciIds = new Lazy<IReadOnlyList<string>>(ChipsetProbe.PciIds);
-            _ = Task.Run(() => pciIds.Value);
-            // Layout da máquina para os desenhos: lido em segundo plano; USB e rede relidos a cada 30 s.
+            void WarmPciIds() => _ = Task.Run(() => pciIds.Value);
+            // Layout da máquina para os desenhos: lido em segundo plano (começa no passo final da abertura); USB e rede relidos a cada 30 s.
             var layoutLog = loggerFactory.CreateLogger("Layout");
             machineLayout = new MachineLayoutService(MachineLayoutProbe.ReadAsync, MachineLayoutProbe.ReadLiveAsync, TimeSpan.FromSeconds(30));
             machineLayout.Error += ex => layoutLog.LogWarning(ex, "Leitura do layout da máquina falhou");
-            machineLayout.Start();
             // O Início redesenha a placa quando o layout chega ou muda (o aviso vem de outra thread).
             var layoutService = machineLayout;
             overview.Layout = () => layoutService.Current;
@@ -374,7 +375,7 @@ public partial class App : Application
             launcher = new GameLauncher(paths.Root);
             var gameLauncher = launcher;
             // Plano de energia que ficou trocado por um JOGAR (o AfsBench caiu ou fechou com o jogo aberto): volta.
-            _ = Task.Run(gameLauncher.RestorePlanIfMarked);
+            void RestorePlan() => _ = Task.Run(gameLauncher.RestorePlanIfMarked);
             async Task<string?> PickExe(string title)
             {
                 if (desktop.MainWindow?.StorageProvider is not { } sp)
@@ -446,7 +447,10 @@ public partial class App : Application
                     return source is not null && GameArt.Icon(source) is { } px ? new GameArtImage(ToBitmap(px), false) : null;
                 },
             };
-            var libraryLoaded = library.RefreshAsync();
+            // A varredura das lojas e das capas começa num passo da abertura escalonada (ou quando a aba é aberta antes).
+            var libraryReady = new TaskCompletionSource();
+            var libraryLoaded = libraryReady.Task;
+            void LoadLibrary() => _ = library.RefreshAsync().ContinueWith(_ => libraryReady.TrySetResult(), TaskScheduler.Default);
             _ = libraryLoaded.ContinueWith(_ => Dispatcher.UIThread.Post(games.RefreshRowArt), TaskScheduler.Default);
             // Jogos > Agora: a capa do jogo aberto é a mesma da Biblioteca (já carregada, nada é lido de novo).
             games.FindArt = g => library.ArtFor(g.Name);
@@ -578,6 +582,7 @@ public partial class App : Application
                     if (atual.Theme == "sistema")
                         AfsBench.App.Theme.ThemeManager.Apply(atual.Ambiente, atual.Theme, SystemIsLight());
                 });
+            Action beginStartup = () => { };
             desktop.MainWindow = new ShellView { DataContext = shell };
             desktop.MainWindow.Opened += (_, _) =>
             {
@@ -608,37 +613,32 @@ public partial class App : Application
                     });
                 }
                 log.LogInformation("Janela aberta em {Ms} ms desde o início do processo", Program.MsSinceProcessStart);
-                // Depois da janela: a sessão de ETW e a tecla não atrasam a abertura.
-                Dispatcher.UIThread.Post(() =>
-                {
-                    games.Start();
-                    if (games.Status.StartsWith("Medição de FPS indisponível", StringComparison.Ordinal))
-                        gameLog.LogWarning("{Status}", games.Status);
-                    captureKeys.Start();
-                    // Aviso de pendrive, HD externo e USB (WMI): liga depois da janela, sem atrasar a abertura.
-                    _ = Task.Run(() =>
-                    {
-                        try
-                        {
-                            devices = new AfsBench.Windows.Devices.DeviceWatcher();
-                            devices.Notice += n => Post(() =>
-                            {
-                                // Pendrive ou HD externo entrou ou saiu: a lista de unidades muda.
-                                _ = hardware.RefreshDrivesAsync();
-                                if (!settingsStore.Load().DeviceToasts)
-                                    return;
-                                toast ??= new AfsBench.App.Devices.ToastWindow();
-                                toast.Notify(n.Title, n.Text, n.Arrived);
-                            });
-                            devices.Start();
-                        }
-                        catch (Exception ex)
-                        {
-                            log.LogWarning(ex, "Aviso de USB indisponível");
-                        }
-                    });
-                }, DispatcherPriority.Background);
+                // Depois da janela: o resto liga em passos pequenos (sensores, jogos, USB, biblioteca, inventário), sem brigar pelo disco.
+                beginStartup();
             };
+
+            // Aviso de pendrive, HD externo e USB (WMI): liga depois da janela, sem atrasar a abertura.
+            void StartDeviceWatcher() => _ = Task.Run(() =>
+            {
+                try
+                {
+                    devices = new AfsBench.Windows.Devices.DeviceWatcher();
+                    devices.Notice += n => Post(() =>
+                    {
+                        // Pendrive ou HD externo entrou ou saiu: a lista de unidades muda.
+                        _ = hardware.RefreshDrivesAsync();
+                        if (!settingsStore.Load().DeviceToasts)
+                            return;
+                        toast ??= new AfsBench.App.Devices.ToastWindow();
+                        toast.Notify(n.Title, n.Text, n.Arrived);
+                    });
+                    devices.Start();
+                }
+                catch (Exception ex)
+                {
+                    log.LogWarning(ex, "Aviso de USB indisponível");
+                }
+            });
             // Fechar a janela principal encerra tudo (o overlay é outra janela e não pode segurar o programa aberto).
             desktop.ShutdownMode = Avalonia.Controls.ShutdownMode.OnMainWindowClose;
             desktop.ShutdownRequested += (_, _) => Shutdown();
@@ -657,15 +657,13 @@ public partial class App : Application
                 instance.Listen();
             }
 
-            // Janela primeiro; inventário e sensores carregam em segundo plano (meta: abrir em < 1 s).
-            _ = hardware.InitializeAsync();
             // Leitura velha (sem snapshot novo há mais de 3 s ou 2 falhas seguidas): Início e Placa mostram "sem leitura".
             _ = new System.Threading.Timer(_ =>
             {
                 if (IsSensorStale())
                     Post(() => { overview.MarkNoReading(); gpuVm.MarkNoReading(); });
             }, null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1));
-            _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
+            void StartSensors() => _ = Task.Run(() => StartMonitoring(sensors, settings, log, snapshot =>
             {
                 runner.Feed(snapshot);
                 benchRunner.Feed(snapshot);
@@ -680,6 +678,103 @@ public partial class App : Application
                     memory.Preview(snapshot);
                 });
             }));
+
+            // Alguma coisa que exige leitura rápida está rodando? (teste, benchmark, partida ou overlay)
+            bool SensorsBusy() =>
+                runner.IsRunning || benchRunner.IsRunning || benchmarks?.IsRunning == true
+                || memory?.IsChecking == true || memory?.IsMeasuring == true
+                || gameTracker?.Live.Game is not null || games.OverlayEnabled;
+            var configuredInterval = TimeSpan.FromMilliseconds(settings.MonitoringIntervalMs);
+            // Janela minimizada e nada rodando: sensores a cada 3 s; volta ao normal ao mostrar a janela ou começar algo.
+            void ApplyPollPolicy()
+            {
+                if (engine is not { } e || desktop.MainWindow is not { } w)
+                    return;
+                var hidden = w.WindowState == Avalonia.Controls.WindowState.Minimized || !w.IsVisible;
+                var target = SensorPollPolicy.Decide(hidden, SensorsBusy(), configuredInterval);
+                if (target == e.Interval)
+                    return;
+                e.SetInterval(target);
+                log.LogInformation("Sensores: leitura a cada {Secs:0.#} s ({Why})", target.TotalSeconds,
+                    target == configuredInterval ? "janela visível ou atividade em andamento" : "janela minimizada e nada rodando");
+            }
+
+            // Abertura em passos: cada um roda uma vez só (a Biblioteca pode ser chamada antes, ao abrir a aba), e nenhum
+            // passo derruba os outros. Janela e dados baratos primeiro, depois sensores, e o resto aos poucos.
+            beginStartup = BeginStaggeredStartup;
+            void BeginStaggeredStartup()
+            {
+                var windowMs = Program.MsSinceProcessStart;
+                windowOpenedMs = windowMs;
+                Action Once(string name, Action step)
+                {
+                    var done = 0;
+                    return () =>
+                    {
+                        if (shutDown || Interlocked.Exchange(ref done, 1) == 1)
+                            return;
+                        try { step(); }
+                        catch (Exception ex) { log.LogWarning(ex, "Abertura: o passo \"{Step}\" falhou", name); }
+                    };
+                }
+                void Later(TimeSpan delay, DispatcherPriority priority, Action step)
+                {
+                    if (delay <= TimeSpan.Zero)
+                        Dispatcher.UIThread.Post(step, priority);
+                    else
+                        DispatcherTimer.RunOnce(step, delay, priority);
+                }
+                // Primeiro os sensores (o dado mais visível), já no primeiro respiro depois da janela.
+                var sensorsStep = Once("sensores", () =>
+                {
+                    StartSensors();
+                    // O inventário salvo aparece já; a conferência pelo Windows espera 10 s.
+                    _ = hardware.InitializeAsync(TimeSpan.FromSeconds(10));
+                    // Janela minimizada ou teste que começa/termina: acerta o ritmo dos sensores.
+                    if (desktop.MainWindow is { } main)
+                        main.PropertyChanged += (_, e) =>
+                        {
+                            if (e.Property == Avalonia.Controls.Window.WindowStateProperty || e.Property == Avalonia.Visual.IsVisibleProperty)
+                                ApplyPollPolicy();
+                        };
+                    var pollTimer = new DispatcherTimer(TimeSpan.FromSeconds(2), DispatcherPriority.Background, (_, _) => ApplyPollPolicy());
+                    pollTimer.Start();
+                });
+                var gamesStep = Once("jogos", () =>
+                {
+                    WarmGameWindows();
+                    games.Start();
+                    if (games.Status.StartsWith("Medição de FPS indisponível", StringComparison.Ordinal))
+                        gameLog.LogWarning("{Status}", games.Status);
+                    captureKeys.Start();
+                    OpenNvml();
+                });
+                var devicesStep = Once("USB e verificações", () =>
+                {
+                    StartDeviceWatcher();
+                    CleanDownloads();
+                    RestorePlan();
+                    RefreshBattery();
+                });
+                var libraryStep = Once("biblioteca", LoadLibrary);
+                var layoutStep = Once("mapa da máquina", () =>
+                {
+                    machineLayout?.Start();
+                    WarmPciIds();
+                    log.LogInformation("Abertura: tudo iniciado em {Ms} ms desde o início do processo", Program.MsSinceProcessStart);
+                });
+                // Abrir a aba da Biblioteca ou do FPS esperado antes da hora já pede a varredura.
+                shell.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(ShellViewModel.CurrentPage) && shell.CurrentPage is LibraryViewModel or EstimateViewModel or GamesViewModel)
+                        libraryStep();
+                };
+                Later(TimeSpan.Zero, DispatcherPriority.Background, sensorsStep);
+                Later(TimeSpan.FromMilliseconds(1200), DispatcherPriority.Background, gamesStep);
+                Later(TimeSpan.FromMilliseconds(3000), DispatcherPriority.ContextIdle, devicesStep);
+                Later(TimeSpan.FromMilliseconds(5000), DispatcherPriority.ContextIdle, libraryStep);
+                Later(TimeSpan.FromMilliseconds(9000), DispatcherPriority.ContextIdle, layoutStep);
+            }
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -694,7 +789,8 @@ public partial class App : Application
     {
         if (engine is not { Latest: { } last })
             return false;
-        return Volatile.Read(ref sensorFailures) >= 2 || DateTimeOffset.UtcNow - last.At > TimeSpan.FromSeconds(3);
+        // Com a leitura mais lenta (janela minimizada) o limite acompanha, para não marcar "sem leitura" à toa.
+        return Volatile.Read(ref sensorFailures) >= 2 || DateTimeOffset.UtcNow - last.At > TimeSpan.FromTicks(Math.Max(TimeSpan.FromSeconds(3).Ticks, engine.Interval.Ticks * 2));
     }
 
     private void StartMonitoring(SensorsViewModel sensors, AppSettings settings, ILogger log, Action<SensorSnapshot> onSnapshot, int attempt = 1)
@@ -728,6 +824,7 @@ public partial class App : Application
             engine.SnapshotReady += _ => Volatile.Write(ref sensorFailures, 0);
             engine.SnapshotReady += onSnapshot;
             engine.Start(TimeSpan.FromMilliseconds(settings.MonitoringIntervalMs));
+            log.LogInformation("Abertura: janela em {Window} ms, sensores em {Sensors} ms", windowOpenedMs, Program.MsSinceProcessStart);
         }
         catch (Exception ex)
         {
