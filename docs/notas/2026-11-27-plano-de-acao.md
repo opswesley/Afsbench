@@ -84,7 +84,7 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 ## 5. Ainda falta: graves da primeira QA (Parte 1)
 - ~~Desligar o "modo jogo" estraga a configuração do mouse (valores devolvidos na ordem errada)~~ (28/11)
 - ~~O programa pode fechar sozinho sem registro: falta uma proteção geral contra erros~~ (28/11: erro inesperado vai para o log, aparece um aviso no canto da tela e o programa continua aberto)
-  - Ainda falta: os botões que só tratam um tipo de erro (Testes, Programas, Biblioteca, Otimização) mostrarem a mensagem certa na própria tela
+  - ~~Ainda falta: os botões que só tratam um tipo de erro (Testes, Programas, Biblioteca, Otimização) mostrarem a mensagem certa na própria tela~~ (28/11)
 - ~~Ao fechar, um erro no meio pula o resto da limpeza (e a leitura dos sensores não tem tempo limite)~~ (28/11: cada passo roda sozinho, os que podem travar têm tempo limite, e a DLL da NVIDIA só é liberada depois dos sensores)
 - ~~Brecha de segurança: winget e instaladores rodados como administrador de pastas que qualquer programa pode trocar~~ (28/11: winget pela pasta protegida do Windows; drivers e PawnIO numa pasta só de administrador, conferidos lá e apagados ao terminar; certificado cancelado é recusado)
 - ~~Limites de temperatura abaixo de 50 °C são subidos para 50 °C sem avisar~~ (28/11: conferido que hoje não acontece, porque não existe tela para escolher o limite. Se um dia ela for criada, ela precisa avisar "o mínimo é 50 °C")
@@ -234,12 +234,12 @@ Detalhes em `2026-11-28-qa-desempenho-estrutura.md`.
 - ~~Histórico de jogos lido de 2 a 4 vezes na abertura~~
 
 **Organização do código**
-- Peça única para rodar programas externos (resolve vários "sem tempo limite")
-- Peça única para operações nas telas (resolve telas presas e botões que derrubam)
-- JSON sempre pelo salvamento seguro
-- Dividir App.axaml.cs e BenchmarksViewModel
-- Nomes do código em inglês, textos da tela num lugar só
-- Regras de estilo (.editorconfig) e organização da pasta docs
+- ~~Peça única para rodar programas externos (resolve vários "sem tempo limite")~~
+- ~~Peça única para operações nas telas (resolve telas presas e botões que derrubam)~~
+- ~~JSON sempre pelo salvamento seguro~~
+- ~~Dividir App.axaml.cs e BenchmarksViewModel~~
+- Nomes do código em inglês, textos da tela num lugar só (não feito de propósito: mexeria em centenas de arquivos sem ganho que se sinta)
+- ~~Regras de estilo (.editorconfig) e organização da pasta docs~~
 
 ## 11. Conferir no PC (só você consegue)
 - Os testes de temperatura param certo (Memória RAM, estabilidade da memória, PC inteiro)
