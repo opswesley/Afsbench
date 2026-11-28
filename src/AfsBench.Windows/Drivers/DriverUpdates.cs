@@ -71,6 +71,7 @@ public static partial class DriverUpdates
         return c;
     }
 
+    /// <summary>Pasta antiga dos drivers baixados (na pasta do usuário). Não é mais usada; só é limpa na abertura.</summary>
     public static string DownloadFolder =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AfsBench", "drivers");
 
@@ -352,52 +353,59 @@ public static partial class DriverUpdates
     {
         if (!IsTrustedDownload(g.DownloadUrl))
             throw new InvalidOperationException("o link do driver não é de um servidor oficial da NVIDIA ou da AMD");
-        Directory.CreateDirectory(DownloadFolder);
-        var file = Path.Combine(DownloadFolder, Path.GetFileName(new Uri(g.DownloadUrl).AbsolutePath));
-        progress("Baixando o driver...", 0);
-        using (var dreq = new HttpRequestMessage(HttpMethod.Get, g.DownloadUrl))
+        // Pasta nova só de administrador: nenhum programa sem administrador consegue trocar o instalador lá dentro.
+        var runFolder = AfsBench.Windows.Security.ProtectedFolder.CreateRun();
+        var launched = false;
+        try
         {
-            if (g.Vendor == "AMD")
-                dreq.Headers.Referrer = new Uri("https://www.amd.com/");
-            using var resp = await Http.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct);
-            resp.EnsureSuccessStatusCode();
-            var total = resp.Content.Headers.ContentLength ?? 0;
-            await using var src = await resp.Content.ReadAsStreamAsync(ct);
-            await using var dst = File.Create(file);
-            var buf = new byte[1 << 20];
-            long done = 0;
-            int r;
-            var sw = Stopwatch.StartNew();
-            while ((r = await src.ReadAsync(buf, ct)) > 0)
+            var file = Path.Combine(runFolder, Path.GetFileName(new Uri(g.DownloadUrl).AbsolutePath));
+            progress("Baixando o driver...", 0);
+            using (var dreq = new HttpRequestMessage(HttpMethod.Get, g.DownloadUrl))
             {
-                await dst.WriteAsync(buf.AsMemory(0, r), ct);
-                done += r;
-                double mb = done / 1048576.0, speed = mb / Math.Max(0.1, sw.Elapsed.TotalSeconds);
-                progress($"Baixando... {mb:F0} de {(total > 0 ? (total / 1048576.0).ToString("F0") : "?")} MB · {speed:F1} MB/s",
-                    total > 0 ? (double)done / total : 0);
+                if (g.Vendor == "AMD")
+                    dreq.Headers.Referrer = new Uri("https://www.amd.com/");
+                using var resp = await Http.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct);
+                resp.EnsureSuccessStatusCode();
+                var total = resp.Content.Headers.ContentLength ?? 0;
+                await using var src = await resp.Content.ReadAsStreamAsync(ct);
+                await using var dst = File.Create(file);
+                var buf = new byte[1 << 20];
+                long done = 0;
+                int r;
+                var sw = Stopwatch.StartNew();
+                while ((r = await src.ReadAsync(buf, ct)) > 0)
+                {
+                    await dst.WriteAsync(buf.AsMemory(0, r), ct);
+                    done += r;
+                    double mb = done / 1048576.0, speed = mb / Math.Max(0.1, sw.Elapsed.TotalSeconds);
+                    progress($"Baixando... {mb:F0} de {(total > 0 ? (total / 1048576.0).ToString("F0") : "?")} MB · {speed:F1} MB/s",
+                        total > 0 ? (double)done / total : 0);
+                }
             }
+    
+            // Travado só para leitura: ninguém troca o arquivo entre a conferência e a abertura do instalador.
+            await using var locked = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+            progress("Conferindo a assinatura digital...", 1);
+            if (!Signers.TryGetValue(g.Vendor, out var names) || !names.Any(n => AuthenticodeVerifier.IsSignedBy(file, n)))
+            {
+                locked.Close();
+                throw new InvalidOperationException($"a assinatura do arquivo não é da {g.Vendor} (ou não é válida). O arquivo foi apagado.");
+            }
+    
+            progress("Criando ponto de restauração (se o Windows permitir)...", 1);
+            var restore = await TryRestorePointAsync();
+            var installer = Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = runFolder });
+            launched = true;
+            // O instalador baixado é apagado sozinho quando terminar.
+            AfsBench.Windows.Security.ProtectedFolder.DeleteWhenDone(installer, runFolder);
+            return $"Instalador {g.Latest} aberto (assinatura da {g.Vendor} conferida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
         }
-
-        // Travado só para leitura: ninguém troca o arquivo entre a conferência e a abertura do instalador.
-        await using var locked = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-        progress("Conferindo a assinatura digital...", 1);
-        if (!Signers.TryGetValue(g.Vendor, out var names) || !names.Any(n => AuthenticodeVerifier.IsSignedBy(file, n)))
+        finally
         {
-            locked.Close();
-            TryDelete(file);
-            throw new InvalidOperationException($"a assinatura do arquivo não é da {g.Vendor} (ou não é válida). O arquivo foi apagado.");
+            // Download cancelado, com erro ou com assinatura errada: nada fica para trás.
+            if (!launched)
+                AfsBench.Windows.Security.ProtectedFolder.TryDelete(runFolder);
         }
-
-        progress("Criando ponto de restauração (se o Windows permitir)...", 1);
-        var restore = await TryRestorePointAsync();
-        Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = DownloadFolder })?.Dispose();
-        return $"Instalador {g.Latest} aberto (assinatura da {g.Vendor} conferida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
-    }
-
-    private static void TryDelete(string file)
-    {
-        try { File.Delete(file); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private static async Task<string> TryRestorePointAsync()

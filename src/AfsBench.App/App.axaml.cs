@@ -108,6 +108,8 @@ public partial class App : Application
             var hardware = new HardwareViewModel(collector, new InventoryStore(paths), loggerFactory.CreateLogger<HardwareViewModel>(),
                 () => engine?.Latest) { ReadDrives = AfsBench.Windows.Inventory.DriveMap.Read };
             var sensors = new SensorsViewModel(action => Dispatcher.UIThread.Post(action));
+            // Instaladores de aberturas anteriores que não foram apagados (o programa fechou no meio, por exemplo).
+            _ = Task.Run(() => AfsBench.Windows.Security.ProtectedFolder.CleanLeftovers(AfsBench.Windows.Drivers.DriverUpdates.DownloadFolder));
             var pawnIo = new PawnIoInstaller(AppContext.BaseDirectory, loggerFactory.CreateLogger<PawnIoInstaller>());
             var uiLog = loggerFactory.CreateLogger("Interface");
             var lastUiWarning = 0L;

@@ -47,6 +47,23 @@ public class AuthenticodeVerifierTests
 
     [Fact]
     public void MissingFile_IsRejected() => Assert.False(AuthenticodeVerifier.IsSignedBy(@"C:\nao\existe.exe", "namazso.eu"));
+
+    // Certificado cancelado (roubado) nunca passa, nem tentando de novo sem conferir o cancelamento.
+    [Fact]
+    public void RevokedCertificate_IsNeverAccepted() =>
+        Assert.False(AuthenticodeVerifier.AcceptResult(AuthenticodeVerifier.CertRevoked, () => 0));
+
+    // Sem internet não dá para perguntar se foi cancelado: vale a assinatura normal (a instalação automática segue).
+    [Fact]
+    public void Offline_FallsBackToTheNormalSignatureCheck()
+    {
+        Assert.True(AuthenticodeVerifier.AcceptResult(unchecked((int)0x80092013), () => 0));
+        Assert.False(AuthenticodeVerifier.AcceptResult(unchecked((int)0x80092013), () => unchecked((int)0x800B0100)));
+    }
+
+    [Fact]
+    public void Trusted_DoesNotNeedTheSecondCheck() =>
+        Assert.True(AuthenticodeVerifier.AcceptResult(0, () => throw new InvalidOperationException("não devia chamar")));
 }
 
 public class PawnIoInstallerTests

@@ -108,10 +108,10 @@ public static class Winget
         new("MSI Afterburner", "Overlay e curva da ventoinha da placa de vídeo.", "Guru3D.Afterburner", "MSI Afterburner", false, "Ferramentas", "msi"),
     ];
 
-    public static string ExePath =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe");
+    /// <summary>O winget.exe da pasta protegida do Windows (nunca o atalho da pasta do usuário).</summary>
+    public static string? ExePath => WingetLocator.Located;
 
-    public static bool Available => File.Exists(ExePath);
+    public static bool Available => ExePath is not null;
 
     /// <summary>Nomes em "Aplicativos instalados" (computador 64 e 32 bits e o usuário atual).</summary>
     public static HashSet<string> InstalledNames()
@@ -265,9 +265,9 @@ public static class Winget
 
     private static async Task<(int Code, string Output)> RunAsync(string args, CancellationToken ct)
     {
-        if (!Available)
+        if (ExePath is not { } exe)
             return (-1, "O winget não está neste Windows. Atualize o \"Instalador de Aplicativo\" na Microsoft Store.");
-        var psi = new ProcessStartInfo(ExePath, args)
+        var psi = new ProcessStartInfo(exe, args)
         {
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,

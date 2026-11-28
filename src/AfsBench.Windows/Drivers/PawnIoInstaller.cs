@@ -29,28 +29,50 @@ public sealed class PawnIoInstaller(string appDirectory, ILogger<PawnIoInstaller
     {
         var bundled = Path.Combine(appDirectory, BundledRelativePath);
         var exists = File.Exists(bundled);
-        var source = ChooseSource(exists, exists && AuthenticodeVerifier.IsSignedBy(bundled, OfficialPublisher), WingetPath() is not null);
-        log.LogInformation("Instalação do PawnIO pela fonte {Source}", source);
-
-        switch (source)
+        // A pasta do programa pode estar em Downloads ou na Área de Trabalho, onde qualquer programa grava. Por isso o
+        // instalador é copiado para uma pasta só de administrador, travado, conferido lá e executado de lá.
+        string? runFolder = null;
+        FileStream? locked = null;
+        try
         {
-            case InstallSource.Rejected:
-                log.LogWarning("Instalador do PawnIO na pasta do programa sem assinatura oficial; não executado");
-                return DriverInstallResult.InstallerRejected;
-            case InstallSource.Website:
-                Process.Start(new ProcessStartInfo(WebsiteUrl) { UseShellExecute = true });
-                return DriverInstallResult.OpenedWebsite;
-            case InstallSource.Bundled:
-                await RunAsync(new ProcessStartInfo(bundled) { UseShellExecute = true }, ct);
-                break;
-            case InstallSource.Winget:
-                await RunAsync(new ProcessStartInfo(WingetPath()!,
-                    "install --id namazso.PawnIO --exact --source winget --accept-package-agreements --accept-source-agreements")
-                    { UseShellExecute = false, CreateNoWindow = false }, ct);
-                break;
-        }
+            string? copy = null;
+            if (exists)
+            {
+                runFolder = AfsBench.Windows.Security.ProtectedFolder.CreateRun();
+                copy = Path.Combine(runFolder, Path.GetFileName(bundled));
+                File.Copy(bundled, copy);
+                locked = new FileStream(copy, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+            var source = ChooseSource(exists, copy is not null && AuthenticodeVerifier.IsSignedBy(copy, OfficialPublisher), WingetPath() is not null);
+            log.LogInformation("Instalação do PawnIO pela fonte {Source}", source);
 
-        return IsInstalled() ? DriverInstallResult.Installed : DriverInstallResult.NotInstalled;
+            switch (source)
+            {
+                case InstallSource.Rejected:
+                    log.LogWarning("Instalador do PawnIO na pasta do programa sem assinatura oficial; não executado");
+                    return DriverInstallResult.InstallerRejected;
+                case InstallSource.Website:
+                    Process.Start(new ProcessStartInfo(WebsiteUrl) { UseShellExecute = true });
+                    return DriverInstallResult.OpenedWebsite;
+                case InstallSource.Bundled:
+                    await RunAsync(new ProcessStartInfo(copy!) { UseShellExecute = true, WorkingDirectory = runFolder }, ct);
+                    break;
+                case InstallSource.Winget:
+                    await RunAsync(new ProcessStartInfo(WingetPath()!,
+                        "install --id namazso.PawnIO --exact --source winget --accept-package-agreements --accept-source-agreements")
+                        { UseShellExecute = false, CreateNoWindow = false }, ct);
+                    break;
+            }
+
+            return IsInstalled() ? DriverInstallResult.Installed : DriverInstallResult.NotInstalled;
+        }
+        finally
+        {
+            // A cópia sai junto com a instalação: o original continua na pasta do programa para a próxima vez.
+            locked?.Dispose();
+            if (runFolder is not null)
+                AfsBench.Windows.Security.ProtectedFolder.TryDelete(runFolder);
+        }
     }
 
     private static async Task RunAsync(ProcessStartInfo info, CancellationToken ct)
@@ -60,11 +82,6 @@ public sealed class PawnIoInstaller(string appDirectory, ILogger<PawnIoInstaller
             await process.WaitForExitAsync(ct);
     }
 
-    // Caminho absoluto do winget da Microsoft (não confia no PATH, já que o programa roda como administrador).
-    private static string? WingetPath()
-    {
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Microsoft", "WindowsApps", "winget.exe");
-        return File.Exists(path) ? path : null;
-    }
+    // O winget da pasta protegida do Windows (nem PATH nem o atalho da pasta do usuário, já que roda como administrador).
+    private static string? WingetPath() => AfsBench.Windows.Apps.WingetLocator.Located;
 }

@@ -39,7 +39,25 @@ public static partial class AuthenticodeVerifier
         }
     }
 
-    private static unsafe bool IsTrusted(string path)
+    /// <summary>Certificado cancelado pelo fabricante (ex.: foi roubado): nunca é aceito.</summary>
+    public const int CertRevoked = unchecked((int)0x800B010C);
+    private const int RevocationOffline = unchecked((int)0x80092013); // sem internet para perguntar
+    private const int RevocationFailure = unchecked((int)0x800B010E); // não deu para conferir
+
+    /// <summary>
+    /// Confere também se o certificado foi cancelado. Sem internet não dá para perguntar: aí vale a conferência
+    /// normal da assinatura, para a instalação automática do PawnIO continuar funcionando offline.
+    /// </summary>
+    public static bool AcceptResult(int withRevocation, Func<int> withoutRevocation) =>
+        withRevocation == 0
+        || (withRevocation is RevocationOffline or RevocationFailure && withoutRevocation() == 0);
+
+    private static bool IsTrusted(string path) =>
+        AcceptResult(Verify(path, RevokeWholeChain), () => Verify(path, RevokeNone));
+
+    private const uint RevokeWholeChain = 1;
+
+    private static unsafe int Verify(string path, uint revocation)
     {
         fixed (char* filePath = path)
         {
@@ -48,7 +66,7 @@ public static partial class AuthenticodeVerifier
             {
                 cbStruct = (uint)sizeof(WintrustData),
                 dwUIChoice = UiNone,
-                fdwRevocationChecks = RevokeNone,
+                fdwRevocationChecks = revocation,
                 dwUnionChoice = ChoiceFile,
                 pFile = (IntPtr)(&file),
                 dwStateAction = StateActionVerify,
@@ -57,7 +75,7 @@ public static partial class AuthenticodeVerifier
             var result = WinVerifyTrust(new IntPtr(-1), ref action, ref data);
             data.dwStateAction = StateActionClose;
             WinVerifyTrust(new IntPtr(-1), ref action, ref data);
-            return result == 0;
+            return result;
         }
     }
 
