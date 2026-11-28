@@ -76,14 +76,21 @@
       <ListBox Grid.Column="1" Name="Stores" Classes="chips" ItemsSource="{Binding StoreOptions}" SelectedItem="{Binding StoreFilter}" VerticalAlignment="Top"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Top">
-        <StackPanel Orientation="Horizontal" Spacing="8" Height="40">
-          <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithOverlay}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
-          <TextBlock Text="Overlay ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8" Height="40" IsVisible="{Binding CanGameMode}"
-                    ToolTip.Tip="Liga os ajustes marcados na aba Otimização quando você aperta Jogar. Desligue lá quando terminar (ou ao fechar o AfsBench).">
-          <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithGameMode}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
-          <TextBlock Text="Modo jogo ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
+        <!-- As duas chaves valem para todos os jogos (não são do jogo escolhido): legenda de grupo embaixo -->
+        <StackPanel Name="PlayOptions" Spacing="0">
+          <StackPanel Orientation="Horizontal" Spacing="18">
+            <StackPanel Orientation="Horizontal" Spacing="8" Height="40">
+              <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithOverlay}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+              <TextBlock Text="Overlay ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8" Height="40" IsVisible="{Binding CanGameMode}"
+                        ToolTip.Tip="Liga os ajustes marcados na aba Otimização quando você aperta Jogar. Desligue lá quando terminar (ou ao fechar o AfsBench).">
+              <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithGameMode}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+              <TextBlock Text="Modo jogo ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
+            </StackPanel>
+          </StackPanel>
+          <TextBlock Name="PlayOptionsHelp" FontSize="11.5" Foreground="{DynamicResource Afs.Muted}" TextWrapping="Wrap" MaxWidth="330"
+                     Text="Vale para todos os jogos. Overlay ao jogar: liga o overlay sozinho quando você abrir um jogo pelo JOGAR." />
         </StackPanel>
         <Button Classes="soft" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" Height="40" Padding="14,0" VerticalAlignment="Top"
                 ToolTip.Tip="Procura de novo os jogos da Steam, Epic, GOG, Ubisoft Connect, Riot e Minecraft.">
@@ -130,8 +137,12 @@
                        RenderOptions.BitmapInterpolationMode="HighQuality" />
                 <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="72" Height="72" Stretch="Uniform"
                        Margin="0,0,0,40" RenderOptions.BitmapInterpolationMode="HighQuality" />
-                <TextBlock Text="{Binding Initial}" IsVisible="{Binding NoArt}" FontSize="46" FontWeight="ExtraBold" Foreground="{DynamicResource Afs.Text}"
-                           Opacity="0.85" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,40" />
+                <!-- Sem capa nem ícone: cartão neutro com o nome do jogo no meio (o nome de baixo continua) -->
+                <Border Name="NoArtCard" IsVisible="{Binding NoArt}" Background="{DynamicResource Afs.Card}">
+                  <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Muted}" TextAlignment="Center"
+                             TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             Margin="16,0,16,60" />
+                </Border>
                 <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="8,3" CornerRadius="8" Background="#D9050810"
                         IsVisible="{Binding HasFps}">
                   <TextBlock Text="{Binding FpsText}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource Afs.AccentA}" />

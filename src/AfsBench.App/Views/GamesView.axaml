@@ -117,14 +117,24 @@
     </Style>
     <Style Selector="Grid.pg TextBlock.n.avg"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
     <Style Selector="Grid.pg TextBlock.n.low"><Setter Property="Opacity" Value="0.8" /></Style>
+    <!-- Anotação leve: sem fundo nem borda até o mouse passar ou o campo receber foco (aí aparece a caixa) -->
     <Style Selector="TextBox.rin.note">
-      <Setter Property="Background" Value="{DynamicResource Afs.Bg}" /><Setter Property="CornerRadius" Value="9" />
-      <Setter Property="BorderThickness" Value="1" /><Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
-      <Setter Property="Padding" Value="10,6" /><Setter Property="MinHeight" Value="34" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Background" Value="Transparent" /><Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BorderThickness" Value="0" /><Setter Property="FontSize" Value="13" />
+      <Setter Property="Padding" Value="8,3" /><Setter Property="MinHeight" Value="28" /><Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBox.rin.note /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" />
     </Style>
     <Style Selector="TextBox.rin.note:pointerover /template/ Border#PART_BorderElement, TextBox.rin.note:focus /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{DynamicResource Afs.Bg}" />
     </Style>
+    <Style Selector="TextBox.rin.note /template/ TextBlock#PART_Watermark"><Setter Property="Opacity" Value="0.45" /></Style>
+    <!-- Texto de ajuda embaixo das chaves: pequeno e apagado -->
+    <Style Selector="Grid.pg TextBlock.help">
+      <Setter Property="FontSize" Value="12" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Grid.pg TextBlock.lb:disabled"><Setter Property="Opacity" Value="0.5" /></Style>
     <Style Selector="Button.ghost"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="8" /></Style>
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource Afs.Card}" /></Style>
   </UserControl.Styles>
@@ -157,12 +167,24 @@
               <Ellipse Classes="live" Classes.rec="{Binding IsRecording}" Width="8" Height="8" />
               <TextBlock Classes="live num" Classes.rec="{Binding IsRecording}" Text="{Binding PlayingText}" />
             </StackPanel>
-            <TextBlock Grid.Column="3" Classes="small" FontSize="13" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="12,0,0,0"
-                       Text="{Binding Captures.Count, Converter={x:Static vm:CountTextConverter.Instance}, ConverterParameter='gravação salva|gravações salvas'}" />
-            <Border Grid.Column="3" Classes="tag" HorizontalAlignment="Right" VerticalAlignment="Center"
-                    IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}">
-              <TextBlock Text="{Binding Hint}" FontSize="12" TextWrapping="Wrap" />
-            </Border>
+            <!-- Última partida em uma linha e os avisos do momento ("Gravação salva" só logo depois de gravar de verdade) -->
+            <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4" Margin="12,0,0,0">
+              <!-- Momentos de gargalo desta partida e resumo da última: uma linha cada (o texto inteiro aparece ao passar o mouse) -->
+              <TextBlock Name="Moments" Classes="small" FontSize="13" TextTrimming="CharacterEllipsis"
+                         Text="{Binding BottleneckMoments}" ToolTip.Tip="{Binding BottleneckMoments}"
+                         IsVisible="{Binding BottleneckMoments, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Name="LastSession" Classes="small" FontSize="13" TextTrimming="CharacterEllipsis"
+                         Text="{Binding LastSessionLine}" ToolTip.Tip="{Binding LastSessionLine}"
+                         IsVisible="{Binding LastSessionLine, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <WrapPanel>
+                <Border Name="SavedNotice" Classes="tag" Margin="0,0,8,0" IsVisible="{Binding CaptureJustSaved}">
+                  <TextBlock Text="Gravação salva" FontSize="12" />
+                </Border>
+                <Border Classes="tag" IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <TextBlock Text="{Binding Hint}" FontSize="12" TextWrapping="Wrap" />
+                </Border>
+              </WrapPanel>
+            </StackPanel>
             <Button Grid.Column="4" Name="RecordButton" Classes="rdanger big" Command="{Binding ToggleCaptureCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Path Classes="rec" Data="{StaticResource Icon.record}" IsVisible="{Binding !IsRecording}" />
@@ -257,8 +279,10 @@
                   <Border Classes="in">
                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                       <ToggleSwitch Classes="rtoggle" IsChecked="{Binding OverlayEnabled}" OnContent="" OffContent="" MinWidth="0" />
-                      <TextBlock Grid.Column="1" Text="{Binding SelectedStyleName, StringFormat='Mostrar, modelo {0}'}" VerticalAlignment="Center"
-                                 TextWrapping="Wrap" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding SelectedStyleName, StringFormat='Mostrar, modelo {0}'}" TextWrapping="Wrap" />
+                        <TextBlock Classes="help" Text="Liga o overlay agora." />
+                      </StackPanel>
                     </Grid>
                   </Border>
                   <Button Grid.Column="1" Classes="soft" Content="Trocar modelo" Command="{Binding ShowTabCommand}" CommandParameter="overlay" />
@@ -295,7 +319,7 @@
                     </StackPanel>
                   </Button>
                 </Grid>
-                <TextBlock Classes="small" TextWrapping="Wrap" Text="O nome aparece no Histórico e no overlay a partir da próxima vez que o jogo abrir." />
+                <TextBlock Classes="small" TextWrapping="Wrap" TextTrimming="None" MaxLines="0" Text="O nome aparece no Histórico e no overlay a partir da próxima vez que o jogo abrir." />
               </StackPanel>
             </StackPanel>
           </Border>
@@ -334,7 +358,7 @@
             TextElement.FontFamily="{DynamicResource Afs.Font}">
         <Grid ColumnDefinitions="*,*" ColumnSpacing="14">
           <Border Classes="pc" Padding="20,18">
-            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="14">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="14">
               <TextBlock Text="Overlay na tela do jogo" FontSize="16" FontWeight="Bold" />
               <TextBlock Grid.Row="1" Classes="small" FontSize="13" TextWrapping="Wrap"
                          Text="Ligado: fica sempre na tela, com ou sem jogo. Desligado: não aparece. O clique passa direto para o jogo (use janela sem bordas ou a tela cheia otimizada)." />
@@ -352,14 +376,16 @@
                   </StackPanel>
                 </Button>
               </Grid>
+              <TextBlock Grid.Row="3" Classes="help" Margin="0,-8,0,0"
+                         Text="Liga ou desliga o overlay agora; o modelo escolhido fica salvo." />
               <!-- As teclas se trocam no painel de Configurações (pincel do dock, aba Teclas) -->
-              <Border Grid.Row="3" Classes="in">
+              <Border Grid.Row="4" Classes="in">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                   <TextBlock Classes="lb" Text="Modelo em uso" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="1" Text="{Binding SelectedStyleName}" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </Grid>
               </Border>
-              <TextBlock Grid.Row="4" Classes="small" FontSize="13" TextWrapping="Wrap"><Run Text="Teclas: mostrar ou esconder o overlay " /><Run Text="{Binding OverlayKeyName}" FontWeight="SemiBold" /><Run Text=" e gravar benchmark " /><Run Text="{Binding KeyName}" FontWeight="SemiBold" /><Run Text=". Troque em Configurações, no pincel do dock." /></TextBlock>
+              <TextBlock Grid.Row="5" Classes="small" FontSize="13" TextWrapping="Wrap"><Run Text="Teclas: mostrar ou esconder o overlay " /><Run Text="{Binding OverlayKeyName}" FontWeight="SemiBold" /><Run Text=" e gravar benchmark " /><Run Text="{Binding KeyName}" FontWeight="SemiBold" /><Run Text=". Troque em Configurações, no pincel do dock." /></TextBlock>
             </Grid>
           </Border>
 
@@ -391,8 +417,9 @@
                 <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
                           SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
 
-                <TextBlock Grid.Row="3" Classes="lb" Text="Velocidade manual" VerticalAlignment="Center" />
-                <Slider Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding ManualFanPercent}" />
+                <TextBlock Grid.Row="3" Classes="lb" Text="Velocidade manual" VerticalAlignment="Center" IsEnabled="{Binding ManualFanEnabled}" />
+                <Slider Name="ManualFan" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                        Value="{Binding ManualFanPercent}" IsEnabled="{Binding ManualFanEnabled}" />
               </Grid>
             </StackPanel>
           </Border>
@@ -418,19 +445,27 @@
         <!-- Galeria de modelos -->
         <Border Grid.Row="2" Classes="pc" Padding="20,18">
           <StackPanel Spacing="14">
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-              <StackPanel Spacing="2">
-                <TextBlock Text="Modelo" FontSize="16" FontWeight="Bold" />
-                <TextBlock Classes="small" FontSize="13" Text="Clique num modelo para usar. A estrela marca os favoritos." />
-              </StackPanel>
-              <Border Grid.Column="1" Classes="in" VerticalAlignment="Center">
-                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
-                  <ToggleSwitch Classes="rtoggle" IsChecked="{Binding OnlyFavorites}" OnContent="" OffContent="" MinWidth="0" />
-                  <TextBlock Grid.Column="1" Text="Só favoritos" VerticalAlignment="Center" FontWeight="SemiBold" />
-                </Grid>
-              </Border>
-            </Grid>
-            <ItemsControl Name="Gallery" ItemsSource="{Binding VisibleStyles}" Margin="0,0,-12,0">
+            <!-- Cabeçalho que abre e fecha a galeria (fechada de saída): mostra o modelo em uso -->
+            <Button Name="GalleryToggle" Classes="ghost" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                    Command="{Binding ToggleGalleryCommand}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding SelectedStyleName, StringFormat='Modelo: {0}'}" FontSize="16" FontWeight="Bold" />
+                  <TextBlock Classes="small" FontSize="13" Text="Clique num modelo para usar. A estrela marca os favoritos." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Afs.AccentA}" Text="Esconder modelos" IsVisible="{Binding GalleryOpen}" />
+                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Afs.AccentA}" Text="Ver os 31 modelos" IsVisible="{Binding !GalleryOpen}" />
+                </StackPanel>
+              </Grid>
+            </Button>
+            <Border Classes="in" HorizontalAlignment="Left" IsVisible="{Binding GalleryOpen}">
+              <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="10">
+                <ToggleSwitch Classes="rtoggle" IsChecked="{Binding OnlyFavorites}" OnContent="" OffContent="" MinWidth="0" />
+                <TextBlock Grid.Column="1" Text="Só favoritos" VerticalAlignment="Center" FontWeight="SemiBold" />
+              </Grid>
+            </Border>
+            <ItemsControl Name="Gallery" ItemsSource="{Binding VisibleStyles}" Margin="0,0,-12,0" IsVisible="{Binding GalleryOpen}">
               <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:OverlayStyleOption">
@@ -468,7 +503,7 @@
               <TextBlock Text="Gravações" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
               <TextBlock Classes="small" Text="trechos que você mediu com a tecla, com a anotação da configuração" VerticalAlignment="Center" />
             </StackPanel>
-            <Grid ColumnDefinitions="100,230,100,*,70,70,70,84,36" ColumnSpacing="14" Margin="14,0,26,0">
+            <Grid ColumnDefinitions="100,230,100,*,70,70,70,84,48" ColumnSpacing="14" Margin="14,0,26,0">
               <TextBlock Classes="small" FontSize="12" Text="Data" />
               <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
               <TextBlock Grid.Column="2" Classes="small" FontSize="12" Text="Resolução" />
@@ -492,7 +527,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:CaptureRow">
                     <Border Classes="tr" Margin="0,0,12,6">
-                      <Grid ColumnDefinitions="100,230,100,*,70,70,70,84,36" ColumnSpacing="14">
+                      <Grid ColumnDefinitions="100,230,100,*,70,70,70,84,48" ColumnSpacing="14">
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                           <Border Classes="cov" Width="30" Height="40">
@@ -509,12 +544,12 @@
                         </Grid>
                         <TextBlock Grid.Column="2" Classes="num" Text="{Binding Resolution}" VerticalAlignment="Center" />
                         <TextBox Grid.Column="3" Classes="rin note" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
-                                 PlaceholderText="ex.: meu preset ultra" MaxLength="200" />
+                                 PlaceholderText="anotar..." ToolTip.Tip="Anotação da configuração (ex.: meu preset ultra)" MaxLength="200" />
                         <TextBlock Grid.Column="4" Classes="n" Text="{Binding Min}" />
                         <TextBlock Grid.Column="5" Classes="n avg" Text="{Binding Average}" />
                         <TextBlock Grid.Column="6" Classes="n" Text="{Binding Max}" />
                         <TextBlock Grid.Column="7" Classes="n low" Text="{Binding Low}" ToolTip.Tip="{x:Static r:Terms.OnePercentLow}" />
-                        <Button Grid.Column="8" Classes="ghost" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Apagar esta gravação"
+                        <Button Grid.Column="8" Classes="ghost" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0" ToolTip.Tip="Apagar esta gravação"
                                 Command="{Binding $parent[ItemsControl].((vm:GamesViewModel)DataContext).DeleteCaptureCommand}" CommandParameter="{Binding}">
                           <Path Classes="ic" Data="{StaticResource Icon.x}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" />
                         </Button>

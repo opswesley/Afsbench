@@ -153,7 +153,16 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     [ObservableProperty] public partial bool OverlayEnabled { get; set; } = settings.Load().Overlay.Enabled;
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(VisibleStyles))] public partial bool OnlyFavorites { get; set; }
     [ObservableProperty] public partial double OverlayScale { get; set; } = settings.Load().Overlay.Scale;
-    [ObservableProperty] public partial FanMode Fans { get; set; } = settings.Load().Overlay.Fans;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ManualFanEnabled))] public partial FanMode Fans { get; set; } = settings.Load().Overlay.Fans;
+
+    /// <summary>A velocidade manual só vale no modo Manual; em Automático (ou Desligado) o controle fica apagado.</summary>
+    public bool ManualFanEnabled => Fans == FanMode.Manual;
+
+    /// <summary>Galeria de modelos: fechada de saída (são 31 cartões que empurram a página); o cabeçalho mostra o modelo em uso.</summary>
+    [ObservableProperty] public partial bool GalleryOpen { get; set; }
+
+    [RelayCommand]
+    private void ToggleGallery() => GalleryOpen = !GalleryOpen;
     [ObservableProperty] public partial int ManualFanPercent { get; set; } = settings.Load().Overlay.ManualFanPercent;
     [ObservableProperty] public partial string Accent { get; private set; } = settings.Load().Overlay.Accent;
     [ObservableProperty] public partial OverlayCorner Corner { get; set; } = settings.Load().Overlay.Corner;
@@ -279,6 +288,17 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     public string RecordButtonText => IsRecording ? "Parar gravação" : "Gravar";
     [ObservableProperty] public partial string? Hint { get; private set; }
+
+    /// <summary>Quanto tempo o aviso "Gravação salva" fica na tela depois de uma gravação de verdade.</summary>
+    public static readonly TimeSpan SavedNoticeFor = TimeSpan.FromSeconds(8);
+
+    private DateTimeOffset captureSavedAt;
+
+    /// <summary>Verdadeiro só logo depois de uma gravação salva; some depois de um tempo ou quando outra gravação começa.</summary>
+    [ObservableProperty] public partial bool CaptureJustSaved { get; private set; }
+
+    /// <summary>Resumo de uma linha da última partida salva (null enquanto não houver nenhuma).</summary>
+    [ObservableProperty] public partial string? LastSessionLine { get; private set; }
     [ObservableProperty] public partial string? CurrentGameExe { get; private set; }
     [ObservableProperty] public partial string? RenameText { get; set; }
 
@@ -376,9 +396,10 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             Captures.Add(new CaptureRow(c, NoteChanged));
         foreach (var s in store.LoadSessions())
             Sessions.Add(ToRow(s));
+        UpdateLastSession();
         tracker.Updated += live => post(() => Apply(live));
         tracker.CaptureSaved += r => post(() => OnCaptureSaved(r));
-        tracker.SessionSaved += r => post(() => { Sessions.Insert(0, ToRow(r)); RefreshRowArt(); RefreshReportGames(); });
+        tracker.SessionSaved += r => post(() => { Sessions.Insert(0, ToRow(r)); UpdateLastSession(); RefreshRowArt(); RefreshReportGames(); });
         // A captura caiu no meio e não voltou: avisa na tela, em vez de ficar sem FPS calado.
         tracker.FramesStopped += reason => post(() =>
         {
@@ -489,6 +510,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         if (unavailable)
             return;
         IsRecording = live.CaptureElapsed is not null;
+        if (CaptureJustSaved && (IsRecording || Now() - captureSavedAt >= SavedNoticeFor))
+            CaptureJustSaved = false;
         FullscreenWarning = live.ExclusiveFullscreen ? ExclusiveFullscreenText : null;
         BottleneckLine = live.Warning is { } w ? $"Gargalo agora: {w.Title} · {w.Detail}" : null;
         BottleneckAdvice = live.Warning is { } adv ? BottleneckAnalyzer.Advice(adv.Kind) : null;
@@ -517,13 +540,17 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     {
         Captures.Insert(0, new CaptureRow(r, NoteChanged));
         RefreshRowArt();
-        Hint = "Gravação salva";
+        captureSavedAt = Now();
+        CaptureJustSaved = true;
     }
 
     [RelayCommand]
     private void ToggleCapture()
     {
-        Hint = tracker.ToggleCapture() switch
+        var result = tracker.ToggleCapture();
+        if (result == CaptureResult.Started)
+            CaptureJustSaved = false;
+        Hint = result switch
         {
             CaptureResult.NoGame => NoGameHint,
             CaptureResult.TooShort => "Gravação com menos de 10 segundos: descartada",
@@ -596,6 +623,11 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             notes[row.ExeName] = row.Note.Trim();
         TrySave(s with { GameNotes = notes });
     }
+
+    /// <summary>"Última partida: ..." numa linha (jogo, duração, média e 1% baixo, e o gargalo quando houve).</summary>
+    private void UpdateLastSession() => LastSessionLine = Sessions.FirstOrDefault() is { } r
+        ? $"Última partida: {r.Game}, {r.Duration}, média {r.Average} fps, 1% baixo {r.Low}" + (r.HasBottleneckTag ? $". Gargalo: {r.BottleneckTag}" : "")
+        : null;
 
     private static SessionRow ToRow(GameSessionRecord r)
     {

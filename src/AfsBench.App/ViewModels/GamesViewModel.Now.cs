@@ -95,6 +95,55 @@ public sealed partial class GamesViewModel
                 r.Art ??= Of(g);
     }
 
+    // ---- Momentos de gargalo da partida: "processador segurou de 05:12 a 06:40" (o analisador só guarda o total) ----
+
+    /// <summary>Momentos mais curtos que isso não entram na lista (o aviso já espera 2 s para trocar).</summary>
+    public static readonly TimeSpan MinMoment = TimeSpan.FromSeconds(3);
+
+    /// <summary>Quantos momentos aparecem (os mais recentes).</summary>
+    public const int MomentsShown = 4;
+
+    private readonly List<(Bottleneck Kind, TimeSpan From, TimeSpan? To)> moments = [];
+
+    /// <summary>"Nesta partida: processador segurou de 05:12 a 06:40"; null enquanto não houve gargalo.</summary>
+    [ObservableProperty] public partial string? BottleneckMoments { get; private set; }
+
+    /// <summary>Começo da frase de cada momento.</summary>
+    public static string MomentLabel(Bottleneck kind) => kind switch
+    {
+        Bottleneck.TermicoGpu => "placa de vídeo esquentou",
+        Bottleneck.TermicoCpu => "processador esquentou",
+        Bottleneck.Vram => "memória da placa encheu",
+        Bottleneck.Gpu => "placa de vídeo segurou",
+        Bottleneck.Cpu => "processador segurou",
+        Bottleneck.Ram => "RAM quase cheia",
+        Bottleneck.FpsTravado => "FPS preso no limite",
+        _ => "FPS acima do que a tela mostra",
+    };
+
+    /// <summary>Abre e fecha momentos conforme o gargalo de agora muda. <paramref name="at"/> é o tempo desde que o jogo abriu.</summary>
+    private void TrackMoments(Bottleneck? kind, bool newGame, TimeSpan at)
+    {
+        if (newGame)
+            moments.Clear();
+        var changed = newGame;
+        if (moments.Count > 0 && moments[^1].To is null && moments[^1].Kind != kind)
+        {
+            moments[^1] = moments[^1] with { To = at };
+            changed = true;
+        }
+        if (kind is { } k && (moments.Count == 0 || moments[^1].To is not null))
+        {
+            moments.Add((k, at, null));
+            changed = true;
+        }
+        if (!changed)
+            return;
+        var shown = moments.Where(m => m.To is null || m.To - m.From >= MinMoment).TakeLast(MomentsShown)
+            .Select(m => $"{MomentLabel(m.Kind)} de {Clock(m.From)} " + (m.To is { } to ? $"a {Clock(to)}" : "até agora")).ToList();
+        BottleneckMoments = shown.Count == 0 ? null : "Nesta partida: " + string.Join("; ", shown);
+    }
+
     /// <summary>Frase do título do aviso de gargalo.</summary>
     public static string BottleneckHeadline(Bottleneck kind) => kind switch
     {
@@ -137,6 +186,8 @@ public sealed partial class GamesViewModel
     private void ApplyNow(LiveGameState live)
     {
         var now = Now();
+        var newGame = live.Game is not null && live.Game.ExeName != nowGame?.ExeName;
+        TrackMoments(live.Game is null ? null : live.Warning?.Kind, newGame, newGame ? TimeSpan.Zero : now - nowStarted);
         if (live.Game?.ExeName != nowGame?.ExeName)
         {
             nowStarted = now;
