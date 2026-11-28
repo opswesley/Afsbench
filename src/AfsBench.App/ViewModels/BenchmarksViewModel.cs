@@ -184,7 +184,7 @@ public sealed partial class BenchmarkPartView : ObservableObject
     public IReadOnlyList<BenchmarkRow> Rows { get; }
 
     public bool IsDisk => Part == BenchmarkPart.Disco;
-    public string RunPartText => $"Rodar os {Tests.Count} testes de nota";
+    public string RunPartText => $"Rodar só os {Tests.Count} testes de nota desta peça";
     public string SummaryText { get; }
 
     [ObservableProperty] public partial string Model { get; set; } = Units.NoReading;

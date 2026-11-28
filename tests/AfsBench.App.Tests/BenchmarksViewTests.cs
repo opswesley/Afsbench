@@ -173,7 +173,7 @@ public sealed class BenchmarksViewTests
         Assert.Contains("2.558", textos);
         Assert.Contains("+4% desde a última", textos);
         Assert.Contains("42 min sem problema", textos);
-        Assert.Contains("Rodar os 3 testes de nota", textos);
+        Assert.Contains("Rodar só os 3 testes de nota desta peça", textos);
         Assert.Contains("8 núcleos, 16 threads", textos);
         var change = view.GetVisualDescendants().OfType<TextBlock>().First(t => t.Text == "+4% desde a última");
         Assert.Equal(((ISolidColorBrush)Application.Current!.FindResource("Afs.Ok")!).Color, ((ISolidColorBrush)change.Foreground!).Color);

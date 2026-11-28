@@ -104,6 +104,8 @@
           <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="{Binding BigTitle}" FontSize="24" FontWeight="Bold" />
             <TextBlock Text="{Binding BigText}" FontSize="14.5" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Muted}" />
+            <TextBlock Classes="small" Text="Ao ligar, fecha os programas marcados em &quot;Fechar ao ligar&quot; (quadro do meio, logo abaixo)." FontWeight="SemiBold"
+                       IsVisible="{Binding !IsOn}" />
             <TextBlock Text="{Binding Message}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
                        IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
           </StackPanel>
@@ -199,7 +201,7 @@
                 </Panel>
                 <StackPanel VerticalAlignment="Center">
                   <TextBlock Classes="qt" Text="Fechar ao ligar" />
-                  <TextBlock Classes="small" Text="e o que o modo jogo nunca fecha" />
+                  <TextBlock Classes="small" Text="é isto que o botão Ligar modo jogo fecha" />
                 </StackPanel>
               </StackPanel>
               <Button Grid.Column="1" Classes="soft" Command="{Binding RefreshAppsCommand}" Padding="10,6" VerticalAlignment="Center">

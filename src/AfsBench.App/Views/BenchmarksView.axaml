@@ -204,10 +204,10 @@
           </Panel>
           <Panel Grid.Column="1">
             <Button Name="RunAll" Classes="rprimary" Command="{Binding RunAllCommand}" IsVisible="{Binding !IsRunning}"
-                    ToolTip.Tip="Roda os testes de nota de todas as peças, um depois do outro (sem as estabilidades)">
+                    ToolTip.Tip="Roda os testes de nota de todas as peças (processador, memória, placa de vídeo e disco), um depois do outro, sem as estabilidades">
               <StackPanel Orientation="Horizontal" Spacing="7">
                 <Path Classes="ic" Data="{StaticResource Icon.play}" />
-                <TextBlock Text="Rodar todos" />
+                <TextBlock Text="Rodar todos os testes" />
               </StackPanel>
             </Button>
             <Button Name="StopButton" Classes="rdanger" Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}">
@@ -450,7 +450,7 @@
                     <ItemsControl Name="HistoryList" ItemsSource="{Binding History}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:BenchmarkHistoryRow">
-                          <Grid ColumnDefinitions="128,190,*,240,32" ColumnSpacing="12" Margin="0,3">
+                          <Grid ColumnDefinitions="128,190,*,240,40" ColumnSpacing="12" Margin="0,3">
                             <TextBlock Text="{Binding Date}" FontFeatures="tnum" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Muted}" />
                             <TextBlock Grid.Column="1" Text="{Binding ScoreText}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ScoreText}" />
@@ -463,7 +463,7 @@
                             </StackPanel>
                             <TextBox Grid.Column="3" Classes="noteBox" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
                                      PlaceholderText="o que mudou? ex.: driver novo" MaxLength="200" />
-                            <Button Grid.Column="4" Classes="del" ToolTip.Tip="Apagar este resultado"
+                            <Button Grid.Column="4" Classes="del" Margin="12,0,0,0" ToolTip.Tip="Apagar este resultado"
                                     Command="{Binding $parent[UserControl].((vm:BenchmarksViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}">
                               <Path Classes="ic" Data="{StaticResource Icon.x}" />
                             </Button>

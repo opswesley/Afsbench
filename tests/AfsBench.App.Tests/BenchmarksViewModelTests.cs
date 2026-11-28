@@ -131,7 +131,7 @@ public sealed class BenchmarksViewModelTests : IDisposable
         Assert.Equal(["Cena de jogo", "Ray tracing", "Estabilidade"], vm.Parts[2].Rows.Select(r => r.ShortName));
         Assert.Equal(["Leitura e escrita", "Carregamento de jogo"], vm.Parts[3].Rows.Select(r => r.ShortName));
         // "Rodar os N testes de nota" não conta a Estabilidade.
-        Assert.Equal(["Rodar os 3 testes de nota", "Rodar os 2 testes de nota", "Rodar os 2 testes de nota", "Rodar os 2 testes de nota"],
+        Assert.Equal(["Rodar só os 3 testes de nota desta peça", "Rodar só os 2 testes de nota desta peça", "Rodar só os 2 testes de nota desta peça", "Rodar só os 2 testes de nota desta peça"],
             vm.Parts.Select(p => p.RunPartText));
         Assert.All(vm.Parts, p => Assert.DoesNotContain(p.Tests, r => r.IsStability));
         Assert.Equal("4 testes, cerca de 6 min + a estabilidade, que roda até você parar", vm.Parts[0].SummaryText);
@@ -147,7 +147,7 @@ public sealed class BenchmarksViewModelTests : IDisposable
     {
         var vm = Vm();
         vm.SelectPartCommand.Execute(vm.Parts[1]);
-        Assert.Equal("Rodar os 2 testes de nota", vm.SelectedPart.RunPartText);
+        Assert.Equal("Rodar só os 2 testes de nota desta peça", vm.SelectedPart.RunPartText);
 
         await vm.RunPartCommand.ExecuteAsync(null);
 

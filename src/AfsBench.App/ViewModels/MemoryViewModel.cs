@@ -38,8 +38,8 @@ public sealed partial class MatrixCell : ObservableObject
     [ObservableProperty] public partial double Fraction { get; private set; }
     [ObservableProperty] public partial string Text { get; private set; } = "ainda vai rodar";
     [ObservableProperty] public partial string? Detail { get; private set; }
-    /// <summary>A forma curta, para célula estreita (5 passadas em tela pequena): "sem erro", "40%", "falta".</summary>
-    [ObservableProperty] public partial string Short { get; private set; } = "falta";
+    /// <summary>A forma curta, para célula estreita (5 passadas em tela pequena): "sem erro", "40%", "·" (ainda vai rodar).</summary>
+    [ObservableProperty] public partial string Short { get; private set; } = "·";
     internal long Errors { get; private set; }
 
     private void State(bool wait, bool running, bool done, bool stopped)
@@ -57,7 +57,7 @@ public sealed partial class MatrixCell : ObservableObject
         Errors = 0;
         Fraction = 0;
         Text = "ainda vai rodar";
-        Short = "falta";
+        Short = "·";
         Detail = null;
     }
 
@@ -222,9 +222,14 @@ public sealed partial class MemoryViewModel(
     [ObservableProperty] public partial string? CheckedValue { get; private set; } = "0";
     [ObservableProperty] public partial string CheckedSub { get; private set; } = "da memória livre";
     [ObservableProperty] public partial double PatternProgress { get; private set; }
-    [ObservableProperty] public partial string? RemainingValue { get; private set; }
-    [ObservableProperty] public partial string RemainingUnit { get; private set; } = "min";
-    [ObservableProperty] public partial string RemainingSub { get; private set; } = "0% do teste completo";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(RemainingShown))] [NotifyPropertyChangedFor(nameof(RemainingUnitShown))]
+    public partial string? RemainingValue { get; private set; }
+    /// <summary>O número do quadro Falta: "-" enquanto não há estimativa (em vez de "sem leitura", que parece erro de sensor).</summary>
+    public string RemainingShown => RemainingValue ?? "-";
+    /// <summary>A unidade só aparece junto de um número.</summary>
+    public string RemainingUnitShown => RemainingValue is null ? "" : RemainingUnit;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(RemainingUnitShown))] public partial string RemainingUnit { get; private set; } = "min";
+    [ObservableProperty] public partial string RemainingSub { get; private set; } = "ainda não começou";
     [ObservableProperty] public partial string PassValue { get; private set; } = "0";
     [ObservableProperty] public partial string PassUnit { get; private set; } = "de 3";
     [ObservableProperty] public partial IReadOnlyList<StepItem> PassSteps { get; private set; } = Steps(3);
@@ -232,7 +237,11 @@ public sealed partial class MemoryViewModel(
     public string PatternUnit { get; } = $"de {MemoryCheck.PatternNames.Count}";
     [ObservableProperty] public partial string PatternSub { get; private set; } = "cada passada repete os 5 padrões";
     public IReadOnlyList<StepItem> PatternSteps { get; } = Steps(MemoryCheck.PatternNames.Count);
-    [ObservableProperty] public partial string? RateValue { get; private set; }
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(RateShown))] [NotifyPropertyChangedFor(nameof(RateUnitShown))]
+    public partial string? RateValue { get; private set; }
+    /// <summary>O número do quadro Velocidade da conferência: "-" até a primeira medida.</summary>
+    public string RateShown => RateValue ?? "-";
+    public string RateUnitShown => RateValue is null ? "" : "GB/s";
 
     // Grade padrões x passadas (refeita só quando muda o número de passadas)
     [ObservableProperty] public partial IReadOnlyList<PatternRow> Matrix { get; private set; } = Grade(3);
