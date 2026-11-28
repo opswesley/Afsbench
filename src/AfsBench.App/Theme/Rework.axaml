@@ -194,6 +194,6 @@
     <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="Transparent" />
     <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="11,8" /><Setter Property="MinHeight" Value="40" />
-    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
   </Style>
 </Styles>
