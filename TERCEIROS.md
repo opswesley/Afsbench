@@ -3,7 +3,7 @@
 ## ResetExplode
 
 O AfsBench usa como referência, e pode conter trechos adaptados, do projeto ResetExplode
-(https://github.com/GustavoReset/ResetExplode). O código original fica em `referencia/ResetExplode/`
+(https://github.com/GustavoReset/ResetExplode), versão v0.16 (commit `ce1d9b3`). O código original fica no GitHub dele
 e o guia de como ele funciona em `docs/referencia/resetexplode.md`. Arquivos do AfsBench com código
 adaptado de lá têm o comentário `// Adaptado de ResetExplode (MIT): <arquivo original>`.
 

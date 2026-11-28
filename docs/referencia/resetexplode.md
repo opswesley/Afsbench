@@ -1,6 +1,8 @@
 # Guia do ResetExplode (código de referência)
 
-O código-fonte completo do ResetExplode está em [`referencia/ResetExplode/`](../../referencia/ResetExplode/).
+O código-fonte completo do ResetExplode está no GitHub: https://github.com/GustavoReset/ResetExplode (v0.16, commit `ce1d9b3`).
+A cópia local que ficava em `referencia/ResetExplode/` saiu do projeto em 28/11/2026, depois de conferido que tudo o que serve já foi
+aproveitado; ela continua no histórico do git, no commit anterior a essa remoção.
 Ele **não é compilado** junto com o AfsBench: é só material para consultar, copiar e adaptar.
 
 - **Origem:** https://github.com/GustavoReset/ResetExplode, versão v0.16, commit `ce1d9b3` (15/10/2026).

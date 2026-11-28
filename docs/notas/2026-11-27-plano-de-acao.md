@@ -215,7 +215,7 @@ Detalhes em `2026-11-28-qa-desempenho-estrutura.md`.
 - ~~Tirar os 105 MB de arquivos de depuração do pacote~~
 - ~~Remover o histórico de 600 leituras guardado sem uso~~
 - ~~Completar o .gitignore e limpar cópias de trabalho e branches (com confirmação)~~
-- Tirar a cópia do ResetExplode do git (deixar só link e crédito)
+- ~~Tirar a cópia do ResetExplode do git (deixar só link e crédito)~~ (28/11: conferido que não sobrou nada útil; crédito e licença MIT ficam no TERCEIROS.md)
 
 **PC fraco**
 - ~~Overlay redesenhando 30 vezes por segundo por causa da ventoinha animada~~
