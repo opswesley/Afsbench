@@ -182,17 +182,44 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private readonly HashSet<string> loadingDone = [];
     private IReadOnlyList<(string Key, string Text, int Weight)> loadingSteps = [];
+    private TimeSpan loadingExpected = TimeSpan.FromSeconds(9);
+    private TimeSpan loadingElapsed;
 
     /// <summary>
     /// Mostra a tela de carregamento com as etapas (chave, texto mostrado enquanto ela carrega, peso na barra).
-    /// Ela some quando todas terminam (<see cref="LoadingStepDone"/>) ou em <see cref="FinishLoading"/>.
+    /// <paramref name="expected"/> é quanto a abertura costuma levar (a da última vez): a barra anda com o tempo até lá,
+    /// em vez de ficar parada esperando uma etapa demorada. Ela some quando todas terminam
+    /// (<see cref="LoadingStepDone"/>) ou em <see cref="FinishLoading"/>.
     /// </summary>
-    public void BeginLoading(IReadOnlyList<(string Key, string Text, int Weight)> steps)
+    public void BeginLoading(IReadOnlyList<(string Key, string Text, int Weight)> steps, TimeSpan? expected = null)
     {
         loadingSteps = steps;
         loadingDone.Clear();
+        loadingElapsed = TimeSpan.Zero;
+        if (expected is { } e && e > TimeSpan.Zero)
+            loadingExpected = e;
+        LoadingPercent = 0;
         LoadingVisible = steps.Count > 0;
         UpdateLoading();
+    }
+
+    /// <summary>Passou tempo desde o começo da abertura (chamado pelo App umas 10 vezes por segundo): a barra anda.</summary>
+    public void LoadingTick(TimeSpan elapsed)
+    {
+        if (!LoadingVisible)
+            return;
+        loadingElapsed = elapsed;
+        UpdateLoading();
+    }
+
+    /// <summary>
+    /// Quanto da parte que falta a barra já mostra, pelo tempo: anda em ritmo constante até o tempo esperado (chega a
+    /// 90%) e, se passar disso, continua subindo cada vez mais devagar sem chegar a 100% (só o fim de verdade chega).
+    /// </summary>
+    public static double TimeShare(TimeSpan elapsed, TimeSpan expected)
+    {
+        var f = expected > TimeSpan.Zero ? elapsed / expected : 1;
+        return f <= 1 ? 0.9 * f : 0.9 + 0.09 * (1 - Math.Exp(-(f - 1)));
     }
 
     /// <summary>Uma etapa terminou (chave desconhecida ou repetida é ignorada).</summary>
@@ -216,7 +243,10 @@ public sealed partial class ShellViewModel : ObservableObject
     private void UpdateLoading()
     {
         var total = Math.Max(1, loadingSteps.Sum(s => s.Weight));
-        LoadingPercent = Math.Round(100.0 * loadingSteps.Where(s => loadingDone.Contains(s.Key)).Sum(s => s.Weight) / total);
+        var done = 100.0 * loadingSteps.Where(s => loadingDone.Contains(s.Key)).Sum(s => s.Weight) / total;
+        // O tempo leva a barra até perto do fim; as etapas que terminam garantem pelo menos a parte delas. Nunca volta.
+        var byTime = 100.0 * TimeShare(loadingElapsed, loadingExpected);
+        LoadingPercent = Math.Max(LoadingPercent, Math.Min(99, Math.Round(Math.Max(done, byTime))));
         LoadingText = loadingSteps.FirstOrDefault(s => !loadingDone.Contains(s.Key)).Text ?? "Quase pronto...";
     }
 

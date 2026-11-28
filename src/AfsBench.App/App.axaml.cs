@@ -715,12 +715,37 @@ public partial class App : Application
                 var windowMs = Program.MsSinceProcessStart;
                 windowOpenedMs = windowMs;
                 // Tela "Carregando" com a barra: some quando as etapas terminam, ou em 25 s (o que faltar termina por trás).
+                // A barra anda pelo tempo, no ritmo de quanto a abertura levou da última vez (anotado num arquivo).
+                var loadingFile = Path.Combine(paths.Root, "abertura-ms.txt");
+                TimeSpan? lastLoading = null;
+                try
+                {
+                    if (File.Exists(loadingFile) && long.TryParse(File.ReadAllText(loadingFile).Trim(), out var lastMs))
+                        lastLoading = TimeSpan.FromMilliseconds(Math.Clamp(lastMs, 1000, 30000));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                 shell.BeginLoading([
                     ("sensores", "Abrindo os sensores do PC (leva alguns segundos)...", 60),
                     ("pecas", "Lendo as peças do PC...", 20),
                     ("jogos", "Preparando a medição de FPS...", 10),
                     ("resto", "Terminando...", 10),
-                ]);
+                ], lastLoading);
+                var loadingClock = System.Diagnostics.Stopwatch.StartNew();
+                var loadingTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Render, (_, _) => shell.LoadingTick(loadingClock.Elapsed));
+                loadingTimer.Start();
+                shell.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName != nameof(ShellViewModel.LoadingVisible) || shell.LoadingVisible || !loadingTimer.IsEnabled)
+                        return;
+                    loadingTimer.Stop();
+                    // Anota quanto levou desta vez, para a barra da próxima abertura andar no ritmo certo.
+                    var took = (long)loadingClock.Elapsed.TotalMilliseconds;
+                    _ = Task.Run(() =>
+                    {
+                        try { File.WriteAllText(loadingFile, took.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                    });
+                };
                 DispatcherTimer.RunOnce(shell.FinishLoading, TimeSpan.FromSeconds(25), DispatcherPriority.Background);
                 Action Once(string name, Action step)
                 {

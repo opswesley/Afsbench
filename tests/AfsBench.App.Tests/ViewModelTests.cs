@@ -38,6 +38,27 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal(100, shell.LoadingPercent);
     }
 
+    // A barra anda com o tempo enquanto espera os sensores (não fica parada em 40%), nunca volta e só chega a 100 no fim.
+    [Fact]
+    public void Loading_AdvancesWithTime_WhileWaiting()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens());
+        shell.BeginLoading([("sensores", "Abrindo os sensores", 60), ("pecas", "Lendo as peças", 40)], TimeSpan.FromSeconds(10));
+        shell.LoadingStepDone("pecas");
+        Assert.Equal(40, shell.LoadingPercent);
+        var last = shell.LoadingPercent;
+        foreach (var s in new[] { 5, 7, 9, 10, 15, 60 })
+        {
+            shell.LoadingTick(TimeSpan.FromSeconds(s));
+            Assert.True(shell.LoadingPercent >= last, $"voltou em {s} s");
+            last = shell.LoadingPercent;
+        }
+        Assert.True(shell.LoadingPercent is > 90 and < 100, $"{shell.LoadingPercent}");
+        Assert.Equal(45, Math.Round(100 * ShellViewModel.TimeShare(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10))));
+        shell.LoadingStepDone("sensores");
+        Assert.False(shell.LoadingVisible);
+    }
+
     // Passou do tempo: a tela sai mesmo com etapa faltando (o resto termina por trás).
     [Fact]
     public void Loading_FinishHidesEvenIfStepsRemain()
