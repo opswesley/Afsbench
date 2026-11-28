@@ -179,31 +179,32 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - Sem README; .gitignore não ignora logs
 
 ## 9. Ainda falta: visual e experiência (Parte 2)
+(Feitos em 28/11 e conferidos em prints de 1366 nos testes; falta conferir no programa de verdade. Não mexido: a "barra cinza com bolinha" em Benchmarks é a alavanca do soquete desenhada de propósito na arte da CPU. "Não existe mais nesse lugar" em Otimização: o caminho dos programas foi reforçado, mas no seu PC precisa conferir.)
 **Navegação**
-- Dock sem nomes em janela 1366
-- Três chaves de overlay em lugares diferentes sem explicar a diferença
-- Memória RAM não diz que a medição de velocidade foi para Benchmarks
-- Tema claro/escuro só dentro do pincel
-- Relatórios só no ícone de arquivo sem nome
-- Lista de momentos de gargalo e resumo da última partida sumiram de Jogos > Agora
-- "Saúde do PC" virou só uma etiqueta sem dizer onde clicar
+- ~~Dock sem nomes em janela 1366~~
+- ~~Três chaves de overlay em lugares diferentes sem explicar a diferença~~
+- ~~Memória RAM não diz que a medição de velocidade foi para Benchmarks~~
+- ~~Tema claro/escuro só dentro do pincel~~
+- ~~Relatórios só no ícone de arquivo sem nome~~
+- ~~Lista de momentos de gargalo e resumo da última partida sumiram de Jogos > Agora~~
+- ~~"Saúde do PC" virou só uma etiqueta sem dizer onde clicar~~
 
 **Por tela**
-- Início: buraco escuro no gráfico logo ao abrir
-- Testes > Ao vivo: descrições cortadas com "..."
-- Memória RAM: "sem leitura" antes de começar parece erro; "ainda vai rodar" repetido 15 vezes
-- Benchmarks: "Rodar todos" e "Rodar os 3 testes de nota" confusos; barra cinza solta; X de apagar colado na nota
-- Jogos > Agora: cortes em 1366; "Gravação salva" sem ter gravado
-- Jogos > Overlay: "Velocidade manual" ativa com "Automático"; galeria de 30 modelos empurra o resto
-- Jogos > Histórico: campo de anotação pesado; X colado no 1% baixo
-- Jogos > Biblioteca: capas quebradas; "Overlay ao jogar" parece ser do jogo selecionado
-- Otimização: todos os programas como "não existe mais nesse lugar"; "Ligar modo jogo" longe da lista
+- ~~Início: buraco escuro no gráfico logo ao abrir~~
+- ~~Testes > Ao vivo: descrições cortadas com "..."~~
+- ~~Memória RAM: "sem leitura" antes de começar parece erro; "ainda vai rodar" repetido 15 vezes~~
+- ~~Benchmarks: "Rodar todos" e "Rodar os 3 testes de nota" confusos; barra cinza solta; X de apagar colado na nota~~
+- ~~Jogos > Agora: cortes em 1366; "Gravação salva" sem ter gravado~~
+- ~~Jogos > Overlay: "Velocidade manual" ativa com "Automático"; galeria de 30 modelos empurra o resto~~
+- ~~Jogos > Histórico: campo de anotação pesado; X colado no 1% baixo~~
+- ~~Jogos > Biblioteca: capas quebradas; "Overlay ao jogar" parece ser do jogo selecionado~~
+- ~~Otimização: todos os programas como "não existe mais nesse lugar"; "Ligar modo jogo" longe da lista~~
 
 **Pendentes antigos**
-- Anel fino e texto descendo ao focar a busca
-- Texto de exemplo fraco no tema claro
-- Campo "De onde veio" com a borda antiga
-- Impressão do relatório com o azul antigo
+- ~~Anel fino e texto descendo ao focar a busca~~
+- ~~Texto de exemplo fraco no tema claro~~
+- ~~Campo "De onde veio" com a borda antiga~~
+- ~~Impressão do relatório com o azul antigo~~
 
 ## 10. Ainda falta: desempenho e estrutura (QA de 28/11)
 Detalhes em `2026-11-28-qa-desempenho-estrutura.md`.
