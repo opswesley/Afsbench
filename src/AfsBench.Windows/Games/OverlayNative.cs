@@ -31,6 +31,9 @@ public static partial class OverlayNative
     public static void KeepOnTop(nint hwnd) =>
         SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
 
+    /// <summary>A janela ainda está marcada como "sempre no topo" (o Windows tira a marca quando outra janela toma o topo).</summary>
+    public static bool IsTopmost(nint hwnd) => ((long)GetWindowLongPtrW(hwnd, GwlExStyle) & WsExTopmost) != 0;
+
     public static bool IsClickThrough(nint hwnd) => ((long)GetWindowLongPtrW(hwnd, GwlExStyle) & ClickThrough) == ClickThrough;
 
     /// <summary>Área útil do monitor da janela principal do processo (ou da janela em primeiro plano dele).</summary>

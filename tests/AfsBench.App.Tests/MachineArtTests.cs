@@ -155,6 +155,8 @@ public class MachineArtTests
         foreach (var kv in falsas) app.Resources.Remove(kv.Key);
         var tema = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Tintas.axaml") };
         app.Resources.MergedDictionaries.Add(tema);
+        var sombras = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Sombras.axaml") };
+        app.Resources.MergedDictionaries.Add(sombras);
         var variante = app.RequestedThemeVariant;
         try
         {
@@ -164,6 +166,7 @@ public class MachineArtTests
         finally
         {
             app.Resources.MergedDictionaries.Remove(tema);
+            app.Resources.MergedDictionaries.Remove(sombras);
             foreach (var kv in falsas) app.Resources[kv.Key] = kv.Value;
             app.RequestedThemeVariant = variante;
         }

@@ -48,6 +48,9 @@ public sealed record AppSettings
     /// <summary>Aviso no canto da tela ao conectar ou desconectar pendrive, HD externo ou dispositivo USB.</summary>
     public bool DeviceToasts { get; init; } = true;
 
+    /// <summary>Modo leve (PC fraco): sem brilho, desfoque, sombras e animações nas telas e no overlay. Desligado por padrão.</summary>
+    public bool LightMode { get; init; }
+
     /// <summary>Jogos que o usuário adicionou à Biblioteca à mão (portáteis, outros launchers).</summary>
     public IReadOnlyList<ManualGame> ManualGames { get; init; } = [];
 

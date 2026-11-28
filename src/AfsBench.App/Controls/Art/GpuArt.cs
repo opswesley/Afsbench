@@ -43,19 +43,24 @@ public class GpuArt : ArtBase
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        AfsBench.App.Theme.LightMode.Changed += OnLightChanged;
         AtualizarGiro();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        AfsBench.App.Theme.LightMode.Changed -= OnLightChanged;
         AtualizarGiro(saindo: true);
     }
+
+    private void OnLightChanged(bool _) => AtualizarGiro();
 
     // Liga o timer só quando precisa girar e está na tela; desliga em qualquer outro caso.
     private void AtualizarGiro(bool saindo = false)
     {
-        bool deveGirar = Spinning && !saindo && this.IsAttachedToVisualTree();
+        // Modo leve: a ventoinha fica parada (sem timer, sem redesenho).
+        bool deveGirar = Spinning && !AfsBench.App.Theme.LightMode.IsOn && !saindo && this.IsAttachedToVisualTree();
         if (deveGirar && !Girando)
         {
             _timer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(16), DispatcherPriority.Render, (_, _) => InvalidateVisual());

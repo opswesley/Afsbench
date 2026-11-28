@@ -224,7 +224,7 @@
         <Popup IsOpen="{Binding StatusOpen}" PlacementTarget="{Binding #StatusTag}" Placement="BottomEdgeAlignedLeft" VerticalOffset="6"
                IsLightDismissEnabled="True" OverlayInputPassThroughElement="{Binding #StatusTag}">
           <Border Background="{DynamicResource Afs.Card}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1" CornerRadius="14"
-                  Padding="14,10" MinWidth="260" MaxWidth="460" BoxShadow="0 10 30 0 #66000000">
+                  Padding="14,10" MinWidth="260" MaxWidth="460" BoxShadow="{DynamicResource Afs.Sombra.Painel}">
             <StackPanel Spacing="6">
               <TextBlock Text="Saúde do PC" FontWeight="SemiBold" />
               <ItemsControl ItemsSource="{Binding StatusItems}">

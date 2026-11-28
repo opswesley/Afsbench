@@ -1,0 +1,11 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Modo leve: a janela ganha a classe "leve" (LightMode.Apply). Sem transições em nenhum controle,
+       então botões, chaves e listas mudam de uma vez, sem quadros extras. As sombras saem por recurso
+       (Theme/Sombras.axaml) e o brilho do overlay pelo OverlayWindow. -->
+  <Style Selector="Window.leve :is(Control)">
+    <Setter Property="Transitions">
+      <Transitions />
+    </Setter>
+  </Style>
+</Styles>

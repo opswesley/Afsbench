@@ -13,7 +13,7 @@
           <Border Name="PART_Veil" Background="#66000000" />
           <Border Name="PART_Panel" Width="580" HorizontalAlignment="Right" Margin="12"
                   Background="{DynamicResource Afs.CardSolid}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
-                  CornerRadius="18" BoxShadow="0 20 60 0 #99000000" ClipToBounds="True">
+                  CornerRadius="18" BoxShadow="{DynamicResource Afs.Sombra.Gaveta}" ClipToBounds="True">
             <DockPanel>
               <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="18,16,18,10">
                 <TextBlock Text="{TemplateBinding Title}" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"

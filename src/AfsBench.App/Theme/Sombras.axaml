@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Sombras das telas. No modo leve, LightMode.Apply troca cada uma por "sem sombra" (recurso no nível do aplicativo). -->
+  <BoxShadows x:Key="Afs.Sombra.Capa">0 8 20 0 #66000000</BoxShadows>
+  <BoxShadows x:Key="Afs.Sombra.Gaveta">0 20 60 0 #99000000</BoxShadows>
+  <BoxShadows x:Key="Afs.Sombra.Dock">0 10 30 0 #88000000</BoxShadows>
+  <BoxShadows x:Key="Afs.Sombra.Painel">0 10 30 0 #66000000</BoxShadows>
+</ResourceDictionary>

@@ -22,7 +22,7 @@
     </Border>
     <Border Classes="p">
       <StackPanel Spacing="4">
-        <o:GpuCard Width="150" Height="84" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+        <o:GpuCard Width="150" Height="84" TargetRpm="{Binding FanTargetRpm}" Animated="{Binding FanAnimated}" Accent="{Binding Accent}" />
         <TextBlock Classes="neo nm" Text="{Binding GpuName}" />
         <TextBlock Classes="neo v"><Run Text="{Binding GpuTemp}" /><Run Text="°C · " /><Run Text="{Binding GpuLoad}" /><Run Text="%" /></TextBlock>
         <TextBlock Classes="neo s"><Run Text="{Binding GpuPower}" /><Run Text=" W · " /><Run Text="{Binding FanText}" /><Run Text=" " /><Run Text="{Binding FanUnit}" /></TextBlock>

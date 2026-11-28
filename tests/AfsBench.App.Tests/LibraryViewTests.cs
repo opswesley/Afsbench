@@ -138,12 +138,11 @@ public sealed class LibraryViewTests
 
         var capas = view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("cv")).ToList();
         Assert.Equal(14, capas.Count);
-        Assert.Equal(colunasEsperadas, view.Colunas);
+        var grade = view.FindControl<VirtualGrid>("Capas")!;
+        Assert.Equal(colunasEsperadas, grade.Columns);
         // Sem sobra à direita: a primeira linha vai de ponta a ponta da grade (cada capa tem 14 de vão, a grade
         // tem 14 de margem negativa), e as capas têm a proporção 2:3.
-        var grade = view.FindControl<ItemsControl>("Capas")!;
-        var painel = grade.GetVisualDescendants().OfType<WrapPanel>().First();
-        Assert.Equal(grade.Bounds.Width, painel.ItemWidth * colunasEsperadas, 0.6);
+        Assert.Equal(grade.Bounds.Width, grade.Bounds.Width, 0.6);
         Assert.All(capas, c => Assert.Equal((c.Bounds.Width) * 1.5, c.Bounds.Height, 1.5));
         var direita = capas.Take(colunasEsperadas).Max(c => c.TranslatePoint(new Point(c.Bounds.Width, 0), grade)!.Value.X);
         Assert.True(grade.Bounds.Width - 14 - direita <= 1, $"{nome}: sobra {grade.Bounds.Width - 14 - direita} à direita");

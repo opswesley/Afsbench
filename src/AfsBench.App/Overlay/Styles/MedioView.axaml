@@ -50,7 +50,7 @@
     <Grid Grid.Column="1" RowDefinitions="Auto,*">
       <Border Classes="ob" Padding="10,8" Margin="0,0,0,8">
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
-          <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+          <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Animated="{Binding FanAnimated}" Accent="{Binding Accent}" />
           <StackPanel Width="78" VerticalAlignment="Center">
             <Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo" FontSize="26" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox>
             <TextBlock Classes="neo k" FontSize="12" Text="{Binding FanUnit}" HorizontalAlignment="Center" />

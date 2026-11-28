@@ -14,7 +14,7 @@
     </Border.Background>
     <Grid ColumnDefinitions="Auto,Auto">
       <StackPanel VerticalAlignment="Center" Margin="0,0,22,0">
-        <o:GpuCard Width="300" Height="168" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+        <o:GpuCard Width="300" Height="168" TargetRpm="{Binding FanTargetRpm}" Animated="{Binding FanAnimated}" Accent="{Binding Accent}" />
         <TextBlock Classes="neo" FontSize="34" FontWeight="Bold" LetterSpacing="2" Text="{Binding GpuName}" HorizontalAlignment="Center" />
         <TextBlock Classes="neo" FontSize="14" LetterSpacing="3" Foreground="{Binding Accent}" HorizontalAlignment="Center"><Run Text="{Binding FanText}" /><Run Text=" " /><Run Text="{Binding FanUnit}" /></TextBlock>
       </StackPanel>

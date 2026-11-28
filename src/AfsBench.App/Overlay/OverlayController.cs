@@ -1,4 +1,5 @@
 using AfsBench.App.ViewModels;
+using AfsBench.App.Theme;
 using AfsBench.Core.Games;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Settings;
@@ -29,12 +30,17 @@ public sealed class OverlayController : IDisposable
     private DateTime previewUntil;
     private DateTime lastTrackerUpdate;
     private ForegroundWatcher? foreground;
+    private bool light;
+    private readonly TopmostGuard topmost = new(OverlayNative.IsTopmost, OverlayNative.KeepOnTop);
+    // A janela do jogo (processo, monitor) muda raramente: consulta no máximo uma vez por segundo.
+    private readonly ThrottledQuery<(int? Pid, bool Covers), AfsBench.Core.Games.PixelRect> area = new(TimeSpan.FromSeconds(1));
 
     private void OnForegroundChanged()
     {
         if (window is { IsVisible: true } w && w.TryGetPlatformHandle()?.Handle is { } h)
         {
-            OverlayNative.KeepOnTop(h);
+            area.Invalidate();
+            topmost.Force(h);
             Place();
         }
     }
@@ -53,7 +59,9 @@ public sealed class OverlayController : IDisposable
         this.latest = latest;
         this.names = names;
         this.post = post;
-        settings = settingsStore.Load().Overlay;
+        var loaded = settingsStore.Load();
+        settings = loaded.Overlay;
+        var loadedLight = loaded.LightMode;
         // Timer próprio só cobre quando o rastreador de jogos não está mandando atualizações (prévia, ou a leitura
         // de FPS do Windows falhou); senão o overlay seria atualizado duas vezes a cada meio segundo.
         previewTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Background, (_, _) =>
@@ -61,8 +69,20 @@ public sealed class OverlayController : IDisposable
             if (DateTime.UtcNow - lastTrackerUpdate > TimeSpan.FromSeconds(1))
                 Update();
         });
+        light = loadedLight;
+        LightMode.Changed += OnLightChanged;
         tracker.Updated += OnUpdated;
     }
+
+    private void OnLightChanged(bool on) => post(() =>
+    {
+        light = on;
+        if (window is not null)
+        {
+            vm.LightMode = on;
+            window.Apply(vm);
+        }
+    });
 
     private void OnUpdated(LiveGameState live) => post(() =>
     {
@@ -74,14 +94,18 @@ public sealed class OverlayController : IDisposable
     /// <summary>Relê as configurações (o usuário mudou algo na aba Jogos).</summary>
     public void Refresh()
     {
-        settings = settingsStore.Load().Overlay;
+        var loaded = settingsStore.Load();
+        settings = loaded.Overlay;
+        light = loaded.LightMode;
         Update();
     }
 
     /// <summary>Mostra o overlay com números de exemplo por 10 s, para escolher modelo, canto e tamanho sem jogo aberto.</summary>
     public void ShowPreview()
     {
-        settings = settingsStore.Load().Overlay;
+        var loaded = settingsStore.Load();
+        settings = loaded.Overlay;
+        light = loaded.LightMode;
         previewUntil = DateTime.UtcNow + PreviewLength;
         previewTimer.Start();
         Update();
@@ -108,6 +132,7 @@ public sealed class OverlayController : IDisposable
         var data = preview && lastLive.Game is null
             ? OverlayDataBuilder.Sample with { GpuName = OverlayDataBuilder.ShortGpu(gpu ?? "RTX 5060"), CpuName = OverlayDataBuilder.ShortCpu(cpu ?? "XEON E5-2667 V4") }
             : OverlayDataBuilder.Build(latest(), lastLive, gpu, cpu);
+        vm.LightMode = light;
         vm.Apply(data, settings);
 
         if (window is null)
@@ -130,7 +155,7 @@ public sealed class OverlayController : IDisposable
         }
 
         if (window.TryGetPlatformHandle()?.Handle is { } hwnd)
-            OverlayNative.KeepOnTop(hwnd);
+            topmost.Check(hwnd);
         Place();
     }
 
@@ -139,15 +164,16 @@ public sealed class OverlayController : IDisposable
         if (window is null)
             return;
         // Jogo ocupando o monitor inteiro: usa a tela toda (a barra de tarefas fica escondida atrás do jogo).
-        var area = (lastLive.Pid is { } pid && lastLive.Game is not null ? OverlayNative.AreaOfProcessWindow(pid, lastLive.CoversScreen) : null)
-                   ?? OverlayNative.PrimaryWorkArea();
+        var key = (lastLive.Game is not null ? lastLive.Pid : null, lastLive.CoversScreen);
+        var workArea = area.Get(key, k => (k.Pid is { } pid ? OverlayNative.AreaOfProcessWindow(pid, k.Covers) : null)
+                                          ?? OverlayNative.PrimaryWorkArea());
         var s = window.RenderScaling;
         var w = (int)Math.Ceiling(window.Bounds.Width * s);
         var h = (int)Math.Ceiling(window.Bounds.Height * s);
         if (w == 0 || h == 0)
             return;
         // Margem acompanha a escala do Windows (24 px em 100%, 36 px em 150%...).
-        var (x, y) = OverlayPlacement.Position(area, w, h, settings.Corner, (int)Math.Round(OverlayPlacement.Margin * s));
+        var (x, y) = OverlayPlacement.Position(workArea, w, h, settings.Corner, (int)Math.Round(OverlayPlacement.Margin * s));
         var target = new PixelPoint(x, y);
         if (window.Position != target)
             window.Position = target;
@@ -156,6 +182,7 @@ public sealed class OverlayController : IDisposable
     public void Dispose()
     {
         tracker.Updated -= OnUpdated;
+        LightMode.Changed -= OnLightChanged;
         previewTimer.Stop();
         foreground?.Dispose();
         window?.Close();

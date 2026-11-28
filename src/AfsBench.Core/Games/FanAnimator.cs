@@ -16,6 +16,13 @@ public sealed class FanAnimator
     public double Angle { get; private set; }
     public bool Stopped => Rpm == 0;
 
+    /// <summary>Para de vez e volta ao ângulo inicial (modo leve: ventoinha desenhada parada).</summary>
+    public void Reset()
+    {
+        Rpm = 0;
+        Angle = 0;
+    }
+
     public void Step(double dtSeconds, double targetRpm)
     {
         var dt = Math.Clamp(dtSeconds, 0, 0.1);

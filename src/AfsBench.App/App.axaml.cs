@@ -560,6 +560,7 @@ public partial class App : Application
                             Theme = chosen.Theme,
                             MonitoringIntervalMs = chosen.MonitoringIntervalMs,
                             DeviceToasts = chosen.DeviceToasts,
+                            LightMode = chosen.LightMode,
                             CaptureKey = chosen.CaptureKey,
                             OverlayKey = chosen.OverlayKey,
                             ProtectedComponentIds = chosen.ProtectedComponentIds,
@@ -569,6 +570,7 @@ public partial class App : Application
                     })
                 {
                     SystemIsLight = SystemIsLight,
+                    LightPreview = AfsBench.App.Theme.LightMode.Apply,
                     ComponentName = id => hardware.Inventory?.Gpus.FirstOrDefault(g => g.PnpDeviceId == id)?.Name,
                 },
             };
@@ -587,6 +589,7 @@ public partial class App : Application
                 });
             Action beginStartup = () => { };
             desktop.MainWindow = new ShellView { DataContext = shell };
+            AfsBench.App.Theme.LightMode.Apply(settings.LightMode);
             desktop.MainWindow.Opened += (_, _) =>
             {
                 // Arrastar arquivo para a janela: .afsbench vai para Resultados, jogo (.exe, .jar, atalho) para a Biblioteca.
