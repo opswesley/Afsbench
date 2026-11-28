@@ -82,4 +82,13 @@ public sealed class NetworkVerdictTests
         Assert.Null(RouteJump.Find([new(1, "a", 2), new(2, "b", 6), new(3, "c", 9), new(4, "d", 14)]));
         Assert.Null(RouteJump.Find([]));
     }
+
+    // Um servidor que bloqueia ping não é perda de pacote: antes isso dava "Ruim" com a internet perfeita.
+    [Fact]
+    public void InternetLoss_IgnoresAServerThatBlocksPing()
+    {
+        Assert.Equal(0, NetworkTest.InternetLoss([(30, 0), (30, 30)]));
+        Assert.Equal(5, NetworkTest.InternetLoss([(20, 1), (30, 30)]), 3);
+        Assert.Equal(100, NetworkTest.InternetLoss([(30, 30), (30, 30)]));
+    }
 }

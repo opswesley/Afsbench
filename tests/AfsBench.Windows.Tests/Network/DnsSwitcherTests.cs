@@ -112,3 +112,58 @@ public sealed class DnsSwitcherIpv6Tests : IDisposable
         Assert.Null(DnsSwitcher.Ipv6(" 2606::1"));
     }
 }
+
+/// <summary>Erro no meio da troca ou da volta: nada fica pela metade. Os comandos só são anotados.</summary>
+public sealed class DnsSwitcherRollbackTests : IDisposable
+{
+    private readonly AppPaths paths = new(Path.Combine(Path.GetTempPath(), "afsbench-dns", Guid.NewGuid().ToString("N")));
+    private readonly List<string> commands = [];
+    private IReadOnlyList<DnsAdapter> current = [];
+
+    public void Dispose() { if (Directory.Exists(paths.Root)) Directory.Delete(paths.Root, true); }
+
+    private DnsSwitcher Switcher() => new(paths, (exe, args) => { commands.Add($"{exe} {args}"); return (0, ""); }, () => current);
+
+    // Erro na segunda placa: a primeira, que já tinha trocado, volta como estava (nada fica pela metade).
+    [Fact]
+    public void Apply_FailingMidway_PutsBackTheOnesAlreadyChanged()
+    {
+        current = [new("{A}", 12, "Ethernet", "Cabo", true, ["192.168.0.1"]), new("{B}", 7, "Wi-Fi", "Wi-Fi", false, ["9.9.9.9"])];
+        var s = new DnsSwitcher(paths, (exe, args) =>
+        {
+            commands.Add($"{exe} {args}");
+            return (exe == "netsh.exe" && args.Contains("name=7 source=static address=1.1.1.1") ? 1 : 0, "Acesso negado.");
+        }, () => current);
+        var error = s.Apply("1.1.1.1", null);
+        Assert.StartsWith("Wi-Fi: Acesso negado.", error);
+        Assert.Contains("voltaram como estavam", error);
+        Assert.Contains("netsh.exe interface ipv4 set dnsservers name=12 source=dhcp", commands);
+        Assert.Contains("netsh.exe interface ipv4 set dnsservers name=7 source=static address=9.9.9.9 register=primary validate=no", commands);
+    }
+
+    // Uma placa com erro não impede as outras de voltar; a anotação fica para tentar de novo.
+    [Fact]
+    public void RestoreOriginal_KeepsGoingPastAFailingAdapter()
+    {
+        current = [new("{A}", 12, "Ethernet", "Cabo", true, ["192.168.0.1"]), new("{B}", 7, "Wi-Fi", "Wi-Fi", true, ["192.168.0.1"])];
+        Switcher().Apply("1.1.1.1", null);
+        commands.Clear();
+        var s = new DnsSwitcher(paths, (exe, args) =>
+        {
+            commands.Add($"{exe} {args}");
+            return (exe == "netsh.exe" && args.Contains("name=12") ? 1 : 0, "Acesso negado.");
+        }, () => current);
+        Assert.StartsWith("Ethernet:", s.RestoreOriginal());
+        Assert.Contains("netsh.exe interface ipv4 set dnsservers name=7 source=dhcp", commands);
+        Assert.True(s.HasBackup);
+    }
+
+    [Fact]
+    public void Backup_IsWrittenWithoutLeftovers()
+    {
+        current = [new("{A}", 12, "Ethernet", "Cabo", true, ["192.168.0.1"])];
+        Switcher().Apply("1.1.1.1", null);
+        Assert.True(Switcher().HasBackup);
+        Assert.Empty(Directory.GetFiles(paths.Root, "*.tmp"));
+    }
+}

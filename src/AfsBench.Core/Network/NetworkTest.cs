@@ -25,6 +25,16 @@ public static class NetworkTest
             : $"média {Avg:0.#} ms · mín {Min:0.#} · máx {Max:0.#} · jitter {Jitter:0.#} ms · perda {LossPct:0.#}%";
     }
 
+    /// <summary>
+    /// Perda até a internet: média só dos servidores que responderam. Um servidor que bloqueia ping (nunca responde) não é
+    /// perda de pacote; antes ele contava 100% e dava "Ruim" com a internet perfeita. Nenhum respondeu: 100%.
+    /// </summary>
+    public static double InternetLoss(IEnumerable<(int Sent, int Lost)> servers)
+    {
+        var answered = servers.Where(s => s.Sent - s.Lost > 0).ToList();
+        return answered.Count == 0 ? 100 : answered.Average(s => 100.0 * s.Lost / s.Sent);
+    }
+
     private static PingStat Stat(string name, string address, List<double> rtts, int sent)
     {
         if (rtts.Count == 0) return new PingStat(name, address, sent, sent, 0, 0, 0, 0);
@@ -194,7 +204,7 @@ public static class NetworkTest
         var gwS = pings[0];
         var net = pings.Skip(1).Where(p => p.Answered).ToList();
         double netAvg = net.Count > 0 ? net.Average(p => p.Avg) : 0;
-        double netLoss = pings.Skip(1).Average(p => p.LossPct);
+        double netLoss = InternetLoss(pings.Skip(1).Select(p => (p.Sent, p.Lost)));
         double netJit = net.Count > 0 ? net.Max(p => p.Jitter) : 0;
         var warn = new List<string>();
         bool bad = false;

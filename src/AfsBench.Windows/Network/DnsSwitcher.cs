@@ -55,6 +55,7 @@ public sealed class DnsSwitcher
     /// <summary>
     /// Coloca o DNS escolhido em todas as conexões ativas; devolve null ou o motivo de não ter dado. Com endereços IPv6,
     /// troca também o IPv6 das conexões que usam IPv6 (senão o Windows pode continuar perguntando ao DNS do provedor por ele).
+    /// Se der erro no meio, as conexões já trocadas voltam como estavam: nunca fica metade com um DNS e metade com outro.
     /// </summary>
     public string? Apply(string primary, string? secondary, string? primary6 = null, string? secondary6 = null)
     {
@@ -65,75 +66,97 @@ public sealed class DnsSwitcher
         var list = adapters();
         if (list.Count == 0)
             return "nenhuma conexão ativa encontrada";
+        var before = list.Select(a => new DnsBackup(a.Id, a.Index, a.Name, a.Automatic, a.Servers, a.Index6, a.Automatic6, a.Servers6)).ToList();
         // Anota o original só na primeira troca: trocar de novo não apaga como era antes de tudo.
         if (!HasBackup)
-            SaveBackup([.. list.Select(a => new DnsBackup(a.Id, a.Index, a.Name, a.Automatic, a.Servers, a.Index6, a.Automatic6, a.Servers6))]);
-        foreach (var a in list)
+            SaveBackup(before);
+        for (var n = 0; n < list.Count; n++)
         {
-            if (Netsh($"interface ipv4 set dnsservers name={a.Index} source=static address={p} register=primary validate=no") is { } e1)
-                return $"{a.Name}: {e1}";
-            if (secondary is not null && Netsh($"interface ipv4 add dnsservers name={a.Index} address={secondary} index=2 validate=no") is { } e2)
-                return $"{a.Name}: {e2}";
-            if (!a.HasIpv6 || primary6 is null)
+            if (ApplyOne(list[n], p.ToString(), secondary, primary6, secondary6) is not { } error)
                 continue;
-            if (Netsh($"interface ipv6 set dnsservers name={a.Index6} source=static address={primary6} register=primary validate=no") is { } e3)
-                return $"{a.Name} (IPv6): {e3}";
-            if (secondary6 is not null && Netsh($"interface ipv6 add dnsservers name={a.Index6} address={secondary6} index=2 validate=no") is { } e4)
-                return $"{a.Name} (IPv6): {e4}";
+            // Volta as que já tinham mudado (e a que falhou no meio) para como estavam agora há pouco.
+            var undone = before.Take(n + 1).Select(Restore).ToList().All(e => e is null);
+            Flush();
+            return $"{error}{(undone ? " (as conexões voltaram como estavam)" : " (não deu para voltar todas; use \"Voltar ao original\")")}";
         }
         Flush();
         return null;
     }
 
-    /// <summary>DNS do provedor (automático) em todas as conexões ativas. O "reset caso dê problema".</summary>
+    private string? ApplyOne(DnsAdapter a, string p, string? secondary, string? primary6, string? secondary6)
+    {
+        if (Netsh($"interface ipv4 set dnsservers name={a.Index} source=static address={p} register=primary validate=no") is { } e1)
+            return $"{a.Name}: {e1}";
+        if (secondary is not null && Netsh($"interface ipv4 add dnsservers name={a.Index} address={secondary} index=2 validate=no") is { } e2)
+            return $"{a.Name}: {e2}";
+        if (!a.HasIpv6 || primary6 is null)
+            return null;
+        if (Netsh($"interface ipv6 set dnsservers name={a.Index6} source=static address={primary6} register=primary validate=no") is { } e3)
+            return $"{a.Name} (IPv6): {e3}";
+        if (secondary6 is not null && Netsh($"interface ipv6 add dnsservers name={a.Index6} address={secondary6} index=2 validate=no") is { } e4)
+            return $"{a.Name} (IPv6): {e4}";
+        return null;
+    }
+
+    /// <summary>DNS do provedor (automático) em todas as conexões ativas. O "reset caso dê problema". Uma placa com erro não impede as outras.</summary>
     public string? Automatic()
     {
+        var errors = new List<string>();
         foreach (var a in adapters())
         {
             if (Netsh($"interface ipv4 set dnsservers name={a.Index} source=dhcp") is { } e)
-                return $"{a.Name}: {e}";
+                errors.Add($"{a.Name}: {e}");
             if (a.HasIpv6 && Netsh($"interface ipv6 set dnsservers name={a.Index6} source=dhcp") is { } e6)
-                return $"{a.Name} (IPv6): {e6}";
+                errors.Add($"{a.Name} (IPv6): {e6}");
         }
-        TryDeleteBackup();
+        if (errors.Count == 0)
+            TryDeleteBackup();
         Flush();
-        return null;
+        return errors.Count == 0 ? null : string.Join("; ", errors);
     }
 
-    /// <summary>Volta cada conexão exatamente como estava antes da primeira troca.</summary>
+    /// <summary>
+    /// Volta cada conexão exatamente como estava antes da primeira troca. Uma placa com erro não impede as outras; a
+    /// anotação só é apagada quando todas voltaram (senão dá para tentar de novo).
+    /// </summary>
     public string? RestoreOriginal()
     {
         if (LoadBackup() is not { } saved)
             return "não há DNS anterior anotado (nada foi trocado pelo AfsBench)";
-        foreach (var b in saved)
+        var errors = saved.Select(b => Restore(b) is { } e ? $"{b.Name}: {e}" : null).OfType<string>().ToList();
+        if (errors.Count == 0)
+            TryDeleteBackup();
+        Flush();
+        return errors.Count == 0 ? null : string.Join("; ", errors);
+    }
+
+    /// <summary>Deixa uma conexão como na anotação; null ou o erro.</summary>
+    private string? Restore(DnsBackup b)
+    {
+        string? error;
+        if (b.Automatic || b.Servers.Count == 0)
+            error = Netsh($"interface ipv4 set dnsservers name={b.Index} source=dhcp");
+        else
         {
-            string? error;
-            if (b.Automatic || b.Servers.Count == 0)
-                error = Netsh($"interface ipv4 set dnsservers name={b.Index} source=dhcp");
+            error = Netsh($"interface ipv4 set dnsservers name={b.Index} source=static address={b.Servers[0]} register=primary validate=no");
+            for (var i = 1; error is null && i < b.Servers.Count; i++)
+                error = Netsh($"interface ipv4 add dnsservers name={b.Index} address={b.Servers[i]} index={i + 1} validate=no");
+        }
+        if (b.Index6 > 0)
+        {
+            string? error6;
+            var s6 = b.Servers6 ?? [];
+            if (b.Automatic6 || s6.Count == 0)
+                error6 = Netsh($"interface ipv6 set dnsservers name={b.Index6} source=dhcp");
             else
             {
-                error = Netsh($"interface ipv4 set dnsservers name={b.Index} source=static address={b.Servers[0]} register=primary validate=no");
-                for (var i = 1; error is null && i < b.Servers.Count; i++)
-                    error = Netsh($"interface ipv4 add dnsservers name={b.Index} address={b.Servers[i]} index={i + 1} validate=no");
+                error6 = Netsh($"interface ipv6 set dnsservers name={b.Index6} source=static address={s6[0]} register=primary validate=no");
+                for (var i = 1; error6 is null && i < s6.Count; i++)
+                    error6 = Netsh($"interface ipv6 add dnsservers name={b.Index6} address={s6[i]} index={i + 1} validate=no");
             }
-            if (error is null && b.Index6 > 0)
-            {
-                var s6 = b.Servers6 ?? [];
-                if (b.Automatic6 || s6.Count == 0)
-                    error = Netsh($"interface ipv6 set dnsservers name={b.Index6} source=dhcp");
-                else
-                {
-                    error = Netsh($"interface ipv6 set dnsservers name={b.Index6} source=static address={s6[0]} register=primary validate=no");
-                    for (var i = 1; error is null && i < s6.Count; i++)
-                        error = Netsh($"interface ipv6 add dnsservers name={b.Index6} address={s6[i]} index={i + 1} validate=no");
-                }
-            }
-            if (error is not null)
-                return $"{b.Name}: {error}";
+            error ??= error6 is null ? null : $"(IPv6) {error6}";
         }
-        TryDeleteBackup();
-        Flush();
-        return null;
+        return error;
     }
 
     /// <summary>Só aceita IPv4 completo e já no formato final ("1.1.1" ou texto extra são recusados antes do netsh).</summary>
@@ -152,16 +175,13 @@ public sealed class DnsSwitcher
 
     private void Flush() => run("ipconfig.exe", "/flushdns");
 
-    private void SaveBackup(List<DnsBackup> list)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(backupFile)!);
-        File.WriteAllText(backupFile, JsonSerializer.Serialize(list, DnsJsonContext.Default.ListDnsBackup));
-    }
+    // Gravação segura (arquivo à parte, no disco, depois troca): se faltar energia, a anotação do DNS original não se perde.
+    private void SaveBackup(List<DnsBackup> list) => JsonFileStore.Save(backupFile, list, DnsJsonContext.Default.ListDnsBackup);
 
     private List<DnsBackup>? LoadBackup()
     {
         try { return File.Exists(backupFile) ? JsonSerializer.Deserialize(File.ReadAllText(backupFile), DnsJsonContext.Default.ListDnsBackup) : null; }
-        catch (JsonException) { return null; }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { return null; }
     }
 
     private void TryDeleteBackup()
@@ -178,13 +198,17 @@ public sealed class DnsSwitcher
             UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
         };
         using var p = Process.Start(psi)!;
-        var output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+        // A leitura corre à parte: lida antes da espera, um netsh travado prendia a tela para sempre (o limite nunca contava).
+        var stdout = p.StandardOutput.ReadToEndAsync();
+        var stderr = p.StandardError.ReadToEndAsync();
         if (!p.WaitForExit(15_000))
         {
-            p.Kill();
+            try { p.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             return (-1, "o Windows demorou demais para responder");
         }
-        return (p.ExitCode, output);
+        p.WaitForExit();
+        return (p.ExitCode, stdout.GetAwaiter().GetResult() + stderr.GetAwaiter().GetResult());
     }
 
     /// <summary>Conexões ligadas com roteador (as que levam à internet), com o DNS de agora.</summary>

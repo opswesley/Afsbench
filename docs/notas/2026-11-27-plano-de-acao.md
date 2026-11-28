@@ -91,11 +91,12 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 
 ## 6. Ainda falta: médios da primeira QA (Parte 1)
 **Rede (DNS)**
-- Troca de DNS que falha no meio deixa placas com DNS diferentes
-- "Voltar ao original" para na primeira placa com erro
-- Backup do DNS pode corromper se faltar energia
-- netsh travado congela a tela para sempre
-- "Ruim, perde pacotes" quando só um servidor bloqueia ping
+(Corrigidos em 28/11; falta conferir no programa de verdade)
+- ~~Troca de DNS que falha no meio deixa placas com DNS diferentes~~ (as já trocadas voltam como estavam)
+- ~~"Voltar ao original" para na primeira placa com erro~~ (tenta todas; a anotação fica se alguma falhar)
+- ~~Backup do DNS pode corromper se faltar energia~~
+- ~~netsh travado congela a tela para sempre~~ (desiste em 15 s)
+- ~~"Ruim, perde pacotes" quando só um servidor bloqueia ping~~
 
 **Otimização**
 - Item que não desfaz apaga a anotação mesmo assim
