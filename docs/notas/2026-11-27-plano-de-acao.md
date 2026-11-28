@@ -76,6 +76,7 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - Não fazer as licenças agora: só quando for distribuir.
 - Manter o crédito do ResetExplode (reescrever os 33 arquivos não compensa).
 - Não refazer o PawnIO nem o LibreHardwareMonitor do zero: o driver precisaria de assinatura paga da Microsoft, e as leituras de sensor levaram anos de testes em centenas de PCs.
+- Ordem: corrigir todos os problemas (seções 5 a 9) antes de otimizar o código (seção 10).
 - Nova QA de desempenho em PC modesto e de estrutura do código: ver `2026-11-28-qa-desempenho-estrutura.md` e a seção 10 abaixo.
 
 ---
