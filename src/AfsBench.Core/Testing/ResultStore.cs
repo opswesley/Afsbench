@@ -28,7 +28,7 @@ public sealed class ResultStore(AppPaths paths)
     public string Save(TestResult result)
     {
         var file = Path.Combine(Directory,
-            $"{result.StartedAt.ToLocalTime():yyyy-MM-dd_HHmmss}_{result.Profile.Id}.json");
+            $"{result.StartedAt.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{result.Profile.Id}.json");
         JsonFileStore.Save(file, ToRecord(result), ResultJsonContext.Default.TestRecord);
         return file;
     }

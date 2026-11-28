@@ -24,6 +24,7 @@ public sealed class CrashGuardTests : IDisposable
 
         Assert.True(handled);
         Assert.Equal(["falhou ao ler"], notices);
+        provider.Dispose(); // o log fica aberto enquanto o programa roda; fechar grava tudo
         var logText = string.Join("\n", Directory.GetFiles(temp.Paths.LogsDir).Select(File.ReadAllText));
         Assert.Contains("falhou ao ler", logText);
     }

@@ -156,19 +156,21 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
   - escolher a licença do AfsBench (sugestão: MIT) e escrever um README
 
 ## 7. Ainda falta: menores da primeira QA (Parte 1)
-- Log cresce sem limite e grava no disco a cada linha
-- Teste de velocidade da memória não para ao fechar
-- Sensores montam a tela mesmo com a aba escondida
-- Duas exportações no mesmo minuto se sobrescrevem
-- Atalhos de jogos com nomes parecidos se sobrescrevem
-- Nomes como "CON" ou "NUL" quebram a importação do banco de FPS
-- Consultas ao Windows sem tempo limite
-- PawnIO "instalado" mesmo parado
-- Sensor que não abre na partida nunca tenta de novo
-- Capas aceitam qualquer arquivo como imagem
-- Datas nos nomes de arquivo no formato regional
-- Velocidade da memória pede 2 GB sem ver a RAM livre
+(10 de 13 corrigidos em 28/11; falta conferir no programa de verdade)
+**PAROU AQUI (28/11, 4h40). Próximo passo: os 3 itens abaixo sem risco, depois a seção 9 (visual).**
+- Consultas ao Windows sem tempo limite (DeviceWatcher, DriverUpdates, BatteryInfo, ChipsetProbe, DisplayCollector, DriveMap)
+- Capas aceitam qualquer arquivo como imagem (GameCovers.cs)
 - Scripts: medir-desempenho.ps1 sem administrador falha; publicar.ps1 apaga a versão antiga antes de compilar
+- ~~Log cresce sem limite e grava no disco a cada linha~~ (arquivo aberto, grava a cada 2 s, máximo 10 MB por dia)
+- ~~Teste de velocidade da memória não para ao fechar~~
+- ~~Sensores montam a tela mesmo com a aba escondida~~ (mínimo e máximo continuam anotados)
+- ~~Duas exportações no mesmo minuto se sobrescrevem~~ (a segunda ganha " (2)")
+- ~~Atalhos de jogos com nomes parecidos se sobrescrevem~~
+- ~~Nomes como "CON" ou "NUL" quebram a importação do banco de FPS~~
+- ~~PawnIO "instalado" mesmo parado~~ (mostra "instalado, mas parado")
+- ~~Sensor que não abre na partida nunca tenta de novo~~ (tenta de novo em 30 s, até 3 vezes)
+- ~~Datas nos nomes de arquivo no formato regional~~
+- ~~Velocidade da memória pede 2 GB sem ver a RAM livre~~ (encolhe para caber; com pouca RAM, avisa)
 
 ## 8. Ainda falta: testes e organização
 - Testes que faltam: processo de GPU, captura de FPS, PawnIO, driver reiniciando, fechamento, sensor absurdo, RAM baixa, arquivo importado malfeito

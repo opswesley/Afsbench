@@ -89,7 +89,7 @@ public sealed class BenchmarkRunner(TimeProvider time, Func<SensorSnapshot?>? la
                 ? TestRunner.Preflight(loads, new RunOptions(GpuAdapterName: gpu), snap, limits)
                 : "Sem leitura dos sensores. Espere alguns segundos e tente de novo.";
             if (refusal is not null)
-                return new BenchmarkResult($"{started.ToLocalTime():yyyy-MM-dd_HHmmss}_{def.Id}", def.Id, def.Name, def.Config,
+                return new BenchmarkResult($"{started.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{def.Id}", def.Id, def.Name, def.Config,
                     started, started, nameof(TestOutcome.Abortado), refusal, [], null, null, null, null, null, parts.Cpu, parts.Gpu);
         }
         IsRunning = true;
@@ -198,7 +198,7 @@ public sealed class BenchmarkRunner(TimeProvider time, Func<SensorSnapshot?>? la
         var median = done ? Median(scores) : (double?)null;
         var medianPass = done ? passes.OrderBy(p => p.Score).ElementAt(passes.Count / 2) : null;
         return new BenchmarkResult(
-            $"{started.ToLocalTime():yyyy-MM-dd_HHmmss}_{def.Id}", def.Id, def.Name, def.Config, started, time.GetUtcNow(),
+            $"{started.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{def.Id}", def.Id, def.Name, def.Config, started, time.GetUtcNow(),
             outcome, reason, scores, median, done && median > 0 ? (scores.Max() - scores.Min()) / median * 100 : null,
             finalStats[Metric.CpuTemp].Max, finalStats[Metric.GpuTemp].Max, medianPass?.Details, parts.Cpu, engine.Adapter ?? parts.Gpu);
     }

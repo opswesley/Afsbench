@@ -66,9 +66,21 @@ public sealed class BundleStore(AppPaths paths)
         var safe = string.Concat(bundle.Name.Select(c => invalid.Contains(c) || char.IsControl(c) ? '_' : c)).Trim().TrimStart('.');
         if (safe.Length > ResultBundle.MaxNameLength)
             safe = safe[..ResultBundle.MaxNameLength];
-        var file = Path.Combine(folder, $"{(safe.Length == 0 ? "AfsBench" : safe)}_{bundle.ExportedAt.ToLocalTime():yyyy-MM-dd_HHmm}{ResultBundle.Extension}");
-        File.WriteAllText(file, JsonSerializer.Serialize(bundle, BundleJsonContext.Default.ResultBundle));
-        return file;
+        var stem = $"{(safe.Length == 0 ? "AfsBench" : safe)}_{bundle.ExportedAt.ToLocalTime().ToString("yyyy-MM-dd_HHmm", System.Globalization.CultureInfo.InvariantCulture)}";
+        var json = JsonSerializer.Serialize(bundle, BundleJsonContext.Default.ResultBundle);
+        // Dois pacotes com o mesmo nome no mesmo minuto: o segundo ganha " (2)" em vez de apagar o primeiro.
+        for (var n = 1; ; n++)
+        {
+            var file = Path.Combine(folder, (n == 1 ? stem : $"{stem} ({n})") + ResultBundle.Extension);
+            try
+            {
+                using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                using var writer = new StreamWriter(stream);
+                writer.Write(json);
+                return file;
+            }
+            catch (IOException) when (File.Exists(file) && n < 1000) { }
+        }
     }
 
     /// <summary>

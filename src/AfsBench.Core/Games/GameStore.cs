@@ -17,7 +17,7 @@ public sealed class GameStore(AppPaths paths)
     public static string NewId(DateTimeOffset at, string exeName)
     {
         var safe = string.Concat(exeName.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        return $"{at.ToLocalTime():yyyy-MM-dd_HHmmss}_{safe}";
+        return $"{at.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{safe}";
     }
 
     public string Save(GameSessionRecord r)

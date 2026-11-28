@@ -37,11 +37,20 @@ public sealed class FpsDatabase(AppPaths paths)
             var id = SafeId(s.Id);
             if (!known.Add(id))
                 continue;
-            JsonFileStore.Save(Path.Combine(Dir, id + ".json"), s with { Id = id }, GameJsonContext.Default.GameSessionRecord);
+            // Um arquivo que o Windows recusa não interrompe os outros.
+            try { JsonFileStore.Save(Path.Combine(Dir, id + ".json"), s with { Id = id }, GameJsonContext.Default.GameSessionRecord); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { continue; }
             added++;
         }
         return added;
     }
+
+    // Nomes que o Windows reserva (CON, NUL, COM1...): como nome de arquivo eles quebravam a importação no meio.
+    private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+        "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+    };
 
     /// <summary>O Id vem de um arquivo de fora e vira nome de arquivo: só letras, números, "-", "_" e ".", sem "..".</summary>
     public static string SafeId(string? id)
@@ -49,6 +58,8 @@ public sealed class FpsDatabase(AppPaths paths)
         var s = new string((id ?? "").Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_').ToArray()).Trim('_');
         if (s.Length == 0)
             s = Guid.NewGuid().ToString("N");
+        if (Reserved.Contains(s))
+            s = "_" + s;
         return s.Length > 120 ? s[..120] : s;
     }
 }

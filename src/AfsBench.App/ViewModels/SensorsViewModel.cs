@@ -128,8 +128,54 @@ public sealed partial class SensorsViewModel(Action<Action> postToUi) : Observab
         }
     }
 
+    // Aba escondida: a tela não é montada (só a última leitura e o mínimo e máximo de cada sensor ficam guardados).
+    private SensorSnapshot? pending;
+    private readonly Dictionary<string, (double Min, double Max)> hiddenMinMax = [];
+
+    /// <summary>A aba Sensores está na tela? Escondida, as leituras não montam a lista (economiza CPU no PC fraco).</summary>
+    public bool IsShown
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+            field = value;
+            if (value && pending is { } snap)
+            {
+                pending = null;
+                Apply(snap);
+                MergeHiddenMinMax();
+            }
+        }
+    } = true;
+
+    private void MergeHiddenMinMax()
+    {
+        foreach (var row in Groups.SelectMany(g => g.Rows))
+        {
+            if (!hiddenMinMax.TryGetValue(row.Id, out var h))
+                continue;
+            row.Min = row.Min is { } mn ? Math.Min(mn, h.Min) : h.Min;
+            row.Max = row.Max is { } mx ? Math.Max(mx, h.Max) : h.Max;
+            UpdateMinMaxText(row);
+        }
+        hiddenMinMax.Clear();
+    }
+
     public void Apply(SensorSnapshot snapshot)
     {
+        if (!IsShown)
+        {
+            pending = snapshot;
+            foreach (var r in snapshot.Readings)
+            {
+                if (r.Value is not { } v || !double.IsFinite(v))
+                    continue;
+                hiddenMinMax[r.Id] = hiddenMinMax.TryGetValue(r.Id, out var h) ? (Math.Min(h.Min, v), Math.Max(h.Max, v)) : (v, v);
+            }
+            return;
+        }
         var byComponent = snapshot.Readings.GroupBy(r => r.ComponentId).ToList();
 
         foreach (var stale in Groups.Where(g => byComponent.All(c => c.Key != g.ComponentId)).ToList())

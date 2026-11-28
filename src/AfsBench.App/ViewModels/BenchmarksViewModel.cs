@@ -1082,7 +1082,7 @@ public sealed partial class BenchmarksViewModel : ObservableObject
         (string? Cpu, string? Gpu) names;
         try { names = parts(); }
         catch (Exception) { names = (null, null); }
-        return new BenchmarkResult($"{stabilityStartedAt.ToLocalTime():yyyy-MM-dd_HHmmss}_{row.Test.Id}", row.Test.Id, row.Test.Name,
+        return new BenchmarkResult($"{stabilityStartedAt.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{row.Test.Id}", row.Test.Id, row.Test.Name,
             row.Test.Config, stabilityStartedAt, now, nameof(TestOutcome.Interrompido), ClosedEarlyReason, [], null, null, null, null,
             new Dictionary<string, double> { [StabilityRunner.MinutesKey] = minutes }, names.Cpu, names.Gpu);
     }

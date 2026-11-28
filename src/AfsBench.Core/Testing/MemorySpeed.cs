@@ -12,11 +12,34 @@ public static class MemorySpeed
     public const long DefaultLatencyBytes = 256L << 20;  // bem maior que qualquer cache L3
     public const long DefaultBandwidthBytes = 1L << 30;
 
-    public static Task<MemorySpeedResult> MeasureAsync(CancellationToken ct) => Task.Run(() =>
+    public static Task<MemorySpeedResult> MeasureAsync(CancellationToken ct) => MeasureAsync(ct, null);
+
+    /// <summary>RAM que fica livre para o Windows e os outros programas durante a medição.</summary>
+    public const long KeepFreeBytes = 1L << 30;
+
+    /// <summary>
+    /// Mede com o tamanho que cabe na RAM livre agora (<paramref name="availableBytes"/>): a banda usa dois blocos de
+    /// 1 GB e, com pouca memória livre, os blocos encolhem (até 256 MB) em vez de empurrar o PC para o disco.
+    /// </summary>
+    public static Task<MemorySpeedResult> MeasureAsync(CancellationToken ct, Func<long?>? availableBytes) => Task.Run(() =>
     {
-        try { return Measure(ct); }
+        var bandwidth = BandwidthBytesFor(availableBytes?.Invoke());
+        try { return Measure(ct, bandwidthBytes: bandwidth); }
         finally { ReleaseMemory(); }
     }, CancellationToken.None);
+
+    /// <summary>Tamanho de cada bloco da banda para a RAM livre; erro se nem o mínimo cabe.</summary>
+    public static long BandwidthBytesFor(long? available)
+    {
+        if (available is not { } free)
+            return DefaultBandwidthBytes;
+        var room = (free - KeepFreeBytes - DefaultLatencyBytes) / 2;
+        if (room < MinBandwidthBytes)
+            throw new InvalidOperationException("pouca RAM livre para medir (feche alguns programas)");
+        return Math.Min(DefaultBandwidthBytes, room / (64L << 20) * (64L << 20));
+    }
+
+    public const long MinBandwidthBytes = 256L << 20;
 
     /// <summary>Devolve ao Windows a memória usada na medição (senão o programa fica com ~2,5 GB parados).</summary>
     public static void ReleaseMemory() =>

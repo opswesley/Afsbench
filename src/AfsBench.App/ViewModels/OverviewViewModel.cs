@@ -87,6 +87,9 @@ public sealed partial class OverviewViewModel(
     public Func<Guid?>? PowerPlan { get; set; }
     public Func<bool?>? Hags { get; set; }
     public Func<bool>? PawnIo { get; set; }
+
+    /// <summary>O PawnIO está rodando (instalado mas parado não lê os sensores). Montado no App.</summary>
+    public Func<bool?>? PawnIoRunning { get; set; }
     public Func<int?>? Processes { get; set; }
     /// <summary>Erros de hardware (WHEA, driver de vídeo) desde a hora dada. Lê o registro de eventos: fora da tela.</summary>
     public Func<DateTimeOffset, int?>? HardwareErrors { get; set; }
@@ -442,7 +445,8 @@ public sealed partial class OverviewViewModel(
             slow = await Task.Run(() => (
                 HomeSummary.PowerPlan(Safe(PowerPlan)),
                 Safe(Hags) is { } h ? h ? "ligado" : "desligado" : null,
-                PawnIo is null ? null : Safe(() => (bool?)PawnIo()) == true ? "PawnIO instalado" : "PawnIO não instalado",
+                PawnIo is null ? null : AfsBench.Windows.Sensors.LhmSensorProvider.PawnIoText(Safe(() => (bool?)PawnIo()) == true,
+                    PawnIoRunning is null ? null : Safe(PawnIoRunning)),
                 Safe(Processes),
                 boot is { } since && HardwareErrors is { } errors ? Safe(() => errors(since)) : null));
             RefreshSystem(inventory(), Layout?.Invoke());

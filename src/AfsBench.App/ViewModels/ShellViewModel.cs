@@ -173,6 +173,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private void OnTabChanged(NavTab value)
     {
         lastTab[SelectedArea] = value;
+        Sensors.IsShown = value.Page is SensorsViewModel;
         if (value.Section is { } section && value.Page is GamesViewModel g)
             g.Tab = section;
         if (ReferenceEquals(CurrentPage, value.Page))

@@ -374,13 +374,19 @@ public sealed partial class MemoryViewModel(
             return;
         IsMeasuring = true;
         LatencyText = ReadText = WriteText = CopyText = "medindo…";
+        using var cts = new CancellationTokenSource();
+        measureCts = cts;
         try
         {
-            var r = await measureSpeed(CancellationToken.None);
+            var r = await measureSpeed(cts.Token);
             LatencyText = Units.Format(r.LatencyNs, "ns", 1);
             ReadText = Units.Format(r.ReadGBs, "GB/s", 1);
             WriteText = Units.Format(r.WriteGBs, "GB/s", 1);
             CopyText = Units.Format(r.CopyGBs, "GB/s", 1);
+        }
+        catch (InvalidOperationException ex) when (ex.Message.StartsWith("pouca RAM", StringComparison.Ordinal))
+        {
+            LatencyText = ReadText = WriteText = CopyText = "pouca RAM livre";
         }
         catch (Exception)
         {
@@ -388,9 +394,13 @@ public sealed partial class MemoryViewModel(
         }
         finally
         {
+            measureCts = null;
             IsMeasuring = false;
         }
     }
+
+    // A medição de velocidade em andamento: o fechamento do programa a interrompe.
+    private CancellationTokenSource? measureCts;
 
     [RelayCommand]
     private void SelectPasses(PassOption option)
@@ -477,7 +487,12 @@ public sealed partial class MemoryViewModel(
     }
 
     /// <summary>Fechamento do programa.</summary>
-    public void StopNow() => checkCts?.Cancel();
+    public void StopNow()
+    {
+        checkCts?.Cancel();
+        try { measureCts?.Cancel(); }
+        catch (ObjectDisposedException) { }
+    }
 
     // Quadros zerados para um teste de "passes" passadas (parado ou começando).
     private void ResetTiles(int passes)

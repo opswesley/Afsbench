@@ -41,6 +41,49 @@ public sealed class LhmSensorProvider : ISensorProvider
         return key is not null;
     }
 
+    /// <summary>O driver PawnIO está instalado e rodando agora? null = não deu para perguntar ao Windows.</summary>
+    public static bool? IsPawnIoRunning()
+    {
+        var scm = OpenSCManager(null, null, ScManagerConnect);
+        if (scm == 0)
+            return null;
+        try
+        {
+            var svc = OpenService(scm, "PawnIO", ServiceQueryStatus);
+            if (svc == 0)
+                return false; // não instalado
+            try { return QueryServiceStatus(svc, out var st) ? st.CurrentState == ServiceRunning : null; }
+            finally { CloseServiceHandle(svc); }
+        }
+        finally { CloseServiceHandle(scm); }
+    }
+
+    /// <summary>Texto para a tela: rodando, instalado mas parado, ou não instalado.</summary>
+    public static string PawnIoText(bool installed, bool? running) =>
+        !installed ? "PawnIO não instalado"
+        : running == false ? "PawnIO instalado, mas parado (reinicie o PC)"
+        : "PawnIO instalado";
+
+    private const uint ScManagerConnect = 0x0001, ServiceQueryStatus = 0x0004, ServiceRunning = 4;
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct ServiceStatus
+    {
+        public uint ServiceType, CurrentState, ControlsAccepted, Win32ExitCode, ServiceSpecificExitCode, CheckPoint, WaitHint;
+    }
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern nint OpenSCManager(string? machine, string? database, uint access);
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+    private static extern nint OpenService(nint scm, string name, uint access);
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool QueryServiceStatus(nint service, out ServiceStatus status);
+
+    [System.Runtime.InteropServices.DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool CloseServiceHandle(nint handle);
+
     public IReadOnlyList<SensorReading> Poll()
     {
         var readings = new List<SensorReading>(128);

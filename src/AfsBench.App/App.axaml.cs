@@ -160,7 +160,7 @@ public partial class App : Application
                         p.Guard.Message is { } m ? " | " + m : "");
             };
             var memoryChecks = new MemoryCheckStore(paths);
-            memory = new MemoryViewModel(() => hardware.Inventory, MemorySpeed.MeasureAsync,
+            memory = new MemoryViewModel(() => hardware.Inventory, ct => MemorySpeed.MeasureAsync(ct, () => MemoryStatus.AvailablePhysicalBytes()),
                 (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct), Post)
             {
                 AvailableBytes = MemoryStatus.AvailablePhysicalBytes,
@@ -312,6 +312,7 @@ public partial class App : Application
                 PowerPlan = () => Guid.TryParse(new PowerPlanTweak().Capture(), out var plan) ? plan : null,
                 Hags = () => new HagsSetting(paths).State,
                 PawnIo = LhmSensorProvider.IsPawnIoInstalled,
+                PawnIoRunning = LhmSensorProvider.IsPawnIoRunning,
                 Processes = () =>
                 {
                     var all = System.Diagnostics.Process.GetProcesses();
@@ -696,11 +697,29 @@ public partial class App : Application
         return Volatile.Read(ref sensorFailures) >= 2 || DateTimeOffset.UtcNow - last.At > TimeSpan.FromSeconds(3);
     }
 
-    private void StartMonitoring(SensorsViewModel sensors, AppSettings settings, ILogger log, Action<SensorSnapshot> onSnapshot)
+    private void StartMonitoring(SensorsViewModel sensors, AppSettings settings, ILogger log, Action<SensorSnapshot> onSnapshot, int attempt = 1)
     {
+        LhmSensorProvider provider;
         try
         {
-            var provider = sensorProvider = new LhmSensorProvider();
+            provider = new LhmSensorProvider();
+        }
+        catch (Exception ex)
+        {
+            // O sensor às vezes não abre logo depois de ligar o PC (driver ainda subindo): tenta de novo em 30 s, até 3 vezes,
+            // em vez de ficar sem sensores até reabrir o programa.
+            log.LogError(ex, "Não foi possível abrir os sensores (tentativa {Attempt} de 3)", attempt);
+            if (attempt < 3)
+                _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => Dispatcher.UIThread.Post(() =>
+                {
+                    if (engine is null)
+                        StartMonitoring(sensors, settings, log, onSnapshot, attempt + 1);
+                }), TaskScheduler.Default);
+            return;
+        }
+        try
+        {
+            sensorProvider = provider;
             if (!LhmSensorProvider.IsPawnIoInstalled())
                 log.LogInformation("Driver PawnIO não instalado: sensores de CPU e placa-mãe indisponíveis");
             engine = new MonitoringEngine(provider, loggerFactory!.CreateLogger<MonitoringEngine>(), TimeProvider.System);

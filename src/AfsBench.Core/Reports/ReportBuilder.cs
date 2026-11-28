@@ -57,7 +57,7 @@ public static class ReportBuilder
         var name = data.Kind == ReportKind.Jogos
             ? "relatorio-jogos" + (data.OnlyExe is { } exe ? "_" + SafeName(exe) : "")
             : "relatorio";
-        var file = Path.Combine(dir, $"{name}_{data.GeneratedAt.ToLocalTime():yyyy-MM-dd_HHmmss}.html");
+        var file = Path.Combine(dir, $"{name}_{data.GeneratedAt.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}.html");
         File.WriteAllText(file, Html(data), new UTF8Encoding(false));
         return file;
     }

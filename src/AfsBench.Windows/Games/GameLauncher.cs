@@ -322,7 +322,8 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
         try
         {
             Directory.CreateDirectory(ShortcutDir);
-            var lnk = Path.Combine(ShortcutDir, SafeFileName(name) + ".lnk");
+            // Nome do jogo + um pedaço fixo do caminho do .exe: jogos de nomes parecidos ("Jogo: X" e "Jogo X") não dividem o atalho.
+            var lnk = Path.Combine(ShortcutDir, $"{SafeFileName(name)}_{PathTag(exe)}.lnk");
             dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException())!;
             dynamic s = shell.CreateShortcut(lnk);
             s.TargetPath = exe;
@@ -336,6 +337,10 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
             return null;
         }
     }
+
+    /// <summary>8 letras fixas tiradas do caminho do arquivo (sempre as mesmas para o mesmo .exe).</summary>
+    public static string PathTag(string path) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(path.ToUpperInvariant())))[..8].ToLowerInvariant();
 
     public static string SafeFileName(string name)
     {

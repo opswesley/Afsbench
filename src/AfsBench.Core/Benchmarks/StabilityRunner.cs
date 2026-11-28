@@ -108,7 +108,7 @@ public sealed class StabilityRunner(TestRunner runner, TimeProvider? time = null
             [HardwareErrorsKey] = t.HardwareErrors,
         };
         return new BenchmarkResult(
-            $"{t.StartedAt.ToLocalTime():yyyy-MM-dd_HHmmss}_{def.Id}", def.Id, def.Name, def.Config, t.StartedAt, t.EndedAt,
+            $"{t.StartedAt.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{def.Id}", def.Id, def.Name, def.Config, t.StartedAt, t.EndedAt,
             outcome.ToString(), reason, [], outcome == TestOutcome.Concluido ? minutes : null, null,
             t.Stats[Metric.CpuTemp].Max, t.Stats[Metric.GpuTemp].Max, details, parts.Cpu, parts.Gpu);
     }
@@ -179,7 +179,7 @@ public sealed class StabilityRunner(TestRunner runner, TimeProvider? time = null
             [TestedGbKey] = Math.Round(Math.Max(0, r.TestedBytes) / (double)(1L << 30), 1),
         };
         return new BenchmarkResult(
-            $"{started.ToLocalTime():yyyy-MM-dd_HHmmss}_{def.Id}", def.Id, def.Name, def.Config, started, ended,
+            $"{started.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}_{def.Id}", def.Id, def.Name, def.Config, started, ended,
             outcome.ToString(), reason, [], outcome == TestOutcome.Concluido ? minutes : null, null,
             null, null, details, parts.Cpu, parts.Gpu);
     }
