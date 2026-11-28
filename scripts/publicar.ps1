@@ -5,10 +5,17 @@ param([string]$Pasta = 'AfsBench')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $out = Join-Path $root "publish\$Pasta"
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+# Compila numa pasta nova e só depois troca pela antiga: se a compilação falhar, a versão anterior continua lá.
+$novo = "$out.novo"
+if (Test-Path $novo) { Remove-Item $novo -Recurse -Force }
 dotnet publish (Join-Path $root 'src\AfsBench.App\AfsBench.App.csproj') -c Release -r win-x64 --self-contained true `
-    -p:PublishReadyToRun=true -o $out
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish falhou ($LASTEXITCODE)" }
+    -p:PublishReadyToRun=true -o $novo
+if ($LASTEXITCODE -ne 0) {
+    if (Test-Path $novo) { Remove-Item $novo -Recurse -Force }
+    throw "dotnet publish falhou ($LASTEXITCODE); a versão anterior em $out ficou como estava"
+}
+if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+Move-Item $novo $out
 
 # Instalador oficial do PawnIO (driver da temperatura da CPU), para o programa oferecer instalar em outro PC.
 # Versão e hash fixos: o mesmo publicado no manifesto do winget (namazso.PawnIO 2.2.0).

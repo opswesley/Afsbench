@@ -105,7 +105,7 @@ public sealed class DeviceWatcher : IDisposable
     private static Dictionary<string, string> UsbDevices()
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        using var searcher = new ManagementObjectSearcher("SELECT Name, PNPDeviceID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB%' OR PNPDeviceID LIKE 'HID%'");
+        using var searcher = AfsBench.Windows.Wmi.Searcher("SELECT Name, PNPDeviceID FROM Win32_PnPEntity WHERE PNPDeviceID LIKE 'USB%' OR PNPDeviceID LIKE 'HID%'");
         foreach (var o in searcher.Get())
         {
             using (o)

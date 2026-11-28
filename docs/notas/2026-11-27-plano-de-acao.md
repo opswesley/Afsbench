@@ -156,11 +156,10 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
   - escolher a licença do AfsBench (sugestão: MIT) e escrever um README
 
 ## 7. Ainda falta: menores da primeira QA (Parte 1)
-(10 de 13 corrigidos em 28/11; falta conferir no programa de verdade)
-**PAROU AQUI (28/11, 4h40). Próximo passo: os 3 itens abaixo sem risco, depois a seção 9 (visual).**
-- Consultas ao Windows sem tempo limite (DeviceWatcher, DriverUpdates, BatteryInfo, ChipsetProbe, DisplayCollector, DriveMap)
-- Capas aceitam qualquer arquivo como imagem (GameCovers.cs)
-- Scripts: medir-desempenho.ps1 sem administrador falha; publicar.ps1 apaga a versão antiga antes de compilar
+(Todos corrigidos em 28/11; falta conferir no programa de verdade)
+- ~~Consultas ao Windows sem tempo limite~~ (15 s em todas; e de quebra: a correção do "disco USB rápido como Interno" nunca funcionou, a consulta tinha o endereço errado. Corrigida e conferida no PC: o disco 3 aparece como USB)
+- ~~Capas aceitam qualquer arquivo como imagem~~ (só JPEG, PNG ou WebP)
+- ~~Scripts: medir-desempenho.ps1 sem administrador falha; publicar.ps1 apaga a versão antiga antes de compilar~~ (avisa para abrir como administrador; compila numa pasta nova e só depois troca)
 - ~~Log cresce sem limite e grava no disco a cada linha~~ (arquivo aberto, grava a cada 2 s, máximo 10 MB por dia)
 - ~~Teste de velocidade da memória não para ao fechar~~
 - ~~Sensores montam a tela mesmo com a aba escondida~~ (mínimo e máximo continuam anotados)

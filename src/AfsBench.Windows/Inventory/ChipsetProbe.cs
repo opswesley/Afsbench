@@ -10,7 +10,7 @@ public static class ChipsetProbe
         var ids = new List<string>();
         try
         {
-            using var s = new ManagementObjectSearcher("SELECT DeviceID FROM Win32_PnPEntity WHERE PNPClass = 'System'");
+            using var s = AfsBench.Windows.Wmi.Searcher("SELECT DeviceID FROM Win32_PnPEntity WHERE PNPClass = 'System'");
             foreach (var mo in s.Get())
                 using (mo)
                     if (mo["DeviceID"] is string id && id.StartsWith(@"PCI\VEN_8086&DEV_", StringComparison.OrdinalIgnoreCase))

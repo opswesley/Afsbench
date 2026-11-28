@@ -101,7 +101,7 @@ public sealed partial class DisplayCollector
         var list = new List<Edid>();
         try
         {
-            using var searcher = new ManagementObjectSearcher(@"root\wmi", "SELECT * FROM WmiMonitorID");
+            using var searcher = AfsBench.Windows.Wmi.Searcher(@"root\wmi", "SELECT * FROM WmiMonitorID");
             foreach (var mo in searcher.Get().Cast<ManagementObject>())
             {
                 using (mo)

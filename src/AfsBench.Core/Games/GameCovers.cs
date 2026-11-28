@@ -113,6 +113,9 @@ public static class GameCovers
         return name.Length == 0 ? "jogo" : name;
     }
 
+    /// <summary>O arquivo começa como JPEG, PNG ou WebP? (Página de erro, HTML ou lixo do servidor não é capa.)</summary>
+    public static bool IsImage(ReadOnlySpan<byte> data) => Extension(data) != ".img";
+
     /// <summary>Extensão pelo começo do arquivo (JPEG, PNG, WebP); o resto vira ".img".</summary>
     public static string Extension(ReadOnlySpan<byte> data) => data switch
     {
@@ -152,7 +155,7 @@ public sealed class CoverCache(string dir)
     /// <summary>Guarda a capa (já conferida como imagem); false quando não deu para gravar.</summary>
     public bool Save(string gameName, byte[] data)
     {
-        if (data.Length == 0 || data.Length > GameCovers.MaxBytes)
+        if (data.Length == 0 || data.Length > GameCovers.MaxBytes || !GameCovers.IsImage(data))
             return false;
         var file = Path.Combine(Dir, GameCovers.FileName(gameName) + GameCovers.Extension(data));
         var temp = file + ".baixando";
@@ -205,7 +208,8 @@ public sealed class WebCoverDownloader : ICoverDownloader
                 url = GameCovers.SteamCoverUrls(Encoding.UTF8.GetString(steam)).GetValueOrDefault(appId);
             else if (game.MsStoreId is { } ms && await GetBytesAsync(GameCovers.MsRequestUrl(ms), cts.Token).ConfigureAwait(false) is { } store)
                 url = GameCovers.MsPosterUrl(Encoding.UTF8.GetString(store));
-            return url is null ? null : await GetBytesAsync(url, cts.Token).ConfigureAwait(false);
+            var image = url is null ? null : await GetBytesAsync(url, cts.Token).ConfigureAwait(false);
+            return image is not null && GameCovers.IsImage(image) ? image : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or JsonException
                                        or InvalidOperationException or UriFormatException)

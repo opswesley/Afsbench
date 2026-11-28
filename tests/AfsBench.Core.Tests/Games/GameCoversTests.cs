@@ -132,4 +132,23 @@ public sealed class GameCoversTests
         Assert.Equal(".webp", GameCovers.Extension("RIFF\0\0\0\0WEBPVP8 "u8));
         Assert.Equal(".img", GameCovers.Extension([1, 2, 3]));
     }
+
+    // O servidor devolveu uma página de erro (HTML) no lugar da imagem: não vira capa guardada.
+    [Fact]
+    public void Save_RefusesWhatIsNotAnImage()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "afsbench-capas", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var cache = new CoverCache(dir);
+            Assert.False(cache.Save("Elden Ring", "<html>erro</html>"u8.ToArray()));
+            Assert.Null(cache.Find("Elden Ring"));
+            Assert.True(GameCovers.IsImage([0x89, 0x50, 0x4E, 0x47, 1]));
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+                Directory.Delete(dir, true);
+        }
+    }
 }

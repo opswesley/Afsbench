@@ -4,6 +4,13 @@ param([int]$Segundos = 60, [switch]$SemAdmin)
 $ErrorActionPreference = 'Stop'
 $exe = Join-Path (Split-Path $PSScriptRoot -Parent) 'publish\AfsBench\AfsBench.exe'
 if ($SemAdmin) { $env:__COMPAT_LAYER = 'RunAsInvoker' }
+# O AfsBench abre como administrador: sem o PowerShell também ser administrador, não dá para ler a CPU e a RAM dele
+# (antes o script falhava no meio com "acesso negado"). Com -SemAdmin o AfsBench abre como usuário comum.
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $admin -and -not $SemAdmin) {
+    throw 'Abra o PowerShell como administrador para medir, ou use -SemAdmin (mede sem sensores de CPU e placa-mãe).'
+}
 
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process $exe -PassThru

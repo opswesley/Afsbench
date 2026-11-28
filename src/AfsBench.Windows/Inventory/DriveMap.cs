@@ -50,7 +50,7 @@ public static partial class DriveMap
         {
             var disks = new Dictionary<string, (string?, string?)>(StringComparer.OrdinalIgnoreCase);
             var usbDisks = UsbDiskNumbers();
-            using (var s = new ManagementObjectSearcher("SELECT DeviceID, Index, Model, InterfaceType, PNPDeviceID FROM Win32_DiskDrive"))
+            using (var s = AfsBench.Windows.Wmi.Searcher("SELECT DeviceID, Index, Model, InterfaceType, PNPDeviceID FROM Win32_DiskDrive"))
                 foreach (var d in s.Get().Cast<ManagementObject>())
                 {
                     using (d)
@@ -68,13 +68,13 @@ public static partial class DriveMap
                 }
 
             var diskOfPartition = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            using (var s = new ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_DiskDriveToDiskPartition"))
+            using (var s = AfsBench.Windows.Wmi.Searcher("SELECT Antecedent, Dependent FROM Win32_DiskDriveToDiskPartition"))
                 foreach (var a in s.Get().Cast<ManagementObject>())
                     using (a)
                         if (RefId(a["Antecedent"]) is { } disk && RefId(a["Dependent"]) is { } part)
                             diskOfPartition[part] = disk;
 
-            using (var s = new ManagementObjectSearcher("SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition"))
+            using (var s = AfsBench.Windows.Wmi.Searcher("SELECT Antecedent, Dependent FROM Win32_LogicalDiskToPartition"))
                 foreach (var a in s.Get().Cast<ManagementObject>())
                     using (a)
                         if (RefId(a["Antecedent"]) is { } part && RefId(a["Dependent"]) is { } letter &&
@@ -91,10 +91,10 @@ public static partial class DriveMap
         var set = new HashSet<uint>();
         try
         {
-            using var s = new ManagementObjectSearcher(@"rootMicrosoftWindowsStorage", "SELECT Number, BusType FROM MSFT_Disk");
+            using var s = AfsBench.Windows.Wmi.Searcher(@"root\Microsoft\Windows\Storage","SELECT Number, BusType FROM MSFT_Disk");
             foreach (var d in s.Get().Cast<ManagementObject>())
                 using (d)
-                    if (d["BusType"] is uint bt && WmiMappings.DiskBusType((ushort)bt) == "USB" && d["Number"] is uint n)
+                    if (d["BusType"] is ushort bt && WmiMappings.DiskBusType(bt) == "USB" && d["Number"] is uint n)
                         set.Add(n);
         }
         catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { }

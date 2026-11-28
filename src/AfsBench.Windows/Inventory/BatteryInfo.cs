@@ -19,7 +19,7 @@ public static class BatteryInfo
         var list = new List<Dictionary<string, object?>>();
         try
         {
-            using var s = new ManagementObjectSearcher(scope, "SELECT * FROM " + cls);
+            using var s = AfsBench.Windows.Wmi.Searcher(scope, "SELECT * FROM " + cls);
             foreach (ManagementObject o in s.Get())
             {
                 var d = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);

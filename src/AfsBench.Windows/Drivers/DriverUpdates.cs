@@ -95,7 +95,7 @@ public static partial class DriverUpdates
         var list = new List<DriverRow>();
         try
         {
-            using var s = new ManagementObjectSearcher("SELECT DeviceName, DeviceClass, Manufacturer, DriverVersion, DriverDate, IsSigned FROM Win32_PnPSignedDriver");
+            using var s = AfsBench.Windows.Wmi.Searcher("SELECT DeviceName, DeviceClass, Manufacturer, DriverVersion, DriverDate, IsSigned FROM Win32_PnPSignedDriver");
             foreach (var o in s.Get().Cast<ManagementObject>())
             {
                 using (o)
@@ -147,7 +147,7 @@ public static partial class DriverUpdates
         var list = new List<GpuDriverStatus>();
         try
         {
-            using var s = new ManagementObjectSearcher("SELECT Name, DriverVersion, DriverDate, AdapterCompatibility, AdapterRAM FROM Win32_VideoController");
+            using var s = AfsBench.Windows.Wmi.Searcher("SELECT Name, DriverVersion, DriverDate, AdapterCompatibility, AdapterRAM FROM Win32_VideoController");
             foreach (var o in s.Get().Cast<ManagementObject>())
             {
                 using (o)
@@ -472,13 +472,13 @@ public static partial class DriverUpdates
         string maker = "", model = "", bios = "", sys = "", sysModel = "";
         try
         {
-            using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
+            using (var s = AfsBench.Windows.Wmi.Searcher("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
                 foreach (var o in s.Get().Cast<ManagementObject>())
                     using (o) { maker = Str(o, "Manufacturer") ?? ""; model = Str(o, "Product") ?? ""; break; }
-            using (var s = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS"))
+            using (var s = AfsBench.Windows.Wmi.Searcher("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS"))
                 foreach (var o in s.Get().Cast<ManagementObject>())
                     using (o) { bios = $"{Str(o, "SMBIOSBIOSVersion")} ({WmiDate(Str(o, "ReleaseDate"))})"; break; }
-            using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
+            using (var s = AfsBench.Windows.Wmi.Searcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
                 foreach (var o in s.Get().Cast<ManagementObject>())
                     using (o) { sys = Str(o, "Manufacturer") ?? ""; sysModel = Str(o, "Model") ?? ""; break; }
         }
