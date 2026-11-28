@@ -188,6 +188,18 @@
 
         <!-- Geral: intervalo de leitura e avisos de USB -->
         <StackPanel Spacing="12" IsVisible="{Binding IsGeral}">
+          <!-- Modo leve: uma chave só liga tudo (sem brilho, desfoque, sombras e animações), na hora -->
+          <TextBlock Classes="h4" Text="Desempenho" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Modo leve (PC fraco)" />
+              <TextBlock Classes="small" Text="Tira brilho, desfoque, sombras e animações das telas e do overlay. Deixa o programa e o overlay mais leves em PC mais fraco."
+                         TextWrapping="Wrap" />
+            </StackPanel>
+            <ToggleSwitch Name="LightModeSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding LightMode}" OnContent="" OffContent=""
+                          VerticalAlignment="Center" />
+          </Grid>
+
           <!-- O mesmo seletor de tema da aba Aparência (mesmos comandos e estado), para achar sem abrir o pincel de novo -->
           <TextBlock Classes="h4" Text="Tema" />
           <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="3">

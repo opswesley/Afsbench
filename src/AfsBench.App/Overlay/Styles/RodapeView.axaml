@@ -20,7 +20,7 @@
     <Border BorderBrush="{Binding Accent}" BorderThickness="2,2,2,3" CornerRadius="20,20,0,0" Padding="14,8,14,6" VerticalAlignment="Bottom" BoxShadow="0 0 22 0 #592CF58E">
       <Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#F5161E1A" Offset="0" /><GradientStop Color="#F5080A0C" Offset="1" /></LinearGradientBrush></Border.Background>
       <StackPanel>
-        <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+        <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Animated="{Binding FanAnimated}" Accent="{Binding Accent}" />
         <TextBlock Classes="neo" FontSize="16" LetterSpacing="3" HorizontalAlignment="Center"><Run Text="{Binding GpuName}" /><Run Text=" · " /><Run Text="{Binding FanText}" Foreground="{Binding Accent}" /><Run Text=" " /><Run Text="{Binding FanUnit}" Foreground="{Binding Accent}" /></TextBlock>
       </StackPanel>
     </Border>

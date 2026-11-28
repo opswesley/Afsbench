@@ -99,6 +99,8 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         Intervals = [.. intervals.OrderBy(i => i.Ms)];
         Interval = Intervals.First(i => i.Ms == this.current.MonitoringIntervalMs);
         DeviceToasts = this.current.DeviceToasts;
+        // Antes de LightPreview existir (init roda depois do construtor): não dispara a prévia ao abrir.
+        LightMode = this.current.LightMode;
 
         captureKey = this.current.CaptureKey;
         overlayKey = this.current.OverlayKey;
@@ -217,6 +219,14 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     public IReadOnlyList<IntervalChoice> Intervals { get; }
     [ObservableProperty] public partial IntervalChoice Interval { get; set; }
     [ObservableProperty] public partial bool DeviceToasts { get; set; }
+
+    /// <summary>Modo leve (PC fraco). Ligar ou desligar vale na hora (<see cref="LightPreview"/>); Aplicar salva, Cancelar volta.</summary>
+    [ObservableProperty] public partial bool LightMode { get; set; }
+
+    /// <summary>Liga ou desliga o modo leve na tela, sem salvar.</summary>
+    public Action<bool>? LightPreview { get; init; }
+
+    partial void OnLightModeChanged(bool value) => LightPreview?.Invoke(value);
 
     // ---- Teclas (gravar benchmark e overlay) ----
 
@@ -355,6 +365,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
                 Theme = Mode,
                 MonitoringIntervalMs = Interval.Ms,
                 DeviceToasts = DeviceToasts,
+                LightMode = LightMode,
                 CaptureKey = captureKey,
                 OverlayKey = overlayKey,
                 ProtectedComponentIds = [.. protectedIds],
@@ -376,6 +387,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             return;
         StopWaiting();
         preview(current.Ambiente, current.Theme);
+        LightPreview?.Invoke(current.LightMode);
         Finish();
     }
 

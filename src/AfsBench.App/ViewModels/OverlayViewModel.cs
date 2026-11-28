@@ -72,6 +72,14 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial double FanTargetRpm { get; private set; }
     [ObservableProperty] public partial bool ShowFans { get; private set; } = true;
 
+    /// <summary>Modo leve: sem brilho nos números, sem sombras e com a ventoinha parada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FanAnimated))]
+    public partial bool LightMode { get; set; }
+
+    /// <summary>A ventoinha desenhada gira (fora do modo leve).</summary>
+    public bool FanAnimated => !LightMode;
+
     private string accentHex = OverlaySettings.DefaultAccent;
 
     public OverlayViewModel() => WarningBrush = warningAmber;
@@ -104,13 +112,20 @@ public sealed partial class OverlayViewModel : ObservableObject
         HasWarning = d.Warning is not null;
         NoWarning = d.Warning is null;
         WarningBrush = d.Warning is { IsThermal: true } ? warningRed : warningAmber;
-        FrameTimes = d.FrameTimes ?? [];
-        CoreLoads = d.CoreLoads ?? [];
+        // Listas novas a cada leitura avisariam a tela (e redesenhariam o gráfico) mesmo com os mesmos valores.
+        var frameTimes = d.FrameTimes ?? [];
+        if (!FrameTimes.SequenceEqual(frameTimes))
+            FrameTimes = frameTimes;
+        var coreLoads = d.CoreLoads ?? [];
+        if (!CoreLoads.SequenceEqual(coreLoads))
+            CoreLoads = coreLoads;
         Resolution = d.Game is { Width: { } w, Height: { } h } g ? $"{w}×{h}" + (g.RefreshHz is { } hz ? $" · {hz} HZ" : "") : "";
         RecordingText = d.Recording is { } t ? $"● Gravando {(int)t.TotalMinutes:00}:{t.Seconds:00}" : null;
         if (s.Style == "personalizado")
         {
-            CustomLines = OverlayLines.Build(d, s.CustomItems, DateTime.Now);
+            var lines = OverlayLines.Build(d, s.CustomItems, DateTime.Now);
+            if (!CustomLines.SequenceEqual(lines))
+                CustomLines = lines;
             CustomGraph = s.CustomItems.Contains("graph");
         }
 

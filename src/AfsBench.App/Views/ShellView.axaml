@@ -212,7 +212,7 @@
 
         <!-- Dock flutuante embaixo, no centro -->
         <Border Name="Dock" Grid.Column="1" Padding="6" CornerRadius="18"
-                Background="{DynamicResource Afs.Card}" BoxShadow="0 10 30 0 #88000000">
+                Background="{DynamicResource Afs.Card}" BoxShadow="{DynamicResource Afs.Sombra.Dock}">
           <StackPanel Orientation="Horizontal" Spacing="2">
             <ListBox Classes="dock" ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}">
               <ListBox.ItemTemplate>
@@ -242,7 +242,7 @@
             <Popup IsOpen="{Binding ReportMenuOpen}" PlacementTarget="{Binding #ReportButton}" Placement="TopEdgeAlignedRight"
                    VerticalOffset="-12" IsLightDismissEnabled="True" OverlayInputPassThroughElement="{Binding #ReportButton}">
               <Border Background="{DynamicResource Afs.Card}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
-                      CornerRadius="14" Padding="6" MinWidth="240" BoxShadow="0 10 30 0 #66000000">
+                      CornerRadius="14" Padding="6" MinWidth="240" BoxShadow="{DynamicResource Afs.Sombra.Painel}">
                 <StackPanel Spacing="2">
                   <Button Classes="menuitem" Content="Relatório completo" Command="{Binding ReportCommand}"
                           ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />

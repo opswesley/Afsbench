@@ -9,8 +9,28 @@ namespace AfsBench.App.ViewModels;
 /// <summary>Imagem do jogo: a capa da loja (vertical) ou o ícone do .exe ampliado.</summary>
 public sealed record GameArtImage(Avalonia.Media.IImage Image, bool IsCover);
 
-public sealed record LibraryRow(LibraryGame Game, string Measured, bool HasProfile = false, GameArtImage? Art = null, int? Fps = null)
+/// <summary>
+/// Uma capa da grade. A imagem (<see cref="Art"/>) só existe enquanto o cartão está na tela: a grade virtualizada a
+/// pede ao mostrar o cartão e solta ao tirar (ver <see cref="LibraryViewModel.CardShown"/>).
+/// </summary>
+public sealed class LibraryRow(LibraryGame Game, string Measured, bool HasProfile = false, GameArtImage? Art = null, int? Fps = null) : ObservableObject
 {
+    public LibraryGame Game { get; } = Game;
+    public string Measured { get; } = Measured;
+    public bool HasProfile { get; } = HasProfile;
+    public int? Fps { get; } = Fps;
+
+    /// <summary>Imagem do jogo agora (null = ainda não carregou, saiu da tela ou o jogo não tem).</summary>
+    public GameArtImage? Art
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(string.Empty);
+        }
+    } = Art;
+
     /// <summary>"284 FPS" no canto da capa (média das partidas medidas); null = ainda não medido.</summary>
     public string? FpsText => Fps is { } f ? $"{f} FPS" : null;
     public bool HasFps => Fps is not null;
@@ -83,7 +103,7 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     /// <summary>Carrega a imagem do jogo (roda fora da tela); null = sem imagem. Montado no App.</summary>
     public Func<LibraryGame, GameArtImage?>? LoadArt { get; init; }
-    private readonly Dictionary<string, GameArtImage?> art = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, GameArtImage> art = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTime> artFailedAt = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan ArtRetryAfter = TimeSpan.FromMinutes(2);
     private bool refreshAgain;
@@ -205,27 +225,6 @@ public sealed partial class LibraryViewModel : ObservableObject
             RefreshStoreOptions();
             Filter();
             Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
-            if (LoadArt is not null)
-            {
-                // As imagens chegam depois da lista (as que já foram lidas ficam guardadas).
-                var now = DateTime.UtcNow;
-                var missing = all.Select(r => r.Game).Where(g =>
-                {
-                    var k = LaunchProfile.KeyOf(g);
-                    return !art.ContainsKey(k) || (art[k] is null && now - artFailedAt.GetValueOrDefault(k) > ArtRetryAfter);
-                }).ToList();
-                var loaded = await Task.Run(() => missing.Select(g => (Key: LaunchProfile.KeyOf(g), Art: SafeArt(g))).ToList());
-                foreach (var (key, a) in loaded)
-                {
-                    art[key] = a;
-                    if (a is null)
-                        artFailedAt[key] = now; // tenta de novo mais tarde
-                    else
-                        artFailedAt.Remove(key);
-                }
-                all = [.. all.Select(r => r with { Art = art.GetValueOrDefault(LaunchProfile.KeyOf(r.Game)) })];
-                Filter();
-            }
           } while (refreshAgain);
         }
         finally
@@ -380,9 +379,103 @@ public sealed partial class LibraryViewModel : ObservableObject
         Message = $"{row.Name} saiu da Biblioteca (o jogo continua no PC).";
     }
 
-    /// <summary>Imagem já carregada do jogo com este nome (para a faixa de Jogos > Agora); null se não tem.</summary>
-    public GameArtImage? ArtFor(string gameName) =>
-        all.FirstOrDefault(r => r.Art is not null && string.Equals(r.Name, gameName, StringComparison.CurrentCultureIgnoreCase))?.Art;
+    /// <summary>
+    /// Imagem do jogo com este nome da Biblioteca (para a faixa de Jogos > Agora e as capas do FPS esperado); null se
+    /// o jogo não está na Biblioteca ou não tem imagem. Abre na hora se ainda não estava na memória (poucos jogos).
+    /// </summary>
+    public GameArtImage? ArtFor(string gameName)
+    {
+        var row = all.FirstOrDefault(r => string.Equals(r.Name, gameName, StringComparison.CurrentCultureIgnoreCase));
+        if (row is null || LoadArt is null)
+            return row?.Art;
+        var key = LaunchProfile.KeyOf(row.Game);
+        if (art.TryGetValue(key, out var cached))
+        {
+            Touch(key);
+            return cached;
+        }
+        if (artFailedAt.TryGetValue(key, out var failed) && DateTime.UtcNow - failed < ArtRetryAfter)
+            return null;
+        var img = SafeArt(row.Game);
+        Remember(key, img);
+        return img;
+    }
+
+    // ---- Imagens sob demanda: só as capas que aparecem na tela ficam abertas (mais um punhado recente) ----
+
+    /// <summary>Quantas imagens ficam na memória além das que estão na tela (voltar a rolar não lê o disco de novo).</summary>
+    internal const int ArtCacheExtra = 24;
+    private readonly HashSet<LibraryRow> shown = [];
+    private readonly List<string> artOrder = []; // da mais antiga para a mais recente
+
+    /// <summary>Quantos cartões estão na tela agora (existe para os testes).</summary>
+    internal int ShownCount => shown.Count;
+
+    /// <summary>Quantas imagens estão guardadas na memória agora (existe para os testes).</summary>
+    internal int CachedArtCount => art.Count(a => a.Value is not null);
+
+    /// <summary>A grade criou o cartão deste jogo (entrou na tela): abre a imagem, fora da thread da tela.</summary>
+    public void CardShown(LibraryRow row)
+    {
+        shown.Add(row);
+        _ = LoadRowArtAsync(row);
+    }
+
+    /// <summary>O cartão saiu da tela: solta a imagem (ela fica só no pequeno guardado recente).</summary>
+    public void CardHidden(LibraryRow row)
+    {
+        shown.Remove(row);
+        row.Art = null;
+    }
+
+    private async Task LoadRowArtAsync(LibraryRow row)
+    {
+        if (LoadArt is null)
+            return;
+        var key = LaunchProfile.KeyOf(row.Game);
+        if (art.TryGetValue(key, out var cached))
+            Touch(key);
+        else if (artFailedAt.TryGetValue(key, out var failed) && DateTime.UtcNow - failed < ArtRetryAfter)
+            return;
+        else
+        {
+            cached = await Task.Run(() => SafeArt(row.Game));
+            Remember(key, cached);
+        }
+        if (cached is not null && shown.Contains(row))
+            row.Art = cached;
+    }
+
+    private void Touch(string key)
+    {
+        artOrder.Remove(key);
+        artOrder.Add(key);
+    }
+
+    private void Remember(string key, GameArtImage? img)
+    {
+        if (img is null)
+        {
+            artFailedAt[key] = DateTime.UtcNow; // tenta de novo mais tarde
+            return;
+        }
+        artFailedAt.Remove(key);
+        art[key] = img;
+        Touch(key);
+        if (art.Count <= shown.Count + ArtCacheExtra)
+            return;
+        // Solta as mais antigas que não estão na tela.
+        var visible = shown.Select(r => LaunchProfile.KeyOf(r.Game)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var old in artOrder.ToList())
+        {
+            if (art.Count <= shown.Count + ArtCacheExtra)
+                break;
+            if (visible.Contains(old))
+                continue;
+            art.Remove(old);
+            artOrder.Remove(old);
+        }
+    }
 
     private GameArtImage? SafeArt(LibraryGame g)
     {

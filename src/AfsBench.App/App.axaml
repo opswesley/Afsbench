@@ -9,6 +9,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://AfsBench/Theme/Tintas.axaml" />
         <ResourceInclude Source="avares://AfsBench/Theme/Icons.axaml" />
+        <ResourceInclude Source="avares://AfsBench/Theme/Sombras.axaml" />
         <ResourceInclude Source="avares://AfsBench/Controls/Tile.axaml" />
         <ResourceInclude Source="avares://AfsBench/Controls/Drawer.axaml" />
       </ResourceDictionary.MergedDictionaries>
@@ -41,6 +42,7 @@
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://AfsBench/Theme/Rework.axaml" />
+    <StyleInclude Source="avares://AfsBench/Theme/Leve.axaml" />
 
     <!-- Texto -->
     <Style Selector="TextBlock">

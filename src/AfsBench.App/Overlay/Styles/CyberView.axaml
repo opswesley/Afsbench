@@ -29,7 +29,7 @@
     <StackPanel Width="300" Spacing="10">
       <o:ShapeDecorator Classes="shape" Stroke="{Binding Accent}">
         <StackPanel Orientation="Horizontal" Margin="14,8" Spacing="10">
-          <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+          <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Animated="{Binding FanAnimated}" Accent="{Binding Accent}" />
           <StackPanel VerticalAlignment="Center" Width="70">
             <Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo" FontSize="24" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox>
             <TextBlock Classes="neo tag" FontSize="11" Foreground="{Binding Accent}" Text="{Binding FanUnit}" HorizontalAlignment="Center" />

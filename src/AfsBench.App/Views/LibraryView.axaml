@@ -124,14 +124,14 @@
       <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
     </Border>
 
-    <!-- As capas: a largura de cada uma sai de AjustarGrade (colunas inteiras, sem sobra à direita) -->
+    <!-- As capas: só as visíveis existem (VirtualGrid). Colunas inteiras, sem sobra à direita: o tamanho mínimo da
+         célula (205 de capa + 14 de vão, proporção 2:3) cresce por igual até ocupar a largura toda. -->
     <ScrollViewer Grid.Row="3" Name="Scroll" HorizontalScrollBarVisibility="Disabled">
-      <ItemsControl Name="Capas" ItemsSource="{Binding Tiles}" Margin="0,0,-14,0">
-        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-        <ItemsControl.DataTemplates>
+      <c:VirtualGrid Name="Capas" ItemsSource="{Binding Tiles}" MinItemWidth="219" MinItemHeight="321.5" Margin="0,0,-14,0">
+        <c:VirtualGrid.DataTemplates>
           <DataTemplate DataType="vm:LibraryRow">
             <Border Classes="cv" Focusable="True" Margin="0,0,14,14" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Afs.Field}"
-                    BorderBrush="Transparent" BorderThickness="2" BoxShadow="0 8 20 0 #66000000">
+                    BorderBrush="Transparent" BorderThickness="2" BoxShadow="{DynamicResource Afs.Sombra.Capa}">
               <Panel>
                 <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill"
                        RenderOptions.BitmapInterpolationMode="HighQuality" />
@@ -200,8 +200,8 @@
               </Panel>
             </Button>
           </DataTemplate>
-        </ItemsControl.DataTemplates>
-      </ItemsControl>
+        </c:VirtualGrid.DataTemplates>
+      </c:VirtualGrid>
     </ScrollViewer>
 
     <!-- Perfil de abertura do jogo: gaveta pela direita com o editor de sempre. Fechar sem salvar conta como Cancelar. -->

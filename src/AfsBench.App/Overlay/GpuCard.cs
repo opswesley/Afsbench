@@ -8,8 +8,9 @@ namespace AfsBench.App.Overlay;
 
 /// <summary>
 /// Placa de vídeo desenhada (mesmo desenho do mockup aprovado: carenagem prateada, duas ventoinhas de 9 pás,
-/// contatos dourados). As ventoinhas giram com inércia até <see cref="TargetRpm"/>; no máximo 30 quadros por
-/// segundo, e só redesenha enquanto alguma ventoinha se mexe e a janela está visível.
+/// contatos dourados). As ventoinhas giram com inércia até <see cref="TargetRpm"/>; no máximo 12 quadros por
+/// segundo, e só redesenha enquanto alguma ventoinha se mexe e a janela está visível. Com <see cref="Animated"/>
+/// desligado (modo leve) ou a placa em 0 RPM, não há timer nem redesenho.
 /// </summary>
 public sealed class GpuCard : Control
 {
@@ -17,7 +18,8 @@ public sealed class GpuCard : Control
     public static readonly StyledProperty<IBrush?> AccentProperty = AvaloniaProperty.Register<GpuCard, IBrush?>(nameof(Accent));
 
     private const double ViewWidth = 250, ViewHeight = 140;
-    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(33);
+    // 12 quadros por segundo bastam para a ventoinha do overlay (antes 30): cada quadro redesenha a janela transparente.
+    private static readonly TimeSpan FrameInterval = TimeSpan.FromMilliseconds(83);
     private static readonly TimeSpan IdleInterval = TimeSpan.FromMilliseconds(500);
 
     private static readonly Geometry Bracket = Geometry.Parse("M6 12 H18 V128 H12 L6 134 Z");
@@ -61,8 +63,54 @@ public sealed class GpuCard : Control
     public GpuCard()
     {
         timer = new DispatcherTimer(FrameInterval, DispatcherPriority.Render, (_, _) => Tick());
-        AttachedToVisualTree += (_, _) => { last = DateTime.UtcNow; timer.Start(); };
-        DetachedFromVisualTree += (_, _) => timer.Stop();
+        AttachedToVisualTree += (_, _) => { last = DateTime.UtcNow; attached = true; UpdateTimer(); };
+        DetachedFromVisualTree += (_, _) => { attached = false; UpdateTimer(); };
+    }
+
+    private bool attached;
+
+    /// <summary>Se o timer das ventoinhas está ligado agora (existe para os testes).</summary>
+    internal bool Animating => timer.IsEnabled;
+
+    /// <summary>
+    /// Liga o timer só quando algo se mexe: na tela, animação permitida e (alvo de giro ou ventoinha ainda parando).
+    /// Parada de vez (0 RPM) ou modo leve: nenhum timer, nenhum redesenho.
+    /// </summary>
+    private void UpdateTimer()
+    {
+        var needed = attached && Animated && (TargetRpm != 0 || !fans.Stopped);
+        if (needed && !timer.IsEnabled)
+        {
+            last = DateTime.UtcNow;
+            timer.Start();
+        }
+        else if (!needed && timer.IsEnabled)
+            timer.Stop();
+    }
+
+    /// <summary>false (modo leve): as ventoinhas ficam paradas e o desenho só muda quando o texto ao lado muda.</summary>
+    public static readonly StyledProperty<bool> AnimatedProperty = AvaloniaProperty.Register<GpuCard, bool>(nameof(Animated), true);
+
+    public bool Animated
+    {
+        get => GetValue(AnimatedProperty);
+        set => SetValue(AnimatedProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == TargetRpmProperty || change.Property == AnimatedProperty)
+        {
+            if (change.Property == AnimatedProperty && change.NewValue is false)
+            {
+                fans.Reset();
+                InvalidateVisual();
+            }
+            UpdateTimer();
+        }
+        else if (change.Property == AccentProperty)
+            InvalidateVisual();
     }
 
     public double TargetRpm
@@ -94,18 +142,18 @@ public sealed class GpuCard : Control
         var now = DateTime.UtcNow;
         var dt = (now - last).TotalSeconds;
         last = now;
-        // Janela escondida: quase parado (meio segundo) e sem redesenhar.
-        // Parado (janela escondida ou minimizada, ou ventoinha parada sem alvo): quase sem custo e sem redesenhar.
+        // Janela escondida ou minimizada: quase parado (meio segundo) e sem redesenhar.
         var visible = TopLevel.GetTopLevel(this) is { IsVisible: true } top && IsEffectivelyVisible
                       && top is not Window { WindowState: WindowState.Minimized };
-        var idle = !visible || (fans.Stopped && TargetRpm == 0);
-        timer.Interval = idle ? IdleInterval : FrameInterval;
+        timer.Interval = visible ? FrameInterval : IdleInterval;
         if (!visible)
             return;
         var before = fans.Angle;
         fans.Step(dt, TargetRpm);
         if (fans.Angle != before)
             InvalidateVisual();
+        // Ventoinha parou de vez (0 RPM): desliga o timer; ele volta quando o alvo de giro mudar.
+        UpdateTimer();
     }
 
     protected override Size MeasureOverride(Size availableSize)

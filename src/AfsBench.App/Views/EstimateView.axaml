@@ -231,7 +231,7 @@
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:EstimateRow">
                   <Border Classes="cv" Margin="0,0,14,14" CornerRadius="14" ClipToBounds="True" Background="{DynamicResource Afs.Field}"
-                          BorderBrush="Transparent" BorderThickness="2" BoxShadow="0 8 20 0 #66000000" ToolTip.Tip="{Binding Source}">
+                          BorderBrush="Transparent" BorderThickness="2" BoxShadow="{DynamicResource Afs.Sombra.Capa}" ToolTip.Tip="{Binding Source}">
                     <Panel>
                       <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
                       <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="72" Height="72" Stretch="Uniform" Margin="0,0,0,60"

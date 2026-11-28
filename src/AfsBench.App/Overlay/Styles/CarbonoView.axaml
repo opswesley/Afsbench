@@ -40,7 +40,7 @@
       <Border Padding="18,10" Background="#80000000" BorderBrush="#333333" BorderThickness="1,0,0,0">
         <StackPanel VerticalAlignment="Center" Spacing="4">
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <o:GpuCard Width="160" Height="90" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+            <o:GpuCard Width="160" Height="90" TargetRpm="{Binding FanTargetRpm}" Animated="{Binding FanAnimated}" Accent="{Binding Accent}" />
             <StackPanel VerticalAlignment="Center" Width="64"><Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo it" FontSize="22" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox><TextBlock Classes="neo" FontSize="11" Foreground="#999999" Text="{Binding FanUnit}" HorizontalAlignment="Center" /></StackPanel>
           </StackPanel>
           <TextBlock Classes="neo it" FontSize="26"><Run Text="GPU  " FontSize="12" Foreground="{Binding Accent}" /><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock>

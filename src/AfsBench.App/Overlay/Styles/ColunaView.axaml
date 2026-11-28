@@ -44,7 +44,7 @@
     </Border>
     <Border Classes="c" Padding="10,8">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10">
-        <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Accent="{Binding Accent}" />
+        <o:GpuCard Width="190" Height="106" TargetRpm="{Binding FanTargetRpm}" Animated="{Binding FanAnimated}" Accent="{Binding Accent}" />
         <StackPanel VerticalAlignment="Center" Width="78"><Viewbox StretchDirection="DownOnly" Height="30"><TextBlock Classes="neo" FontSize="26" Text="{Binding FanText}" HorizontalAlignment="Center" /></Viewbox><TextBlock Classes="neo sk" Text="{Binding FanUnit}" /></StackPanel>
       </StackPanel>
     </Border>
