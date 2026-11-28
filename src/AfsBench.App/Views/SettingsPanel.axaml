@@ -188,6 +188,22 @@
 
         <!-- Geral: intervalo de leitura e avisos de USB -->
         <StackPanel Spacing="12" IsVisible="{Binding IsGeral}">
+          <!-- O mesmo seletor de tema da aba Aparência (mesmos comandos e estado), para achar sem abrir o pincel de novo -->
+          <TextBlock Classes="h4" Text="Tema" />
+          <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="3">
+            <UniformGrid Columns="3">
+              <Button Classes="seg" Classes.on="{Binding IsDark}" Command="{Binding SetModeCommand}" CommandParameter="escuro">
+                <TextBlock Text="Escuro" />
+              </Button>
+              <Button Classes="seg" Classes.on="{Binding IsLight}" Command="{Binding SetModeCommand}" CommandParameter="claro">
+                <TextBlock Text="Claro" />
+              </Button>
+              <Button Classes="seg" Classes.on="{Binding IsSystem}" Command="{Binding SetModeCommand}" CommandParameter="sistema">
+                <TextBlock Text="Igual ao Windows" />
+              </Button>
+            </UniformGrid>
+          </Border>
+
           <TextBlock Classes="h4" Text="Leitura dos sensores" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
             <StackPanel VerticalAlignment="Center" Spacing="2">

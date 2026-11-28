@@ -23,6 +23,13 @@ public partial class OverviewView : UserControl
         Arrange(2);
     }
 
+    // A etiqueta de saúde do topo abre e fecha a lista de avisos.
+    private void OnStatusPressed(object? sender, Avalonia.Input.PointerPressedEventArgs e)
+    {
+        if (DataContext is ViewModels.OverviewViewModel vm)
+            vm.ToggleStatusCommand.Execute(null);
+    }
+
     protected override void OnSizeChanged(SizeChangedEventArgs e)
     {
         base.OnSizeChanged(e);

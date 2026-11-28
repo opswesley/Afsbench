@@ -31,7 +31,7 @@
       </Setter>
     </Style>
     <Style Selector="ListBox.dock ListBoxItem">
-      <Setter Property="Padding" Value="13,9" />
+      <Setter Property="Padding" Value="10,7" />
       <Setter Property="CornerRadius" Value="13" />
       <Setter Property="MinHeight" Value="0" />
       <Setter Property="Background" Value="Transparent" />
@@ -53,7 +53,7 @@
 
     <!-- Ícones soltos no fim do dock (pincel e relatório): só o ícone, padding 10 -->
     <Style Selector="Button.dockicon, ToggleButton.dockicon">
-      <Setter Property="Padding" Value="10" />
+      <Setter Property="Padding" Value="10,7" />
       <Setter Property="CornerRadius" Value="13" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Background" Value="Transparent" />
@@ -92,6 +92,15 @@
          App.axaml fixa a cor do texto. -->
     <Style Selector="ListBox.dock ListBoxItem Path.dockglyph, Button.dockicon Path.dockglyph, ToggleButton.dockicon Path.dockglyph">
       <Setter Property="Stroke" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Button.dockicon TextBlock, ToggleButton.dockicon TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Button.dockicon:pointerover TextBlock, ToggleButton.dockicon:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="ToggleButton.dockicon:checked TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
     </Style>
     <Style Selector="ListBox.dock ListBoxItem TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
@@ -208,11 +217,11 @@
             <ListBox Classes="dock" ItemsSource="{Binding Areas}" SelectedItem="{Binding SelectedArea}">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="vm:NavArea">
-                  <StackPanel Orientation="Horizontal" Spacing="8" Background="Transparent" ToolTip.Tip="{Binding Title}">
-                    <Path Classes="dockglyph" Data="{Binding IconKey, Converter={x:Static c:IconKey.Instance}}"
+                  <StackPanel Orientation="Vertical" Spacing="3" Background="Transparent" ToolTip.Tip="{Binding Title}">
+                    <Path Classes="dockglyph" HorizontalAlignment="Center" Data="{Binding IconKey, Converter={x:Static c:IconKey.Instance}}"
                           />
-                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
-                               IsVisible="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).DockLabels}" />
+                    <TextBlock Text="{Binding Title}" HorizontalAlignment="Center" TextWrapping="NoWrap"
+                               FontSize="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).DockLabelSize}" />
                   </StackPanel>
                 </DataTemplate>
               </ListBox.ItemTemplate>
@@ -222,12 +231,12 @@
 
             <!-- Pincel: abre a gaveta de Configurações -->
             <ToggleButton Classes="dockicon" IsChecked="{Binding IsSettingsOpen}" ToolTip.Tip="Configurações">
-              <Path Classes="dockglyph" Data="{StaticResource Icon.brush}" />
+              <StackPanel Spacing="3"><Path Classes="dockglyph" HorizontalAlignment="Center" Data="{StaticResource Icon.brush}" /><TextBlock Text="Ajustes" FontSize="{Binding DockLabelSize}" HorizontalAlignment="Center" /></StackPanel>
             </ToggleButton>
 
             <!-- Relatório: menu pequeno com o completo e o de jogos -->
-            <ToggleButton Name="ReportButton" Classes="dockicon" IsChecked="{Binding ReportMenuOpen}" ToolTip.Tip="Relatório">
-              <Path Classes="dockglyph" Data="{StaticResource Icon.file-down}" />
+            <ToggleButton Name="ReportButton" Classes="dockicon" IsChecked="{Binding ReportMenuOpen}" ToolTip.Tip="Relatórios">
+              <StackPanel Spacing="3"><Path Classes="dockglyph" HorizontalAlignment="Center" Data="{StaticResource Icon.file-down}" /><TextBlock Text="Relatórios" FontSize="{Binding DockLabelSize}" HorizontalAlignment="Center" /></StackPanel>
             </ToggleButton>
             <!-- O clique no próprio botão passa direto para ele (não fecha por "clique fora" e reabre pelo botão) -->
             <Popup IsOpen="{Binding ReportMenuOpen}" PlacementTarget="{Binding #ReportButton}" Placement="TopEdgeAlignedRight"
@@ -240,7 +249,7 @@
                   <Button Classes="menuitem" Content="Relatório de jogos" Command="{Binding GamesReportCommand}"
                           ToolTip.Tip="Tabelas com FPS, 1% low, gravações e configuração anotada de todos os jogos" />
                   <!-- Ou o relatório de um jogo só, como a tela de jogos fazia -->
-                  <TextBlock Classes="small" Text="Só de um jogo" Margin="10,8,10,2"
+                  <TextBlock Classes="small" Text="Relatório de um jogo só" Margin="10,8,10,2"
                              IsVisible="{Binding Games.CanReport, FallbackValue=False}" />
                   <ScrollViewer MaxHeight="260" IsVisible="{Binding Games.CanReport, FallbackValue=False}">
                     <ItemsControl ItemsSource="{Binding Games.ReportGames}">

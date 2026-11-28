@@ -160,6 +160,34 @@ public class OverviewViewModelTests
     }
 
     [Fact]
+    public void Graficos_PoucosPontos_MostramJuntandoLeituras()
+    {
+        var vm = HomeSamples.Vm();
+        vm.Refresh();
+        for (var i = 0; i < OverviewViewModel.MinSparkPoints - 1; i++)
+            vm.Add(HomeSamples.Snapshot());
+        Assert.True(vm.CpuSparkWaiting);
+        Assert.True(vm.GpuSparkWaiting);
+        vm.Add(HomeSamples.Snapshot());
+        Assert.True(vm.CpuSparkReady);
+        Assert.True(vm.GpuSparkReady);
+        Assert.False(vm.CpuSparkWaiting);
+    }
+
+    [Fact]
+    public void EtiquetaDeSaude_ClicarAbreAListaDeAvisos()
+    {
+        var vm = HomeSamples.Vm();
+        vm.Refresh();
+        Assert.False(vm.StatusOpen);
+        Assert.NotEmpty(vm.StatusItems);
+        vm.ToggleStatusCommand.Execute(null);
+        Assert.True(vm.StatusOpen);
+        vm.ToggleStatusCommand.Execute(null);
+        Assert.False(vm.StatusOpen);
+    }
+
+    [Fact]
     public void Simulador_TrocaONumeroDeSlots()
     {
         var vm = HomeSamples.Vm(layout: HomeSamples.Layout());

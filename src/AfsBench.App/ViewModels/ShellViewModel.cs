@@ -118,11 +118,11 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>O Início tem o próprio topo (título, selo e as redes): ali o título da área some.</summary>
     public bool ShowAreaHeader => CurrentPage is not OverviewViewModel;
 
-    /// <summary>Nomes no dock: em tela estreita (1366, por exemplo) ficam só os ícones.</summary>
-    public static bool ShowDockLabels(double width) => width >= 1500;
+    /// <summary>Tamanho da letra dos nomes do dock: os nomes aparecem sempre, embaixo dos ícones, e ficam menores em tela estreita (1366, por exemplo).</summary>
+    public static double DockFontSize(double width) => width >= 1500 ? 12.5 : 11;
 
-    /// <summary>Se o dock mostra os nomes agora. A janela atualiza pela largura com <see cref="ShowDockLabels"/>.</summary>
-    [ObservableProperty] public partial bool DockLabels { get; set; }
+    /// <summary>Letra dos nomes do dock agora. A janela atualiza pela largura com <see cref="DockFontSize"/>.</summary>
+    [ObservableProperty] public partial double DockLabelSize { get; set; } = 12.5;
 
     /// <summary>
     /// Gaveta de Configurações, aberta pelo pincel do dock. Abrir monta um painel novo (com as configurações de
