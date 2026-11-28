@@ -87,7 +87,7 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
   - Ainda falta: os botões que só tratam um tipo de erro (Testes, Programas, Biblioteca, Otimização) mostrarem a mensagem certa na própria tela
 - ~~Ao fechar, um erro no meio pula o resto da limpeza (e a leitura dos sensores não tem tempo limite)~~ (28/11: cada passo roda sozinho, os que podem travar têm tempo limite, e a DLL da NVIDIA só é liberada depois dos sensores)
 - ~~Brecha de segurança: winget e instaladores rodados como administrador de pastas que qualquer programa pode trocar~~ (28/11: winget pela pasta protegida do Windows; drivers e PawnIO numa pasta só de administrador, conferidos lá e apagados ao terminar; certificado cancelado é recusado)
-- Limites de temperatura abaixo de 50 °C são subidos para 50 °C sem avisar (não é perigoso, só a tela mostra um valor e o programa usa outro; corrigir avisando "o mínimo é 50 °C" ou não deixando escolher menos)
+- ~~Limites de temperatura abaixo de 50 °C são subidos para 50 °C sem avisar~~ (28/11: conferido que hoje não acontece, porque não existe tela para escolher o limite. Se um dia ela for criada, ela precisa avisar "o mínimo é 50 °C")
 
 ## 6. Ainda falta: médios da primeira QA (Parte 1)
 **Rede (DNS)**
@@ -117,14 +117,15 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - Busca do processo pode pegar um auxiliar do launcher
 
 **Testes e Benchmarks**
-- Com pouca RAM livre, o teste de memória dá "0 erros" sem testar nada
-- Benchmarks não conferem a temperatura antes de começar
-- Driver de vídeo reiniciando no meio do teste de GPU: 100% de um núcleo ou nota 0
-- Parar num benchmark de GPU congela a janela por até 3 s
-- Acentos quebrados nas mensagens de erro do teste de GPU
-- Notebook com duas placas: o benchmark ignora a placa escolhida
-- Fechar o programa pode travar 5 s esperando o benchmark
-- Testes de estabilidade de GPU longos enchem a memória
+(Corrigidos em 28/11; falta conferir no programa de verdade)
+- ~~Com pouca RAM livre, o teste de memória dá "0 erros" sem testar nada~~ (agora sai como erro, com o aviso de fechar programas)
+- ~~Benchmarks não conferem a temperatura antes de começar~~ (agora conferem, como o estresse; e a parada por calor no fim da última passada não sai mais como "Concluído")
+- ~~Driver de vídeo reiniciando no meio do teste de GPU: 100% de um núcleo ou nota 0~~ (agora para com a explicação)
+- ~~Parar num benchmark de GPU congela a janela por até 3 s~~
+- ~~Acentos quebrados nas mensagens de erro do teste de GPU~~
+- ~~Notebook com duas placas: o benchmark ignora a placa escolhida~~ (usa a mesma placa que a proteção vigia)
+- ~~Fechar o programa pode travar 5 s esperando o benchmark~~ (a janela some na hora; a gravação continua por trás)
+- ~~Testes de estabilidade de GPU longos enchem a memória~~ (tempos de quadro em memória fixa)
 
 **Dados e arquivos**
 - Antivírus segurando as configurações faz o programa apagar as suas configurações

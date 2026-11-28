@@ -489,7 +489,13 @@ float4 PostPS(FsOut i) : SV_TARGET
                 {
                     // Espera ativa (sem ceder o núcleo): ceder a vez pode custar um "tick" de 15,6 ms do Windows
                     // e registraria uma travada que a GPU não teve.
-                    while (!ctx.IsDataAvailable(fence) && !_stop) Thread.SpinWait(20);
+                    var spins = 0;
+                    while (!ctx.IsDataAvailable(fence) && !_stop)
+                    {
+                        Thread.SpinWait(20);
+                        // De vez em quando: o driver reiniciou? Aí o quadro nunca termina e a espera seria eterna.
+                        if (++spins % 4096 == 0) GpuDeviceLostException.ThrowIfLost(device.DeviceRemovedReason);
+                    }
                     // Momento em que a GPU terminou um frame: intervalo = tempo de frame real da GPU.
                     double done = clock.Elapsed.TotalMilliseconds;
                     if (lastDone >= 0) frameTimes.Add(done - lastDone);
@@ -574,7 +580,9 @@ float4 PostPS(FsOut i) : SV_TARGET
                 {
                     // DoNotWait: se a tela ainda não liberou o buffer, pula esta apresentação em vez de travar a fila da GPU.
                     ctx.CopyResource(backBuffer, ldr);
-                    if (swap.Present(0, PresentFlags.DoNotWait).Success) lastPresent = now;
+                    var presented = swap.Present(0, PresentFlags.DoNotWait);
+                    GpuDeviceLostException.ThrowIfLost(presented);
+                    if (presented.Success) lastPresent = now;
                 }
                 if (now - lastTitle >= 0.5)
                 {

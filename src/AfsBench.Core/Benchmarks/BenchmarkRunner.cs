@@ -26,7 +26,9 @@ public sealed record BenchmarkResult(
 /// com os mesmos limites do estresse: passou do limite, ou ficou 4 s sem leitura, o motor é cancelado e o
 /// resultado sai como "Abortado", sem nota.
 /// </summary>
-public sealed class BenchmarkRunner(TimeProvider time)
+/// <param name="latest">Última leitura dos sensores, para conferir a temperatura antes de começar (como no estresse).</param>
+/// <param name="gpuName">Placa testada: a temperatura vigiada é a dela, não a da outra placa do notebook.</param>
+public sealed class BenchmarkRunner(TimeProvider time, Func<SensorSnapshot?>? latest = null, Func<string?>? gpuName = null)
 {
     public static readonly TimeSpan SensorTimeout = TimeSpan.FromSeconds(4);
     public const double ReliableVariationPct = 3;
@@ -39,6 +41,7 @@ public sealed class BenchmarkRunner(TimeProvider time)
     private string? warning;
     private long lastFeedTicks;
     private double? cpuTemp, gpuTemp;
+    private string? adapter;
 
     public event Action<BenchmarkProgress>? Progress;
 
@@ -53,7 +56,7 @@ public sealed class BenchmarkRunner(TimeProvider time)
             lastFeedTicks = time.GetTimestamp();
             stats!.Add(snapshot);
             cpuTemp = SensorPicker.CpuTemp(snapshot);
-            gpuTemp = SensorPicker.GpuTemp(snapshot);
+            gpuTemp = SensorPicker.GpuTemp(snapshot, adapter);
             var decision = guard.Evaluate(new GuardReadings(cpuTemp, gpuTemp, 0, 0, false));
             warning = decision.Level == GuardLevel.Warning ? decision.Message : null;
             if (decision.Level == GuardLevel.Stop)
@@ -76,15 +79,28 @@ public sealed class BenchmarkRunner(TimeProvider time)
             throw new ArgumentException("Teste sem limite de tempo roda pelo StabilityRunner.", nameof(def));
         if (IsRunning)
             throw new InvalidOperationException("Já tem um benchmark rodando.");
-        IsRunning = true;
         var started = time.GetUtcNow();
+        var loads = new TestLoads(def.HeatsCpu, false, def.UsesGpu);
+        var gpu = gpuName?.Invoke();
+        // Antes de começar, a mesma conferência do estresse: peça já quente ou sem leitura de temperatura não começa.
+        if (def.NeedsSensors && latest is not null)
+        {
+            var refusal = latest() is { } snap
+                ? TestRunner.Preflight(loads, new RunOptions(GpuAdapterName: gpu), snap, limits)
+                : "Sem leitura dos sensores. Espere alguns segundos e tente de novo.";
+            if (refusal is not null)
+                return new BenchmarkResult($"{started.ToLocalTime():yyyy-MM-dd_HHmmss}_{def.Id}", def.Id, def.Name, def.Config,
+                    started, started, nameof(TestOutcome.Abortado), refusal, [], null, null, null, null, null, parts.Cpu, parts.Gpu);
+        }
+        IsRunning = true;
         var startTicks = time.GetTimestamp();
         var passes = new List<BenchmarkPass>();
         var stage = BenchmarkStage.Preparando;
         var passIndex = 0;
         lock (gate)
         {
-            guard = new SafetyGuard(new TestLoads(def.HeatsCpu, false, def.UsesGpu), limits);
+            adapter = gpu;
+            guard = new SafetyGuard(loads, limits);
             stats = new SessionStats();
             safety = new CancellationTokenSource();
             stopReason = null;
@@ -143,7 +159,9 @@ public sealed class BenchmarkRunner(TimeProvider time)
                 }
                 passIndex = def.Passes;
             }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-            outcome = nameof(TestOutcome.Concluido);
+            // A guarda pode ter parado bem no fim da última passada: o limite foi passado, então não sai como "Concluído".
+            lock (gate)
+                (outcome, reason) = stopReason is { } r ? (nameof(TestOutcome.Abortado), r) : (nameof(TestOutcome.Concluido), null);
         }
         catch (OperationCanceledException)
         {

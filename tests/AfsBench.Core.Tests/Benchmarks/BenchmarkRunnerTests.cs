@@ -55,6 +55,36 @@ public sealed class BenchmarkRunnerTests
         Assert.Equal("Xeon", r.Cpu);
     }
 
+    // Como no estresse: CPU já quente no começo, o benchmark nem começa (e não esquenta mais).
+    [Fact]
+    public async Task AlreadyHot_DoesNotStart()
+    {
+        var engine = new FakeEngine(400);
+        var r = await new BenchmarkRunner(new FakeTimeProvider(), () => Temps(cpu: 85)).RunAsync(Test, engine, Limits, (null, null), CancellationToken.None);
+
+        Assert.Equal("Abortado", r.Outcome);
+        Assert.Contains("85", r.Reason);
+        Assert.False(engine.PassStarted.IsSet);
+        Assert.Null(r.Score);
+    }
+
+    [Fact]
+    public async Task NoSensorReading_DoesNotStart()
+    {
+        var engine = new FakeEngine(400);
+        var r = await new BenchmarkRunner(new FakeTimeProvider(), () => null).RunAsync(Test, engine, Limits, (null, null), CancellationToken.None);
+
+        Assert.Equal("Abortado", r.Outcome);
+        Assert.False(engine.PassStarted.IsSet);
+    }
+
+    [Fact]
+    public async Task Cool_Starts()
+    {
+        var r = await new BenchmarkRunner(new FakeTimeProvider(), () => Temps(cpu: 45)).RunAsync(Test, new FakeEngine(100, 410, 400, 405), Limits, (null, null), CancellationToken.None);
+        Assert.Equal("Concluido", r.Outcome);
+    }
+
     [Fact]
     public async Task BigVariation_IsNotReliable()
     {

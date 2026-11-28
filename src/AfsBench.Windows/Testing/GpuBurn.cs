@@ -276,8 +276,16 @@ float4 PS(PSIn i) : SV_TARGET
 
                 var fence = fences[frame % inFlight];
                 if (frame >= inFlight)
+                {
+                    var spins = 0;
                     while (!ctx.IsDataAvailable(fence) && !stop)
+                    {
                         Thread.Yield();
+                        // Driver de vídeo reiniciou: o quadro nunca termina; sem isto a espera seria eterna.
+                        if (++spins % 4096 == 0)
+                            AfsBench.Windows.Benchmarks.GpuDeviceLostException.ThrowIfLost(device.DeviceRemovedReason);
+                    }
+                }
 
                 var t = (float)clock.Elapsed.TotalSeconds;
                 var world = Matrix4x4.CreateRotationY(t * 0.6f) * Matrix4x4.CreateRotationX(0.55f + 0.25f * MathF.Sin(t * 0.35f));
@@ -318,7 +326,8 @@ float4 PS(PSIn i) : SV_TARGET
                         ctx.ResolveSubresource(backBuffer!, 0, colorMs!, 0, Format.B8G8R8A8_UNorm);
                     else
                         ctx.CopyResource(backBuffer!, colorMs!);
-                    swap.Present(0, tearing ? PresentFlags.AllowTearing : PresentFlags.None);
+                    AfsBench.Windows.Benchmarks.GpuDeviceLostException.ThrowIfLost(
+                        swap.Present(0, tearing ? PresentFlags.AllowTearing : PresentFlags.None));
                     lastPresent = now;
                 }
                 if (now - lastT >= 0.5)

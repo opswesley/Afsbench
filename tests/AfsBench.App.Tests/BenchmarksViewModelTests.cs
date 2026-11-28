@@ -438,7 +438,7 @@ public sealed class BenchmarksViewModelTests : IDisposable
         public long CpuErrors => 0;
         public long MemoryErrors => 0;
         public long MemoryPasses => 0;
-        public long MemoryAllocatedBytes => 0;
+        public long MemoryAllocatedBytes => 1L << 30;
         public void Start(bool cpu, bool ram, CpuMode mode = CpuMode.Normal) => Running = true;
 
         public void Stop()

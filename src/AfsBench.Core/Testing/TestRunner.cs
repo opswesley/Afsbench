@@ -37,6 +37,9 @@ public sealed record TestResult(
 /// </summary>
 public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorSource hardwareErrors, TimeProvider time)
 {
+    public const string NoMemoryTested =
+        "A memória não foi testada: não sobrou RAM livre (o Windows precisa de uns 3 GB livres). Feche alguns programas e rode de novo.";
+
     /// <summary>Sem nenhuma leitura de sensores por este tempo, o teste para.</summary>
     public static readonly TimeSpan SensorTimeout = TimeSpan.FromSeconds(4);
 
@@ -163,7 +166,10 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                     if (stage == TestStage.Finalizado)
                     {
                         Report(stage, TimeSpan.Zero, TimeSpan.Zero, GuardDecision.Ok, snap, null, limits);
-                        return Finish(TestOutcome.Concluido, null);
+                        // Sem RAM livre o teste de memória não reserva nada: "0 erros" seria mentira.
+                        return loads.Ram && cpuRam.MemoryAllocatedBytes == 0
+                            ? Finish(TestOutcome.Erro, NoMemoryTested)
+                            : Finish(TestOutcome.Concluido, null);
                     }
 
                     var decision = GuardDecision.Ok;

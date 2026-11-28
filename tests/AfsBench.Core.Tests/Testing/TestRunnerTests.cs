@@ -18,7 +18,7 @@ internal sealed class FakeCpuRam : ICpuRamLoad
     public long CpuErrors { get; set; }
     public long MemoryErrors { get; set; }
     public long MemoryPasses { get; set; }
-    public long MemoryAllocatedBytes { get; set; }
+    public long MemoryAllocatedBytes { get; set; } = 1L << 30;
     public (bool Cpu, bool Ram)? Started { get; private set; }
     public CpuMode Mode { get; private set; }
     public void Start(bool cpu, bool ram, CpuMode mode = CpuMode.Normal) { Running = true; Started = (cpu, ram); Mode = mode; }
@@ -114,6 +114,17 @@ public class TestRunnerTests
         Assert.Contains(progress, p => p.Stage == TestStage.Aquecendo);
         Assert.Contains(progress, p => p.Stage == TestStage.Testando);
         Assert.Contains(progress, p => p.Stage == TestStage.Resfriando);
+    }
+
+    // Pouca RAM livre: o teste de memória não reservou nada, então não pode sair "Concluído, 0 erros".
+    [Fact]
+    public async Task RamTest_WithNoMemoryReserved_IsNotAPass()
+    {
+        cpuRam.MemoryAllocatedBytes = 0;
+        var runner = Runner();
+        var result = await Drive(runner, Start(runner, Profile(cpu: false, ram: true)));
+        Assert.Equal(TestOutcome.Erro, result.Outcome);
+        Assert.Equal(TestRunner.NoMemoryTested, result.Reason);
     }
 
     // Só o período "Testando" entra nas estatísticas.

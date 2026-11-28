@@ -22,7 +22,7 @@ public static class GpuChild
     public const string Scene = "cena", Raytrace = "rt", Check = "checar";
 
     /// <summary>
-    /// Dentro do processo filho: <c>--teste-gpu cena|rt checar|segundos</c>. Escreve uma linha JSON e sai.
+    /// Dentro do processo filho: <c>--teste-gpu cena|rt checar|segundos [placa]</c>. Escreve uma linha JSON e sai.
     /// Fechar a entrada padrão (o AfsBench pediu para parar) cancela a passada.
     /// </summary>
     public static int RunChild(string[] args)
@@ -31,8 +31,10 @@ public static class GpuChild
         try
         {
             if (args.Length < 3 || args[1] is not (Scene or Raytrace))
-                throw new ArgumentException("Uso: --teste-gpu cena|rt checar|segundos");
-            IBenchmarkEngine engine = args[1] == Scene ? new GpuSceneEngine(null) : new GpuRaytraceEngine(null);
+                throw new ArgumentException("Uso: --teste-gpu cena|rt checar|segundos [placa]");
+            // A placa escolhida (no notebook com duas placas, a dedicada); sem nome, a de mais memória.
+            var adapter = args.Length > 3 && args[3].Length > 0 ? args[3] : null;
+            IBenchmarkEngine engine = args[1] == Scene ? new GpuSceneEngine(adapter) : new GpuRaytraceEngine(adapter);
             if (args[2] == Check)
                 reply = new GpuChildReply(null, null, null, engine.Prepare(CancellationToken.None));
             else
@@ -57,8 +59,12 @@ public static class GpuChild
         {
             reply = new GpuChildReply(null, null, null, ex.Message);
         }
-        Console.Out.WriteLine(JsonSerializer.Serialize(reply, GpuChildJsonContext.Default.GpuChildReply));
-        Console.Out.Flush();
+        // Sempre em UTF-8 (o pai lê em UTF-8): na página de código do console os acentos das mensagens chegavam quebrados.
+        using (var stdout = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)))
+        {
+            stdout.WriteLine(JsonSerializer.Serialize(reply, GpuChildJsonContext.Default.GpuChildReply));
+            stdout.Flush();
+        }
         return reply.Error is null ? 0 : 1;
     }
 
@@ -79,7 +85,8 @@ public static class GpuChild
 }
 
 /// <summary>Lado do AfsBench: cada passada abre o processo do teste de GPU e espera a resposta.</summary>
-public sealed class GpuChildEngine(string kind, string exePath) : IBenchmarkEngine
+/// <param name="adapterName">Placa que o teste deve usar (a mesma que a proteção vigia); null = a de mais memória.</param>
+public sealed class GpuChildEngine(string kind, string exePath, string? adapterName = null) : IBenchmarkEngine
 {
     /// <summary>Tempo para o filho parar sozinho depois do pedido; passou disso, é encerrado.</summary>
     private static readonly TimeSpan StopGrace = TimeSpan.FromSeconds(3);
@@ -108,16 +115,18 @@ public sealed class GpuChildEngine(string kind, string exePath) : IBenchmarkEngi
         var psi = new ProcessStartInfo(exePath)
         {
             UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, CreateNoWindow = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
         };
-        foreach (var a in new[] { GpuChild.Flag, kind, what })
+        foreach (var a in new[] { GpuChild.Flag, kind, what, adapterName ?? "" })
             psi.ArgumentList.Add(a);
         using var p = Process.Start(psi) ?? throw new InvalidOperationException("Não foi possível abrir o teste de GPU.");
         var output = p.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var cancelled = false;
+        // O pedido de parar roda à parte: quem apertou Parar (a janela) não fica congelada até 3 s esperando o filho.
         using (ct.Register(() =>
         {
             cancelled = true;
-            Stop(p);
+            _ = Task.Run(() => Stop(p));
         }))
         {
             if (!p.WaitForExit(timeout))
@@ -142,7 +151,7 @@ public sealed class GpuChildEngine(string kind, string exePath) : IBenchmarkEngi
             if (!p.WaitForExit(StopGrace))
                 p.Kill(entireProcessTree: true);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { /* já saiu */ }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or IOException or ObjectDisposedException) { /* já saiu */ }
     }
 
     public void Dispose() { }

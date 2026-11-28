@@ -438,11 +438,18 @@ void Main(uint3 id : SV_DispatchThreadID)
         ID3D12CommandQueue? queue = null; ID3D12Fence? fence = null; ulong fenceValue = 0;
         var fenceEvent = new AutoResetEvent(false);
 
+        ID3D12Device5? rtDevice = null;
         void WaitGpu(ulong v)
         {
-            if (fence!.CompletedValue >= v) return;
-            fence.SetEventOnCompletion(v, fenceEvent.SafeWaitHandle.DangerousGetHandle());
-            fenceEvent.WaitOne();
+            if (fence!.CompletedValue < v)
+            {
+                fence.SetEventOnCompletion(v, fenceEvent.SafeWaitHandle.DangerousGetHandle());
+                // Espera em pedaços: se o driver de vídeo reiniciar, a placa nunca avisa e a espera seria eterna.
+                while (!fenceEvent.WaitOne(TimeSpan.FromSeconds(2)))
+                    if (rtDevice is not null) GpuDeviceLostException.ThrowIfLost(rtDevice.DeviceRemovedReason);
+            }
+            // Com a placa perdida o Windows "completa" todas as esperas na hora; as medidas viriam zeradas.
+            if (rtDevice is not null) GpuDeviceLostException.ThrowIfLost(rtDevice.DeviceRemovedReason);
         }
 
         try
@@ -468,7 +475,7 @@ void Main(uint3 id : SV_DispatchThreadID)
             // ---- Dispositivo ----
             var factory = K(DXGI.CreateDXGIFactory1<IDXGIFactory4>());
             var adapter = K(PickAdapter(factory, AdapterName, out string adapterName));
-            var device = K(D3D12.D3D12CreateDevice<ID3D12Device5>(adapter, FeatureLevel.Level_12_0));
+            var device = rtDevice = K(D3D12.D3D12CreateDevice<ID3D12Device5>(adapter, FeatureLevel.Level_12_0));
             if (device.Options5.RaytracingTier < RaytracingTier.Tier1_1)
                 throw new NotSupportedException("Esta placa não tem ray tracing por hardware (DXR 1.1).");
 
@@ -704,7 +711,7 @@ void Main(uint3 id : SV_DispatchThreadID)
                     cl.ResolveQueryData(tsHeap, QueryType.Timestamp, (uint)slot, 1, tsReadback, (ulong)(slot * 8));
                     cl.Close();
                     queue.ExecuteCommandList(cl);
-                    if (present) { swap.Present(0, PresentFlags.None); lastPresent = now; }
+                    if (present) { GpuDeviceLostException.ThrowIfLost(swap.Present(0, PresentFlags.None)); lastPresent = now; }
                     queue.Signal(fence, ++fenceValue);
                     frameFence[slot] = fenceValue;
                     frame++;
