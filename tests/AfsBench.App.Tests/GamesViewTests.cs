@@ -230,6 +230,9 @@ public sealed class GamesViewTests
 
     private static void TelaOverlay(GamesViewModel vm, string nome, int w, int h, TempPaths temp)
     {
+        // A galeria vem fechada; este teste confere os 31 cartões, então abre.
+        Assert.False(vm.GalleryOpen);
+        vm.GalleryOpen = true;
         var (janela, view, _) = Shell(vm, w, h, temp, "Overlay");
         var scroll = view.FindControl<ScrollViewer>("Scroll")!;
         var raiz = view.FindControl<Grid>("OverlayRoot")!;
@@ -272,6 +275,7 @@ public sealed class GamesViewTests
         var vm = Vm(temp);
         vm.Tab = "overlay";
         TelaOverlay(vm, "jogos-overlay-1920", 1920, 1040, temp);
+        vm.GalleryOpen = false;
         TelaOverlay(vm, "jogos-overlay-1366", 1366, 768, temp);
 
         // Só favoritos: tirar a estrela de um modelo o tira da lista filtrada.

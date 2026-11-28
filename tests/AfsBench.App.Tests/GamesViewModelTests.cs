@@ -212,6 +212,79 @@ public sealed class GamesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SavedNotice_OnlyAfterARealCapture_AndGoesAway()
+    {
+        var now = T0;
+        var vm = new GamesViewModel(NewTracker(), store, settings, a => a()) { Now = () => now };
+        vm.Start();
+        Assert.False(vm.CaptureJustSaved);
+        vm.OnCaptureSaved(new CaptureRecord("a", Cyberpunk, null, null, null, T0, T0.AddSeconds(42), Fps));
+        Assert.True(vm.CaptureJustSaved);
+        now = T0 + GamesViewModel.SavedNoticeFor + TimeSpan.FromSeconds(1);
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, null, null));
+        Assert.False(vm.CaptureJustSaved);
+    }
+
+    [Fact]
+    public void SavedNotice_GoesAwayWhenANewCaptureStarts()
+    {
+        var vm = Vm();
+        vm.OnCaptureSaved(new CaptureRecord("a", Cyberpunk, null, null, null, T0, T0.AddSeconds(42), Fps));
+        vm.Apply(new LiveGameState(Cyberpunk, 142, 7, Fps, Fps, TimeSpan.FromSeconds(3)));
+        Assert.False(vm.CaptureJustSaved);
+    }
+
+    [Fact]
+    public void ManualFanSlider_OnlyEnabledInManualMode()
+    {
+        var vm = Vm();
+        vm.Fans = FanMode.Automatico;
+        Assert.False(vm.ManualFanEnabled);
+        vm.Fans = FanMode.Manual;
+        Assert.True(vm.ManualFanEnabled);
+        vm.Fans = FanMode.Desligado;
+        Assert.False(vm.ManualFanEnabled);
+    }
+
+    [Fact]
+    public void Gallery_StartsClosed_AndToggles()
+    {
+        var vm = Vm();
+        Assert.False(vm.GalleryOpen);
+        vm.ToggleGalleryCommand.Execute(null);
+        Assert.True(vm.GalleryOpen);
+        vm.ToggleGalleryCommand.Execute(null);
+        Assert.False(vm.GalleryOpen);
+    }
+
+    [Fact]
+    public void BottleneckMoments_ListsClosedAndOpenMoments()
+    {
+        var now = T0;
+        var vm = new GamesViewModel(NewTracker(), store, settings, a => a()) { Now = () => now };
+        vm.Start();
+        var cpu = new BottleneckVerdict(Bottleneck.Cpu, "CPU", "x");
+        vm.Apply(new LiveGameState(Cyberpunk, 100, 7, Fps, null, null));
+        Assert.Null(vm.BottleneckMoments);
+        now = T0.AddSeconds(10);
+        vm.Apply(new LiveGameState(Cyberpunk, 100, 7, Fps, null, null) { Warning = cpu });
+        Assert.Equal("Nesta partida: processador segurou de 00:10 até agora", vm.BottleneckMoments);
+        now = T0.AddSeconds(70);
+        vm.Apply(new LiveGameState(Cyberpunk, 100, 7, Fps, null, null));
+        Assert.Equal("Nesta partida: processador segurou de 00:10 a 01:10", vm.BottleneckMoments);
+    }
+
+    [Fact]
+    public void LastSessionLine_SummarizesTheNewestSession()
+    {
+        var vm = Vm();
+        Assert.Null(vm.LastSessionLine);
+        store.Save(new GameSessionRecord("s1", Cyberpunk, "RTX 5060", "Xeon", T0, T0.AddMinutes(34), Fps, [], ["Processador limitando em 50% do tempo"]));
+        var vm2 = Vm();
+        Assert.StartsWith("Última partida: Cyberpunk 2077, 34 min, média 131 fps, 1% baixo 88", vm2.LastSessionLine);
+    }
+
+    [Fact]
     public void NoGameHint_GoesAwayWhenAGameAppears()
     {
         var vm = Vm();
