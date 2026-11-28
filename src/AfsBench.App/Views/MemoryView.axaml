@@ -304,7 +304,7 @@
               </Button>
             </Grid>
 
-            <!-- Parado: o que o teste faz (ou o resultado), quantas passadas e Iniciar -->
+            <!-- Parado: o que o teste faz (ou o resultado), quantas passadas e Iniciar (a medida de velocidade da RAM mora em Benchmarks) -->
             <Grid Name="IdleTop" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="24" IsVisible="{Binding !IsChecking}">
               <StackPanel VerticalAlignment="Center" Spacing="2">
                 <StackPanel Orientation="Horizontal" Spacing="12">
@@ -320,6 +320,7 @@
                 <TextBlock Classes="small" FontSize="13" TextWrapping="Wrap"
                            IsVisible="{Binding CheckResultText, Converter={x:Static StringConverters.IsNullOrEmpty}}"
                            Text="Grava 5 padrões em quase toda a RAM livre e confere cada valor. Cada passada leva de 10 a 40 minutos." />
+                <TextBlock Name="SpeedNote" Classes="small" FontSize="13" TextWrapping="Wrap" Text="A velocidade da RAM agora fica em Benchmarks > Memória." />
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <TextBlock Classes="small" FontSize="13" Text="Passadas" VerticalAlignment="Center" Margin="0,0,4,0" />
@@ -362,7 +363,7 @@
             <c:Tile.Footer><ProgressBar Classes="bar ram" Height="10" MinHeight="10" Value="{Binding PatternProgress}" /></c:Tile.Footer>
           </c:Tile>
           <c:Tile Grid.Column="2" Classes="q" IconKey="hourglass" Accent="{DynamicResource Afs.AccentA}" Title="Falta"
-                  Value="{Binding RemainingValue}" Unit="{Binding RemainingUnit}" Sub="{Binding RemainingSub}">
+                  Value="{Binding RemainingShown}" Unit="{Binding RemainingUnitShown}" Sub="{Binding RemainingSub}">
             <c:Tile.Footer><ProgressBar Classes="bar accent" Height="10" MinHeight="10" Value="{Binding CheckProgress}" /></c:Tile.Footer>
           </c:Tile>
 
@@ -393,7 +394,7 @@
             </c:Tile.Footer>
           </c:Tile>
           <c:Tile Grid.Row="1" Grid.Column="2" Classes="q" IconKey="bolt" Accent="{DynamicResource Afs.Gpu}" Title="Velocidade da conferência"
-                  Value="{Binding RateValue}" Unit="GB/s" Sub="quanto da RAM é gravado e conferido por segundo">
+                  Value="{Binding RateShown}" Unit="{Binding RateUnitShown}" Sub="quanto da RAM é gravado e conferido por segundo">
             <c:Tile.Footer><TextBlock Classes="note" Text="o PC fica lento enquanto isso roda" TextTrimming="CharacterEllipsis" /></c:Tile.Footer>
           </c:Tile>
         </Grid>
@@ -432,7 +433,8 @@
                           <!-- Célula larga: ícone, texto, barra e tamanho; estreita: só a forma curta -->
                           <Grid Classes="wide" ColumnDefinitions="Auto,Auto,*,Auto" Margin="14,6" VerticalAlignment="Center">
                             <Path Classes="clic" Data="{StaticResource Icon.check}" IsVisible="{Binding IsDone}" Margin="0,0,10,0" />
-                            <TextBlock Grid.Column="1" Classes="clt" Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
+                            <TextBlock Grid.Column="1" Classes="clt" Text="{Binding Text}" IsVisible="{Binding !IsWait}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Text}" />
+                            <TextBlock Grid.Column="1" Classes="clt" Text="·" IsVisible="{Binding IsWait}" ToolTip.Tip="ainda vai rodar" />
                             <ProgressBar Grid.Column="2" Classes="mini" Value="{Binding Fraction}" IsVisible="{Binding IsRunning}" Margin="10,0" />
                             <TextBlock Grid.Column="3" Classes="cld" Text="{Binding Detail}" Margin="10,0,0,0" />
                           </Grid>
@@ -446,7 +448,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <TextBlock Grid.Row="2" Classes="small" FontSize="13" TextWrapping="Wrap"
-                       Text="Um erro em qualquer quadrado já indica problema na memória. Todas as passadas sem erro: memória boa para usar." />
+                       Text="Um erro em qualquer quadrado já indica problema na memória. Todas as passadas sem erro: memória boa para usar. Quadrado com pontinho (·): ainda vai rodar." />
           </Grid>
         </Border>
       </Grid>

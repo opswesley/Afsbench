@@ -203,7 +203,7 @@
                         </Panel>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                           <TextBlock Text="{Binding PartName}" FontSize="14" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                          <TextBlock Classes="small" Text="{Binding ShortDescription}" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="small" Text="{Binding ShortDescription}" TextWrapping="Wrap" />
                         </StackPanel>
                         <Border Grid.Column="2" Classes="lv" Classes.r="{Binding IsQuick}" Classes.l="{Binding IsLong}"
                                 Classes.x="{Binding IsExtreme}">
@@ -237,7 +237,7 @@
                   </Border>
                   <TextBlock Text="{Binding Selected.PartName}" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Classes="small" Text="{Binding Selected.ShortDescription}" TextTrimming="CharacterEllipsis"
+                <TextBlock Classes="small" Text="{Binding Selected.ShortDescription}" TextWrapping="Wrap"
                            ToolTip.Tip="{Binding Selected.Description}" />
               </StackPanel>
               <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8" ToolTip.Tip="{Binding StageRemainingText}">

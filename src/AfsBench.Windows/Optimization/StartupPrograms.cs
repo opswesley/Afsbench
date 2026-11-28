@@ -86,9 +86,11 @@ public sealed class StartupPrograms
             {
                 if (string.IsNullOrEmpty(name))
                     continue;
-                var exe = ExeFromCommand(key.GetValue(name)?.ToString() ?? "");
-                list.Add(new StartupProgram(name, source, Describe(exe), machine, kind, name, IsApproved(machine, kind, name),
-                    IsLocked(name, exe), exe is not null && !File.Exists(exe)));
+                var command = key.GetValue(name)?.ToString() ?? "";
+                var exe = ExeFromCommand(command);
+                var found = ResolveExecutable(command);
+                list.Add(new StartupProgram(name, source, Describe(exe, found), machine, kind, name, IsApproved(machine, kind, name),
+                    IsLocked(name, found ?? exe), exe is not null && found is null));
             }
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException) { }
@@ -131,13 +133,15 @@ public sealed class StartupPrograms
         LockedNames.Contains(name)
         || (exe is not null && exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase));
 
-    private static string Describe(string? exe)
+    private static string Describe(string? exe, string? found)
     {
-        if (exe is null || !File.Exists(exe))
-            return exe is null ? "" : "O programa não existe mais nesse lugar";
+        if (exe is null)
+            return "";
+        if (found is null)
+            return "O programa não existe mais nesse lugar";
         try
         {
-            var v = FileVersionInfo.GetVersionInfo(exe);
+            var v = FileVersionInfo.GetVersionInfo(found);
             return string.Join(" · ", new[] { v.FileDescription, v.CompanyName }.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
         catch (Exception ex) when (ex is IOException or ArgumentException)
@@ -146,10 +150,15 @@ public sealed class StartupPrograms
         }
     }
 
-    /// <summary>O executável de uma linha de comando ("C:\x\a.exe" -min vira C:\x\a.exe).</summary>
+    private static readonly string[] Extensions = [".exe", ".com", ".bat", ".cmd", ".lnk", ".msc", ".cpl"];
+
+    /// <summary>
+    /// O executável de uma linha de comando ("C:\x\a.exe" -min vira C:\x\a.exe). Não confere se existe: só separa o
+    /// programa dos argumentos, depois de expandir variáveis (%ProgramFiles%) e tirar o prefixo \??\ do registro.
+    /// </summary>
     public static string? ExeFromCommand(string command)
     {
-        var cmd = Environment.ExpandEnvironmentVariables(command.Trim());
+        var cmd = Normalize(command);
         if (cmd.Length == 0)
             return null;
         if (cmd[0] == '"')
@@ -159,5 +168,68 @@ public sealed class StartupPrograms
         }
         var exe = cmd.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
         return exe > 0 ? cmd[..(exe + 4)] : cmd.Split(' ')[0];
+    }
+
+    private static string Normalize(string command)
+    {
+        var cmd = Environment.ExpandEnvironmentVariables(command.Trim());
+        return cmd.StartsWith(@"\??\", StringComparison.Ordinal) ? cmd[4..] : cmd;
+    }
+
+    /// <summary>
+    /// Acha o arquivo que a linha de comando abre de verdade, ou null se não existe. Cobre o que o registro traz de
+    /// verdade: caminho sem aspas com espaços e argumentos, nome solto (rundll32.exe, sem pasta, procurado na pasta do
+    /// Windows e no PATH) e nome sem extensão.
+    /// </summary>
+    public static string? ResolveExecutable(string command)
+    {
+        var exe = ExeFromCommand(command);
+        if (exe is null)
+            return null;
+        if (TryFind(exe) is { } found)
+            return found;
+        // Sem aspas e sem ".exe" no meio (um .bat, por exemplo): testa o começo da linha, palavra por palavra.
+        var cmd = Normalize(command);
+        if (cmd.Length > 0 && cmd[0] != '"')
+        {
+            for (var i = cmd.IndexOf(' '); i > 0; i = cmd.IndexOf(' ', i + 1))
+                if (TryFind(cmd[..i]) is { } f)
+                    return f;
+        }
+        return null;
+    }
+
+    private static string? TryFind(string path)
+    {
+        path = path.Trim();
+        if (path.Length == 0)
+            return null;
+        try
+        {
+            if (Path.IsPathRooted(path))
+                return Candidates(path).FirstOrDefault(File.Exists);
+            // Nome solto: o Windows procura na pasta do sistema, na do Windows e no PATH.
+            var dirs = new List<string> { Environment.SystemDirectory, Environment.GetFolderPath(Environment.SpecialFolder.Windows) };
+            dirs.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries));
+            foreach (var dir in dirs)
+            {
+                try
+                {
+                    if (Candidates(Path.Combine(dir.Trim('"'), path)).FirstOrDefault(File.Exists) is { } hit)
+                        return hit;
+                }
+                catch (ArgumentException) { }
+            }
+        }
+        catch (ArgumentException) { }
+        return null;
+    }
+
+    private static IEnumerable<string> Candidates(string path)
+    {
+        yield return path;
+        if (Path.GetExtension(path).Length == 0)
+            foreach (var ext in Extensions)
+                yield return path + ext;
     }
 }

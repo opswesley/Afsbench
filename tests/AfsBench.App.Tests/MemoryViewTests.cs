@@ -329,7 +329,7 @@ public sealed class MemoryViewTests
                 var curtos = view.FindControl<ItemsControl>("MatrixRows")!.GetVisualDescendants().OfType<TextBlock>()
                     .Where(t => t.Classes.Contains("short") && t.IsEffectivelyVisible).Select(t => t.Text).ToList();
                 Assert.Equal(25, curtos.Count);
-                Assert.Equal(["sem erro", "falta", "falta", "falta", "falta", "sem erro", "falta"], curtos.Take(7));
+                Assert.Equal(["sem erro", "·", "·", "·", "·", "sem erro", "·"], curtos.Take(7));
                 Assert.Equal("40%", curtos[10]);
             });
             Tela(cinco, "memoria-5passadas-1920", 1920, 1040, cabe: true, temp, conferir: (view, _) => Assert.False(view.NarrowCells));

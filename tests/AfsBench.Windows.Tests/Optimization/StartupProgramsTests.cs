@@ -76,4 +76,78 @@ public sealed class StartupProgramsTests : IDisposable
     [InlineData("C:\\x\\app.exe /background", "C:\\x\\app.exe")]
     [InlineData("", null)]
     public void ExeFromCommand(string command, string? exe) => Assert.Equal(exe, StartupPrograms.ExeFromCommand(command));
+
+    private string FakeExe(params string[] parts)
+    {
+        var path = Path.Combine([folder, .. parts]);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "");
+        return path;
+    }
+
+    [Fact]
+    public void QuotedPath_WithArguments_IsFound()
+    {
+        var exe = FakeExe("Program Files", "App", "app.exe");
+        AddRun(user, "App", $"\"{exe}\" --tray");
+        var item = Programs().List().Single(p => p.Name == "App");
+        Assert.False(item.FileMissing);
+        Assert.DoesNotContain("não existe", item.Detail);
+    }
+
+    [Fact]
+    public void UnquotedPath_WithSpaces_AndArguments_IsFound()
+    {
+        var exe = FakeExe("Riot Games", "Riot Client", "client.exe");
+        AddRun(user, "Riot", $"{exe} --launch-background-mode");
+        Assert.False(Programs().List().Single(p => p.Name == "Riot").FileMissing);
+    }
+
+    [Fact]
+    public void EnvironmentVariable_IsExpanded()
+    {
+        var exe = FakeExe("X", "y.exe");
+        Environment.SetEnvironmentVariable("AFSBENCH_TESTE_DIR", folder);
+        try
+        {
+            AddRun(user, "Env", "%AFSBENCH_TESTE_DIR%\\X\\y.exe /min");
+            Assert.False(Programs().List().Single(p => p.Name == "Env").FileMissing);
+            Assert.Equal(exe, StartupPrograms.ResolveExecutable("%AFSBENCH_TESTE_DIR%\\X\\y.exe /min"));
+        }
+        finally { Environment.SetEnvironmentVariable("AFSBENCH_TESTE_DIR", null); }
+    }
+
+    [Fact]
+    public void BareName_Rundll32_IsFoundInSystemFolder()
+    {
+        var item = StartupPrograms.ResolveExecutable("rundll32.exe C:\\path\\x.dll,Entry");
+        Assert.NotNull(item);
+        Assert.EndsWith("rundll32.exe", item, StringComparison.OrdinalIgnoreCase);
+        AddRun(user, "Dll", "rundll32.exe C:\\path\\x.dll,Entry");
+        Assert.False(Programs().List().Single(p => p.Name == "Dll").FileMissing);
+    }
+
+    [Fact]
+    public void SecurityHealthSystray_FromRealWindowsFolder_IsNotMissing()
+    {
+        var path = Path.Combine(Environment.SystemDirectory, "SecurityHealthSystray.exe");
+        if (!File.Exists(path))
+            return;
+        Assert.Equal(path, StartupPrograms.ResolveExecutable(path));
+    }
+
+    [Fact]
+    public void RegistryPrefix_AndMissingFile()
+    {
+        var exe = FakeExe("P", "q.exe");
+        Assert.Equal(exe, StartupPrograms.ResolveExecutable("\\??\\" + exe));
+        Assert.Null(StartupPrograms.ResolveExecutable("\"C:\\Nada\\nunca.exe\" -x"));
+    }
+
+    [Theory]
+    [InlineData("\"C:\\Program Files\\App\\app.exe\" --tray", "C:\\Program Files\\App\\app.exe")]
+    [InlineData("C:\\Windows\\system32\\SecurityHealthSystray.exe", "C:\\Windows\\system32\\SecurityHealthSystray.exe")]
+    [InlineData("rundll32.exe C:\\path\\x.dll,Entry", "rundll32.exe")]
+    [InlineData("\\??\\C:\\x\\a.exe -s", "C:\\x\\a.exe")]
+    public void ExeFromCommand_RealisticValues(string command, string exe) => Assert.Equal(exe, StartupPrograms.ExeFromCommand(command));
 }

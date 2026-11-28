@@ -339,7 +339,7 @@ public class MemoryViewModelTests
         // Parou com 5 erros no total: 3 apareceram no padrão 2 depois do último aviso.
         gate.SetResult(new MemoryCheckResult(20_000_000_000L, 1, 3, 5, [], true, TimeSpan.FromMinutes(11)));
         Assert.Equal((true, true, "3 erros, parou", "3 erros"), (agora.IsStopped, agora.HasErrors, agora.Text, agora.Short));
-        Assert.Equal("falta", vm.Matrix[2].Cells[1].Short);
+        Assert.Equal("·", vm.Matrix[2].Cells[1].Short);
     }
 
     [Fact]
@@ -417,5 +417,23 @@ public class MemoryViewModelTests
         await run.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.True(seen.IsCancellationRequested);
         Assert.Equal("CPU chegou a 99 °C (limite 85 °C). Teste de memória parado.", vm.CheckResultText);
+    }
+
+    [Fact]
+    public void BeforeStarting_FaltaAndSpeedShowDashInsteadOfNoReading()
+    {
+        var vm = Vm();
+        Assert.Equal("-", vm.RemainingShown);
+        Assert.Equal("", vm.RemainingUnitShown);
+        Assert.Equal("ainda não começou", vm.RemainingSub);
+        Assert.Equal("-", vm.RateShown);
+        Assert.Equal("", vm.RateUnitShown);
+    }
+
+    [Fact]
+    public void WaitingCells_ShowOnlyADot()
+    {
+        var vm = Vm();
+        Assert.All(vm.Matrix.SelectMany(r => r.Cells), c => Assert.Equal(("·", true), (c.Short, c.IsWait)));
     }
 }
