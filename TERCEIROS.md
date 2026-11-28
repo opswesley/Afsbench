@@ -31,8 +31,39 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Bibliotecas
+## Bibliotecas que vão junto no programa
 
-- LibreHardwareMonitorLib: Mozilla Public License 2.0 (https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
-- Avalonia, CommunityToolkit.Mvvm, System.Management, Microsoft.Extensions.*, Microsoft.Diagnostics.Tracing.TraceEvent: MIT
-- Driver PawnIO (instalador incluído em `drivers/` no pacote): GPL-2.0, de namazso (https://pawnio.eu)
+Lista conferida em 28/11/2026 pelos pacotes usados na compilação.
+
+### Leitura de sensores e hardware
+- **LibreHardwareMonitorLib**: Mozilla Public License 2.0 (https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)
+- **DiskInfoToolkit** e **BlackSharp.Core** (vêm junto com o LibreHardwareMonitor, para ler os discos): Mozilla Public License 2.0
+- **HidSharp** (vem junto com o LibreHardwareMonitor, para dispositivos USB): Apache License 2.0, de James F. Bellinger
+
+A MPL 2.0 pede o texto da licença junto do programa. Se algum arquivo dessas bibliotecas for modificado, as modificações precisam ficar públicas. O código do AfsBench não é afetado.
+
+### Driver PawnIO
+- **PawnIO**: GPL-2.0, de namazso (https://pawnio.eu)
+- Por enquanto o instalador vai junto no pacote, em `drivers/PawnIO_setup.exe`, e o AfsBench instala sozinho.
+- Enquanto ele for junto, o pacote precisa levar o texto da GPL-2.0 e dizer onde está o código-fonte do PawnIO (https://github.com/namazso/PawnIO).
+- Plano para quando for distribuir: tirar o instalador do pacote e baixar do site oficial na hora de instalar. Assim o AfsBench não redistribui o PawnIO e não tem essas obrigações.
+
+### Telas e desenho
+- **Avalonia**: MIT
+- **SkiaSharp** e **HarfBuzzSharp** (desenho e texto, vêm junto com o Avalonia): MIT
+- **ANGLE** (Avalonia.Angle.Windows.Natives, desenho pela placa de vídeo): BSD 3-Clause, The ANGLE Project Authors
+- **MicroCom.Runtime**: MIT
+- **CommunityToolkit.Mvvm**: MIT
+
+### Testes de placa de vídeo
+- **Vortice** (Direct3D11, Direct3D12, DXGI, D3DCompiler, Dxc, Mathematics): MIT
+- **SharpGen.Runtime** (vem junto com o Vortice): MIT
+- **DirectX Shader Compiler** (Vortice.Dxc.Native, da Microsoft): licença da Microsoft para o compilador, mais as licenças LLVM e MIT que vêm no pacote
+
+### Windows, log e captura de FPS
+- **System.Management**, **System.Diagnostics.EventLog**, **Microsoft.Extensions.*** (log): MIT, da Microsoft
+- **Microsoft.Diagnostics.Tracing.TraceEvent** (captura de FPS dos jogos): MIT, da Microsoft
+
+## Pendente para quando for distribuir
+- Colocar este arquivo e os textos completos das licenças (MPL-2.0, Apache-2.0, GPL-2.0, BSD-3, MIT, Microsoft DXC) numa pasta `licencas/` dentro do pacote.
+- Decidir a licença do próprio AfsBench e escrever um README.

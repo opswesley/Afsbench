@@ -67,9 +67,16 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - ~~Captura de FPS: quadros fora de ordem descartados e lista que nunca limpava~~
 - ~~Canceladores nunca fechados; datas no formato regional na cópia de drivers~~
 
-## 4. Outros feitos hoje
+## 4. Outros feitos
 - ~~Sem ícone do AfsBench na barra de tarefas~~
 - ~~Pasta `publish\AfsBench` gerada de novo com tudo isso~~
+- ~~TERCEIROS.md com a lista completa de créditos (28/11)~~
+
+## Decisões (28/11)
+- Não fazer as licenças agora: só quando for distribuir.
+- Manter o crédito do ResetExplode (reescrever os 33 arquivos não compensa).
+- Não refazer o PawnIO nem o LibreHardwareMonitor do zero: o driver precisaria de assinatura paga da Microsoft, e as leituras de sensor levaram anos de testes em centenas de PCs.
+- Nova QA de desempenho em PC modesto e de estrutura do código: ver `2026-11-28-qa-desempenho-estrutura.md` e a seção 10 abaixo.
 
 ---
 
@@ -78,7 +85,7 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - O programa pode fechar sozinho sem registro (falta uma proteção geral contra erros; vários botões só tratam um tipo de erro)
 - Ao fechar, um erro no meio pula o resto da limpeza (e a leitura dos sensores não tem tempo limite)
 - Brecha de segurança: winget e instaladores rodados como administrador de pastas que qualquer programa pode trocar
-- Limites de temperatura abaixo de 50 °C são subidos para 50 °C sem avisar
+- Limites de temperatura abaixo de 50 °C são subidos para 50 °C sem avisar (não é perigoso, só a tela mostra um valor e o programa usa outro; corrigir avisando "o mínimo é 50 °C" ou não deixando escolher menos)
 
 ## 6. Ainda falta: médios da primeira QA (Parte 1)
 **Rede (DNS)**
@@ -131,10 +138,14 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - Windows Update sem conferir download e sem cancelar
 - Cancelar a cópia de drivers não para o pnputil
 
-**Licenças (antes de distribuir)**
-- Pacote sem os textos das licenças do PawnIO (GPL) e do LibreHardwareMonitor (MPL)
-- TERCEIROS.md não vai no pacote
-- AfsBench sem licença própria e sem README
+**Licenças: adiado, só quando for distribuir** (decidido em 28/11)
+- ~~Lista de créditos incompleta no TERCEIROS.md~~ (completada em 28/11: faltavam Vortice, HidSharp, DiskInfoToolkit, SkiaSharp, ANGLE e outros)
+- Crédito do ResetExplode fica: 33 arquivos têm código adaptado dele, e a licença MIT pede o aviso
+- PawnIO continua indo junto no pacote e instalando sozinho por enquanto
+- Ao distribuir (ex.: GitHub):
+  - tirar o instalador do PawnIO do pacote e baixar do site oficial na instalação (assim não há obrigação da GPL)
+  - levar o TERCEIROS.md e os textos das licenças numa pasta `licencas/` no pacote
+  - escolher a licença do AfsBench (sugestão: MIT) e escrever um README
 
 ## 7. Ainda falta: menores da primeira QA (Parte 1)
 - Log cresce sem limite e grava no disco a cada linha
@@ -155,7 +166,7 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - Testes que faltam: processo de GPU, captura de FPS, PawnIO, driver reiniciando, fechamento, sensor absurdo, RAM baixa, arquivo importado malfeito
 - Uns 15 testes que às vezes falham com o PC ocupado
 - Sem cópia do git fora do PC (se o disco morrer, perde tudo)
-- Branches antigas para apagar (fase1, fase3, fase4, fase6 e as fix/* de hoje)
+- Branches antigas para apagar (fase1, fase3, fase4, fase6 e as fix/* de 27/11) e as cópias de trabalho em `D:\Afsbench-wt`
 - Sem README; .gitignore não ignora logs
 
 ## 9. Ainda falta: visual e experiência (Parte 2)
@@ -185,7 +196,40 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - Campo "De onde veio" com a borda antiga
 - Impressão do relatório com o azul antigo
 
-## 10. Conferir no PC (só você consegue)
+## 10. Ainda falta: desempenho e estrutura (QA de 28/11)
+Detalhes em `2026-11-28-qa-desempenho-estrutura.md`.
+
+**Rápido e sem risco**
+- Tirar os 105 MB de arquivos de depuração do pacote
+- Remover o histórico de 600 leituras guardado sem uso
+- Completar o .gitignore e limpar cópias de trabalho e branches (com confirmação)
+- Tirar a cópia do ResetExplode do git (deixar só link e crédito)
+
+**PC fraco**
+- Overlay redesenhando 30 vezes por segundo por causa da ventoinha animada
+- Brilho com desfoque nos números do overlay
+- "Modo leve" (sem efeitos) nas Configurações e no overlay
+- Aba Sensores trabalhando mesmo escondida
+- Biblioteca desenhando todas as capas com sombra; capas presas na memória
+- Sensores lidos a cada 1 s mesmo minimizado
+- Início e mapa da máquina fazendo leituras pesadas a cada 30 s
+- Captura de FPS com 64 MB reservados o tempo todo
+- Busca pesada de processos ao abrir um jogo
+- Overlay consultando a janela do jogo e pedindo "fique por cima" a cada atualização
+
+**Abrir mais rápido**
+- Tudo começa ao mesmo tempo ao abrir
+- Histórico de jogos lido de 2 a 4 vezes na abertura
+
+**Organização do código**
+- Peça única para rodar programas externos (resolve vários "sem tempo limite")
+- Peça única para operações nas telas (resolve telas presas e botões que derrubam)
+- JSON sempre pelo salvamento seguro
+- Dividir App.axaml.cs e BenchmarksViewModel
+- Nomes do código em inglês, textos da tela num lugar só
+- Regras de estilo (.editorconfig) e organização da pasta docs
+
+## 11. Conferir no PC (só você consegue)
 - Os testes de temperatura param certo (Memória RAM, estabilidade da memória, PC inteiro)
 - A proteção marca a placa de vídeo certa
 - As telas de Drivers, Rede, Bateria, Biblioteca e Placa de vídeo sem internet
