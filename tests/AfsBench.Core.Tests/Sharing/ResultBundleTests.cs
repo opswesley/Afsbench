@@ -41,6 +41,59 @@ public sealed class ResultBundleTests : IDisposable
         Assert.Single(store.Imported());
     }
 
+    // Pacote feito por outro programa (ou à mão) com números de série: eles não entram no AfsBench nem na cópia importada.
+    [Fact]
+    public void Import_HandMadeBundleWithSerials_DropsThem()
+    {
+        var raw = new ResultBundle(1, "De fora", T0, Inv(), [], [], [], []);
+        Directory.CreateDirectory(root);
+        var file = Path.Combine(root, "fora.afsbench");
+        File.WriteAllText(file, System.Text.Json.JsonSerializer.Serialize(raw));
+        Assert.Contains("SERIAL", File.ReadAllText(file));
+
+        var store = new BundleStore(new AppPaths(Path.Combine(root, "app")));
+        var b = store.Import(file)!;
+        Assert.All(b.Inventory!.Memory, m => Assert.Null(m.SerialNumber));
+        Assert.All(b.Inventory.Disks, d => Assert.Null(d.SerialNumber));
+        Assert.All(b.Inventory.Monitors, m => Assert.Null(m.SerialNumber));
+        Assert.All(b.Inventory.Gpus, g => Assert.Null(g.PnpDeviceId));
+        var (copy, _) = Assert.Single(store.Imported());
+        Assert.DoesNotContain("SERIAL", File.ReadAllText(copy));
+        Assert.DoesNotContain("SEGREDO", File.ReadAllText(copy));
+    }
+
+    // Textos que faltam no arquivo (null) viram vazio, em vez de travar a tela que mostra o teste.
+    [Fact]
+    public void MissingTexts_BecomeEmpty()
+    {
+        var texto = """
+            {"Format":1,"Name":"PC","ExportedAt":"2026-11-05T20:00:00Z",
+             "Inventory":{"Os":null,"Board":null,"Cpus":[{"Name":"Ryzen 5","InstructionSets":[null,"AVX2"]}],"Memory":[],"Disks":[],"Gpus":[],
+                          "Monitors":[{"Model":"  24\u0007 "}],"FailedSections":[null]},
+             "Benchmarks":[{"TestId":"cpu-jogo-v1","Score":10,"Id":null,"Name":null,"Outcome":null,"Passes":null,"Details":{"a":1}}],
+             "Tests":[{"ProfileId":null,"Profile":null,"Outcome":null,"Metrics":[null,{"Metric":null},{"Metric":"cpu-temp","Max":80}]}],
+             "Sessions":[{"Id":null,"Game":{"Name":"CS2","ExeName":null},"Fps":{"Average":100},"Metrics":null,"Bottlenecks":[null,"CPU"]}],
+             "Captures":[{"Id":null,"Game":{"Name":"CS2"},"Fps":{"Average":90}}]}
+            """;
+        var b = BundleStore.Read(Arquivo("nulos.afsbench", texto))!;
+        Assert.NotNull(b);
+        Assert.Equal("", b.Inventory!.Os.Name);
+        Assert.Equal(["AVX2"], b.Inventory.Cpus[0].InstructionSets);
+        Assert.Equal("24", b.Inventory.Monitors[0].Model);
+        Assert.Empty(b.Inventory.FailedSections);
+        var bench = Assert.Single(b.Benchmarks);
+        Assert.Equal("", bench.Id);
+        Assert.Equal("", bench.Name);
+        Assert.Empty(bench.Passes);
+        var test = Assert.Single(b.Tests);
+        Assert.Equal("", test.Profile);
+        Assert.Equal("", test.Outcome);
+        Assert.Equal("cpu-temp", Assert.Single(test.Metrics).Metric);
+        Assert.Equal("", b.Sessions[0].Game.ExeName);
+        Assert.Equal(["CPU"], b.Sessions[0].Bottlenecks);
+        Assert.Equal("", b.Captures[0].Id);
+    }
+
     [Fact]
     public void NotABundle_IsRefused()
     {

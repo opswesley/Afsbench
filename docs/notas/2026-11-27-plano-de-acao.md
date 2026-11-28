@@ -128,10 +128,11 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - ~~Testes de estabilidade de GPU longos enchem a memória~~ (tempos de quadro em memória fixa)
 
 **Dados e arquivos**
-- Antivírus segurando as configurações faz o programa apagar as suas configurações
-- Salvamento seguro pode deixar o arquivo vazio se faltar energia
-- .afsbench importado mantém os números de série
-- Textos de .afsbench importado não são limpos; campo vazio pode travar
+(Corrigidos em 28/11; falta conferir no programa de verdade)
+- ~~Antivírus segurando as configurações faz o programa apagar as suas configurações~~ (espera até ~1 s; se continuar preso, não salva por cima)
+- ~~Salvamento seguro pode deixar o arquivo vazio se faltar energia~~ (grava no disco antes de trocar o arquivo)
+- ~~.afsbench importado mantém os números de série~~
+- ~~Textos de .afsbench importado não são limpos; campo vazio pode travar~~
 
 **USB e Drivers**
 - Alguns erros ao ler USB derrubam o programa

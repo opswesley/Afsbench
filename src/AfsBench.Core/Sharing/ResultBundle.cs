@@ -147,28 +147,57 @@ public sealed class BundleStore(AppPaths paths)
             Inventory = CleanInventory(b.Inventory),
             Benchmarks = [.. (b.Benchmarks ?? []).Where(x => x?.TestId is not null).Select(x => x with
             {
+                Id = Text(x.Id, 80),
                 TestId = Text(x.TestId, 60),
                 Name = Text(x.Name, 120),
                 Config = Text(x.Config, 200),
                 Outcome = Text(x.Outcome, 40),
-                Passes = x.Passes ?? [],
+                Reason = Opt(x.Reason, 300),
+                Note = Opt(x.Note, 300),
+                Cpu = Opt(x.Cpu, 100),
+                Gpu = Opt(x.Gpu, 100),
+                Passes = [.. (x.Passes ?? []).Where(double.IsFinite)],
                 Score = x.Score is { } s && double.IsFinite(s) && s >= 0 && s <= MaxScore ? s : null,
+                Details = x.Details?.Where(d => d.Key is not null && double.IsFinite(d.Value)).Take(50)
+                    .GroupBy(d => Text(d.Key, 60)).ToDictionary(g => g.Key, g => g.First().Value),
             })],
-            Tests = [.. (b.Tests ?? []).Where(x => x is not null).Select(x => x with { Metrics = [.. (x.Metrics ?? []).Where(m => m is not null)] })],
+            Tests = [.. (b.Tests ?? []).Where(x => x is not null).Select(x => x with
+            {
+                ProfileId = Text(x.ProfileId, 60),
+                Profile = Text(x.Profile, 100),
+                Outcome = Text(x.Outcome, 40),
+                Reason = Opt(x.Reason, 300),
+                Metrics = Metrics(x.Metrics),
+            })],
             Sessions = [.. (b.Sessions ?? []).Where(x => x is not null && Game(x.Game) && Fps(x.Fps)).Select(x => x with
             {
-                Id = x.Id ?? "",
-                Game = x.Game with { Name = Text(x.Game.Name, 100) },
+                Id = Text(x.Id, 80),
+                Game = CleanGame(x.Game),
+                Cpu = Opt(x.Cpu, 100),
+                Gpu = Opt(x.Gpu, 100),
                 Fps = CleanFps(x.Fps),
-                Metrics = [.. (x.Metrics ?? []).Where(m => m is not null)],
+                Metrics = Metrics(x.Metrics),
+                Bottlenecks = x.Bottlenecks is null ? null : [.. x.Bottlenecks.Select(t => Text(t, 200)).Where(t => t.Length > 0).Take(20)],
             })],
             Captures = [.. (b.Captures ?? []).Where(x => x is not null && Game(x.Game) && Fps(x.Fps)).Select(x => x with
             {
-                Game = x.Game with { Name = Text(x.Game.Name, 100) },
+                Id = Text(x.Id, 80),
+                Game = CleanGame(x.Game),
+                Note = Opt(x.Note, 300),
+                Cpu = Opt(x.Cpu, 100),
+                Gpu = Opt(x.Gpu, 100),
                 Fps = CleanFps(x.Fps),
             })],
         };
     }
+
+    private static GameInfo CleanGame(GameInfo g) => g with { Name = Text(g.Name, 100), ExeName = Text(g.ExeName, 100) };
+
+    private static IReadOnlyList<MetricRecord> Metrics(IReadOnlyList<MetricRecord>? list) =>
+        [.. (list ?? []).Where(m => m is not null).Select(m => m with { Metric = Text(m.Metric, 40) }).Where(m => m.Metric.Length > 0)];
+
+    /// <summary>Texto opcional de fora: limpo como <see cref="Text"/>; vazio vira null.</summary>
+    private static string? Opt(string? s, int max) => Text(s, max) is { Length: > 0 } t ? t : null;
 
     private static bool Game(GameInfo? g) => !string.IsNullOrWhiteSpace(g?.Name) && Text(g.Name, 100).Length > 0;
 
@@ -189,29 +218,39 @@ public sealed class BundleStore(AppPaths paths)
             return null;
         static long? Bytes(long? v) => v is > 0 and <= MaxBytesPart ? v : null;
         static int? Mts(int? v) => v is > 0 and <= 20000 ? v : null;
+        var os = inv.Os;
+        var board = inv.Board;
+        // Números de série e IDs de dispositivo saem também aqui: um pacote feito à mão (ou por outro programa) pode trazê-los.
         return inv with
         {
-            Os = inv.Os ?? new OsInfo("", "", "", ""),
-            Board = inv.Board ?? new MotherboardInfo(null, null, null, null, null),
+            Os = new OsInfo(Text(os?.Name, 100), Text(os?.Version, 40), Text(os?.Build, 40), Text(os?.Architecture, 20)),
+            Board = new MotherboardInfo(Opt(board?.Manufacturer, 100), Opt(board?.Model, 100), Opt(board?.BiosVendor, 100),
+                Opt(board?.BiosVersion, 60), board?.BiosDate),
             Cpus = [.. (inv.Cpus ?? []).Where(c => !string.IsNullOrWhiteSpace(c?.Name)).Select(c => c with
             {
-                Name = Text(c.Name, 100), InstructionSets = c.InstructionSets ?? [],
+                Name = Text(c.Name, 100), Manufacturer = Opt(c.Manufacturer, 60), Socket = Opt(c.Socket, 40),
+                InstructionSets = [.. (c.InstructionSets ?? []).Select(s => Text(s, 20)).Where(s => s.Length > 0).Take(100)],
             })],
             Memory = [.. (inv.Memory ?? []).Where(m => m is not null).Select(m => m with
             {
                 CapacityBytes = Bytes(m.CapacityBytes) ?? 0, SpeedMts = Mts(m.SpeedMts), ConfiguredSpeedMts = Mts(m.ConfiguredSpeedMts),
-                Type = m.Type is null ? null : Text(m.Type, 20),
+                Type = Opt(m.Type, 20), Slot = Opt(m.Slot, 40), Manufacturer = Opt(m.Manufacturer, 60), PartNumber = Opt(m.PartNumber, 60),
+                SerialNumber = null,
             })],
             Disks = [.. (inv.Disks ?? []).Where(d => !string.IsNullOrWhiteSpace(d?.Model)).Select(d => d with
             {
-                Model = Text(d.Model, 100), SizeBytes = Bytes(d.SizeBytes) ?? 0,
+                Model = Text(d.Model, 100), SizeBytes = Bytes(d.SizeBytes) ?? 0, SerialNumber = null,
+                MediaType = Opt(d.MediaType, 20), BusType = Opt(d.BusType, 20), HealthStatus = Opt(d.HealthStatus, 40),
             })],
             Gpus = [.. (inv.Gpus ?? []).Where(g => !string.IsNullOrWhiteSpace(g?.Name)).Select(g => g with
             {
-                Name = Text(g.Name, 100), VramBytes = Bytes(g.VramBytes),
+                Name = Text(g.Name, 100), VramBytes = Bytes(g.VramBytes), PnpDeviceId = null, DriverVersion = Opt(g.DriverVersion, 40),
             })],
-            Monitors = [.. (inv.Monitors ?? []).Where(m => m is not null)],
-            FailedSections = inv.FailedSections ?? [],
+            Monitors = [.. (inv.Monitors ?? []).Where(m => m is not null).Select(m => m with
+            {
+                Manufacturer = Opt(m.Manufacturer, 60), Model = Opt(m.Model, 100), AdapterName = Opt(m.AdapterName, 100), SerialNumber = null,
+            })],
+            FailedSections = [.. (inv.FailedSections ?? []).Select(s => Text(s, 60)).Where(s => s.Length > 0)],
         };
     }
 

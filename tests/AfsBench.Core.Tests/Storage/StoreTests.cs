@@ -79,9 +79,34 @@ public sealed class StoreTests : IDisposable
     [Fact]
     public void Settings_LockedFile_ReturnsDefaults()
     {
-        settingsStore.Save(new AppSettings { MonitoringIntervalMs = 2000 });
+        var store = new SettingsStore(paths, lockRetries: 0);
+        store.Save(new AppSettings { MonitoringIntervalMs = 500 });
         using var _ = new FileStream(paths.SettingsFile, FileMode.Open, FileAccess.Read, FileShare.None);
-        Assert.Equal(1000, settingsStore.Load().MonitoringIntervalMs);
+        Assert.Equal(1000, new SettingsStore(paths, lockRetries: 0).Load().MonitoringIntervalMs);
+    }
+
+    // Antivírus segurando o arquivo na abertura: a tela recebe os padrões, mas salvar não apaga as configurações da pessoa.
+    [Fact]
+    public void Settings_LockedAtStart_SaveDoesNotOverwrite()
+    {
+        new SettingsStore(paths).Save(new AppSettings { MonitoringIntervalMs = 500 });
+        var store = new SettingsStore(paths, lockRetries: 0);
+        AppSettings seen;
+        using (new FileStream(paths.SettingsFile, FileMode.Open, FileAccess.Read, FileShare.None))
+            seen = store.Load();
+        store.Save(seen with { Theme = "claro" });
+        Assert.Equal(500, new SettingsStore(paths).Load().MonitoringIntervalMs);
+        Assert.Equal(500, store.Load().MonitoringIntervalMs);
+    }
+
+    // Antivírus solta o arquivo logo: a leitura espera e pega as configurações certas.
+    [Fact]
+    public void Settings_BrieflyLocked_WaitsAndReads()
+    {
+        settingsStore.Save(new AppSettings { MonitoringIntervalMs = 500 });
+        var lockFile = new FileStream(paths.SettingsFile, FileMode.Open, FileAccess.Read, FileShare.None);
+        _ = Task.Delay(300).ContinueWith(_ => lockFile.Dispose());
+        Assert.Equal(500, settingsStore.Load().MonitoringIntervalMs);
     }
 
     [Fact]
