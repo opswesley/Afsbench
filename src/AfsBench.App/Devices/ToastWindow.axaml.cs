@@ -17,11 +17,14 @@ public partial class ToastWindow : Window
         hide.Tick += (_, _) => { hide.Stop(); Hide(); };
     }
 
-    public void Notify(string title, string text, bool arrived)
+    public void Notify(string title, string text, bool arrived) =>
+        Notify(title, text, arrived ? "Icon.plug" : "Icon.unplug"); // conectou / desconectou
+
+    public void Notify(string title, string text, string iconKey)
     {
         Heading.Text = title;
         Body.Text = text;
-        Glyph.Data = (Geometry?)(Application.Current?.FindResource(arrived ? "Icon.plug" : "Icon.unplug")); // conectou / desconectou
+        Glyph.Data = (Geometry?)(Application.Current?.FindResource(iconKey));
         if (!IsVisible)
             Show();
         if (Screens.Primary is { } screen)

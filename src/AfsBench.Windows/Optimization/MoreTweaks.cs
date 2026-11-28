@@ -98,8 +98,14 @@ public sealed partial class MouseAccelerationTweak(RegistryKey? root = null, boo
                     k.SetValue(Names[i], parts[i], RegistryValueKind.String);
             }
         }
-        Live([.. parts.Select((p, i) => int.TryParse(p == Absent ? WindowsDefault[i] : p, out var n) ? n : 0)]);
+        Live(ToSpiOrder([.. parts.Select((p, i) => int.TryParse(p == Absent ? WindowsDefault[i] : p, out var n) ? n : 0)]));
     }
+
+    /// <summary>
+    /// O registro guarda {MouseSpeed, MouseThreshold1, MouseThreshold2}, mas o SPI_SETMOUSE espera
+    /// {limite1, limite2, aceleração}. Mandar na ordem do registro estragava o mouse ao desfazer.
+    /// </summary>
+    public static int[] ToSpiOrder(int[] registryOrder) => [registryOrder[1], registryOrder[2], registryOrder[0]];
 
     private void Live(int[] values)
     {

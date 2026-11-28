@@ -93,6 +93,13 @@ public sealed class RegistryDwordTweakTests : IDisposable
     }
 
     [Fact]
+    public void Mouse_SendsWindowsTheThresholdsFirstAndTheSpeedLast()
+    {
+        // Registro: MouseSpeed=1, MouseThreshold1=6, MouseThreshold2=10 (padrão do Windows).
+        Assert.Equal([6, 10, 1], MouseAccelerationTweak.ToSpiOrder([1, 6, 10]));
+    }
+
+    [Fact]
     public void RealTweaks_TouchOnlyTheUserRegistry() =>
         Assert.All(WindowsTweaks.All(root).OfType<RegistryDwordTweak>(), t => Assert.False(string.IsNullOrEmpty(t.Description)));
 }

@@ -74,6 +74,12 @@ public partial class App : Application
             var settings = new SettingsStore(paths).Load();
             loggerFactory = LoggerFactory.Create(b => b.AddProvider(new FileLoggerProvider(paths.LogsDir)));
             var log = loggerFactory.CreateLogger<App>();
+            // Erro que nenhuma tela tratou: vai para o log e vira um aviso, em vez de o programa sumir sem registro.
+            AfsBench.App.Logging.CrashGuard.Install(loggerFactory.CreateLogger("Erros"), message =>
+            {
+                toast ??= new AfsBench.App.Devices.ToastWindow();
+                toast.Notify("Algo deu errado", $"O AfsBench continuou aberto e anotou o erro no log. ({message})", "Icon.alert");
+            });
             // Explorer pelo caminho completo (C:\Windows\explorer.exe), nunca procurado pelo PATH.
             var explorerPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
             // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
