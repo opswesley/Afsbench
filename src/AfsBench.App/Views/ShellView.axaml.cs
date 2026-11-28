@@ -39,6 +39,6 @@ public partial class ShellView : Window
     private void AtualizarDock(double largura)
     {
         if (DataContext is ShellViewModel vm)
-            vm.DockLabels = ShellViewModel.ShowDockLabels(largura);
+            vm.DockLabelSize = ShellViewModel.DockFontSize(largura);
     }
 }

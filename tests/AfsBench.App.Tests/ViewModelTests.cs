@@ -91,10 +91,10 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal(["Peças", "Sensores"], Tabs(Full(gpu: false), "Hardware"));
 
     [Fact]
-    public void ShowDockLabels_1366_EscondeNomes()
+    public void DockFontSize_1366_NomesSempreVisiveisEMenores()
     {
-        Assert.False(ShellViewModel.ShowDockLabels(1366));
-        Assert.True(ShellViewModel.ShowDockLabels(1500));
+        Assert.True(ShellViewModel.DockFontSize(1366) < ShellViewModel.DockFontSize(1500));
+        Assert.True(ShellViewModel.DockFontSize(1366) >= 10);
     }
 
     // Só com os obrigatórios: Início aponta para Hardware e as áreas vazias não aparecem.

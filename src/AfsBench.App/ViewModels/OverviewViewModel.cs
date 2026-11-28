@@ -107,6 +107,25 @@ public sealed partial class OverviewViewModel(
     public bool StatusBad => StatusLevel == "bad";
     [ObservableProperty] public partial string? StatusTip { get; private set; }
 
+    /// <summary>Os avisos de saúde (um por linha) que a etiqueta do topo abre ao clicar; "Nada fora do normal agora." quando não há.</summary>
+    [ObservableProperty] public partial IReadOnlyList<string> StatusItems { get; private set; } = ["Nada fora do normal agora."];
+
+    /// <summary>Se a lista de avisos da etiqueta está aberta.</summary>
+    [ObservableProperty] public partial bool StatusOpen { get; set; }
+
+    [RelayCommand]
+    private void ToggleStatus() => StatusOpen = !StatusOpen;
+
+    /// <summary>Com menos pontos que isto o gráfico do último minuto não diz nada: aparece "Juntando leituras...".</summary>
+    public const int MinSparkPoints = 10;
+
+    private static bool Ready(IReadOnlyList<double?> v) => v.Count(x => x is not null) >= MinSparkPoints;
+
+    public bool CpuSparkReady => Ready(CpuTempSpark) || Ready(CpuLoadSpark);
+    public bool CpuSparkWaiting => !CpuSparkReady;
+    public bool GpuSparkReady => Ready(GpuTempSpark) || Ready(GpuLoadSpark);
+    public bool GpuSparkWaiting => !GpuSparkReady;
+
     public IReadOnlyList<(string Name, string IconKey, Uri Url)> Socials => SocialLinks.All;
 
     /// <summary>Abre a rede pelo nome ("Twitch", "YouTube" ou "TikTok"). Qualquer outro texto é ignorado.</summary>
@@ -125,8 +144,10 @@ public sealed partial class OverviewViewModel(
     [ObservableProperty] public partial HomeMetric CpuLoadMetric { get; private set; } = new("Uso", null, "%");
     [ObservableProperty] public partial HomeMetric CpuClockMetric { get; private set; } = new("Clock", null, "GHz");
     [ObservableProperty] public partial HomeMetric CpuPowerMetric { get; private set; } = new("Consumo", null, "W");
-    [ObservableProperty] public partial IReadOnlyList<double?> CpuTempSpark { get; private set; } = [];
-    [ObservableProperty] public partial IReadOnlyList<double?> CpuLoadSpark { get; private set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CpuSparkReady), nameof(CpuSparkWaiting))]
+    public partial IReadOnlyList<double?> CpuTempSpark { get; private set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CpuSparkReady), nameof(CpuSparkWaiting))]
+    public partial IReadOnlyList<double?> CpuLoadSpark { get; private set; } = [];
 
     // ---------- memória ----------
 
@@ -150,8 +171,10 @@ public sealed partial class OverviewViewModel(
     [ObservableProperty] public partial bool GpuIntegrated { get; private set; }
     [ObservableProperty] public partial HomeMetric GpuTempMetric { get; private set; } = new("Temperatura", null, "°C");
     [ObservableProperty] public partial IReadOnlyList<HomeMetric> GpuMetrics { get; private set; } = [];
-    [ObservableProperty] public partial IReadOnlyList<double?> GpuTempSpark { get; private set; } = [];
-    [ObservableProperty] public partial IReadOnlyList<double?> GpuLoadSpark { get; private set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GpuSparkReady), nameof(GpuSparkWaiting))]
+    public partial IReadOnlyList<double?> GpuTempSpark { get; private set; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GpuSparkReady), nameof(GpuSparkWaiting))]
+    public partial IReadOnlyList<double?> GpuLoadSpark { get; private set; } = [];
     /// <summary>A outra placa do notebook, que fica em espera ("Radeon integrada").</summary>
     [ObservableProperty] public partial IReadOnlyList<FactRow> OtherGpus { get; private set; } = [];
 
@@ -476,7 +499,8 @@ public sealed partial class OverviewViewModel(
         var bad = items.Where(i => i.Level == HealthLevel.Problema).ToList();
         var warn = items.Where(i => i.Level == HealthLevel.Atencao).ToList();
         (StatusText, StatusLevel) = bad.Count > 0 ? ("Tem algo errado", "bad") : warn.Count > 0 ? ("Vale dar uma olhada", "warn") : ("Tudo tranquilo", "ok");
-        StatusTip = bad.Concat(warn).Select(i => $"{i.Title}: {i.Detail}").DefaultIfEmpty("Nada fora do normal agora.").Aggregate((a, b) => a + "\n" + b);
+        StatusItems = [.. bad.Concat(warn).Select(i => $"{i.Title}: {i.Detail}").DefaultIfEmpty("Nada fora do normal agora.")];
+        StatusTip = string.Join("\n", StatusItems);
     }
 
     // ---------- leituras ao vivo ----------
