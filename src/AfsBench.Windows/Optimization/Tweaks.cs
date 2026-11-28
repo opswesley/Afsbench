@@ -70,8 +70,49 @@ public sealed class RegistryDwordTweak(string id, string name, string descriptio
     public string? Capture() => string.Join("|", values.Select(v =>
     {
         using var k = root.OpenSubKey(v.Key);
-        return k?.GetValue(v.Value) is int n ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : Absent;
+        if (k?.GetValue(v.Value, null, RegistryValueOptions.DoNotExpandEnvironmentNames) is not { } raw)
+            return Absent;
+        if (raw is int n)
+            return n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // Valor de outro tipo (texto, binário...): guardado com o tipo, para voltar igual em vez de ser apagado.
+        return EncodeOther(k.GetValueKind(v.Value), raw);
     }));
+
+    private const string OtherPrefix = "x";
+
+    /// <summary>"x" + número do tipo + ":" + conteúdo em base64 (nunca tem "|", que separa os valores).</summary>
+    internal static string EncodeOther(RegistryValueKind kind, object raw)
+    {
+        byte[] bytes = raw switch
+        {
+            byte[] b => b,
+            string s => System.Text.Encoding.UTF8.GetBytes(s),
+            string[] m => System.Text.Encoding.UTF8.GetBytes(string.Join('\0', m)),
+            long q => BitConverter.GetBytes(q),
+            _ => System.Text.Encoding.UTF8.GetBytes(raw.ToString() ?? ""),
+        };
+        return $"{OtherPrefix}{(int)kind}:{Convert.ToBase64String(bytes)}";
+    }
+
+    internal static (RegistryValueKind Kind, object Value)? DecodeOther(string part)
+    {
+        if (!part.StartsWith(OtherPrefix, StringComparison.Ordinal) || part.IndexOf(':') is not (> 1 and var colon)
+            || !int.TryParse(part[1..colon], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var k))
+            return null;
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(part[(colon + 1)..]); }
+        catch (FormatException) { return null; }
+        var kind = (RegistryValueKind)k;
+        object? value = kind switch
+        {
+            RegistryValueKind.String or RegistryValueKind.ExpandString => System.Text.Encoding.UTF8.GetString(bytes),
+            RegistryValueKind.MultiString => System.Text.Encoding.UTF8.GetString(bytes).Split('\0'),
+            RegistryValueKind.QWord when bytes.Length == 8 => BitConverter.ToInt64(bytes),
+            RegistryValueKind.Binary or RegistryValueKind.None => bytes,
+            _ => null,
+        };
+        return value is null ? null : (kind, value);
+    }
 
     public string? Apply()
     {
@@ -94,6 +135,8 @@ public sealed class RegistryDwordTweak(string id, string name, string descriptio
                 k.DeleteValue(v.Value, throwOnMissingValue: false);
             else if (int.TryParse(parts[i], System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n))
                 k.SetValue(v.Value, n, RegistryValueKind.DWord);
+            else if (DecodeOther(parts[i]) is { } other)
+                k.SetValue(v.Value, other.Value, other.Kind);
         }
     }
 }

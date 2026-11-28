@@ -20,6 +20,7 @@ public sealed class OptimizationSessionTests : IDisposable
         public string Value { get; set; } = "original";
         public string? SkipReason { get; init; }
         public bool Throws { get; init; }
+        public int RestoreFailures { get; set; }
         public string Id => id;
         public string Name => "Ajuste " + id;
         public string Description => "";
@@ -41,6 +42,8 @@ public sealed class OptimizationSessionTests : IDisposable
 
         public void Restore(string? captured)
         {
+            if (RestoreFailures > 0 && RestoreFailures-- > 0)
+                throw new UnauthorizedAccessException("registro preso");
             Value = captured!;
             log.Add("voltou " + id);
         }
@@ -130,4 +133,28 @@ public sealed class OptimizationSessionTests : IDisposable
     [InlineData("HopToDesk")]
     [InlineData("svchost")]
     public void LiveAndSystem_AreNeverClosed(string name) => Assert.Contains(name, BackgroundAppRules.Protected);
+
+    // Um ajuste que não volta continua anotado: desligar de novo tenta outra vez, em vez de perder o original para sempre.
+    [Fact]
+    public void Restore_ThatFails_KeepsOnlyThatTweakForAnotherTry()
+    {
+        var a = new FakeTweak("a", store, log);
+        var b = new FakeTweak("b", store, log) { RestoreFailures = 1 };
+        var session = new OptimizationSession(store, [a, b], new FakeApps(log), new FakeTimeProvider());
+        session.Apply(["a", "b"], [App("OneDrive")]);
+
+        var first = session.Restore();
+        Assert.True(session.IsOn);
+        Assert.Equal("original", a.Value);
+        Assert.Equal("jogo", b.Value);
+        Assert.Contains(first.Warnings, w => w.Contains("continua anotado"));
+        var left = Assert.Single(store.Load()!.Tweaks);
+        Assert.Equal("b", left.TweakId);
+        Assert.Empty(store.Load()!.ClosedApps);
+
+        session.Restore();
+        Assert.False(session.IsOn);
+        Assert.Equal("original", b.Value);
+        Assert.Single(log, l => l == "reabriu OneDrive");
+    }
 }

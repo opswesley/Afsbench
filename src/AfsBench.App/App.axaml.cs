@@ -310,7 +310,7 @@ public partial class App : Application
                 Drives = () => hardware.Drives,
                 HasBattery = BatteryPresence.HasBattery,
                 PowerPlan = () => Guid.TryParse(new PowerPlanTweak().Capture(), out var plan) ? plan : null,
-                Hags = () => new HagsSetting(paths).IsOn,
+                Hags = () => new HagsSetting(paths).State,
                 PawnIo = LhmSensorProvider.IsPawnIoInstalled,
                 Processes = () =>
                 {

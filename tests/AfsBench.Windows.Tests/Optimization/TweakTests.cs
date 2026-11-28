@@ -20,6 +20,27 @@ public sealed class RegistryDwordTweakTests : IDisposable
 
     private RegistryDwordTweak Tweak() => new("t", "t", "", [(@"A", "Um", 0), (@"B\C", "Dois", 1)], root);
 
+    // Valor de outro tipo (texto, binário): antes era tratado como "não existia" e apagado ao desfazer.
+    [Fact]
+    public void NonNumberValue_ComesBackAsItWas()
+    {
+        using (var k = root.CreateSubKey("A"))
+            k.SetValue("Um", "texto|com barra", RegistryValueKind.String);
+        using (var k = root.CreateSubKey(@"B\C"))
+            k.SetValue("Dois", new byte[] { 1, 2, 3 }, RegistryValueKind.Binary);
+        var t = Tweak();
+        var captured = t.Capture();
+        t.Apply();
+        t.Restore(captured);
+        using (var k = root.OpenSubKey("A")!)
+        {
+            Assert.Equal(RegistryValueKind.String, k.GetValueKind("Um"));
+            Assert.Equal("texto|com barra", k.GetValue("Um"));
+        }
+        using (var k = root.OpenSubKey(@"B\C")!)
+            Assert.Equal(new byte[] { 1, 2, 3 }, (byte[])k.GetValue("Dois")!);
+    }
+
     [Fact]
     public void ValuesThatDidNotExist_AreDeletedOnRestore()
     {

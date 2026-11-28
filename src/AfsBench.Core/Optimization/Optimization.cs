@@ -148,6 +148,7 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
             store.Delete();
             return new OptimizationReport([], ["O registro do modo jogo estava danificado; nada foi desfeito."]);
         }
+        var failed = new List<JournalEntry>();
         foreach (var entry in Enumerable.Reverse(journal.Tweaks))
         {
             var tweak = tweaks.FirstOrDefault(t => t.Id == entry.TweakId);
@@ -160,6 +161,7 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
             }
             catch (Exception ex)
             {
+                failed.Insert(0, entry);
                 warnings.Add($"{tweak.Name}: não deu para voltar ({ex.Message}).");
             }
         }
@@ -177,7 +179,15 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
                 warnings.Add($"{app.ProcessName}: não deu para reabrir ({ex.Message}).");
             }
         }
-        store.Delete();
+        if (failed.Count > 0)
+        {
+            // O que não voltou continua anotado (só isso): o modo jogo segue "ligado" e desligar de novo tenta outra vez,
+            // em vez de perder para sempre o valor original.
+            store.Save(journal with { Tweaks = failed, ClosedApps = [] });
+            warnings.Add("O que não voltou continua anotado: desligue o modo jogo de novo (ou reinicie o PC e tente) para tentar outra vez.");
+        }
+        else
+            store.Delete();
         return new OptimizationReport(done, warnings);
     }
 }

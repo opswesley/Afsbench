@@ -99,11 +99,12 @@ Tirado da QA geral (`2026-11-27-qa-geral.md`). Riscado = já corrigido. Sem risc
 - ~~"Ruim, perde pacotes" quando só um servidor bloqueia ping~~
 
 **Otimização**
-- Item que não desfaz apaga a anotação mesmo assim
-- "Fechar apps em segundo plano" fecha programas de outra pasta ou de outro usuário
-- "Atualizar" durante o modo jogo libera os outros botões
-- HAGS ausente aparece como "desligado"
-- Valor do registro que não é número é apagado ao desfazer
+(Corrigidos em 28/11; falta conferir no programa de verdade)
+- ~~Item que não desfaz apaga a anotação mesmo assim~~ (o que não voltou continua anotado; desligar de novo tenta outra vez)
+- ~~"Fechar apps em segundo plano" fecha programas de outra pasta ou de outro usuário~~
+- ~~"Atualizar" durante o modo jogo libera os outros botões~~
+- ~~HAGS ausente aparece como "desligado"~~ (agora "Padrão do Windows"; anotação danificada não é apagada)
+- ~~Valor do registro que não é número é apagado ao desfazer~~ (volta com o tipo original)
 
 **Jogos**
 - Desmarcar todas as opções do perfil deixa mudanças antigas no Windows

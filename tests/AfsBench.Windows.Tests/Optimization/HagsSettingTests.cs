@@ -51,4 +51,34 @@ public sealed class HagsSettingTests : IDisposable
         h.RestoreOriginal();
         Assert.Equal(2, Value());
     }
+
+    // Sem valor no registro, o Windows 11 pode ter o HAGS ligado por padrão: não é "desligado".
+    [Fact]
+    public void AbsentValue_IsWindowsDefault_NotOff()
+    {
+        var h = new HagsSetting(paths, root);
+        Assert.Null(h.State);
+        h.Set(false);
+        Assert.False(h.State);
+    }
+
+    // Anotação danificada: não mexe no registro e não apaga a anotação (dá para ver o que houve).
+    [Fact]
+    public void DamagedBackup_IsNotDeleted()
+    {
+        var h = new HagsSetting(paths, root);
+        h.Set(true);
+        File.WriteAllText(Path.Combine(paths.Root, "hags-original.txt"), "lixo");
+        Assert.Throws<InvalidDataException>(h.RestoreOriginal);
+        Assert.True(h.HasBackup);
+        Assert.Equal(2, Value());
+    }
+
+    [Fact]
+    public void BackgroundApps_SameProgram_OnlyWhenThePathMatches()
+    {
+        Assert.True(BackgroundApps.IsSame(@"C:\Apps\Discord\Update.exe", @"c:\apps\discord\update.exe"));
+        Assert.False(BackgroundApps.IsSame(@"C:\Apps\Discord\Update.exe", @"C:\Outro\Update.exe"));
+        Assert.False(BackgroundApps.IsSame(@"C:\Apps\Discord\Update.exe", null));
+    }
 }

@@ -138,6 +138,9 @@ public sealed partial class OptimizationViewModel : ObservableObject
     [RelayCommand]
     private async Task RefreshAppsAsync()
     {
+        // Ligando ou desligando o modo jogo: "Atualizar" espera (senão o fim dele liberava os outros botões no meio).
+        if (IsBusy)
+            return;
         IsBusy = true;
         try
         {
@@ -351,8 +354,9 @@ public sealed partial class OptimizationViewModel : ObservableObject
             return;
         try
         {
-            HagsIsOn = hags.IsOn;
-            HagsState = HagsIsOn ? "Ligado no registro" : "Desligado no registro";
+            var state = hags.State;
+            HagsIsOn = state == true;
+            HagsState = state switch { true => "Ligado no registro", false => "Desligado no registro", null => "Padrão do Windows (o registro não define)" };
             HagsCanRestore = hags.HasBackup;
         }
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException)

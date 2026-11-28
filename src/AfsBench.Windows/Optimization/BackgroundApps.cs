@@ -78,13 +78,16 @@ public sealed class BackgroundApps : IBackgroundApps
 
     public IReadOnlyList<ClosedApp> Close(IEnumerable<RunningApp> apps)
     {
+        var session = Process.GetCurrentProcess().SessionId;
         var closed = new List<ClosedApp>();
         foreach (var app in apps)
         {
             // A lista pode ter mudado; a proteção vale de novo aqui.
             if (BackgroundAppRules.Protected.Contains(app.ProcessName))
                 continue;
-            var procs = Process.GetProcessesByName(app.ProcessName);
+            var procs = Mine(app, session);
+            if (procs.Count == 0)
+                continue;
             try
             {
                 foreach (var p in procs)
@@ -104,10 +107,11 @@ public sealed class BackgroundApps : IBackgroundApps
                     try { p.WaitForExit((int)Math.Max(0, deadline - Environment.TickCount64)); }
                     catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
                 }
-                if (Process.GetProcessesByName(app.ProcessName) is var still && still.Length == 0)
+                var still = Mine(app, session);
+                if (still.Count == 0)
                     closed.Add(new ClosedApp(app.ProcessName, app.Path));
-                else
-                    foreach (var p in still) p.Dispose();
+                foreach (var p in still)
+                    p.Dispose();
             }
             finally
             {
@@ -117,6 +121,27 @@ public sealed class BackgroundApps : IBackgroundApps
         }
         return closed;
     }
+
+    /// <summary>
+    /// Os processos deste programa: mesmo nome, nesta sessão do Windows (não de outro usuário logado no PC) e no mesmo
+    /// arquivo da lista (um "Update.exe" de outra pasta é outro programa). Os outros são devolvidos ao Windows.
+    /// </summary>
+    private static List<Process> Mine(RunningApp app, int session)
+    {
+        var mine = new List<Process>();
+        foreach (var p in Process.GetProcessesByName(app.ProcessName))
+        {
+            if (IsSame(app.Path, SafePath(p)) && SafeSession(p) == session)
+                mine.Add(p);
+            else
+                p.Dispose();
+        }
+        return mine;
+    }
+
+    /// <summary>Mesmo programa: o caminho da lista bate com o do processo (sem caminho conhecido, não arrisca).</summary>
+    public static bool IsSame(string? listed, string? actual) =>
+        listed is not null && actual is not null && string.Equals(listed, actual, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Reabre pelo Explorer, que roda como usuário comum: o AfsBench é administrador e um programa aberto direto por ele

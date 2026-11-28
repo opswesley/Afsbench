@@ -20,7 +20,13 @@ public sealed class HagsSetting(AppPaths paths, RegistryKey? hive = null)
     private string BackupFile => Path.Combine(paths.Root, "hags-original.txt");
 
     /// <summary>Ligado no registro agora (vale de verdade só depois de reiniciar).</summary>
-    public bool IsOn => ReadDword() is { } v ? v == On : false;
+    public bool IsOn => State == true;
+
+    /// <summary>
+    /// true/false = ligado/desligado no registro; null = o registro não define. No Windows 11 o padrão pode ser ligado
+    /// conforme a placa, então ausente não é "desligado".
+    /// </summary>
+    public bool? State => ReadDword() switch { null => null, On => true, _ => false };
 
     public bool HasBackup => File.Exists(BackupFile);
 
@@ -29,24 +35,36 @@ public sealed class HagsSetting(AppPaths paths, RegistryKey? hive = null)
         if (!HasBackup)
         {
             Directory.CreateDirectory(paths.Root);
-            File.WriteAllText(BackupFile, ReadDword()?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? Absent);
+            // Arquivo à parte e no disco antes de trocar: faltar energia não perde o valor original.
+            var tmp = BackupFile + ".tmp";
+            using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            using (var w = new StreamWriter(s))
+            {
+                w.Write(ReadDword()?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? Absent);
+                w.Flush();
+                s.Flush(flushToDisk: true);
+            }
+            File.Move(tmp, BackupFile, overwrite: true);
         }
         using var k = hive.CreateSubKey(KeyPath, writable: true);
         k.SetValue(ValueName, enable ? On : Off, RegistryValueKind.DWord);
     }
 
-    /// <summary>Volta ao valor de antes da primeira troca feita pelo AfsBench.</summary>
+    /// <summary>Volta ao valor de antes da primeira troca feita pelo AfsBench. Anotação ilegível não é apagada.</summary>
     public void RestoreOriginal()
     {
         if (!HasBackup)
             return;
         var prev = File.ReadAllText(BackupFile).Trim();
+        var isNumber = int.TryParse(prev, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n);
+        if (prev != Absent && !isNumber)
+            throw new InvalidDataException("a anotação do valor original está danificada; nada foi mudado");
         using (var k = hive.CreateSubKey(KeyPath, writable: true))
         {
-            if (prev == Absent)
-                k.DeleteValue(ValueName, throwOnMissingValue: false);
-            else if (int.TryParse(prev, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n))
+            if (isNumber)
                 k.SetValue(ValueName, n, RegistryValueKind.DWord);
+            else
+                k.DeleteValue(ValueName, throwOnMissingValue: false);
         }
         File.Delete(BackupFile);
     }
