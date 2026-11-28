@@ -15,6 +15,24 @@ public sealed class MachineLayoutService(
     private int started;
     private int disposed;
     private string lastFailed = "";
+    private readonly SemaphoreSlim wake = new(0);
+    private volatile bool liveActive = true;
+
+    /// <summary>
+    /// USB e rede só são relidos com isso ligado (o App liga com o Início na tela). Ao ligar, relê na hora; desligado,
+    /// o laço só espera e não consulta o Windows.
+    /// </summary>
+    public bool LiveActive
+    {
+        get => liveActive;
+        set
+        {
+            var was = liveActive;
+            liveActive = value;
+            if (value && !was && started == 1 && disposed == 0)
+                wake.Release();
+        }
+    }
 
     /// <summary>O último layout lido, ou null se ainda não leu (ou se a leitura falhou).</summary>
     public MachineLayout? Current => Volatile.Read(ref current);
@@ -43,9 +61,12 @@ public sealed class MachineLayoutService(
         firstRead.TrySetResult();
         try
         {
-            using var timer = new PeriodicTimer(liveEvery);
-            while (await timer.WaitForNextTickAsync(ct))
+            while (true)
             {
+                // Acorda no prazo ou quando o LiveActive volta a ligar; desligado, só espera.
+                await wake.WaitAsync(liveEvery, ct);
+                if (!liveActive)
+                    continue;
                 if (Current is not { } before)
                 {
                     await ReadAllAsync(ct);

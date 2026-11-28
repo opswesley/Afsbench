@@ -9,8 +9,6 @@ namespace AfsBench.Core.Sensors;
 public sealed class MonitoringEngine(ISensorProvider provider, ILogger<MonitoringEngine> log, TimeProvider time)
     : IAsyncDisposable
 {
-    public const int HistoryCapacity = 600;
-
     private CancellationTokenSource? cts;
     private Task? loop;
     private int consecutiveFailures;
@@ -21,7 +19,6 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
     public event Action<int>? PollFailed;
 
     public SensorSnapshot? Latest { get; private set; }
-    public RingBuffer<SensorSnapshot> History { get; } = new(HistoryCapacity);
     public int ConsecutiveFailures => Volatile.Read(ref consecutiveFailures);
 
     public void Start(TimeSpan interval)
@@ -90,7 +87,6 @@ public sealed class MonitoringEngine(ISensorProvider provider, ILogger<Monitorin
         Volatile.Write(ref consecutiveFailures, 0);
         var snapshot = new SensorSnapshot(time.GetUtcNow(), readings);
         Latest = snapshot;
-        History.Add(snapshot);
         // Cada tela recebe a leitura à parte: um erro numa delas não pode matar o laço dos sensores.
         if (SnapshotReady is not { } handlers)
             return;

@@ -8,6 +8,7 @@ public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly IDriverInstaller? pawnIo;
     private readonly GamesViewModel? games;
+    private readonly OverviewViewModel? overview;
     // Última aba aberta em cada área: voltar para a área abre onde estava.
     private readonly Dictionary<NavArea, NavTab> lastTab = new(ReferenceEqualityComparer.Instance);
 
@@ -20,6 +21,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         this.pawnIo = pawnIo;
         this.games = games;
+        this.overview = overview;
         Hardware = hardware;
         Sensors = sensors;
         Tests = tests;
@@ -174,6 +176,8 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         lastTab[SelectedArea] = value;
         Sensors.IsShown = value.Page is SensorsViewModel;
+        if (overview is not null)
+            overview.IsShown = value.Page is OverviewViewModel;
         if (value.Section is { } section && value.Page is GamesViewModel g)
             g.Tab = section;
         if (ReferenceEquals(CurrentPage, value.Page))

@@ -139,17 +139,6 @@ public class MonitoringEngineTests
         Assert.Equal(before, ReceivedCount);
     }
 
-    [Fact]
-    public async Task Engine_KeepsBoundedHistory()
-    {
-        await using var engine = CreateEngine();
-        engine.Start(TimeSpan.FromSeconds(1));
-        var n = 0;
-        await AdvanceSecondsAsync(3, () => ++n);
-        Assert.Equal(3, engine.History.Count);
-        Assert.Equal(MonitoringEngine.HistoryCapacity, 600);
-    }
-
     // A interface chama StopAsync de forma bloqueante ao fechar a janela. Se o motor tentar voltar
     // para a thread da interface (que está bloqueada esperando), o programa nunca fecha.
     [Fact]

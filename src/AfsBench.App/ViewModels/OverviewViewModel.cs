@@ -216,8 +216,8 @@ public sealed partial class OverviewViewModel(
     public void Add(SensorSnapshot snapshot)
     {
         latest = snapshot;
-        // As partes paradas (inventário, layout, discos, saúde) só a cada 30 leituras.
-        if (ticks++ % 30 == 0)
+        // As partes paradas (inventário, layout, discos, saúde) só a cada 30 leituras e só com o Início na tela.
+        if (OverviewRefreshPolicy.StaticDue(IsShown, ref ticks))
             RefreshStatic();
         UpdateLive(snapshot, push: true);
     }
@@ -228,12 +228,43 @@ public sealed partial class OverviewViewModel(
     /// <summary>Refaz tudo que não é leitura ao vivo. Chamado também quando o layout da máquina muda.</summary>
     public void Refresh()
     {
+        // Escondido, nada é lido: ao voltar para a tela o IsShown refaz tudo.
+        if (!IsShown)
+            return;
         RefreshStatic();
         if (latest is { } s)
             UpdateLive(s, push: false);
     }
 
-    private void RefreshStatic()
+    /// <summary>
+    /// O Início está na tela? Escondido, as leituras pesadas (plano de energia, processos, log de erros) não rodam;
+    /// ao abrir a tela tudo é lido de novo na hora.
+    /// </summary>
+    public bool IsShown
+    {
+        get;
+        set
+        {
+            if (field == value)
+                return;
+            field = value;
+            ShownChanged?.Invoke(value);
+            // Sem nenhuma leitura ainda, a primeira Add faz a leitura inicial.
+            if (!value || ticks == 0)
+                return;
+            ticks = 1; // a próxima leitura periódica fica a 30 s daqui
+            RefreshStatic(forceRare: true);
+            if (latest is { } s)
+                UpdateLive(s, push: false);
+        }
+    } = true;
+
+    /// <summary>Avisa quando o Início aparece ou some (o App usa para parar a releitura de USB e rede do mapa).</summary>
+    public event Action<bool>? ShownChanged;
+
+    private DateTimeOffset? lastRare;
+
+    private void RefreshStatic(bool forceRare = false)
     {
         var inv = inventory();
         var layout = Layout?.Invoke();
@@ -245,7 +276,7 @@ public sealed partial class OverviewViewModel(
         RefreshSystem(inv, layout);
         RefreshHealth(inv);
         if (!readingSlow)
-            SlowRead = ReadSlowAsync(layout);
+            SlowRead = ReadSlowAsync(layout, forceRare || OverviewRefreshPolicy.RareDue(lastRare, time.GetUtcNow()));
     }
 
     /// <summary>A leitura das partes lentas do Sistema em andamento (os testes esperam por ela).</summary>
@@ -457,7 +488,7 @@ public sealed partial class OverviewViewModel(
     private static string WindowsName(string name) => name.Replace("Microsoft ", "", StringComparison.Ordinal).Trim();
 
     // Plano de energia, HAGS, PawnIO, processos e erros: fora da tela; quando chegam, a ficha do Sistema é refeita.
-    private async Task ReadSlowAsync(MachineLayout? layout)
+    private async Task ReadSlowAsync(MachineLayout? layout, bool includeRare)
     {
         if (readingSlow || (PowerPlan, Hags, PawnIo, Processes, HardwareErrors) is (null, null, null, null, null))
             return;
@@ -465,10 +496,14 @@ public sealed partial class OverviewViewModel(
         try
         {
             var boot = layout?.BootAt is { } b ? new DateTimeOffset(b.ToUniversalTime(), TimeSpan.Zero) : (DateTimeOffset?)null;
+            // Plano de energia, HAGS e PawnIO quase nunca mudam: só relidos a cada poucos minutos (ou ao abrir a tela).
+            var before = slow;
+            if (includeRare)
+                lastRare = time.GetUtcNow();
             slow = await Task.Run(() => (
-                HomeSummary.PowerPlan(Safe(PowerPlan)),
-                Safe(Hags) is { } h ? h ? "ligado" : "desligado" : null,
-                PawnIo is null ? null : AfsBench.Windows.Sensors.LhmSensorProvider.PawnIoText(Safe(() => (bool?)PawnIo()) == true,
+                !includeRare ? before.Plan : HomeSummary.PowerPlan(Safe(PowerPlan)),
+                !includeRare ? before.Hags : Safe(Hags) is { } h ? h ? "ligado" : "desligado" : null,
+                !includeRare ? before.PawnIo : PawnIo is null ? null : AfsBench.Windows.Sensors.LhmSensorProvider.PawnIoText(Safe(() => (bool?)PawnIo()) == true,
                     PawnIoRunning is null ? null : Safe(PawnIoRunning)),
                 Safe(Processes),
                 boot is { } since && HardwareErrors is { } errors ? Safe(() => errors(since)) : null));

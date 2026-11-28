@@ -69,9 +69,11 @@ public sealed class EtwFrameSource : IFrameSource
         try
         {
             // Create derruba uma sessão antiga com o mesmo nome (programa fechado à força).
-            // Buffer maior e só os eventos de "quadro entregue": com todos os eventos do DXGI ligados
-            // o Windows descarta parte deles quando há vários programas desenhando (live com OBS, navegador...).
-            var s = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true, BufferSizeMB = 64 };
+            // Só os eventos de "quadro entregue" (o que descartava eventos era ligar todos os do DXGI, não o tamanho do buffer).
+            // Cada evento tem uns 100 bytes: no pior caso (3 programas a 240 quadros por segundo, 3 provedores) são uns
+            // 200 KB/s, e o leitor consome em tempo real, então 16 MB dão mais de 1 minuto de folga. Antes eram 64 MB fixos.
+            // Se mesmo assim o Windows descartar algum evento, o LostEvents continua contando e avisando.
+            var s = new TraceEventSession(SessionName, TraceEventSessionOptions.Create) { StopOnDispose = true, BufferSizeMB = 16 };
             session = s;
             s.EnableProvider(DxgiProvider, TraceEventLevel.Informational, ulong.MaxValue,
                 new TraceEventProviderOptions { EventIDsToEnable = [DxgiPresentStart] });

@@ -174,10 +174,14 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
         try
         {
             Process? proc = null;
+            var names = await Task.Run(() => InstallNames(game.InstallDir, exe), ct);
             for (var i = 0; i < 120 && proc is null; i++)
             {
                 await Task.Delay(1500, ct);
-                proc = FindGameProcess(game.InstallDir, exe);
+                // O launcher pode criar o .exe do jogo depois: a lista é refeita de tempos em tempos.
+                if (i > 0 && i % 20 == 0)
+                    names = await Task.Run(() => InstallNames(game.InstallDir, exe), ct);
+                proc = FindGameProcess(game.InstallDir, exe, names);
             }
             if (proc is null)
             {
@@ -200,7 +204,7 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
                 for (var i = 0; i < 6 && proc is null; i++)
                 {
                     await Task.Delay(1000, ct);
-                    proc = FindGameProcess(game.InstallDir, exe);
+                    proc = FindGameProcess(game.InstallDir, exe, names);
                 }
             }
             restore = true;
@@ -279,7 +283,43 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
         return best;
     }
 
-    private static Process? FindGameProcess(string dir, string? exe)
+    /// <summary>
+    /// Nomes de processo (sem ".exe") que podem ser o jogo: o .exe principal e todos os .exe achados na pasta de
+    /// instalação. Comparar por nome antes de abrir o módulo do processo poupa a leitura cara dos outros.
+    /// </summary>
+    public static HashSet<string> CandidateNames(string? exe, IEnumerable<string> installExePaths)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (exe is not null)
+            set.Add(System.IO.Path.GetFileNameWithoutExtension(exe));
+        foreach (var p in installExePaths)
+            set.Add(System.IO.Path.GetFileNameWithoutExtension(p));
+        set.Remove("");
+        return set;
+    }
+
+    /// <summary>O processo de nome <paramref name="processName"/> vale a leitura do módulo principal?</summary>
+    public static bool IsCandidateName(IReadOnlySet<string> names, string processName) => names.Contains(processName);
+
+    // Os .exe da pasta do jogo (até 4 níveis, o suficiente para Binaries\Win64); erro de acesso vira lista menor.
+    private static HashSet<string> InstallNames(string dir, string? exe)
+    {
+        var found = new List<string>();
+        try
+        {
+            var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 4, IgnoreInaccessible = true };
+            foreach (var f in Directory.EnumerateFiles(dir, "*.exe", options))
+            {
+                found.Add(f);
+                if (found.Count >= 2000)
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
+        return CandidateNames(exe, found);
+    }
+
+    private static Process? FindGameProcess(string dir, string? exe, IReadOnlySet<string> names)
     {
         var prefix = dir.TrimEnd('\\') + "\\";
         var procs = new List<Process>();
@@ -288,6 +328,12 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
         {
             try
             {
+                // Só abre o módulo principal (caro) de quem tem nome de .exe do jogo; o resto é descartado pelo nome.
+                if (!IsCandidateName(names, pr.ProcessName))
+                {
+                    pr.Dispose();
+                    continue;
+                }
                 if (pr.MainModule?.FileName is { } path
                     && ((exe is not null && path.Equals(exe, StringComparison.OrdinalIgnoreCase))
                         || path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
