@@ -202,16 +202,19 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     {
         if (!Begin())
             return;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            Message = await drivers.DownloadAndLaunchAsync(row.Status, (text, p) => Dispatch(() => { Message = text; Progress = p; }), cts!.Token);
-        }
-        catch (OperationCanceledException) { Message = "Download parado."; }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
-        {
-            Message = "Não deu para instalar: " + ex.Message;
-        }
-        finally { End(); }
+            try
+            {
+                Message = await drivers.DownloadAndLaunchAsync(row.Status, (text, p) => Dispatch(() => { Message = text; Progress = p; }), cts!.Token);
+            }
+            catch (OperationCanceledException) { Message = "Download parado."; }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
+            {
+                Message = "Não deu para instalar: " + ex.Message;
+            }
+            finally { End(); }
+        }, m => Message = m, "instalar o driver");
     }
 
     [RelayCommand]
@@ -230,24 +233,27 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
         if (!Begin())
             return;
         Message = "Perguntando ao Windows Update (pode levar um ou dois minutos)...";
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var list = await drivers.SearchWindowsUpdateAsync();
-            WindowsUpdate.Clear();
-            foreach (var d in list)
-                WindowsUpdate.Add(new WuRow(d));
-            Message = list.Count switch
+            try
             {
-                0 => "O Windows Update não tem drivers novos para este PC.",
-                1 => "1 driver no Windows Update. Marque e instale.",
-                _ => $"{list.Count} drivers no Windows Update. Marque e instale.",
-            };
-        }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
-        {
-            Message = "Não deu para consultar o Windows Update: " + ex.Message;
-        }
-        finally { End(); }
+                var list = await drivers.SearchWindowsUpdateAsync();
+                WindowsUpdate.Clear();
+                foreach (var d in list)
+                    WindowsUpdate.Add(new WuRow(d));
+                Message = list.Count switch
+                {
+                    0 => "O Windows Update não tem drivers novos para este PC.",
+                    1 => "1 driver no Windows Update. Marque e instale.",
+                    _ => $"{list.Count} drivers no Windows Update. Marque e instale.",
+                };
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                Message = "Não deu para consultar o Windows Update: " + ex.Message;
+            }
+            finally { End(); }
+        }, m => Message = m, "consultar o Windows Update");
     }
 
     [RelayCommand]
@@ -256,13 +262,16 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
         var chosen = WindowsUpdate.Where(w => w.IsChecked).Select(w => w.Driver).ToList();
         if (chosen.Count == 0 || !Begin())
             return;
-        try { Message = await drivers.InstallWindowsUpdateAsync(chosen, text => Dispatch(() => Message = text), cts!.Token); }
-        catch (OperationCanceledException) { Message = "Parado antes de instalar. Nada foi instalado."; }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+        await ScreenOperation.RunAsync(async () =>
         {
-            Message = "Não deu para instalar: " + ex.Message;
-        }
-        finally { End(); }
+            try { Message = await drivers.InstallWindowsUpdateAsync(chosen, text => Dispatch(() => Message = text), cts!.Token); }
+            catch (OperationCanceledException) { Message = "Parado antes de instalar. Nada foi instalado."; }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                Message = "Não deu para instalar: " + ex.Message;
+            }
+            finally { End(); }
+        }, m => Message = m, "instalar pelo Windows Update");
     }
 
     [RelayCommand]
@@ -270,17 +279,20 @@ public sealed partial class DriversViewModel(IDriverService? service = null) : O
     {
         if (!Begin())
             return;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            Message = await drivers.BackupAsync(text => Dispatch(() => Message = text), cts!.Token);
-            BackupText = BackupLine(drivers.LastBackup()) ?? BackupText;
-        }
-        catch (OperationCanceledException) { Message = "Cópia parada."; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        {
-            Message = "Não deu para copiar os drivers: " + ex.Message;
-        }
-        finally { End(); }
+            try
+            {
+                Message = await drivers.BackupAsync(text => Dispatch(() => Message = text), cts!.Token);
+                BackupText = BackupLine(drivers.LastBackup()) ?? BackupText;
+            }
+            catch (OperationCanceledException) { Message = "Cópia parada."; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                Message = "Não deu para copiar os drivers: " + ex.Message;
+            }
+            finally { End(); }
+        }, m => Message = m, "copiar os drivers");
     }
 
     [RelayCommand]

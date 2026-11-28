@@ -478,17 +478,20 @@ public sealed partial class AppsViewModel : ObservableObject
         if (!Begin())
             return;
         Message = $"Procurando \"{Search.Trim()}\" no winget...";
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var list = await backend.Search(Search, cts!.Token);
-            SearchResults.Clear();
-            foreach (var p in list.Take(30))
-                SearchResults.Add(new SearchRow(p));
-            NotifyResults();
-            Message = list.Count == 0 ? "O winget não achou nada com esse nome." : $"{list.Count} {(list.Count == 1 ? "resultado" : "resultados")} no winget" + (list.Count > 30 ? " (mostrando 30)." : ".");
-        }
-        catch (OperationCanceledException) { Message = "Parado."; }
-        finally { End(); }
+            try
+            {
+                var list = await backend.Search(Search, cts!.Token);
+                SearchResults.Clear();
+                foreach (var p in list.Take(30))
+                    SearchResults.Add(new SearchRow(p));
+                NotifyResults();
+                Message = list.Count == 0 ? "O winget não achou nada com esse nome." : $"{list.Count} {(list.Count == 1 ? "resultado" : "resultados")} no winget" + (list.Count > 30 ? " (mostrando 30)." : ".");
+            }
+            catch (OperationCanceledException) { Message = "Parado."; }
+            finally { End(); }
+        }, m => Message = m, "buscar no winget");
     }
 
     /// <summary>Fecha os resultados do winget e volta para a lista de programas.</summary>
@@ -511,13 +514,16 @@ public sealed partial class AppsViewModel : ObservableObject
     {
         if (!Begin())
             return;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            row.Status = "instalando...";
-            row.Status = (await backend.Install(row.Package.Id, false, cts!.Token)).Message;
-        }
-        catch (OperationCanceledException) { row.Status = "parado"; }
-        finally { End(); }
+            try
+            {
+                row.Status = "instalando...";
+                row.Status = (await backend.Install(row.Package.Id, false, cts!.Token)).Message;
+            }
+            catch (OperationCanceledException) { row.Status = "parado"; }
+            finally { End(); }
+        }, m => Message = m, "instalar o programa");
     }
 
     [RelayCommand]
@@ -525,29 +531,32 @@ public sealed partial class AppsViewModel : ObservableObject
     {
         if (!Begin())
             return;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            foreach (var row in Catalog.Where(r => r.IsChecked && !r.Installed).ToList())
+            try
             {
-                row.Status = "instalando...";
-                var (ok, text) = await backend.Install(row.App.WingetId, false, cts!.Token);
-                row.Status = text;
-                if (ok)
+                foreach (var row in Catalog.Where(r => r.IsChecked && !r.Installed).ToList())
                 {
-                    row.Installed = true;
-                    row.IsChecked = false;
-                    LoadInstalledIcons([row]);
+                    row.Status = "instalando...";
+                    var (ok, text) = await backend.Install(row.App.WingetId, false, cts!.Token);
+                    row.Status = text;
+                    if (ok)
+                    {
+                        row.Installed = true;
+                        row.IsChecked = false;
+                        LoadInstalledIcons([row]);
+                    }
                 }
+                Message = "Pronto. Veja o resultado ao lado de cada programa.";
             }
-            Message = "Pronto. Veja o resultado ao lado de cada programa.";
-        }
-        catch (OperationCanceledException)
-        {
-            Message = "Parado.";
-            foreach (var r in Catalog.Where(r => r.Status == "instalando..."))
-                r.Status = "parado";
-        }
-        finally { End(); }
+            catch (OperationCanceledException)
+            {
+                Message = "Parado.";
+                foreach (var r in Catalog.Where(r => r.Status == "instalando..."))
+                    r.Status = "parado";
+            }
+            finally { End(); }
+        }, m => Message = m, "instalar os programas");
     }
 
     [RelayCommand]
@@ -556,17 +565,20 @@ public sealed partial class AppsViewModel : ObservableObject
         if (!Begin())
             return;
         Message = "Perguntando ao winget o que tem versão nova (leva alguns segundos)...";
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var list = await backend.Updates(cts!.Token);
-            Updates.Clear();
-            Searched = true;
-            foreach (var u in list)
-                Updates.Add(new UpdateRow(u, Catalog.FirstOrDefault(r => r.App.WingetId.Equals(u.Id, StringComparison.OrdinalIgnoreCase))));
-            Message = list.Count == 0 ? "Tudo atualizado (entre os programas que o winget conhece)." : $"{list.Count} {(list.Count == 1 ? "programa com versão nova" : "programas com versão nova")}.";
-        }
-        catch (OperationCanceledException) { Message = "Parado."; }
-        finally { End(); }
+            try
+            {
+                var list = await backend.Updates(cts!.Token);
+                Updates.Clear();
+                Searched = true;
+                foreach (var u in list)
+                    Updates.Add(new UpdateRow(u, Catalog.FirstOrDefault(r => r.App.WingetId.Equals(u.Id, StringComparison.OrdinalIgnoreCase))));
+                Message = list.Count == 0 ? "Tudo atualizado (entre os programas que o winget conhece)." : $"{list.Count} {(list.Count == 1 ? "programa com versão nova" : "programas com versão nova")}.";
+            }
+            catch (OperationCanceledException) { Message = "Parado."; }
+            finally { End(); }
+        }, m => Message = m, "buscar atualizações");
     }
 
     [RelayCommand]
@@ -579,26 +591,29 @@ public sealed partial class AppsViewModel : ObservableObject
     {
         if (!Begin())
             return;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            foreach (var row in rows)
+            try
             {
-                row.Status = "atualizando...";
-                var (ok, text) = await backend.Install(row.Update.Id, true, cts!.Token);
-                row.Status = text;
-                // Atualizou: sai da lista e o número da aba diminui.
-                if (ok)
-                    Updates.Remove(row);
+                foreach (var row in rows)
+                {
+                    row.Status = "atualizando...";
+                    var (ok, text) = await backend.Install(row.Update.Id, true, cts!.Token);
+                    row.Status = text;
+                    // Atualizou: sai da lista e o número da aba diminui.
+                    if (ok)
+                        Updates.Remove(row);
+                }
+                Message = "Pronto. Alguns programas pedem para fechar e abrir de novo.";
             }
-            Message = "Pronto. Alguns programas pedem para fechar e abrir de novo.";
-        }
-        catch (OperationCanceledException)
-        {
-            Message = "Parado.";
-            foreach (var r in rows.Where(r => r.Status == "atualizando..."))
-                r.Status = "parado";
-        }
-        finally { End(); }
+            catch (OperationCanceledException)
+            {
+                Message = "Parado.";
+                foreach (var r in rows.Where(r => r.Status == "atualizando..."))
+                    r.Status = "parado";
+            }
+            finally { End(); }
+        }, m => Message = m, "atualizar os programas");
     }
 
     /// <summary>Abre a página de drivers da NVIDIA pelo Explorer (o navegador abre como usuário comum, não como administrador).</summary>

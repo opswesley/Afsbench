@@ -141,25 +141,23 @@ public sealed partial class OptimizationViewModel : ObservableObject
         // Ligando ou desligando o modo jogo: "Atualizar" espera (senão o fim dele liberava os outros botões no meio).
         if (IsBusy)
             return;
-        IsBusy = true;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var (list, kept) = await Task.Run(() => (session.Apps.List(), session.Apps.ProtectedOpen()));
-            Apps.Clear();
-            foreach (var a in list)
-                Apps.Add(new AppRow(a));
-            Kept.Clear();
-            foreach (var k in kept)
-                Kept.Add(new KeptRow(k));
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            Message = "Não foi possível listar os programas abertos: " + ex.Message;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            try
+            {
+                var (list, kept) = await Task.Run(() => (session.Apps.List(), session.Apps.ProtectedOpen()));
+                Apps.Clear();
+                foreach (var a in list)
+                    Apps.Add(new AppRow(a));
+                Kept.Clear();
+                foreach (var k in kept)
+                    Kept.Add(new KeptRow(k));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            {
+                Message = "Não foi possível listar os programas abertos: " + ex.Message;
+            }
+        }, m => Message = m, "listar os programas abertos", b => IsBusy = b);
     }
 
     [RelayCommand]
@@ -167,25 +165,26 @@ public sealed partial class OptimizationViewModel : ObservableObject
     {
         if (IsOn || IsBusy)
             return;
-        IsBusy = true;
         Message = "Ligando o modo jogo...";
         var tweaks = Tweaks.Where(t => t.IsChecked).Select(t => t.Tweak.Id).ToList();
         var apps = Apps.Where(a => a.IsChecked).Select(a => a.App).ToList();
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var report = await Task.Run(() => session.Apply(tweaks, apps));
-            log?.Invoke("Modo jogo ligado", report);
-            Message = Text("Modo jogo ligado.", report) + " Rode um benchmark agora e compare com o de antes para ver se ajudou.";
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
-        {
-            Message = "Não foi possível ligar o modo jogo: " + ex.Message;
-        }
-        finally
-        {
-            IsOn = session.IsOn;
-            IsBusy = false;
-        }
+            try
+            {
+                var report = await Task.Run(() => session.Apply(tweaks, apps));
+                log?.Invoke("Modo jogo ligado", report);
+                Message = Text("Modo jogo ligado.", report) + " Rode um benchmark agora e compare com o de antes para ver se ajudou.";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                Message = "Não foi possível ligar o modo jogo: " + ex.Message;
+            }
+            finally
+            {
+                IsOn = session.IsOn;
+            }
+        }, m => Message = m, "ligar o modo jogo", b => IsBusy = b);
         await RefreshAppsAsync();
     }
 
@@ -194,22 +193,23 @@ public sealed partial class OptimizationViewModel : ObservableObject
     {
         if (!IsOn || IsBusy)
             return;
-        IsBusy = true;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var report = await Task.Run(session.Restore);
-            log?.Invoke("Modo jogo desligado", report);
-            Message = Text("Tudo voltou ao normal.", report);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Message = "Não foi possível desfazer agora: " + ex.Message + ". Tente de novo; o AfsBench também tenta ao fechar.";
-        }
-        finally
-        {
-            IsOn = session.IsOn;
-            IsBusy = false;
-        }
+            try
+            {
+                var report = await Task.Run(session.Restore);
+                log?.Invoke("Modo jogo desligado", report);
+                Message = Text("Tudo voltou ao normal.", report);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Message = "Não foi possível desfazer agora: " + ex.Message + ". Tente de novo; o AfsBench também tenta ao fechar.";
+            }
+            finally
+            {
+                IsOn = session.IsOn;
+            }
+        }, m => Message = m, "desligar o modo jogo", b => IsBusy = b);
         await RefreshAppsAsync();
     }
 
@@ -275,8 +275,7 @@ public sealed partial class OptimizationViewModel : ObservableObject
     {
         if (purgeMemory is null || IsBusy)
             return;
-        IsBusy = true;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
             var (freed, error, before, after) = await Task.Run(() =>
             {
@@ -285,11 +284,7 @@ public sealed partial class OptimizationViewModel : ObservableObject
                 return (f, e, b, StandbyBytes?.Invoke());
             });
             PurgeText = PurgeSummary(freed, error, before, after);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+        }, m => PurgeText = m, "liberar a memória", b => IsBusy = b);
         RefreshMemory();
     }
 

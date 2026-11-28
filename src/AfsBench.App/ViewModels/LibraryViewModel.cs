@@ -211,26 +211,21 @@ public sealed partial class LibraryViewModel : ObservableObject
             refreshAgain = true;
             return;
         }
-        IsBusy = true;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-          do
-          {
-            refreshAgain = false;
-            var (games, played) = await Task.Run(() => (scan(), sessions()));
-            all = [.. games
-                .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
-                .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }, Fps: AverageFps(g, played)))];
-            RefreshStoreOptions();
-            Filter();
-            Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
-          } while (refreshAgain);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+            do
+            {
+                refreshAgain = false;
+                var (games, played) = await Task.Run(() => (scan(), sessions()));
+                all = [.. games
+                    .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+                    .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
+                    .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }, Fps: AverageFps(g, played)))];
+                RefreshStoreOptions();
+                Filter();
+                Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
+            } while (refreshAgain);
+        }, m => Message = m, "atualizar a biblioteca", b => IsBusy = b);
     }
 
     /// <summary>JOGAR de novo no mesmo jogo antes disso é ignorado (clique duplo abria o jogo duas vezes).</summary>

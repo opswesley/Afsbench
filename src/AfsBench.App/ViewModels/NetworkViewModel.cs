@@ -122,17 +122,20 @@ public sealed partial class NetworkViewModel : ObservableObject
     {
         if (!Begin())
             return;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var r = await runTest((text, f) => post(() => { Progress = text; ProgressFraction = f; }), cts!.Token);
-            Metrics.Clear();
-            foreach (var m in r.Metrics)
-                Metrics.Add(new MetricRow(m.Key, m.Value));
-            ShowResult(r);
-        }
-        catch (OperationCanceledException) { Message = "Teste parado."; }
-        catch (Exception ex) when (NetErrors.Is(ex)) { Message = NetErrors.Offline; }
-        finally { End(); }
+            try
+            {
+                var r = await runTest((text, f) => post(() => { Progress = text; ProgressFraction = f; }), cts!.Token);
+                Metrics.Clear();
+                foreach (var m in r.Metrics)
+                    Metrics.Add(new MetricRow(m.Key, m.Value));
+                ShowResult(r);
+            }
+            catch (OperationCanceledException) { Message = "Teste parado."; }
+            catch (Exception ex) when (NetErrors.Is(ex)) { Message = NetErrors.Offline; }
+            finally { End(); }
+        }, m => Message = m, "fazer o teste de conexão");
     }
 
     /// <summary>Põe o veredito para live e os seis quadros na tela.</summary>
@@ -183,30 +186,33 @@ public sealed partial class NetworkViewModel : ObservableObject
         if (!Begin())
             return;
         Progress = "Seguindo a rota até a internet (até 20 saltos)...";
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var hops = await route(cts!.Token);
-            Hops.Clear();
-            var jump = RouteJump.Find(hops);
-            var scale = Math.Max(30, hops.Select(h => h.Ms ?? 0).DefaultIfEmpty(0).Max());
-            foreach (var h in hops)
+            try
             {
-                var name = h.Address is null ? "Sem resposta"
-                    : h.Number == 1 ? "Seu roteador"
-                    : h.Address == RouteTarget.ToString() ? "Cloudflare" : h.Address;
-                var sub = h.Address is null ? "normal em alguns roteadores" : name == h.Address ? null : h.Address;
-                Hops.Add(new HopRow($"{h.Number}", name, sub, h.Ms is { } ms ? ms.ToString("0", PtBr) + " ms" : "-",
-                    h.Ms is { } v ? Math.Clamp(v / scale, 0.03, 1) : 0, jump?.Number == h.Number));
+                var hops = await route(cts!.Token);
+                Hops.Clear();
+                var jump = RouteJump.Find(hops);
+                var scale = Math.Max(30, hops.Select(h => h.Ms ?? 0).DefaultIfEmpty(0).Max());
+                foreach (var h in hops)
+                {
+                    var name = h.Address is null ? "Sem resposta"
+                        : h.Number == 1 ? "Seu roteador"
+                        : h.Address == RouteTarget.ToString() ? "Cloudflare" : h.Address;
+                    var sub = h.Address is null ? "normal em alguns roteadores" : name == h.Address ? null : h.Address;
+                    Hops.Add(new HopRow($"{h.Number}", name, sub, h.Ms is { } ms ? ms.ToString("0", PtBr) + " ms" : "-",
+                        h.Ms is { } v ? Math.Clamp(v / scale, 0.03, 1) : 0, jump?.Number == h.Number));
+                }
+                HasHops = Hops.Count > 0;
+                RouteNote = !HasHops ? null
+                    : jump is not { } j ? "Nenhum salto com pulo grande: o tempo cresce de forma regular."
+                    : j.Number == 1 ? $"O pulo (+{j.Increase.ToString("0", PtBr)} ms) é já no seu roteador: veja o cabo, o Wi-Fi ou o próprio roteador."
+                    : $"O pulo (+{j.Increase.ToString("0", PtBr)} ms) é no salto {j.Number}, depois do seu roteador: fica fora da sua casa e não é o roteador.";
             }
-            HasHops = Hops.Count > 0;
-            RouteNote = !HasHops ? null
-                : jump is not { } j ? "Nenhum salto com pulo grande: o tempo cresce de forma regular."
-                : j.Number == 1 ? $"O pulo (+{j.Increase.ToString("0", PtBr)} ms) é já no seu roteador: veja o cabo, o Wi-Fi ou o próprio roteador."
-                : $"O pulo (+{j.Increase.ToString("0", PtBr)} ms) é no salto {j.Number}, depois do seu roteador: fica fora da sua casa e não é o roteador.";
-        }
-        catch (OperationCanceledException) { Message = "Rota parada."; }
-        catch (Exception ex) when (NetErrors.Is(ex)) { Message = NetErrors.Offline; }
-        finally { End(); }
+            catch (OperationCanceledException) { Message = "Rota parada."; }
+            catch (Exception ex) when (NetErrors.Is(ex)) { Message = NetErrors.Offline; }
+            finally { End(); }
+        }, m => Message = m, "seguir a rota");
     }
 
     [RelayCommand]
@@ -214,46 +220,49 @@ public sealed partial class NetworkViewModel : ObservableObject
     {
         if (!Begin())
             return;
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            var all = DnsList.ToList();
-            foreach (var d in all)
+            try
             {
-                d.Ms = null;
-                d.Bar = 0;
-                d.Speed = null;
-                d.IsBest = false;
-                d.Result = "na fila";
+                var all = DnsList.ToList();
+                foreach (var d in all)
+                {
+                    d.Ms = null;
+                    d.Bar = 0;
+                    d.Speed = null;
+                    d.IsBest = false;
+                    d.Result = "na fila";
+                }
+                for (var i = 0; i < all.Count; i++)
+                {
+                    var row = all[i];
+                    Progress = $"Testando {row.Name} ({i + 1} de {all.Count})...";
+                    ProgressFraction = (double)i / all.Count;
+                    row.Result = "testando...";
+                    var r = await testDns(row.Provider, cts!.Token);
+                    row.Ms = r.Works ? r.AverageMs : null;
+                    row.Speed = DnsRow.SpeedOf(row.Ms);
+                    row.Bar = DnsRow.BarOf(row.Ms);
+                    row.Result = r.Works
+                        ? $"{r.AverageMs!.Value.ToString("0", PtBr)} ms" + (r.Failed > 0 ? $" ({r.Failed} sem resposta)" : "")
+                        : "não respondeu";
+                    SortByTime();
+                }
+                var best = DnsList.Where(d => d.Ms is not null).MinBy(d => d.Ms);
+                foreach (var d in DnsList)
+                    d.IsBest = d == best;
+                Message = best is null ? "Nenhum DNS respondeu. Confira a conexão." : $"O mais rápido na sua conexão foi o {best.Name} ({best.Result}).";
             }
-            for (var i = 0; i < all.Count; i++)
+            catch (OperationCanceledException) { Message = "Teste de DNS parado."; }
+            catch (Exception ex) when (NetErrors.Is(ex)) { Message = NetErrors.Offline; }
+            finally
             {
-                var row = all[i];
-                Progress = $"Testando {row.Name} ({i + 1} de {all.Count})...";
-                ProgressFraction = (double)i / all.Count;
-                row.Result = "testando...";
-                var r = await testDns(row.Provider, cts!.Token);
-                row.Ms = r.Works ? r.AverageMs : null;
-                row.Speed = DnsRow.SpeedOf(row.Ms);
-                row.Bar = DnsRow.BarOf(row.Ms);
-                row.Result = r.Works
-                    ? $"{r.AverageMs!.Value.ToString("0", PtBr)} ms" + (r.Failed > 0 ? $" ({r.Failed} sem resposta)" : "")
-                    : "não respondeu";
-                SortByTime();
+                // Parou ou deu erro: quem ficou na fila ou testando volta a "não testado".
+                foreach (var d in DnsList.Where(d => d.Result is "na fila" or "testando..."))
+                    d.Result = "não testado";
+                End();
             }
-            var best = DnsList.Where(d => d.Ms is not null).MinBy(d => d.Ms);
-            foreach (var d in DnsList)
-                d.IsBest = d == best;
-            Message = best is null ? "Nenhum DNS respondeu. Confira a conexão." : $"O mais rápido na sua conexão foi o {best.Name} ({best.Result}).";
-        }
-        catch (OperationCanceledException) { Message = "Teste de DNS parado."; }
-        catch (Exception ex) when (NetErrors.Is(ex)) { Message = NetErrors.Offline; }
-        finally
-        {
-            // Parou ou deu erro: quem ficou na fila ou testando volta a "não testado".
-            foreach (var d in DnsList.Where(d => d.Result is "na fila" or "testando..."))
-                d.Result = "não testado";
-            End();
-        }
+        }, m => Message = m, "testar os DNS");
     }
 
     /// <summary>Os testados primeiro, do mais rápido ao mais lento; os que falharam e os da fila no fim (na ordem de fama).</summary>

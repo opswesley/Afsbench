@@ -358,38 +358,41 @@ public sealed partial class TestsViewModel : ObservableObject
         StageText = "Preparando";
         UpdateLimitText();
         cts = new CancellationTokenSource();
-        try
+        await ScreenOperation.RunAsync(async () =>
         {
-            TestResult result;
             try
             {
-                result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected, GpuAdapterName: GpuName?.Invoke()), cts.Token)
-                    with { CpuPowerUnreliable = powerCheck.Unreliable };
+                TestResult result;
+                try
+                {
+                    result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected, GpuAdapterName: GpuName?.Invoke()), cts.Token)
+                        with { CpuPowerUnreliable = powerCheck.Unreliable };
+                }
+                catch (InvalidOperationException)
+                {
+                    // A Estabilidade começou no mesmo instante: nada rodou.
+                    StageText = "Parado";
+                    return;
+                }
+                try { onFinished?.Invoke(result); }
+                catch (Exception) { /* salvar o resultado nunca derruba a tela */ }
+                Result = ToView(result);
+                ShowingResult = true;
+                StageText = Result.OutcomeText;
             }
-            catch (InvalidOperationException)
+            finally
             {
-                // A Estabilidade começou no mesmo instante: nada rodou.
-                StageText = "Parado";
-                return;
+                IsRunning = false;
+                running = null;
+                fromTest = false;
+                GuardText = null;
+                StageRemainingText = "";
+                ClockSub = $"dura {Short(Selected.Profile.Total)}";
+                UpdateLimitText();
+                cts.Dispose();
+                cts = null;
             }
-            try { onFinished?.Invoke(result); }
-            catch (Exception) { /* salvar o resultado nunca derruba a tela */ }
-            Result = ToView(result);
-            ShowingResult = true;
-            StageText = Result.OutcomeText;
-        }
-        finally
-        {
-            IsRunning = false;
-            running = null;
-            fromTest = false;
-            GuardText = null;
-            StageRemainingText = "";
-            ClockSub = $"dura {Short(Selected.Profile.Total)}";
-            UpdateLimitText();
-            cts.Dispose();
-            cts = null;
-        }
+        }, m => StageText = m, "fazer o teste", stoppedText: "Parado");
     }
 
     [RelayCommand(CanExecute = nameof(CanStop))]
