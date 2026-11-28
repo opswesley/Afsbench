@@ -43,6 +43,7 @@ public sealed class ReportBuilderTests
         Assert.Contains("url(data:font/ttf;base64,AAEAAA", html);
         Assert.Contains("#0a1228", html);
         Assert.Contains("#3ed6ff", html);
+        Assert.DoesNotContain("#2F5BEA", html);
         Assert.DoesNotContain("AFSBENCH_FONTE", html);
         Assert.DoesNotContain("fonts.googleapis.com", html);
         if (Environment.GetEnvironmentVariable("AFSBENCH_SAVEART") == "1")
