@@ -116,12 +116,16 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     // ---- Abas internas: Agora (resumo do jogo aberto), Overlay (modelos) e Histórico (gravações e partidas) ----
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNowTab), nameof(IsOverlayTab), nameof(IsHistoryTab))]
+    [NotifyPropertyChangedFor(nameof(IsNowTab), nameof(IsOverlayTab), nameof(IsHistoryTab), nameof(IsRamTab))]
     public partial string Tab { get; set; } = "agora";
 
     public bool IsNowTab => Tab == "agora";
     public bool IsOverlayTab => Tab == "overlay";
     public bool IsHistoryTab => Tab == "historico";
+    public bool IsRamTab => Tab == "ram";
+
+    /// <summary>Aba Modo RAM (modo exclusivo, separado do modo jogo). Sem ela (nos testes), a aba não aparece.</summary>
+    public RamModeViewModel? RamMode { get; init; }
 
     [RelayCommand]
     private void ShowTab(string tab) => Tab = tab;

@@ -109,8 +109,21 @@ public partial class App
         gameTracker.Trace += line => gameLog.LogInformation("{Line}", line);
         var gameNames = GamePartNames;
         overlay = new OverlayController(gameTracker, settingsStore, () => IsSensorStale() ? null : engine?.Latest, gameNames, Post);
+        // Modo RAM: se o AfsBench caiu com ele ligado, volta tudo (Explorer, serviços) antes de qualquer coisa.
+        ramLog = loggerFactory.CreateLogger("ModoRam");
+        var ramMemory = new AfsBench.Windows.RamMode.WindowsRamMemory();
+        ramMode = new AfsBench.Core.RamMode.RamModeSession(new AfsBench.Core.RamMode.RamModeJournalStore(paths),
+            new AfsBench.Windows.RamMode.RamProcesses(), new AfsBench.Windows.RamMode.ExplorerShell(),
+            new AfsBench.Windows.RamMode.WindowsServices(), ramMemory, () => settingsStore.Load().RamMode, CurrentRamGame, TimeProvider.System);
+        string? ramStart = null;
+        if (ramMode.IsOn)
+        {
+            LogRamMode("Modo RAM desfeito na abertura (ficou ligado da última vez)", ramMode.TurnOff());
+            ramStart = "Da última vez o AfsBench fechou com o Modo RAM ligado. Tudo foi voltado ao normal agora.";
+        }
         games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview)
         {
+            RamMode = new RamModeViewModel(ramMode, settingsStore, ramMemory, Post, ramStart, LogRamMode),
             // Relatório só de jogos (um ou todos), salvo junto com os outros relatórios.
             MakeGamesReport = exe => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                 hardware.Inventory ?? new InventoryStore(paths).Load(), [],

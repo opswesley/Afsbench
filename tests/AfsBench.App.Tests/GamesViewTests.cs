@@ -96,7 +96,7 @@ public sealed class GamesViewTests
         var store = new GameStore(temp.Paths);
         var settings = new SettingsStore(temp.Paths);
         var tracker = new GameTracker(new Frames(), new NoWindows(), store, settings.Load, () => (null, null), new FakeTimeProvider());
-        var vm = new GamesViewModel(tracker, store, settings, a => a());
+        var vm = new GamesViewModel(tracker, store, settings, a => a()) { RamMode = RamModeViewTests.Vm(temp, settings) };
         GravarHistorico(store);
         vm.FindArt = g => g.ExeName == "gta5.exe" ? null : new GameArtImage(Capa(g.ExeName == "cs2.exe" ? Color.Parse("#c07a2a") : Color.Parse("#2a5bd0")), true);
         vm.Start();

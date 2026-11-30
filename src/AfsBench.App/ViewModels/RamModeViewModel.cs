@@ -1,0 +1,204 @@
+using System.Collections.ObjectModel;
+using System.Globalization;
+using AfsBench.Core.RamMode;
+using AfsBench.Core.Settings;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AfsBench.App.ViewModels;
+
+/// <summary>
+/// Jogos > Modo RAM: liga e desliga o modo exclusivo (fecha tudo que dá, para o Explorer e serviços pesados) e mostra a
+/// prévia do que ele faria. A sessão faz o trabalho (em segundo plano, nada de bloquear a tela); aqui é só a tela.
+/// Separado do modo jogo: outra sessão, outro registro, nenhum estado em comum.
+/// </summary>
+public sealed partial class RamModeViewModel : ObservableObject
+{
+    private static readonly CultureInfo Br = CultureInfo.GetCultureInfo("pt-BR");
+
+    private readonly RamModeSession session;
+    private readonly SettingsStore settings;
+    private readonly IRamMemory memory;
+    private readonly Action<Action> post;
+    private readonly Action<string, RamModeReport>? log;
+    private bool loading;
+
+    public RamModeViewModel(RamModeSession session, SettingsStore settings, IRamMemory memory, Action<Action> post,
+        string? startupMessage = null, Action<string, RamModeReport>? log = null)
+    {
+        this.session = session;
+        this.settings = settings;
+        this.memory = memory;
+        this.post = post;
+        this.log = log;
+        loading = true;
+        var s = settings.Load().RamMode;
+        foreach (var e in s.Exceptions)
+            Exceptions.Add(e);
+        ReopenOnOff = s.ReopenOnOff;
+        loading = false;
+        IsOn = session.IsOn;
+        Message = startupMessage;
+        session.Changed += () => post(RefreshStatus);
+        RefreshStatus();
+    }
+
+    public ObservableCollection<string> Exceptions { get; } = [];
+
+    /// <summary>Programas que a prévia fecharia: de onde se escolhe o que deixar aberto.</summary>
+    public ObservableCollection<string> RunningNames { get; } = [];
+
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ToggleText), nameof(Title), nameof(Subtitle))]
+    public partial bool IsOn { get; private set; }
+
+    [ObservableProperty] public partial bool IsBusy { get; private set; }
+    [ObservableProperty] public partial string? Message { get; private set; }
+    [ObservableProperty] public partial string? Warnings { get; private set; }
+    [ObservableProperty] public partial string FreeNowText { get; private set; } = "-";
+    [ObservableProperty] public partial string ReleasedText { get; private set; } = "-";
+    [ObservableProperty] public partial string ClosedText { get; private set; } = "-";
+    [ObservableProperty] public partial string ServicesText { get; private set; } = "-";
+    [ObservableProperty] public partial string CleanupsText { get; private set; } = "-";
+    [ObservableProperty] public partial string CloseLine { get; private set; } = "Toque em Atualizar prévia para ver o que seria fechado.";
+    [ObservableProperty] public partial string StopLine { get; private set; } = "";
+    [ObservableProperty] public partial string KeepLine { get; private set; } = "";
+    [ObservableProperty] public partial bool PreviewBusy { get; private set; }
+    [ObservableProperty] public partial string? NewException { get; set; }
+    [ObservableProperty] public partial string? SelectedRunning { get; set; }
+    [ObservableProperty] public partial bool ReopenOnOff { get; set; }
+
+    public string ToggleText => IsOn ? "Desligar Modo RAM" : "Ligar Modo RAM";
+    public string Title => IsOn ? "Modo RAM ligado" : "Modo RAM desligado";
+
+    public string Subtitle => IsOn
+        ? "Só o jogo e a sua live ficam abertos. Tudo volta ao normal quando você desligar aqui ou fechar o AfsBench."
+        : "Fecha os programas, o Explorer e serviços pesados do Windows para o PC rodar só o jogo. Volta tudo ao desligar.";
+
+    partial void OnReopenOnOffChanged(bool value)
+    {
+        if (!loading)
+            SaveSettings(s => s with { ReopenOnOff = value });
+    }
+
+    private void SaveSettings(Func<RamModeSettings, RamModeSettings> change)
+    {
+        try
+        {
+            var all = settings.Load();
+            settings.Save(all with { RamMode = change(all.RamMode).Normalize() });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Message = $"Não deu para salvar a escolha: {ex.Message}";
+        }
+    }
+
+    /// <summary>Relê a memória e os números do modo (chamada ao abrir a aba e a cada ciclo do modo ligado).</summary>
+    public void RefreshStatus()
+    {
+        IsOn = session.IsOn;
+        var usage = memory.Usage();
+        FreeNowText = usage is { } u ? Gb(u.Available) : "-";
+        if (!IsOn)
+        {
+            ReleasedText = ClosedText = ServicesText = CleanupsText = "-";
+            return;
+        }
+        var st = session.Stats;
+        ReleasedText = usage is { } now && st.BaselineAvailableBytes > 0 ? Gb(Math.Max(0, now.Available - st.BaselineAvailableBytes)) : "-";
+        ClosedText = st.ClosedApps.ToString(Br);
+        ServicesText = st.StoppedServices.ToString(Br);
+        CleanupsText = st.Cleanups == 0 ? "0" : $"{st.Cleanups} ({Gb(st.CleanedBytes)})";
+    }
+
+    private static string Gb(long bytes) => (bytes / 1024.0 / 1024 / 1024).ToString("0.0", Br) + " GB";
+
+    [RelayCommand]
+    private Task ToggleAsync() => ScreenOperation.RunAsync(async () =>
+    {
+        var wasOn = session.IsOn;
+        var report = await Task.Run(() => wasOn ? session.TurnOff() : session.TurnOn());
+        log?.Invoke(wasOn ? "Modo RAM desligado" : "Modo RAM ligado", report);
+        Show(report, wasOn ? "Modo RAM desligado. " : "Modo RAM ligado. ");
+        RefreshStatus();
+        if (!wasOn)
+            await RefreshPreviewCoreAsync();
+    }, ShowError, "mudar o Modo RAM", busy => IsBusy = busy);
+
+    [RelayCommand]
+    private Task RefreshPreviewAsync() => ScreenOperation.RunAsync(RefreshPreviewCoreAsync, ShowError, "montar a prévia", busy => PreviewBusy = busy);
+
+    private async Task RefreshPreviewCoreAsync()
+    {
+        var plan = await Task.Run(session.Preview);
+        RefreshStatus();
+        ApplyPlan(plan);
+    }
+
+    internal void ApplyPlan(RamPlan plan)
+    {
+        var close = plan.Close.Select(c => c.Name).ToList();
+        CloseLine = close.Count == 0 ? "Vai fechar: nada (já está tudo limpo)."
+            : $"Vai fechar: {Compact(close, 14)} ({close.Count} {(close.Count == 1 ? "programa" : "programas")}, uns {Gb(plan.CloseBytes)} de RAM) e o Explorer (barra de tarefas e área de trabalho).";
+        var stop = plan.Stop.Select(s => s.Display).ToList();
+        StopLine = stop.Count == 0 ? "Vai parar: nenhum serviço." : $"Vai parar: {Compact(stop, 14)}.";
+        var keep = plan.Kept.Where(k => k.Kind != RamKeepKind.System).Select(k => k.Name).ToList();
+        KeepLine = keep.Count == 0 ? "Fica aberto: só o Windows." : $"Fica aberto: {Compact(keep, 18)}, e o Windows.";
+        RunningNames.Clear();
+        foreach (var name in close.Order(StringComparer.CurrentCultureIgnoreCase))
+            RunningNames.Add(name);
+    }
+
+    /// <summary>"A, B, C e mais 5": a lista inteira não cabe na tela.</summary>
+    internal static string Compact(IReadOnlyList<string> names, int max) =>
+        names.Count <= max ? string.Join(", ", names) : string.Join(", ", names.Take(max)) + $" e mais {names.Count - max}";
+
+    [RelayCommand]
+    private void AddException()
+    {
+        var raw = !string.IsNullOrWhiteSpace(NewException) ? NewException : SelectedRunning;
+        if (string.IsNullOrWhiteSpace(raw))
+            return;
+        var name = RamModeRules.Normalize(raw);
+        NewException = null;
+        SelectedRunning = null;
+        if (name.Length == 0 || name.Length > 80 || Exceptions.Any(e => e.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            return;
+        Exceptions.Add(name);
+        SaveExceptions();
+    }
+
+    [RelayCommand]
+    private void RemoveException(string? name)
+    {
+        if (name is null || !Exceptions.Remove(name))
+            return;
+        SaveExceptions();
+    }
+
+    private void SaveExceptions()
+    {
+        var list = Exceptions.ToList();
+        SaveSettings(s => s with { Exceptions = list });
+    }
+
+    [RelayCommand]
+    private Task ReloadExplorerAsync() => ScreenOperation.RunAsync(async () =>
+    {
+        var report = await Task.Run(session.ReloadExplorer);
+        log?.Invoke("Explorer recarregado", report);
+        Show(report, "");
+    }, ShowError, "recarregar o Explorer", busy => IsBusy = busy);
+
+    private void Show(RamModeReport report, string prefix)
+    {
+        Message = prefix + string.Join(". ", report.Done) + (report.Done.Count > 0 ? "." : "");
+        Warnings = report.Warnings.Count == 0 ? null : string.Join(" ", report.Warnings);
+    }
+
+    private void ShowError(string text)
+    {
+        Message = text;
+        Warnings = null;
+    }
+}

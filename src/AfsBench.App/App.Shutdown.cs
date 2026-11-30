@@ -71,6 +71,13 @@ public partial class App
                 if (optimization is { IsOn: true } session)
                     LogOptimization("Modo jogo desfeito ao fechar o AfsBench", session.Restore());
             })
+            // Modo RAM também é temporário: reabre o Explorer e devolve os serviços. Se não der, volta na próxima abertura.
+            .Step("desfazer o Modo RAM", () =>
+            {
+                if (ramMode is { IsOn: true } ram)
+                    LogRamMode("Modo RAM desfeito ao fechar o AfsBench", ram.TurnOff());
+                ramMode?.Dispose();
+            }, TimeSpan.FromSeconds(45))
             .Step("voltar o perfil da placa", ResetGpuProfileIfMarked, TimeSpan.FromSeconds(3))
             .Step("voltar o plano de energia", () => launcher?.RestorePlanIfMarked(), TimeSpan.FromSeconds(3))
             .Step("parar o teste de memória", () => memory?.StopNow())

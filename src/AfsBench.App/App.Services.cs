@@ -192,6 +192,24 @@ public partial class App
         optimizationLog?.LogInformation("{What}: {Done}{Warnings}", what, string.Join("; ", r.Done),
             r.Warnings.Count > 0 ? " | avisos: " + string.Join(" ", r.Warnings) : "");
 
+    private void LogRamMode(string what, AfsBench.Core.RamMode.RamModeReport r) =>
+        ramLog?.LogInformation("{What}: {Done}{Warnings}", what, string.Join("; ", r.Done),
+            r.Warnings.Count > 0 ? " | avisos: " + string.Join(" ", r.Warnings) : "");
+
+    /// <summary>O jogo de agora para o Modo RAM: o que o rastreador detectou e o processo em tela cheia no primeiro plano.</summary>
+    private AfsBench.Core.RamMode.RamGameInfo CurrentRamGame()
+    {
+        string? fullscreen = null;
+        try
+        {
+            IGameWindowInfo windows = gameWindows;
+            if (windows.Foreground() is { } fg && windows.Screen(fg.Pid) != ScreenMode.Windowed)
+                fullscreen = fg.ProcessName;
+        }
+        catch (Exception) { /* sem janela em primeiro plano: só vale o jogo detectado */ }
+        return new AfsBench.Core.RamMode.RamGameInfo(gameTracker.Live.Game?.ExeName, fullscreen);
+    }
+
     /// <summary>Pixels BGRA do ícone viram uma imagem da tela.</summary>
     private static Avalonia.Media.Imaging.WriteableBitmap ToBitmap(IconPixels px)
     {

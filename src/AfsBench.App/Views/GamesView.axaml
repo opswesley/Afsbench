@@ -4,6 +4,7 @@
              xmlns:c="using:AfsBench.App.Controls"
              xmlns:o="using:AfsBench.App.Overlay"
              xmlns:r="using:AfsBench.Core.Reports"
+             xmlns:v="using:AfsBench.App.Views"
              x:Class="AfsBench.App.Views.GamesView"
              x:DataType="vm:GamesViewModel">
   <UserControl.Styles>
@@ -633,6 +634,11 @@
           </Grid>
         </Border>
       </Grid>
+
+      <!-- Aba Modo RAM: tela própria (RamModeView), separada do modo jogo. -->
+      <Panel IsVisible="{Binding IsRamTab}">
+        <v:RamModeView DataContext="{Binding RamMode}" />
+      </Panel>
     </Panel>
   </ScrollViewer>
 </UserControl>

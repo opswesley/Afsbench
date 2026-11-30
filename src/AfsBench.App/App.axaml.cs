@@ -49,6 +49,8 @@ public partial class App : Application
     private NvmlReader? nvml;
     private BenchmarksViewModel benchmarks = null!;
     private OptimizationSession? optimization;
+    private AfsBench.Core.RamMode.RamModeSession? ramMode;
+    private ILogger? ramLog;
     private AfsBench.Windows.Devices.DeviceWatcher? devices;
     private AfsBench.App.Devices.ToastWindow? toast;
     private ILogger? optimizationLog;

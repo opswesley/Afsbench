@@ -79,6 +79,8 @@ public sealed partial class GamesViewModel
     {
         if (value == "historico")
             RefreshRowArt();
+        else if (value == "ram")
+            RamMode?.RefreshStatus();
     }
 
     /// <summary>Dá a capa às linhas que ainda não têm (ao abrir a aba, ao entrar linha nova e quando a Biblioteca termina de ler).</summary>

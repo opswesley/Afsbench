@@ -41,7 +41,7 @@ public sealed partial class ShellViewModel : ObservableObject
             new("Benchmarks", "gauge", Tabs(("Benchmarks", benchmarks, null), ("Resultados", compare, null))),
             // Agora, Overlay e Histórico são partes da mesma tela de jogos.
             new("Jogos", "gamepad", Tabs(("Agora", games, "agora"), ("Overlay", games, "overlay"), ("Histórico", games, "historico"),
-                ("Biblioteca", library, null), ("FPS esperado", estimate, null))),
+                ("Biblioteca", library, null), ("FPS esperado", estimate, null), ("Modo RAM", games?.RamMode is null ? null : games, "ram"))),
             new("Ferramentas", "wrench", Tabs(("Otimização", optimization, null), ("Rede", network, null), ("Programas", apps, null),
                 ("Drivers", drivers, null), ("Overclock na BIOS", ocGuide, null))),
         };

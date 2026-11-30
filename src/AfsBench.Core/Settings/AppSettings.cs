@@ -45,6 +45,9 @@ public sealed record AppSettings
 
     public OverlaySettings Overlay { get; init; } = new();
 
+    /// <summary>Modo RAM: exceções e se reabre os programas ao desligar.</summary>
+    public RamModeSettings RamMode { get; init; } = new();
+
     /// <summary>Aviso no canto da tela ao conectar ou desconectar pendrive, HD externo ou dispositivo USB.</summary>
     public bool DeviceToasts { get; init; } = true;
 
@@ -71,6 +74,7 @@ public sealed record AppSettings
         GameNames = Clean(GameNames, MaxNoteLength),
         GameNotes = Clean(GameNotes, MaxNoteLength),
         Overlay = (Overlay ?? new()).Normalize(),
+        RamMode = (RamMode ?? new()).Normalize(),
         ManualGames = (ManualGames ?? []).Where(g => g is not null && !string.IsNullOrWhiteSpace(g.Name) && !string.IsNullOrWhiteSpace(g.Path))
             .Select(g => new ManualGame(g.Name.Trim() is var n && n.Length > MaxNoteLength ? n[..MaxNoteLength] : n, g.Path.Trim(),
                 string.IsNullOrWhiteSpace(g.Store) ? null : g.Store.Trim() is var st && st.Length > 60 ? st[..60] : g.Store.Trim()))

@@ -1,0 +1,348 @@
+using AfsBench.Core.RamMode;
+using AfsBench.Core.Settings;
+using AfsBench.Core.Storage;
+using Microsoft.Extensions.Time.Testing;
+
+namespace AfsBench.Core.Tests.RamMode;
+
+/// <summary>Liga e desliga o Modo RAM com um PC de mentira (<see cref="FakeRamPc"/>) e uma pasta temporária para o diário.</summary>
+public sealed class RamModeSessionTests : IDisposable
+{
+    private readonly string dir = Path.Combine(Path.GetTempPath(), "afsbench-ram-tests", Guid.NewGuid().ToString("N"));
+    private readonly FakeRamPc pc = new();
+    private readonly FakeTimeProvider time = new(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
+    private RamModeSettings settings = new();
+    private RamGameInfo game = new(null, null);
+    private readonly RamModeJournalStore store;
+
+    public RamModeSessionTests()
+    {
+        Directory.CreateDirectory(dir);
+        store = new RamModeJournalStore(new AppPaths(dir));
+        pc.AllServicesRunning();
+        pc.Add("steam");
+        pc.Add("Discord");
+        pc.Add("chrome");
+        pc.Add("obs64");
+        pc.Add("claude");
+        pc.Add("svchost", @"C:\Windows\System32\svchost.exe", windows: true);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(dir))
+            Directory.Delete(dir, recursive: true);
+    }
+
+    private RamModeSession NewSession() => new(store, pc, pc, pc, pc, () => settings, () => game, time);
+
+    [Fact]
+    public void TurnOn_ClosesAppsExplorerAndServices_AndKeepsTheKeepList()
+    {
+        using var s = NewSession();
+        var report = s.TurnOn();
+        Assert.True(s.IsOn);
+        Assert.Equal(["claude", "obs64", "svchost"], pc.Procs.Select(p => p.Name).Order());
+        Assert.False(pc.ExplorerRunning);
+        Assert.All(RamModeRules.Services, r => Assert.False(pc.ServiceStates[r.Name].Running));
+        Assert.Empty(report.Warnings);
+        var journal = store.Load()!;
+        Assert.Equal(["chrome", "Discord", "steam"], journal.ClosedApps.Select(a => a.ProcessName).Order());
+        Assert.True(journal.ClosedExplorer);
+        Assert.Equal(RamModeRules.Services.Count, journal.StoppedServices.Count);
+        Assert.Equal(3, s.Stats.ClosedApps);
+    }
+
+    [Fact]
+    public void TurnOn_WritesTheJournalBeforeEachChange()
+    {
+        var seen = new List<string>();
+        pc.Before = what =>
+        {
+            var j = store.Load();
+            Assert.NotNull(j); // o diário já existe antes de qualquer mudança
+            if (what == "close:steam")
+                Assert.Contains(j.ClosedApps, a => a.ProcessName == "steam");
+            if (what == "exit-explorer")
+                Assert.True(j.ClosedExplorer);
+            if (what == "stop:SysMain")
+                Assert.Contains("SysMain", j.StoppedServices);
+            seen.Add(what);
+        };
+        using var s = NewSession();
+        s.TurnOn();
+        Assert.Contains("close:steam", seen);
+        Assert.Contains("exit-explorer", seen);
+        Assert.Contains("stop:SysMain", seen);
+    }
+
+    [Fact]
+    public void TurnOn_NeverTouchesServicesOutsideTheList_OrKillsKeptApps()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        var stopped = pc.Calls.Where(c => c.StartsWith("stop:")).Select(c => c[5..]).ToList();
+        Assert.All(stopped, n => Assert.Contains(RamModeRules.Services, r => r.Name == n));
+        Assert.DoesNotContain("close:claude", pc.Calls);
+        Assert.DoesNotContain("close:obs64", pc.Calls);
+        Assert.DoesNotContain("close:svchost", pc.Calls);
+    }
+
+    [Fact]
+    public void TurnOn_SkipsServicesNotRunning()
+    {
+        pc.ServiceStates["WSearch"] = new RamServiceState("WSearch", false, []);
+        using var s = NewSession();
+        s.TurnOn();
+        Assert.DoesNotContain("stop:WSearch", pc.Calls);
+        Assert.DoesNotContain("WSearch", store.Load()!.StoppedServices);
+    }
+
+    [Fact]
+    public void TurnOn_RefusedApp_IsReportedAndStaysOutOfTheJournal()
+    {
+        pc.Refusing.Add("steam");
+        pc.ForcedOnes.Add("Discord");
+        using var s = NewSession();
+        var report = s.TurnOn();
+        Assert.Contains(report.Warnings, w => w.Contains("steam"));
+        Assert.DoesNotContain(store.Load()!.ClosedApps, a => a.ProcessName == "steam");
+        Assert.Contains(report.Done, d => d.Contains("1 à força"));
+    }
+
+    [Fact]
+    public void TurnOn_ExplorerThatDoesNotExit_IsReported_NotKilled_AndNotJournaled()
+    {
+        pc.ExplorerWillExit = false;
+        using var s = NewSession();
+        var report = s.TurnOn();
+        Assert.Contains(report.Warnings, w => w.Contains("Explorer"));
+        Assert.False(store.Load()!.ClosedExplorer);
+    }
+
+    [Fact]
+    public void TurnOn_FailedServiceStillRunning_LeavesTheJournalAndGoesOn()
+    {
+        pc.ServiceStopFails.Add("SysMain");
+        using var s = NewSession();
+        var report = s.TurnOn();
+        Assert.Contains(report.Warnings, w => w.Contains("SysMain"));
+        Assert.DoesNotContain("SysMain", store.Load()!.StoppedServices);
+        Assert.Contains("stop:lfsvc", pc.Calls);
+    }
+
+    [Fact]
+    public void TurnOn_Twice_Throws()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        Assert.Throws<InvalidOperationException>(() => s.TurnOn());
+    }
+
+    [Fact]
+    public void TurnOff_RestoresExplorerAndServices_AndDeletesJournal_WithoutReopeningByDefault()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        pc.Calls.Clear();
+        var report = s.TurnOff();
+        Assert.True(pc.ExplorerRunning);
+        Assert.All(RamModeRules.Services, r => Assert.True(pc.ServiceStates[r.Name].Running));
+        Assert.DoesNotContain(pc.Calls, c => c.StartsWith("reopen:"));
+        Assert.False(store.Exists);
+        Assert.False(s.IsOn);
+        Assert.Empty(report.Warnings);
+        // Volta na ordem contrária à de parar (Xbox: o login primeiro).
+        Assert.True(pc.Calls.IndexOf("start:XblAuthManager") < pc.Calls.IndexOf("start:XblGameSave"));
+    }
+
+    [Fact]
+    public void TurnOff_ReopensOnlyWhenTheOptionIsOn()
+    {
+        settings = new RamModeSettings { ReopenOnOff = true };
+        using var s = NewSession();
+        s.TurnOn();
+        s.TurnOff();
+        Assert.Equal(new[] { "reopen:Discord", "reopen:chrome", "reopen:steam" }.Order(), pc.Calls.Where(c => c.StartsWith("reopen:")).Order());
+    }
+
+    [Fact]
+    public void TurnOff_DoesNotReopenWhatIsAlreadyRunning()
+    {
+        settings = new RamModeSettings { ReopenOnOff = true };
+        using var s = NewSession();
+        s.TurnOn();
+        pc.Add("chrome"); // o dono abriu de novo sozinho
+        s.TurnOff();
+        Assert.DoesNotContain("reopen:chrome", pc.Calls);
+        Assert.Contains("reopen:steam", pc.Calls);
+    }
+
+    [Fact]
+    public void TurnOff_KeepsGoingWhenOneStepFails()
+    {
+        settings = new RamModeSettings { ReopenOnOff = true };
+        using var s = NewSession();
+        s.TurnOn();
+        pc.StartExplorerThrows = true;
+        pc.ServiceStartFails.Add("WSearch");
+        pc.ReopenThrows = true;
+        pc.Calls.Clear();
+        var report = s.TurnOff();
+        Assert.Contains("start-explorer", pc.Calls);
+        Assert.Equal(RamModeRules.Services.Count, pc.Calls.Count(c => c.StartsWith("start:")));
+        Assert.Equal(3, pc.Calls.Count(c => c.StartsWith("reopen:")));
+        Assert.Equal(1 + 1 + 3, report.Warnings.Count); // Explorer, serviço, três programas
+        Assert.False(store.Exists);
+    }
+
+    [Fact]
+    public void LeftOverJournal_FromACrash_IsUndoneOnTheNextStart()
+    {
+        using (var first = NewSession())
+            first.TurnOn(); // "cai" sem desligar: o diário fica em disco
+        Assert.True(store.Exists);
+        pc.ExplorerRunning = false;
+        foreach (var r in RamModeRules.Services)
+            pc.ServiceStates[r.Name] = pc.ServiceStates[r.Name] with { Running = false };
+
+        using var second = NewSession();
+        Assert.True(second.IsOn);
+        second.TurnOff();
+        Assert.True(pc.ExplorerRunning);
+        Assert.All(RamModeRules.Services, r => Assert.True(pc.ServiceStates[r.Name].Running));
+        Assert.False(store.Exists);
+    }
+
+    [Fact]
+    public void TurnOff_WithoutJournal_DoesNothing()
+    {
+        using var s = NewSession();
+        var report = s.TurnOff();
+        Assert.Empty(report.Done);
+        Assert.Empty(pc.Calls);
+    }
+
+    [Fact]
+    public void Reclose_OnlyClosesWhatTheJournalClosed_AndOnlyEvery15Seconds()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        pc.Add("steam");            // voltou sozinho
+        pc.Add("firefox");          // o dono abriu de propósito
+        pc.Calls.Clear();
+
+        time.Advance(TimeSpan.FromSeconds(10)); // timer de 5 s rodou duas vezes, mas ainda não deu 15 s
+        Assert.DoesNotContain("close:steam", pc.Calls);
+
+        time.Advance(TimeSpan.FromSeconds(5));
+        Assert.Contains("close:steam", pc.Calls);
+        Assert.DoesNotContain("close:firefox", pc.Calls);
+        Assert.Contains(pc.Procs, p => p.Name == "firefox");
+        Assert.Equal(1, s.Stats.ReClosed);
+    }
+
+    [Fact]
+    public void Reclose_NeverClosesTheGame_EvenIfItIsInTheJournalList()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        pc.Add("steam");
+        game = new RamGameInfo("steam.exe", null); // virou o jogo detectado
+        pc.Calls.Clear();
+        time.Advance(TimeSpan.FromSeconds(15));
+        Assert.DoesNotContain("close:steam", pc.Calls);
+        Assert.Contains(pc.Procs, p => p.Name == "steam");
+    }
+
+    [Fact]
+    public void Purge_OnlyBelowTheThreshold_AndAtMostEvery30Seconds()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        pc.Total = 16 * FakeRamPc.Gb;
+        pc.PurgeFreesBytes = 0;
+
+        pc.Available = 4 * FakeRamPc.Gb; // acima de 2 GB e de 10%: não limpa
+        s.Tick();
+        Assert.Equal(0, pc.Purges);
+
+        pc.Available = FakeRamPc.Gb; // abaixo
+        s.Tick();
+        Assert.Equal(1, pc.Purges);
+
+        s.Tick(); // mesmo instante: limitado
+        time.Advance(TimeSpan.FromSeconds(25));
+        Assert.Equal(1, pc.Purges);
+
+        time.Advance(TimeSpan.FromSeconds(5)); // 30 s depois
+        Assert.Equal(2, pc.Purges);
+        Assert.Equal(2, s.Stats.Cleanups);
+    }
+
+    [Fact]
+    public void PurgeThreshold_IsTheLargerOf2GbAnd10Percent()
+    {
+        Assert.Equal(2L << 30, RamModeSession.PurgeThreshold(8L << 30));
+        Assert.Equal(2L << 30, RamModeSession.PurgeThreshold(16L << 30));
+        Assert.Equal((64L << 30) / 10, RamModeSession.PurgeThreshold(64L << 30));
+    }
+
+    [Fact]
+    public void Tick_AfterTurnOff_DoesNothing()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        s.TurnOff();
+        pc.Available = 1;
+        pc.Calls.Clear();
+        time.Advance(TimeSpan.FromMinutes(1));
+        s.Tick();
+        Assert.Empty(pc.Calls);
+    }
+
+    [Fact]
+    public void Preview_ChangesNothing()
+    {
+        using var s = NewSession();
+        var plan = s.Preview();
+        Assert.Equal(["chrome", "Discord", "steam"], plan.Close.Select(c => c.Name).Order());
+        Assert.Equal(RamModeRules.Services.Count, plan.Stop.Count);
+        Assert.Empty(pc.Calls);
+        Assert.False(store.Exists);
+    }
+
+    [Fact]
+    public void ReloadExplorer_ClosesThenStarts_AndNeverStartsOnTopOfOneThatWontExit()
+    {
+        using var s = NewSession();
+        var ok = s.ReloadExplorer();
+        Assert.Equal(["exit-explorer", "start-explorer"], pc.Calls);
+        Assert.Empty(ok.Warnings);
+
+        pc.Calls.Clear();
+        pc.ExplorerRunning = true;
+        pc.ExplorerWillExit = false;
+        var bad = s.ReloadExplorer();
+        Assert.Equal(["exit-explorer"], pc.Calls);
+        Assert.Single(bad.Warnings);
+    }
+
+    [Fact]
+    public void ReloadExplorer_WhenNotRunning_JustStarts_AndReportsFailure()
+    {
+        pc.ExplorerRunning = false;
+        pc.StartExplorerThrows = true;
+        using var s = NewSession();
+        var report = s.ReloadExplorer();
+        Assert.Equal(["start-explorer"], pc.Calls);
+        Assert.Contains("Ctrl+Shift+Esc", report.Warnings.Single());
+    }
+
+    [Fact]
+    public void SeparateJournal_FromGameMode()
+    {
+        Assert.EndsWith("modo-ram.json", store.File);
+        Assert.NotEqual(new AfsBench.Core.Optimization.OptimizationJournalStore(new AppPaths(dir)).File, store.File);
+    }
+}
