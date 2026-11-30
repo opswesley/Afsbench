@@ -33,13 +33,20 @@ public interface IRamProcesses
 /// <summary>O Explorer do Windows (barra de tarefas e área de trabalho).</summary>
 public interface IRamShell
 {
+    /// <summary>A barra de tarefas (o "shell" do Explorer) está na tela? Janelas de pasta sozinhas não contam.</summary>
     bool IsExplorerRunning();
 
-    /// <summary>Fecha pelo jeito oficial de "Sair do Explorer" (o Windows não o reabre sozinho). true se não está mais rodando.</summary>
+    /// <summary>Fecha pelo jeito oficial de "Sair do Explorer" (o Windows não o reabre sozinho). true se a barra sumiu.</summary>
     bool ExitExplorer(TimeSpan wait);
 
     /// <summary>Abre o Explorer como o usuário da sessão, sem administrador. Lança se não conseguir.</summary>
     void StartExplorer();
+
+    /// <summary>O .exe do navegador padrão do Windows; null se não achar.</summary>
+    string? DefaultBrowser();
+
+    /// <summary>Abre um programa como o usuário da sessão, sem administrador. Lança se não conseguir.</summary>
+    void StartAsUser(string exePath);
 }
 
 /// <summary>Serviços do Windows.</summary>
@@ -328,27 +335,10 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         if (journal.StoppedServices.Count > 0)
             done.Add($"Serviços de volta: {started}");
 
-        if (SafeSettings().ReopenOnOff)
-        {
-            var reopened = 0;
-            foreach (var app in journal.ClosedApps)
-            {
-                if (app.Path is null)
-                    continue;
-                try
-                {
-                    if (processes.IsRunning(app.ProcessName, app.Path))
-                        continue;
-                    processes.Reopen(app);
-                    reopened++;
-                }
-                catch (Exception ex)
-                {
-                    warnings.Add($"{app.ProcessName}: não deu para reabrir ({ex.Message}).");
-                }
-            }
-            done.Add($"Programas reabertos: {reopened}");
-        }
+        // Os programas fechados NÃO reabrem: reabrir no meio dava erro em vários deles. Voltam ao ligar o PC de novo
+        // (ou quando você abrir cada um).
+        if (journal.ClosedApps.Count > 0)
+            done.Add("Programas fechados ficam fechados até você abrir de novo ou reiniciar o PC");
 
         try
         {
@@ -376,7 +366,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         lock (gate)
         {
             if (shell.IsExplorerRunning() && !shell.ExitExplorer(ExplorerWait))
-                return new RamModeReport([], ["O Explorer não fechou; não abri outro por cima."]);
+                return new RamModeReport([], ["A barra de tarefas não fechou; não abri outra por cima."]);
             try
             {
                 shell.StartExplorer();
@@ -385,6 +375,40 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
             catch (Exception ex)
             {
                 return new RamModeReport([], [$"Não deu para abrir o Explorer ({ex.Message}). Use Ctrl+Shift+Esc > Executar nova tarefa > explorer."]);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Botão "Abrir o navegador": abre o navegador padrão como usuário comum e, com o modo ligado, tira ele da lista do
+    /// que o modo fecha de novo, para ele funcionar normal enquanto você usa.
+    /// </summary>
+    public RamModeReport OpenBrowser()
+    {
+        lock (gate)
+        {
+            string? browser;
+            try { browser = shell.DefaultBrowser(); }
+            catch (Exception) { browser = null; }
+            if (browser is null)
+                return new RamModeReport([], ["Não achei o navegador padrão do Windows."]);
+            var name = Path.GetFileNameWithoutExtension(browser);
+            try
+            {
+                if ((active ?? store.Load()) is { } journal && journal.ClosedApps.RemoveAll(a =>
+                        string.Equals(a.Path, browser, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(RamModeRules.Normalize(a.ProcessName), name, StringComparison.OrdinalIgnoreCase)) > 0)
+                    store.Save(journal);
+            }
+            catch (Exception) { /* sem registro: só abre */ }
+            try
+            {
+                shell.StartAsUser(browser);
+                return new RamModeReport([$"Navegador aberto ({name})"], []);
+            }
+            catch (Exception ex)
+            {
+                return new RamModeReport([], [$"Não deu para abrir o navegador ({ex.Message})."]);
             }
         }
     }

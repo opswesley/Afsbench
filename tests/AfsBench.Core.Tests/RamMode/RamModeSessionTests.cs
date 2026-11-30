@@ -156,26 +156,41 @@ public sealed class RamModeSessionTests : IDisposable
         Assert.True(pc.Calls.IndexOf("start:XblAuthManager") < pc.Calls.IndexOf("start:XblGameSave"));
     }
 
+    // Reabrir no meio dava erro em vários programas: ao desligar, nada reabre (nem com a opção antiga ligada).
     [Fact]
-    public void TurnOff_ReopensOnlyWhenTheOptionIsOn()
+    public void TurnOff_NeverReopensClosedApps()
     {
         settings = new RamModeSettings { ReopenOnOff = true };
         using var s = NewSession();
         s.TurnOn();
-        s.TurnOff();
-        Assert.Equal(new[] { "reopen:Discord", "reopen:chrome", "reopen:steam" }.Order(), pc.Calls.Where(c => c.StartsWith("reopen:")).Order());
+        var report = s.TurnOff();
+        Assert.DoesNotContain(pc.Calls, c => c.StartsWith("reopen:"));
+        Assert.Contains(report.Done, d => d.Contains("reiniciar o PC"));
+    }
+
+    // Botão "Abrir o navegador": abre como usuário comum e, com o modo ligado, ele sai da lista do que é fechado de novo.
+    [Fact]
+    public void OpenBrowser_StartsAsUser_AndIsNotReclosed()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        var chrome = $@"C:\Users\Lucas\AppData\chrome\chrome.exe";
+        pc.BrowserPath = chrome;
+        var report = s.OpenBrowser();
+        Assert.Empty(report.Warnings);
+        Assert.Contains("start-user:chrome", pc.Calls);
+        Assert.DoesNotContain(store.Load()!.ClosedApps, a => a.ProcessName == "chrome");
+        pc.Add("chrome");
+        time.Advance(TimeSpan.FromSeconds(20));
+        s.Tick();
+        Assert.Single(pc.Calls, c => c == "close:chrome"); // só o fechamento do começo
     }
 
     [Fact]
-    public void TurnOff_DoesNotReopenWhatIsAlreadyRunning()
+    public void OpenBrowser_WithoutDefaultBrowser_Warns()
     {
-        settings = new RamModeSettings { ReopenOnOff = true };
         using var s = NewSession();
-        s.TurnOn();
-        pc.Add("chrome"); // o dono abriu de novo sozinho
-        s.TurnOff();
-        Assert.DoesNotContain("reopen:chrome", pc.Calls);
-        Assert.Contains("reopen:steam", pc.Calls);
+        Assert.Single(s.OpenBrowser().Warnings);
     }
 
     [Fact]
@@ -191,8 +206,8 @@ public sealed class RamModeSessionTests : IDisposable
         var report = s.TurnOff();
         Assert.Contains("start-explorer", pc.Calls);
         Assert.Equal(RamModeRules.Services.Count, pc.Calls.Count(c => c.StartsWith("start:")));
-        Assert.Equal(3, pc.Calls.Count(c => c.StartsWith("reopen:")));
-        Assert.Equal(1 + 1 + 3, report.Warnings.Count); // Explorer, serviço, três programas
+        Assert.DoesNotContain(pc.Calls, c => c.StartsWith("reopen:"));
+        Assert.Equal(1 + 1, report.Warnings.Count); // Explorer e serviço
         Assert.False(store.Exists);
     }
 

@@ -2,16 +2,18 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using AfsBench.Core.RamMode;
 using AfsBench.Windows.Processes;
+using Microsoft.Win32;
 
 namespace AfsBench.Windows.RamMode;
 
 /// <summary>
-/// O Explorer do Windows. <b>Fechar</b>: manda a mensagem WM_USER+436 (0x5B4) para a janela "Shell_TrayWnd", o jeito
-/// oficial de "Sair do Explorer" (o mesmo de Ctrl+Shift+clique na barra de tarefas): o Winlogon não o reabre sozinho,
-/// ao contrário de encerrar o processo. Se passar do tempo e ele ainda estiver rodando, só avisa; nunca encerra à força.
-/// <b>Abrir</b>: o AfsBench roda como administrador e um Explorer aberto direto por ele herdaria isso (tudo que o
-/// Explorer abrir viraria administrador). Por isso a abertura passa por uma tarefa agendada de uso único, nível LIMITED,
-/// no nome do usuário que está na tela (descoberto pela sessão do Windows), criada, rodada e apagada na hora.
+/// O Explorer do Windows. Quem conta é a <b>barra de tarefas</b> (janela "Shell_TrayWnd"), não o processo explorer.exe:
+/// depois de sair, o processo pode continuar vivo segurando janelas de pasta, e isso não é a barra.
+/// <b>Fechar</b>: manda WM_USER+436 (0x5B4) para a barra, o jeito oficial de "Sair do Explorer" (o mesmo de
+/// Ctrl+Shift+clique na barra de tarefas): o Winlogon não a reabre sozinho, ao contrário de encerrar o processo.
+/// <b>Abrir</b>: o AfsBench roda como administrador e um Explorer aberto direto por ele herdaria isso. Por isso abre
+/// como o usuário da tela, com a identidade de um processo do Windows que sempre roda como ele (sihost), do mesmo jeito
+/// que o Windows faz; se isso falhar, por uma tarefa agendada de uso único, nível LIMITED.
 /// </summary>
 public sealed partial class ExplorerShell : IRamShell
 {
@@ -22,26 +24,19 @@ public sealed partial class ExplorerShell : IRamShell
     private static readonly TimeSpan ToolTimeout = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan StartWait = TimeSpan.FromSeconds(12);
 
-    public bool IsExplorerRunning()
-    {
-        var session = Process.GetCurrentProcess().SessionId;
-        var running = false;
-        foreach (var p in Process.GetProcessesByName("explorer"))
-        {
-            using (p)
-            {
-                try { running |= p.SessionId == session; }
-                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
-            }
-        }
-        return running;
-    }
+    /// <summary>Processos do Windows que rodam como o usuário da tela, sem administrador (de quem a identidade é emprestada).</summary>
+    private static readonly string[] UserProcesses = ["sihost", "ctfmon", "RuntimeBroker", "taskhostw", "TextInputHost"];
+
+    private static string ExplorerPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+
+    public bool IsExplorerRunning() => FindWindowW("Shell_TrayWnd", null) != 0;
 
     public bool ExitExplorer(TimeSpan wait)
     {
         var tray = FindWindowW("Shell_TrayWnd", null);
-        if (tray != 0)
-            PostMessageW(tray, ExitExplorerMessage, 0, 0);
+        if (tray == 0)
+            return true;
+        PostMessageW(tray, ExitExplorerMessage, 0, 0);
         var deadline = Environment.TickCount64 + (long)wait.TotalMilliseconds;
         while (IsExplorerRunning())
         {
@@ -56,25 +51,156 @@ public sealed partial class ExplorerShell : IRamShell
     {
         if (IsExplorerRunning())
             return;
+        string? firstError = null;
+        try { StartAsUser(ExplorerPath); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            firstError = ex.Message;
+            StartByTask(ExplorerPath);
+        }
+        if (WaitForTray())
+            return;
+        // A primeira forma abriu um processo mas a barra não apareceu: tenta pela tarefa agendada antes de desistir.
+        if (firstError is null)
+        {
+            StartByTask(ExplorerPath);
+            if (WaitForTray())
+                return;
+        }
+        throw new TimeoutException("a barra de tarefas não apareceu em 12 segundos");
+    }
+
+    private bool WaitForTray()
+    {
+        var deadline = Environment.TickCount64 + (long)StartWait.TotalMilliseconds;
+        while (!IsExplorerRunning())
+        {
+            if (Environment.TickCount64 >= deadline)
+                return false;
+            Thread.Sleep(250);
+        }
+        return true;
+    }
+
+    // ---------------- Abrir como o usuário da tela (sem administrador) ----------------
+
+    public void StartAsUser(string exePath)
+    {
+        var session = Process.GetCurrentProcess().SessionId;
+        var token = UserToken(session) ?? throw new InvalidOperationException("não achei um processo do Windows rodando como você");
+        try
+        {
+            var si = new StartupInfo { cb = Marshal.SizeOf<StartupInfo>(), lpDesktop = @"winsta0\default" };
+            // A linha de comando tem de ser um buffer que a função pode alterar (não uma string fixa do .NET).
+            var cmd = new System.Text.StringBuilder($"\"{exePath}\"");
+            if (!CreateProcessWithTokenW(token, 0, null, cmd, 0, 0, Path.GetDirectoryName(exePath), ref si, out var pi))
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            CloseHandle(pi.hThread);
+            CloseHandle(pi.hProcess);
+        }
+        finally
+        {
+            CloseHandle(token);
+        }
+    }
+
+    /// <summary>Cópia da identidade de um processo do usuário da tela que NÃO é administrador; null se nenhum servir.</summary>
+    private static nint? UserToken(int session)
+    {
+        foreach (var name in UserProcesses)
+        {
+            foreach (var p in Process.GetProcessesByName(name))
+            {
+                using (p)
+                {
+                    try
+                    {
+                        if (p.SessionId != session)
+                            continue;
+                        var process = OpenProcess(ProcessQueryLimitedInformation, false, p.Id);
+                        if (process == 0)
+                            continue;
+                        try
+                        {
+                            if (!OpenProcessToken(process, TokenDuplicate | TokenQuery | TokenAssignPrimary, out var token))
+                                continue;
+                            try
+                            {
+                                if (IsElevated(token))
+                                    continue;
+                                if (DuplicateTokenEx(token, TokenQuery | TokenDuplicate | TokenAssignPrimary | TokenAdjustDefault | TokenAdjustSessionId,
+                                        0, SecurityImpersonation, TokenPrimary, out var primary))
+                                    return primary;
+                            }
+                            finally { CloseHandle(token); }
+                        }
+                        finally { CloseHandle(process); }
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static bool IsElevated(nint token)
+    {
+        var size = sizeof(int);
+        var buffer = Marshal.AllocHGlobal(size);
+        try
+        {
+            return GetTokenInformation(token, TokenElevationClass, buffer, size, out _) && Marshal.ReadInt32(buffer) != 0;
+        }
+        finally { Marshal.FreeHGlobal(buffer); }
+    }
+
+    // ---------------- Navegador padrão ----------------
+
+    public string? DefaultBrowser()
+    {
+        foreach (var scheme in new[] { "https", "http" })
+        {
+            using var choice = Registry.CurrentUser.OpenSubKey($@"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\{scheme}\UserChoice");
+            if (choice?.GetValue("ProgId") is not string progId || progId.Length == 0)
+                continue;
+            using var command = Registry.ClassesRoot.OpenSubKey($@"{progId}\shell\open\command");
+            if (ExeFromCommand(command?.GetValue(null) as string) is { } exe && File.Exists(exe))
+                return exe;
+        }
+        return null;
+    }
+
+    /// <summary>O .exe de uma linha de comando do registro ("\"C:\...\chrome.exe\" --single-argument %1" vira o caminho).</summary>
+    public static string? ExeFromCommand(string? command)
+    {
+        if (string.IsNullOrWhiteSpace(command))
+            return null;
+        var c = Environment.ExpandEnvironmentVariables(command.Trim());
+        if (c.StartsWith('"'))
+        {
+            var end = c.IndexOf('"', 1);
+            return end > 1 ? c[1..end] : null;
+        }
+        var exe = c.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        return exe > 0 ? c[..(exe + 4)] : null;
+    }
+
+    // ---------------- Plano B: tarefa agendada (LIMITED, no nome do usuário da tela) ----------------
+
+    private static void StartByTask(string exePath)
+    {
         var user = InteractiveUser() ?? throw new InvalidOperationException("não achei o usuário que está na tela");
-        var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
         // Uma tarefa de sobra de uma queda anterior sairia do caminho: apaga antes de criar.
         ExternalTool.Run("schtasks.exe", Delete(), ToolTimeout);
         try
         {
-            var create = ExternalTool.Run("schtasks.exe", Create(user, explorer), ToolTimeout);
+            var create = ExternalTool.Run("schtasks.exe", Create(user, exePath), ToolTimeout);
             if (create.ExitCode != 0)
                 throw new InvalidOperationException($"o Windows recusou criar a tarefa de abertura ({Short(create)})");
             var run = ExternalTool.Run("schtasks.exe", ["/run", "/tn", TaskName], ToolTimeout);
             if (run.ExitCode != 0)
                 throw new InvalidOperationException($"o Windows recusou rodar a tarefa de abertura ({Short(run)})");
-            var deadline = Environment.TickCount64 + (long)StartWait.TotalMilliseconds;
-            while (!IsExplorerRunning())
-            {
-                if (Environment.TickCount64 >= deadline)
-                    throw new TimeoutException("o Explorer não apareceu em 12 segundos");
-                Thread.Sleep(250);
-            }
+            Thread.Sleep(1500);
         }
         finally
         {
@@ -111,12 +237,58 @@ public sealed partial class ExplorerShell : IRamShell
         finally { WTSFreeMemory(buffer); }
     }
 
+    // ---------------- Win32 ----------------
+
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+    private const uint TokenAssignPrimary = 0x1, TokenDuplicate = 0x2, TokenQuery = 0x8, TokenAdjustDefault = 0x80, TokenAdjustSessionId = 0x100;
+    private const int SecurityImpersonation = 2, TokenPrimary = 1, TokenElevationClass = 20;
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct StartupInfo
+    {
+        public int cb;
+        public string? lpReserved, lpDesktop, lpTitle;
+        public int dwX, dwY, dwXSize, dwYSize, dwXCountChars, dwYCountChars, dwFillAttribute, dwFlags;
+        public short wShowWindow, cbReserved2;
+        public nint lpReserved2, hStdInput, hStdOutput, hStdError;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ProcessInformation
+    {
+        public nint hProcess, hThread;
+        public int dwProcessId, dwThreadId;
+    }
+
     [LibraryImport("user32.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial nint FindWindowW(string? className, string? windowName);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool PostMessageW(nint window, uint message, nint wParam, nint lParam);
+
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int pid);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool OpenProcessToken(nint process, uint access, out nint token);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DuplicateTokenEx(nint token, uint access, nint attributes, int impersonation, int type, out nint newToken);
+
+    [LibraryImport("advapi32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetTokenInformation(nint token, int infoClass, nint info, int length, out int returned);
+
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool CreateProcessWithTokenW(nint token, int logonFlags, string? application, System.Text.StringBuilder commandLine,
+        int creationFlags, nint environment, string? currentDirectory, ref StartupInfo startupInfo, out ProcessInformation processInfo);
+
+    [LibraryImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool CloseHandle(nint handle);
 
     [LibraryImport("wtsapi32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -172,6 +172,7 @@ public sealed class RamModePlannerTests
     [InlineData("EventLog"), InlineData("PlugPlay"), InlineData("Power"), InlineData("Themes"), InlineData("cbdhsvc")]
     [InlineData("TabletInputService"), InlineData("WinDefend"), InlineData("RpcSs"), InlineData("nsi"), InlineData("NlaSvc")]
     [InlineData("HopToDesk"), InlineData("AnyDesk"), InlineData("LanmanWorkstation"), InlineData("BFE"), InlineData("mpssvc")]
+    [InlineData("CloudflareWARP"), InlineData("CodexSandboxService.OpenAI.Codex"), InlineData("CoworkVMService"), InlineData("XKWHardwareServices"), InlineData("seclogon")]
     public void ServiceList_NeverHasTheForbiddenOnes(string forbidden) =>
         Assert.DoesNotContain(RamModeRules.Services, s => s.Name.Equals(forbidden, StringComparison.OrdinalIgnoreCase));
 
@@ -180,7 +181,8 @@ public sealed class RamModePlannerTests
     {
         Assert.Equal(
             ["SysMain", "WSearch", "DiagTrack", "DoSvc", "BITS", "wuauserv", "WerSvc", "Spooler", "MapsBroker", "PcaSvc",
-             "XblGameSave", "XboxNetApiSvc", "XblAuthManager", "lfsvc"],
+             "XblGameSave", "XboxNetApiSvc", "XblAuthManager", "lfsvc",
+             "vgc", "Steam Client Service", "MSI_Center_Service", "MSI_Case_Service", "Mystic_Light_Service", "LightKeeperService"],
             RamModeRules.Services.Select(s => s.Name));
         Assert.All(RamModeRules.Services, s => Assert.DoesNotContain('\u2014', s.Reason + s.Display));
     }

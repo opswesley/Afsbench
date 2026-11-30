@@ -35,6 +35,9 @@ public sealed class RamModeViewTests
 
         public bool IsRunning(string name, string? path) => Procs.Any(p => p.Name == name);
         public void Reopen(ClosedApp app) => Calls.Add("reopen:" + app.ProcessName);
+        public string? BrowserPath { get; set; }
+        public string? DefaultBrowser() => BrowserPath;
+        public void StartAsUser(string exePath) => Calls.Add("start-user:" + Path.GetFileNameWithoutExtension(exePath));
         public bool IsExplorerRunning() => ExplorerRunning;
 
         public bool ExitExplorer(TimeSpan wait)
@@ -160,17 +163,18 @@ public sealed class RamModeViewTests
         Assert.False(m.Vm.IsOn);
     }
 
+    // Ao desligar nada reabre; o botão do navegador abre o navegador padrão como usuário comum.
     [Fact]
-    public async Task ReopenOption_IsSavedAndTurnsIntoReopeningOnOff()
+    public async Task TurnOff_DoesNotReopen_AndBrowserButtonOpensBrowser()
     {
         using var m = new Mundo();
-        Assert.False(m.Vm.ReopenOnOff);
-        m.Vm.ReopenOnOff = true;
-        Assert.True(m.Settings.Load().RamMode.ReopenOnOff);
-
         await m.Vm.ToggleCommand.ExecuteAsync(null);
         await m.Vm.ToggleCommand.ExecuteAsync(null);
-        Assert.Contains("reopen:chrome", m.Pc.Calls);
+        Assert.DoesNotContain(m.Pc.Calls, c => c.StartsWith("reopen:"));
+        m.Pc.BrowserPath = @"C:\Users\Lucas\AppData\chrome\chrome.exe";
+        await m.Vm.OpenBrowserCommand.ExecuteAsync(null);
+        Assert.Contains("start-user:chrome", m.Pc.Calls);
+        Assert.False(m.Vm.IsBusy);
     }
 
     [Fact]

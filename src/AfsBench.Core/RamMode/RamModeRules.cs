@@ -18,6 +18,8 @@ public static class RamModeRules
         "RiotClientServices", "RiotClientUx", "RiotClientCrashHandler", "LeagueClient", "LeagueClientUx", "LeagueClientUxRender",
         "Riot Client", "Battle.net", "Agent", "EADesktop", "EABackgroundService", "Ubisoft Connect", "UbisoftConnect", "upc",
         "GalaxyClient", "XboxPcApp",
+        // Anti-cheat de outro jogo (Vanguard, do Valorant): o jogo do Modo RAM não usa.
+        "vgtray",
     };
 
     private static readonly (string Reason, string[] Names)[] ExtraGroups =
@@ -137,5 +139,14 @@ public static class RamModeRules
         new("XboxNetApiSvc", "Xbox: rede", "Rede do Xbox; não serve a um jogo avulso."),
         new("XblAuthManager", "Xbox: login", "Login do Xbox; não serve a um jogo avulso (jogo da Xbox ou do Game Pass precisa dele)."),
         new("lfsvc", "Localização", "Serviço de localização geográfica do Windows."),
+        // Serviços de outros programas que rodam por trás sem precisar (conferidos no PC do Lucas em 30/11). Também só
+        // param: voltam ao desligar o modo ou ao reiniciar. Ficam de fora de propósito: Cloudflare WARP (VPN), os do
+        // Claude e do Codex, o HopToDesk (acesso remoto) e serviços desconhecidos.
+        new("vgc", "Vanguard (anti-cheat do Valorant)", "Só serve para jogos da Riot; o Valorant liga de novo quando abrir."),
+        new("Steam Client Service", "Serviço da Steam", "Serve à Steam, que o modo fecha."),
+        new("MSI_Center_Service", "MSI Center", "Programa da MSI que fica rodando por trás."),
+        new("MSI_Case_Service", "MSI Center: gabinete", "Controle do gabinete pelo MSI Center; as luzes ficam como estão."),
+        new("Mystic_Light_Service", "MSI Mystic Light (luzes)", "Controle das luzes RGB; elas ficam no último efeito."),
+        new("LightKeeperService", "MSI LightKeeper (luzes)", "Guarda o efeito das luzes RGB; elas ficam como estão."),
     ];
 }

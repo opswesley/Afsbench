@@ -26,6 +26,7 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
     public bool ExplorerWillExit { get; set; } = true;
     public bool StartExplorerThrows { get; set; }
     public bool ReopenThrows { get; set; }
+    public string? BrowserPath { get; set; }
     public long Total { get; set; } = 16 * Gb;
     public long Available { get; set; } = 8 * Gb;
     public long PurgeFreesBytes { get; set; } = Gb;
@@ -75,6 +76,10 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
             throw new InvalidOperationException("tarefa recusada");
         ExplorerRunning = true;
     }
+
+    public string? DefaultBrowser() => BrowserPath;
+
+    public void StartAsUser(string exePath) => Calls.Add("start-user:" + Path.GetFileNameWithoutExtension(exePath));
 
     public RamServiceState? State(string name) => ServiceStates.GetValueOrDefault(name);
 

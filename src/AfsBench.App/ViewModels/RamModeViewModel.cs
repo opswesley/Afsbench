@@ -21,7 +21,6 @@ public sealed partial class RamModeViewModel : ObservableObject
     private readonly IRamMemory memory;
     private readonly Action<Action> post;
     private readonly Action<string, RamModeReport>? log;
-    private bool loading;
 
     public RamModeViewModel(RamModeSession session, SettingsStore settings, IRamMemory memory, Action<Action> post,
         string? startupMessage = null, Action<string, RamModeReport>? log = null)
@@ -31,12 +30,9 @@ public sealed partial class RamModeViewModel : ObservableObject
         this.memory = memory;
         this.post = post;
         this.log = log;
-        loading = true;
         var s = settings.Load().RamMode;
         foreach (var e in s.Exceptions)
             Exceptions.Add(e);
-        ReopenOnOff = s.ReopenOnOff;
-        loading = false;
         IsOn = session.IsOn;
         Message = startupMessage;
         session.Changed += () => post(RefreshStatus);
@@ -65,7 +61,6 @@ public sealed partial class RamModeViewModel : ObservableObject
     [ObservableProperty] public partial bool PreviewBusy { get; private set; }
     [ObservableProperty] public partial string? NewException { get; set; }
     [ObservableProperty] public partial string? SelectedRunning { get; set; }
-    [ObservableProperty] public partial bool ReopenOnOff { get; set; }
 
     public string ToggleText => IsOn ? "Desligar Modo RAM" : "Ligar Modo RAM";
     public string Title => IsOn ? "Modo RAM ligado" : "Modo RAM desligado";
@@ -73,12 +68,6 @@ public sealed partial class RamModeViewModel : ObservableObject
     public string Subtitle => IsOn
         ? "Só o jogo e a sua live ficam abertos. Tudo volta ao normal quando você desligar aqui ou fechar o AfsBench."
         : "Fecha os programas, o Explorer e serviços pesados do Windows para o PC rodar só o jogo. Volta tudo ao desligar.";
-
-    partial void OnReopenOnOffChanged(bool value)
-    {
-        if (!loading)
-            SaveSettings(s => s with { ReopenOnOff = value });
-    }
 
     private void SaveSettings(Func<RamModeSettings, RamModeSettings> change)
     {
@@ -189,6 +178,15 @@ public sealed partial class RamModeViewModel : ObservableObject
         log?.Invoke("Explorer recarregado", report);
         Show(report, "");
     }, ShowError, "recarregar o Explorer", busy => IsBusy = busy);
+
+    /// <summary>Abre o navegador padrão como usuário comum; com o modo ligado, ele não é fechado de novo.</summary>
+    [RelayCommand]
+    private Task OpenBrowserAsync() => ScreenOperation.RunAsync(async () =>
+    {
+        var report = await Task.Run(session.OpenBrowser);
+        log?.Invoke("Navegador", report);
+        Show(report, "");
+    }, ShowError, "abrir o navegador", busy => IsBusy = busy);
 
     private void Show(RamModeReport report, string prefix)
     {
