@@ -13,6 +13,21 @@ public sealed class RamModePlannerTests
 
     private static IEnumerable<string> Closed(RamPlan plan) => plan.Close.Select(c => c.Name);
 
+    // Peças que as IAs rodam por trás (achadas na prévia real do PC do Lucas): nunca fecham, senão o Claude e o Codex caem.
+    [Theory]
+    [InlineData("bun", @"C:\Users\Lucas\AppData\Local\Microsoft\WinGet\Packages\Oven-sh.Bun\bun.exe")]
+    [InlineData("uv", @"C:\Users\Lucas\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv\uv.exe")]
+    [InlineData("uvx", @"C:\Users\Lucas\AppData\Local\Microsoft\WinGet\Packages\astral-sh.uv\uvx.exe")]
+    [InlineData("chroma-mcp", @"C:\Users\Lucas\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Local\uv\cache\Scripts\chroma-mcp.exe")]
+    [InlineData("node_repl", @"C:\Program Files\WindowsApps\OpenAI.Codex_26.1120.6357.0_x64__2p2nqsd0c76g0\app\resources\cua_node\bin\node_repl.exe")]
+    [InlineData("sleep", @"C:\Program Files\Git\usr\bin\sleep.exe")]
+    public void AiBackgroundTools_NeverClose(string name, string path)
+    {
+        var plan = RamModePlanner.Plan([P(name, path)], Ctx(), []);
+        Assert.Empty(plan.Close);
+        Assert.Equal(RamKeepKind.Protected, Assert.Single(plan.Kept).Kind);
+    }
+
     [Fact]
     public void OrdinaryApps_Close_IncludingLaunchersChatAndBrowsers()
     {

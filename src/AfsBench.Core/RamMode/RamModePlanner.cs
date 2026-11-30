@@ -79,6 +79,8 @@ public static class RamModePlanner
                 Keep(name, "Está nas suas exceções.", RamKeepKind.Exception);
             else if (RamModeRules.KeepReason(name) is { } why)
                 Keep(name, why, RamKeepKind.Protected);
+            else if (RamModeRules.KeepReasonForPath(p.Path) is { } whyPath)
+                Keep(name, whyPath, RamKeepKind.Protected);
             else
             {
                 var key = (name.ToLowerInvariant(), p.Path.ToLowerInvariant());

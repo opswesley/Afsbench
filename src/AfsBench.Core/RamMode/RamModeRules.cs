@@ -30,7 +30,39 @@ public static class RamModeRules
         ("Acesso remoto: fechar corta o controle do PC de longe.",
             ["HopToDesk", "AnyDesk", "Parsec", "parsecd", "TeamViewer", "RustDesk"]),
         ("Áudio da live (Voicemeeter): fechar muda o som na hora.", ["voicemeeter", "voicemeeter8", "voicemeeter8x64", "voicemeeterpro"]),
+        ("Ferramenta que as IAs usam por trás (Claude e Codex rodam comandos e a memória com ela): fechar derruba o assistente.",
+            ["bun", "uv", "uvx", "node_repl", "deno"]),
     ];
+
+    /// <summary>
+    /// Pastas cujos programas nunca fecham, qualquer que seja o nome: tudo o que o Claude, o Codex e o ChatGPT instalam
+    /// e rodam por trás (servidores de memória, ferramentas, o próprio shell do Git que eles usam).
+    /// </summary>
+    private static readonly (string Part, string Reason)[] KeepFolders =
+    [
+        (@"\Packages\Claude_", "Peça do Claude (roda por trás dele): fechar derruba o assistente."),
+        (@"\WindowsApps\Claude_", "Peça do Claude (roda por trás dele): fechar derruba o assistente."),
+        (@"\AnthropicClaude\", "Peça do Claude (roda por trás dele): fechar derruba o assistente."),
+        (@"\.claude\", "Peça do Claude (roda por trás dele): fechar derruba o assistente."),
+        (@"\.claude-mem\", "Memória do Claude: fechar derruba o assistente."),
+        (@"\WindowsApps\OpenAI.", "Peça do Codex ou do ChatGPT (roda por trás): fechar derruba o assistente."),
+        (@"\Packages\OpenAI.", "Peça do Codex ou do ChatGPT (roda por trás): fechar derruba o assistente."),
+        (@"\.codex\", "Peça do Codex (roda por trás dele): fechar derruba o assistente."),
+        (@"\Git\usr\bin\", "Ferramenta do Git que as IAs usam para trabalhar: fechar interrompe o que estiver rodando."),
+        (@"\Git\bin\", "Ferramenta do Git que as IAs usam para trabalhar: fechar interrompe o que estiver rodando."),
+        (@"\Git\mingw64\", "Ferramenta do Git que as IAs usam para trabalhar: fechar interrompe o que estiver rodando."),
+    ];
+
+    /// <summary>Por que um programa nunca fecha pela pasta onde está; null quando a pasta não protege.</summary>
+    public static string? KeepReasonForPath(string? path)
+    {
+        if (string.IsNullOrEmpty(path))
+            return null;
+        foreach (var (part, why) in KeepFolders)
+            if (path.Contains(part, StringComparison.OrdinalIgnoreCase))
+                return why;
+        return null;
+    }
 
     /// <summary>Começos de nome que também ficam abertos (os ajudantes de cada programa: claude-helper, TeamViewer_Desktop...).</summary>
     private static readonly (string Prefix, string Reason)[] Prefixes =

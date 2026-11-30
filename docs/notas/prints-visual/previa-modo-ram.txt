@@ -1,0 +1,102 @@
+VAI FECHAR:
+  Discord  (891 MB, 6 proc)  C:\Users\Lucas\AppData\Local\Discord\app-1.0.9270\Discord.exe
+  Spotify  (886 MB, 6 proc)  C:\Users\Lucas\AppData\Roaming\Spotify\Spotify.exe
+  msedge  (861 MB, 17 proc)  C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+  steamwebhelper  (552 MB, 6 proc)  Z:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe
+  steam  (352 MB, 1 proc)  Z:\Program Files (x86)\Steam\steam.exe
+  TranslucentTB  (75 MB, 1 proc)  C:\Program Files\WindowsApps\28017CharlesMilette.TranslucentTB_2026.4.0.0_x64__v826wp6bftszj\TranslucentTB.exe
+  wallpaper64  (58 MB, 1 proc)  Z:\Program Files (x86)\Steam\steamapps\common\wallpaper_engine\wallpaper64.exe
+TOTAL: 3678 MB
+VAI PARAR:
+  SysMain (pré-carregamento)
+  Busca do Windows (indexação)
+  Telemetria
+  Downloads em segundo plano
+  Impressão
+SERVIÇOS PULADOS:
+  Otimização de Entrega: já está parado
+  Windows Update: já está parado
+  Relatório de erros: não existe neste Windows
+  Mapas baixados: já está parado
+  Assistente de compatibilidade: já está parado
+  Xbox: jogos salvos na nuvem: já está parado
+  Xbox: rede: já está parado
+  Xbox: login: já está parado
+  Localização: já está parado
+FICA ABERTO:
+  [System] backgroundTaskHost: Parte do Windows.
+  [System] CC_Engine_x64: Serviço ou outra sessão do Windows.
+  [System] cmd: Parte do Windows.
+  [System] codex-windows-sandbox-service: Serviço ou outra sessão do Windows.
+  [System] conhost: Serviço ou outra sessão do Windows.
+  [System] cowork-svc: Serviço ou outra sessão do Windows.
+  [System] CrossDeviceResume: Parte do Windows.
+  [System] csrss: Serviço ou outra sessão do Windows.
+  [System] ctfmon: O Windows não deixa ver onde este programa está; por segurança fica aberto.
+  [System] DiscordSystemHelper: O Windows não deixa ver onde este programa está; por segurança fica aberto.
+  [System] dllhost: Parte do Windows.
+  [System] dwm: O Windows não deixa ver onde este programa está; por segurança fica aberto.
+  [System] explorer: Parte do Windows.
+  [System] fontdrvhost: Serviço ou outra sessão do Windows.
+  [System] HopToDesk: Serviço ou outra sessão do Windows.
+  [System] Idle: Serviço ou outra sessão do Windows.
+  [System] LEDKeeper2: O Windows não deixa ver onde este programa está; por segurança fica aberto.
+  [System] LightKeeperService: Serviço ou outra sessão do Windows.
+  [System] LsaIso: Serviço ou outra sessão do Windows.
+  [System] lsass: Serviço ou outra sessão do Windows.
+  [System] Memory Compression: Serviço ou outra sessão do Windows.
+  [System] MicrosoftEdgeUpdate: Serviço ou outra sessão do Windows.
+  [System] MSI.CentralServer: Serviço ou outra sessão do Windows.
+  [System] MSI.TerminalServer: O Windows não deixa ver onde este programa está; por segurança fica aberto.
+  [System] MSI_Case_Service: Serviço ou outra sessão do Windows.
+  [System] MSI_Central_Service: Serviço ou outra sessão do Windows.
+  [System] Mystic_Light_Service: Serviço ou outra sessão do Windows.
+  [System] NVDisplay.Container: Serviço ou outra sessão do Windows.
+  [System] Registry: Serviço ou outra sessão do Windows.
+  [System] RuntimeBroker: Parte do Windows.
+  [System] SearchHost: Parte do Windows.
+  [System] SearchIndexer: Serviço ou outra sessão do Windows.
+  [System] Secure System: Serviço ou outra sessão do Windows.
+  [System] SecurityHealthService: Serviço ou outra sessão do Windows.
+  [System] services: Serviço ou outra sessão do Windows.
+  [System] ShellExperienceHost: Parte do Windows.
+  [System] ShellHost: Parte do Windows.
+  [System] sihost: Parte do Windows.
+  [System] smss: Serviço ou outra sessão do Windows.
+  [System] spoolsv: Serviço ou outra sessão do Windows.
+  [System] StartMenuExperienceHost: Parte do Windows.
+  [System] steamservice: Serviço ou outra sessão do Windows.
+  [System] svchost: Serviço ou outra sessão do Windows.
+  [System] System: Serviço ou outra sessão do Windows.
+  [System] taskhostw: Parte do Windows.
+  [System] TextInputHost: Parte do Windows.
+  [System] wallpaperservice64: Serviço ou outra sessão do Windows.
+  [System] warp-svc: Serviço ou outra sessão do Windows.
+  [System] wininit: Serviço ou outra sessão do Windows.
+  [System] winlogon: O Windows não deixa ver onde este programa está; por segurança fica aberto.
+  [System] WmiApSrv: Serviço ou outra sessão do Windows.
+  [System] WmiPrvSE: Serviço ou outra sessão do Windows.
+  [System] WUDFHost: Serviço ou outra sessão do Windows.
+  [System] XKWHardwareServices: Serviço ou outra sessão do Windows.
+  [Self] AfsBench.Windows.Tests: O próprio AfsBench.
+  [Protected] bash: Ferramentas de programação (o Claude usa para trabalhar no PC): fechar interrompe o que estiver rodando.
+  [Protected] bun: Ferramenta que as IAs usam por trás (Claude e Codex rodam comandos e a memória com ela): fechar derruba o assistente.
+  [Protected] ChatGPT: Programa de IA (Claude, Codex, ChatGPT): fechar derruba o assistente que está trabalhando.
+  [Protected] chroma-mcp: Peça do Claude (roda por trás dele): fechar derruba o assistente.
+  [Protected] claude: Programa de IA (Claude, Codex, ChatGPT): fechar derruba o assistente que está trabalhando.
+  [Protected] Cloudflare WARP: VPN: fechar derruba a conexão protegida no meio da live.
+  [Protected] codex: Programa de IA (Claude, Codex, ChatGPT): fechar derruba o assistente que está trabalhando.
+  [Protected] codex-code-mode-host: Programa de IA (Codex): fechar derruba o assistente que está trabalhando.
+  [Protected] codex-computer-use-swift: Programa de IA (Codex): fechar derruba o assistente que está trabalhando.
+  [Protected] dotnet: Ferramentas de programação (o Claude usa para trabalhar no PC): fechar interrompe o que estiver rodando.
+  [Protected] msedgewebview2: Peça que vários programas usam para mostrar as telas deles (launchers, Widgets, Teams): fechar quebra esses programas.
+  [Protected] node: Ferramentas de programação (o Claude usa para trabalhar no PC): fechar interrompe o que estiver rodando.
+  [Protected] node_repl: Ferramenta que as IAs usam por trás (Claude e Codex rodam comandos e a memória com ela): fechar derruba o assistente.
+  [Protected] pwsh: Parte do Windows: fechar pode travar a tela, o som ou o PC.
+  [Protected] python: Ferramentas de programação (o Claude usa para trabalhar no PC): fechar interrompe o que estiver rodando.
+  [Protected] serena: Ferramentas de programação (o Claude usa para trabalhar no PC): fechar interrompe o que estiver rodando.
+  [Protected] sleep: Ferramenta do Git que as IAs usam para trabalhar: fechar interrompe o que estiver rodando.
+  [Protected] uv: Ferramenta que as IAs usam por trás (Claude e Codex rodam comandos e a memória com ela): fechar derruba o assistente.
+  [Protected] uvx: Ferramenta que as IAs usam por trás (Claude e Codex rodam comandos e a memória com ela): fechar derruba o assistente.
+  [Protected] VBCSCompiler: Ferramentas de programação (o Claude usa para trabalhar no PC): fechar interrompe o que estiver rodando.
+  [Protected] vgtray: Loja, launcher ou anti-cheat: fechar pode derrubar o jogo aberto ou impedir de entrar na partida.
