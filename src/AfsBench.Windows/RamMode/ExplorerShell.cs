@@ -11,9 +11,9 @@ namespace AfsBench.Windows.RamMode;
 /// depois de sair, o processo pode continuar vivo segurando janelas de pasta, e isso não é a barra.
 /// <b>Fechar</b>: manda WM_USER+436 (0x5B4) para a barra, o jeito oficial de "Sair do Explorer" (o mesmo de
 /// Ctrl+Shift+clique na barra de tarefas): o Winlogon não a reabre sozinho, ao contrário de encerrar o processo.
-/// <b>Abrir</b>: o AfsBench roda como administrador e um Explorer aberto direto por ele herdaria isso. Por isso abre
-/// como o usuário da tela, com a identidade de um processo do Windows que sempre roda como ele (sihost), do mesmo jeito
-/// que o Windows faz; se isso falhar, por uma tarefa agendada de uso único, nível LIMITED.
+/// <b>Abrir o Explorer</b>: como o Gerenciador de Tarefas faz (o próprio explorer.exe se reabre sem administrador; ver
+/// <see cref="StartExplorer"/>), com uma tarefa agendada LIMITED de reserva. <b>Abrir outros programas</b> (o navegador):
+/// com a identidade de um processo do Windows que sempre roda como o usuário da tela (sihost), sem administrador.
 /// </summary>
 public sealed partial class ExplorerShell : IRamShell
 {
@@ -37,6 +37,25 @@ public sealed partial class ExplorerShell : IRamShell
         if (tray == 0)
             return true;
         PostMessageW(tray, ExitExplorerMessage, 0, 0);
+        if (WaitTrayGone(wait))
+            return true;
+        // Barra travada (não responde nem ao pedido de sair): encerra o processo dela. O Windows reabre um Explorer
+        // novo e funcionando sozinho nesse caso, que é o que o "Recarregar" quer.
+        if (IsHungAppWindow(tray) && GetWindowThreadProcessId(tray, out var pid) != 0 && pid != 0)
+        {
+            try
+            {
+                using var p = Process.GetProcessById((int)pid);
+                p.Kill();
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            return WaitTrayGone(TimeSpan.FromSeconds(3)) || FindWindowW("Shell_TrayWnd", null) != tray;
+        }
+        return false;
+    }
+
+    private bool WaitTrayGone(TimeSpan wait)
+    {
         var deadline = Environment.TickCount64 + (long)wait.TotalMilliseconds;
         while (IsExplorerRunning())
         {
@@ -47,26 +66,29 @@ public sealed partial class ExplorerShell : IRamShell
         return true;
     }
 
+    /// <summary>
+    /// Abre o Explorer do mesmo jeito que o Gerenciador de Tarefas ("Executar nova tarefa > explorer"): o explorer.exe,
+    /// quando percebe que foi aberto por um programa administrador e não há barra de tarefas, se reabre sozinho como
+    /// usuário comum, pelo caminho do próprio Windows (conferido no PC do Lucas em 30/11: o Explorer que funcionou ficou
+    /// sem administrador e o processo que o abriu sumiu). Abrir com a identidade emprestada do sihost criava um Explorer
+    /// com a área de trabalho mas com a barra do Windows 11 travada, por isso não é usado para o Explorer.
+    /// </summary>
     public void StartExplorer()
     {
         if (IsExplorerRunning())
             return;
-        string? firstError = null;
-        try { StartAsUser(ExplorerPath); }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
-        {
-            firstError = ex.Message;
-            StartByTask(ExplorerPath);
-        }
+        using (Process.Start(new ProcessStartInfo(ExplorerPath)
+               {
+                   UseShellExecute = false,
+                   WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+               }))
+        { }
         if (WaitForTray())
             return;
-        // A primeira forma abriu um processo mas a barra não apareceu: tenta pela tarefa agendada antes de desistir.
-        if (firstError is null)
-        {
-            StartByTask(ExplorerPath);
-            if (WaitForTray())
-                return;
-        }
+        // A barra não apareceu: tenta pela tarefa agendada (nível LIMITED) antes de desistir.
+        StartByTask(ExplorerPath);
+        if (WaitForTray())
+            return;
         throw new TimeoutException("a barra de tarefas não apareceu em 12 segundos");
     }
 
@@ -266,6 +288,13 @@ public sealed partial class ExplorerShell : IRamShell
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool PostMessageW(nint window, uint message, nint wParam, nint lParam);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsHungAppWindow(nint window);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(nint window, out uint processId);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int pid);
