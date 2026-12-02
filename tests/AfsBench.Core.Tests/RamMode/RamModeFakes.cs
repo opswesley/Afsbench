@@ -60,10 +60,13 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
 
     public bool IsExplorerRunning() => ExplorerRunning;
 
-    public bool ExitExplorer(TimeSpan wait)
+    public bool? LastCloseAll { get; private set; }
+
+    public bool ExitExplorer(TimeSpan wait, bool closeAll = false)
     {
         Before?.Invoke("exit-explorer");
         Calls.Add("exit-explorer");
+        LastCloseAll = closeAll;
         if (ExplorerWillExit)
             ExplorerRunning = false;
         return !ExplorerRunning;
@@ -78,6 +81,8 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
     }
 
     public string? DefaultBrowser() => BrowserPath;
+
+    public void OpenFolder(string shellPath) => Calls.Add("open-folder:" + shellPath);
 
     public void StartAsUser(string exePath) => Calls.Add("start-user:" + Path.GetFileNameWithoutExtension(exePath));
 

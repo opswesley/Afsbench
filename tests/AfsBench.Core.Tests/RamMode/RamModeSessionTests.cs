@@ -156,6 +156,28 @@ public sealed class RamModeSessionTests : IDisposable
         Assert.True(pc.Calls.IndexOf("start:XblAuthManager") < pc.Calls.IndexOf("start:XblGameSave"));
     }
 
+    // Ligar fecha o Explorer por completo (pastas abertas também); o Recarregar não fecha as pastas.
+    [Fact]
+    public void TurnOn_ClosesEveryExplorer_ReloadKeepsFolders()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        Assert.True(pc.LastCloseAll);
+        pc.ExplorerRunning = true;
+        s.ReloadExplorer();
+        Assert.False(pc.LastCloseAll);
+    }
+
+    // Botão "Abrir Documentos": abre a pasta pelo Explorer mesmo com a barra fechada.
+    [Fact]
+    public void OpenDocuments_OpensThePersonalFolder()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        Assert.Empty(s.OpenDocuments().Warnings);
+        Assert.Contains("open-folder:shell:Personal", pc.Calls);
+    }
+
     // Reabrir no meio dava erro em vários programas: ao desligar, nada reabre (nem com a opção antiga ligada).
     [Fact]
     public void TurnOff_NeverReopensClosedApps()

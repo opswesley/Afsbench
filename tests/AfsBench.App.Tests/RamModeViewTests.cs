@@ -37,10 +37,11 @@ public sealed class RamModeViewTests
         public void Reopen(ClosedApp app) => Calls.Add("reopen:" + app.ProcessName);
         public string? BrowserPath { get; set; }
         public string? DefaultBrowser() => BrowserPath;
+        public void OpenFolder(string shellPath) => Calls.Add("open-folder:" + shellPath);
         public void StartAsUser(string exePath) => Calls.Add("start-user:" + Path.GetFileNameWithoutExtension(exePath));
         public bool IsExplorerRunning() => ExplorerRunning;
 
-        public bool ExitExplorer(TimeSpan wait)
+        public bool ExitExplorer(TimeSpan wait, bool closeAll = false)
         {
             Calls.Add("exit-explorer");
             ExplorerRunning = false;

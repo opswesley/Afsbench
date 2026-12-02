@@ -31,7 +31,7 @@ public sealed partial class ExplorerShell : IRamShell
 
     public bool IsExplorerRunning() => FindWindowW("Shell_TrayWnd", null) != 0;
 
-    public bool ExitExplorer(TimeSpan wait)
+    public bool ExitExplorer(TimeSpan wait, bool closeAll = false)
     {
         var tray = FindWindowW("Shell_TrayWnd", null);
         if (tray == 0)
@@ -41,7 +41,7 @@ public sealed partial class ExplorerShell : IRamShell
         if (WaitTrayGone(wait))
         {
             EndOldShell((int)shellPid);
-            return true;
+            return !closeAll || EndAllExplorers();
         }
         // Barra travada (não responde nem ao pedido de sair): encerra o processo dela. O Windows reabre um Explorer
         // novo e funcionando sozinho nesse caso, que é o que o "Recarregar" quer.
@@ -79,6 +79,39 @@ public sealed partial class ExplorerShell : IRamShell
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
+    /// <summary>
+    /// Modo RAM ligando: fecha todo explorer.exe que sobrou na sessão (pastas abertas também; a barra já saiu, então o
+    /// Windows não reabre nenhum) e confere que não ficou nenhum. true se não sobrou nenhum.
+    /// </summary>
+    private static bool EndAllExplorers()
+    {
+        var session = Process.GetCurrentProcess().SessionId;
+        var deadline = Environment.TickCount64 + 5000;
+        while (true)
+        {
+            var left = 0;
+            foreach (var p in Process.GetProcessesByName("explorer"))
+            {
+                using (p)
+                {
+                    try
+                    {
+                        if (p.SessionId != session)
+                            continue;
+                        left++;
+                        p.Kill();
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+                }
+            }
+            if (left == 0)
+                return true;
+            if (Environment.TickCount64 >= deadline)
+                return false;
+            Thread.Sleep(300);
+        }
+    }
+
     private bool WaitTrayGone(TimeSpan wait)
     {
         var deadline = Environment.TickCount64 + (long)wait.TotalMilliseconds;
@@ -102,9 +135,10 @@ public sealed partial class ExplorerShell : IRamShell
     {
         if (IsExplorerRunning())
             return;
-        // Sem barra na tela, todo explorer.exe sem pasta aberta é um "fantasma" da barra antiga: a barra nova trava se
-        // nascer com ele ainda vivo (visto no PC do Lucas em 02/12). Encerra antes de abrir.
-        CloseEmptyLeftovers(shellPid: 0, settle: false);
+        // Sem barra na tela, qualquer explorer.exe que sobrou atrapalha a barra nova: o "fantasma" da barra antiga a deixa
+        // travada (visto no PC do Lucas em 02/12) e uma janela de pasta viva faz o Windows abrir só uma pasta em vez da
+        // barra. Fecha todos antes de abrir (sem barra, o Windows não reabre nenhum sozinho).
+        EndAllExplorers();
         using (Process.Start(new ProcessStartInfo(ExplorerPath)
                {
                    UseShellExecute = false,
@@ -182,6 +216,21 @@ public sealed partial class ExplorerShell : IRamShell
             Thread.Sleep(250);
         }
         return true;
+    }
+
+    /// <summary>
+    /// Abre uma pasta ("shell:Personal" = Documentos) pelo explorer.exe, como o Gerenciador de Tarefas faria: o Explorer
+    /// se ajeita sozinho para rodar sem administrador. Com a barra fechada, o Windows às vezes traz a barra junto.
+    /// </summary>
+    public void OpenFolder(string shellPath)
+    {
+        var psi = new ProcessStartInfo(ExplorerPath)
+        {
+            UseShellExecute = false,
+            WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+        };
+        psi.ArgumentList.Add(shellPath);
+        using (Process.Start(psi)) { }
     }
 
     // ---------------- Abrir como o usuário da tela (sem administrador) ----------------

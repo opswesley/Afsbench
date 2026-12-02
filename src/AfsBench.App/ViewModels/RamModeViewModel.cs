@@ -179,6 +179,15 @@ public sealed partial class RamModeViewModel : ObservableObject
         Show(report, "");
     }, ShowError, "recarregar o Explorer", busy => IsBusy = busy);
 
+    /// <summary>Abre a pasta Documentos, mesmo com o Explorer fechado.</summary>
+    [RelayCommand]
+    private Task OpenDocumentsAsync() => ScreenOperation.RunAsync(async () =>
+    {
+        var report = await Task.Run(session.OpenDocuments);
+        log?.Invoke("Documentos", report);
+        Show(report, "");
+    }, ShowError, "abrir a pasta Documentos", busy => IsBusy = busy);
+
     /// <summary>Abre o navegador padrão como usuário comum; com o modo ligado, ele não é fechado de novo.</summary>
     [RelayCommand]
     private Task OpenBrowserAsync() => ScreenOperation.RunAsync(async () =>

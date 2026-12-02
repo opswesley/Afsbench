@@ -151,6 +151,9 @@
           <TextBlock Classes="small" Text="O botão ao lado fecha e abre o Explorer de novo como usuário comum. Funciona com o modo ligado ou desligado." />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Button Classes="soft" Content="Abrir Documentos" Command="{Binding OpenDocumentsCommand}"
+                  IsEnabled="{Binding !IsBusy}" Padding="18,14" FontSize="15"
+                  ToolTip.Tip="Abre a pasta Documentos com 1 clique, mesmo com o Explorer fechado." />
           <Button Classes="soft" Content="Abrir o navegador" Command="{Binding OpenBrowserCommand}"
                   IsEnabled="{Binding !IsBusy}" Padding="18,14" FontSize="15"
                   ToolTip.Tip="Abre o seu navegador padrão normalmente. Com o modo ligado, ele não é fechado de novo." />

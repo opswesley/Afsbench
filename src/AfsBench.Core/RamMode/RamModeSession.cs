@@ -37,13 +37,20 @@ public interface IRamShell
     bool IsExplorerRunning();
 
     /// <summary>Fecha pelo jeito oficial de "Sair do Explorer" (o Windows não o reabre sozinho). true se a barra sumiu.</summary>
-    bool ExitExplorer(TimeSpan wait);
+    /// <param name="closeAll">
+    /// true (ligar o Modo RAM): depois da barra, fecha todo explorer.exe que sobrar, inclusive pastas abertas, e só
+    /// diz que deu certo se nenhum ficou. false (Recarregar): pastas abertas ficam.
+    /// </param>
+    bool ExitExplorer(TimeSpan wait, bool closeAll = false);
 
     /// <summary>Abre o Explorer como o usuário da sessão, sem administrador. Lança se não conseguir.</summary>
     void StartExplorer();
 
     /// <summary>O .exe do navegador padrão do Windows; null se não achar.</summary>
     string? DefaultBrowser();
+
+    /// <summary>Abre uma pasta no Explorador de Arquivos ("shell:Personal" = Documentos), mesmo sem a barra. Lança se não conseguir.</summary>
+    void OpenFolder(string shellPath);
 
     /// <summary>Abre um programa como o usuário da sessão, sem administrador. Lança se não conseguir.</summary>
     void StartAsUser(string exePath);
@@ -233,7 +240,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
             {
                 journal.ClosedExplorer = true;
                 store.Save(journal);
-                if (shell.ExitExplorer(ExplorerWait))
+                if (shell.ExitExplorer(ExplorerWait, closeAll: true))
                     done.Add("Explorer fechado (barra de tarefas e área de trabalho)");
                 else
                 {
@@ -376,6 +383,20 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
             {
                 return new RamModeReport([], [$"Não deu para abrir o Explorer ({ex.Message}). Use Ctrl+Shift+Esc > Executar nova tarefa > explorer."]);
             }
+        }
+    }
+
+    /// <summary>Botão "Abrir Documentos": a pasta Documentos com 1 clique, mesmo com o Explorer fechado.</summary>
+    public RamModeReport OpenDocuments()
+    {
+        try
+        {
+            shell.OpenFolder("shell:Personal");
+            return new RamModeReport(["Pasta Documentos aberta"], []);
+        }
+        catch (Exception ex)
+        {
+            return new RamModeReport([], [$"Não deu para abrir a pasta Documentos ({ex.Message})."]);
         }
     }
 
