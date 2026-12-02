@@ -83,13 +83,55 @@ public sealed partial class ExplorerShell : IRamShell
                    WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Windows),
                }))
         { }
-        if (WaitForTray())
+        if (!WaitForTray())
+        {
+            // A barra não apareceu: tenta pela tarefa agendada (nível LIMITED) antes de desistir.
+            StartByTask(ExplorerPath);
+            if (!WaitForTray())
+                throw new TimeoutException("a barra de tarefas não apareceu em 12 segundos");
+        }
+        CloseEmptyLeftovers();
+    }
+
+    /// <summary>
+    /// Explorer que sobrou rodando por trás sem nenhuma janela na tela (o da barra antiga, ou o que abriu o novo e ficou
+    /// parado): só gasta memória e aparece em dobro no Gerenciador de Tarefas. Encerra esses; o da barra de agora e
+    /// qualquer um com uma pasta aberta ficam.
+    /// </summary>
+    private static void CloseEmptyLeftovers()
+    {
+        Thread.Sleep(1500); // o que abriu o novo costuma sair sozinho logo depois
+        var tray = FindWindowW("Shell_TrayWnd", null);
+        if (tray == 0 || GetWindowThreadProcessId(tray, out var shellPid) == 0)
             return;
-        // A barra não apareceu: tenta pela tarefa agendada (nível LIMITED) antes de desistir.
-        StartByTask(ExplorerPath);
-        if (WaitForTray())
-            return;
-        throw new TimeoutException("a barra de tarefas não apareceu em 12 segundos");
+        var session = Process.GetCurrentProcess().SessionId;
+        var withWindows = VisibleWindowOwners();
+        foreach (var p in Process.GetProcessesByName("explorer"))
+        {
+            using (p)
+            {
+                try
+                {
+                    if (p.Id == shellPid || p.SessionId != session || withWindows.Contains(p.Id))
+                        continue;
+                    p.Kill();
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            }
+        }
+    }
+
+    /// <summary>Processos que têm alguma janela visível na tela.</summary>
+    private static HashSet<int> VisibleWindowOwners()
+    {
+        var owners = new HashSet<int>();
+        EnumWindows((window, _) =>
+        {
+            if (IsWindowVisible(window) && GetWindowThreadProcessId(window, out var pid) != 0)
+                owners.Add((int)pid);
+            return true;
+        }, 0);
+        return owners;
     }
 
     private bool WaitForTray()
@@ -295,6 +337,15 @@ public sealed partial class ExplorerShell : IRamShell
 
     [LibraryImport("user32.dll")]
     private static partial uint GetWindowThreadProcessId(nint window, out uint processId);
+
+    private delegate bool EnumWindowsProc(nint window, nint param);
+
+    [DllImport("user32.dll")]
+    private static extern bool EnumWindows(EnumWindowsProc callback, nint param);
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool IsWindowVisible(nint window);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int pid);
