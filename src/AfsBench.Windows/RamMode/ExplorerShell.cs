@@ -36,9 +36,13 @@ public sealed partial class ExplorerShell : IRamShell
         var tray = FindWindowW("Shell_TrayWnd", null);
         if (tray == 0)
             return true;
+        GetWindowThreadProcessId(tray, out var shellPid);
         PostMessageW(tray, ExitExplorerMessage, 0, 0);
         if (WaitTrayGone(wait))
+        {
+            EndOldShell((int)shellPid);
             return true;
+        }
         // Barra travada (não responde nem ao pedido de sair): encerra o processo dela. O Windows reabre um Explorer
         // novo e funcionando sozinho nesse caso, que é o que o "Recarregar" quer.
         if (IsHungAppWindow(tray) && GetWindowThreadProcessId(tray, out var pid) != 0 && pid != 0)
@@ -52,6 +56,27 @@ public sealed partial class ExplorerShell : IRamShell
             return WaitTrayGone(TimeSpan.FromSeconds(3)) || FindWindowW("Shell_TrayWnd", null) != tray;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Depois de "Sair do Explorer" a barra some, mas o processo da barra antiga pode continuar vivo sem pasta nenhuma
+    /// aberta, só com janelas internas do Windows. Visto no PC do Lucas em 02/12: esse processo "fantasma" fazia a barra
+    /// nova travar, e só funcionava fechando os dois. Se ele não sair sozinho em 3 s e não tiver uma pasta aberta, é
+    /// encerrado (ele já saiu do papel de barra, então o Windows não o reabre).
+    /// </summary>
+    private static void EndOldShell(int pid)
+    {
+        if (pid == 0)
+            return;
+        try
+        {
+            using var p = Process.GetProcessById(pid);
+            if (p.WaitForExit(3000) || FolderWindowOwners().Contains(pid))
+                return;
+            p.Kill();
+            p.WaitForExit(3000);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
     }
 
     private bool WaitTrayGone(TimeSpan wait)
@@ -77,6 +102,9 @@ public sealed partial class ExplorerShell : IRamShell
     {
         if (IsExplorerRunning())
             return;
+        // Sem barra na tela, todo explorer.exe sem pasta aberta é um "fantasma" da barra antiga: a barra nova trava se
+        // nascer com ele ainda vivo (visto no PC do Lucas em 02/12). Encerra antes de abrir.
+        CloseEmptyLeftovers(shellPid: 0, settle: false);
         using (Process.Start(new ProcessStartInfo(ExplorerPath)
                {
                    UseShellExecute = false,
@@ -90,29 +118,36 @@ public sealed partial class ExplorerShell : IRamShell
             if (!WaitForTray())
                 throw new TimeoutException("a barra de tarefas não apareceu em 12 segundos");
         }
-        CloseEmptyLeftovers();
+        CloseEmptyLeftovers(shellPid: -1, settle: true);
     }
 
     /// <summary>
-    /// Explorer que sobrou rodando por trás sem nenhuma janela na tela (o da barra antiga, ou o que abriu o novo e ficou
-    /// parado): só gasta memória e aparece em dobro no Gerenciador de Tarefas. Encerra esses; o da barra de agora e
-    /// qualquer um com uma pasta aberta ficam.
+    /// Explorer que sobrou rodando por trás sem pasta aberta (o da barra antiga, ou o que abriu o novo e ficou parado):
+    /// gasta memória, aparece em dobro no Gerenciador de Tarefas e pode travar a barra nova. Encerra esses; o da barra
+    /// de agora e qualquer um com uma pasta aberta ficam. Janelas internas do Windows (como a ThumbnailDeviceHelperWnd,
+    /// que conta como "visível") não seguram o processo.
     /// </summary>
-    private static void CloseEmptyLeftovers()
+    private static void CloseEmptyLeftovers(int shellPid, bool settle)
     {
-        Thread.Sleep(1500); // o que abriu o novo costuma sair sozinho logo depois
-        var tray = FindWindowW("Shell_TrayWnd", null);
-        if (tray == 0 || GetWindowThreadProcessId(tray, out var shellPid) == 0)
-            return;
+        if (settle)
+            Thread.Sleep(1500); // o que abriu o novo costuma sair sozinho logo depois
+        // -1: o processo da barra que está na tela agora (fica); 0: não há barra, nenhum fica por ser a barra.
+        if (shellPid < 0)
+        {
+            var tray = FindWindowW("Shell_TrayWnd", null);
+            if (tray == 0 || GetWindowThreadProcessId(tray, out var trayPid) == 0)
+                return;
+            shellPid = (int)trayPid;
+        }
         var session = Process.GetCurrentProcess().SessionId;
-        var withWindows = VisibleWindowOwners();
+        var withFolders = FolderWindowOwners();
         foreach (var p in Process.GetProcessesByName("explorer"))
         {
             using (p)
             {
                 try
                 {
-                    if (p.Id == shellPid || p.SessionId != session || withWindows.Contains(p.Id))
+                    if (p.Id == shellPid || p.SessionId != session || withFolders.Contains(p.Id))
                         continue;
                     p.Kill();
                 }
@@ -121,13 +156,16 @@ public sealed partial class ExplorerShell : IRamShell
         }
     }
 
-    /// <summary>Processos que têm alguma janela visível na tela.</summary>
-    private static HashSet<int> VisibleWindowOwners()
+    /// <summary>Processos com uma pasta do Explorer aberta (janela "CabinetWClass", a do Explorador de Arquivos).</summary>
+    private static HashSet<int> FolderWindowOwners()
     {
         var owners = new HashSet<int>();
+        var name = new System.Text.StringBuilder(64);
         EnumWindows((window, _) =>
         {
-            if (IsWindowVisible(window) && GetWindowThreadProcessId(window, out var pid) != 0)
+            name.Clear();
+            if (GetClassNameW(window, name, name.Capacity) > 0 && name.ToString() == "CabinetWClass"
+                && GetWindowThreadProcessId(window, out var pid) != 0)
                 owners.Add((int)pid);
             return true;
         }, 0);
@@ -343,9 +381,8 @@ public sealed partial class ExplorerShell : IRamShell
     [DllImport("user32.dll")]
     private static extern bool EnumWindows(EnumWindowsProc callback, nint param);
 
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool IsWindowVisible(nint window);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassNameW(nint window, System.Text.StringBuilder className, int maxCount);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     private static partial nint OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, int pid);
