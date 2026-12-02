@@ -233,6 +233,29 @@ public sealed partial class ExplorerShell : IRamShell
         using (Process.Start(psi)) { }
     }
 
+    // ---------------- Regra do Windows que reabre o Explorer (AutoRestartShell) ----------------
+
+    private const string WinlogonKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
+
+    public int? HoldAutoRestart()
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(WinlogonKey, writable: true)
+            ?? throw new InvalidOperationException("não achei a configuração do Winlogon");
+        var previous = key.GetValue("AutoRestartShell") is int v ? v : (int?)null;
+        key.SetValue("AutoRestartShell", 0, RegistryValueKind.DWord);
+        return previous;
+    }
+
+    public void RestoreAutoRestart(int? previous)
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(WinlogonKey, writable: true)
+            ?? throw new InvalidOperationException("não achei a configuração do Winlogon");
+        if (previous is { } v)
+            key.SetValue("AutoRestartShell", v, RegistryValueKind.DWord);
+        else
+            key.DeleteValue("AutoRestartShell", throwOnMissingValue: false);
+    }
+
     // ---------------- Abrir como o usuário da tela (sem administrador) ----------------
 
     public void StartAsUser(string exePath)

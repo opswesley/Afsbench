@@ -38,6 +38,8 @@ public sealed class RamModeViewTests
         public string? BrowserPath { get; set; }
         public string? DefaultBrowser() => BrowserPath;
         public void OpenFolder(string shellPath) => Calls.Add("open-folder:" + shellPath);
+        public int? HoldAutoRestart() => 1;
+        public void RestoreAutoRestart(int? previous) { }
         public void StartAsUser(string exePath) => Calls.Add("start-user:" + Path.GetFileNameWithoutExtension(exePath));
         public bool IsExplorerRunning() => ExplorerRunning;
 

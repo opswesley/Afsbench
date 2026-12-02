@@ -168,6 +168,43 @@ public sealed class RamModeSessionTests : IDisposable
         Assert.False(pc.LastCloseAll);
     }
 
+    // O Windows reabria o Explorer na hora: com o modo ligado a regra fica desligada, e volta ao desligar.
+    [Fact]
+    public void AutoRestart_IsHeldWhileOn_AndRestoredOnOff()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        Assert.Equal(0, pc.AutoRestart);
+        Assert.Equal(1, store.Load()!.AutoRestartShell);
+        s.ReloadExplorer();
+        Assert.Equal(0, pc.AutoRestart); // recarregar com o modo ligado não devolve a regra
+        s.TurnOff();
+        Assert.Equal(1, pc.AutoRestart);
+    }
+
+    // Caiu com o modo ligado: na próxima abertura a regra volta ao valor de antes.
+    [Fact]
+    public void AutoRestart_IsRestoredAfterACrash()
+    {
+        using (var first = NewSession())
+            first.TurnOn();
+        Assert.Equal(0, pc.AutoRestart);
+        pc.ExplorerRunning = false;
+        using var second = NewSession();
+        second.TurnOff();
+        Assert.Equal(1, pc.AutoRestart);
+    }
+
+    // Recarregar com o modo desligado: a regra só fica desligada durante a troca.
+    [Fact]
+    public void Reload_WithModeOff_LeavesAutoRestartAsItWas()
+    {
+        using var s = NewSession();
+        s.ReloadExplorer();
+        Assert.Equal(1, pc.AutoRestart);
+        Assert.Contains("hold-autorestart", pc.Calls);
+    }
+
     // Botão "Abrir Documentos": abre a pasta pelo Explorer mesmo com a barra fechada.
     [Fact]
     public void OpenDocuments_OpensThePersonalFolder()
@@ -349,19 +386,22 @@ public sealed class RamModeSessionTests : IDisposable
         Assert.False(store.Exists);
     }
 
+    // Os passos do Explorer, sem os da regra AutoRestartShell (que envolvem a troca).
+    private List<string> ExplorerCalls() => [.. pc.Calls.Where(c => !c.EndsWith("-autorestart", StringComparison.Ordinal))];
+
     [Fact]
     public void ReloadExplorer_ClosesThenStarts_AndNeverStartsOnTopOfOneThatWontExit()
     {
         using var s = NewSession();
         var ok = s.ReloadExplorer();
-        Assert.Equal(["exit-explorer", "start-explorer"], pc.Calls);
+        Assert.Equal(["exit-explorer", "start-explorer"], ExplorerCalls());
         Assert.Empty(ok.Warnings);
 
         pc.Calls.Clear();
         pc.ExplorerRunning = true;
         pc.ExplorerWillExit = false;
         var bad = s.ReloadExplorer();
-        Assert.Equal(["exit-explorer"], pc.Calls);
+        Assert.Equal(["exit-explorer"], ExplorerCalls());
         Assert.Single(bad.Warnings);
     }
 
@@ -372,7 +412,7 @@ public sealed class RamModeSessionTests : IDisposable
         pc.StartExplorerThrows = true;
         using var s = NewSession();
         var report = s.ReloadExplorer();
-        Assert.Equal(["start-explorer"], pc.Calls);
+        Assert.Equal(["start-explorer"], ExplorerCalls());
         Assert.Contains("Ctrl+Shift+Esc", report.Warnings.Single());
     }
 

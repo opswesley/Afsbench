@@ -49,6 +49,15 @@ public interface IRamShell
     /// <summary>O .exe do navegador padrão do Windows; null se não achar.</summary>
     string? DefaultBrowser();
 
+    /// <summary>
+    /// Desliga a regra do Windows que reabre o Explorer quando ele é encerrado (AutoRestartShell) e devolve o valor de
+    /// antes (null = não existia). Sem isso, encerrar o Explorer faz o Windows reabri-lo na hora.
+    /// </summary>
+    int? HoldAutoRestart();
+
+    /// <summary>Devolve a regra AutoRestartShell ao valor anotado (null = apaga o valor, como era).</summary>
+    void RestoreAutoRestart(int? previous);
+
     /// <summary>Abre uma pasta no Explorador de Arquivos ("shell:Personal" = Documentos), mesmo sem a barra. Lança se não conseguir.</summary>
     void OpenFolder(string shellPath);
 
@@ -88,6 +97,10 @@ public sealed class RamModeJournal
     public DateTimeOffset StartedAt { get; set; }
     public long BaselineAvailableBytes { get; set; }
     public bool ClosedExplorer { get; set; }
+
+    /// <summary>A regra AutoRestartShell foi desligada pelo modo (e o valor de antes, para devolver).</summary>
+    public bool AutoRestartHeld { get; set; }
+    public int? AutoRestartShell { get; set; }
     public List<string> StoppedServices { get; set; } = [];
     public List<ClosedApp> ClosedApps { get; set; } = [];
 }
@@ -238,6 +251,10 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         {
             if (shell.IsExplorerRunning())
             {
+                // Enquanto o modo está ligado o Windows não pode reabrir o Explorer sozinho (no PC do Lucas, em 02/12,
+                // ele voltava na hora). O valor de antes vai para o registro antes de mudar.
+                journal.AutoRestartShell = shell.HoldAutoRestart();
+                journal.AutoRestartHeld = true;
                 journal.ClosedExplorer = true;
                 store.Save(journal);
                 if (shell.ExitExplorer(ExplorerWait, closeAll: true))
@@ -245,6 +262,8 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
                 else
                 {
                     journal.ClosedExplorer = false;
+                    shell.RestoreAutoRestart(journal.AutoRestartShell);
+                    journal.AutoRestartHeld = false;
                     store.Save(journal);
                     warnings.Add("O Explorer não fechou; ficou como estava.");
                 }
@@ -323,6 +342,15 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         {
             warnings.Add($"Explorer: não deu para abrir ({ex.Message}). Use o botão Recarregar o Explorer.");
         }
+        try
+        {
+            if (journal.AutoRestartHeld)
+                shell.RestoreAutoRestart(journal.AutoRestartShell);
+        }
+        catch (Exception ex)
+        {
+            warnings.Add($"Não deu para devolver a regra que reabre o Explorer ({ex.Message}).");
+        }
 
         var started = 0;
         foreach (var name in Enumerable.Reverse(journal.StoppedServices))
@@ -371,6 +399,26 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
     public RamModeReport ReloadExplorer()
     {
         lock (gate)
+        {
+            // Durante a troca o Windows não pode reabrir o Explorer por conta própria (abriria um segundo junto com o nosso).
+            int? previous;
+            try { previous = shell.HoldAutoRestart(); }
+            catch (Exception) { previous = null; }
+            try
+            {
+                return ReloadHeld();
+            }
+            finally
+            {
+                // Com o modo ligado a regra fica desligada (o valor de antes já é 0); sem o modo, volta como era.
+                try { shell.RestoreAutoRestart(previous); }
+                catch (Exception) { /* fica como está; o desligar do modo ou o reinício devolvem */ }
+            }
+        }
+    }
+
+    private RamModeReport ReloadHeld()
+    {
         {
             if (shell.IsExplorerRunning() && !shell.ExitExplorer(ExplorerWait))
                 return new RamModeReport([], ["A barra de tarefas não fechou; não abri outra por cima."]);

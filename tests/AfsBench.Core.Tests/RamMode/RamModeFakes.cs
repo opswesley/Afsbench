@@ -84,6 +84,23 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
 
     public void OpenFolder(string shellPath) => Calls.Add("open-folder:" + shellPath);
 
+    /// <summary>A regra AutoRestartShell de mentira (1 = o Windows reabre o Explorer, como vem de fábrica).</summary>
+    public int? AutoRestart { get; set; } = 1;
+
+    public int? HoldAutoRestart()
+    {
+        Calls.Add("hold-autorestart");
+        var previous = AutoRestart;
+        AutoRestart = 0;
+        return previous;
+    }
+
+    public void RestoreAutoRestart(int? previous)
+    {
+        Calls.Add("restore-autorestart");
+        AutoRestart = previous;
+    }
+
     public void StartAsUser(string exePath) => Calls.Add("start-user:" + Path.GetFileNameWithoutExtension(exePath));
 
     public RamServiceState? State(string name) => ServiceStates.GetValueOrDefault(name);
