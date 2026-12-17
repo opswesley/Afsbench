@@ -466,7 +466,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Afs.AccentA}" Text="Esconder modelos" IsVisible="{Binding GalleryOpen}" />
-                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Afs.AccentA}" Text="Ver os 31 modelos" IsVisible="{Binding !GalleryOpen}" />
+                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Afs.AccentA}" Text="{Binding Styles.Count, StringFormat='Ver os {0} modelos'}" IsVisible="{Binding !GalleryOpen}" />
                 </StackPanel>
               </Grid>
             </Button>

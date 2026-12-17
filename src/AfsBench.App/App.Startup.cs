@@ -78,6 +78,9 @@ public partial class App
                 });
             }
             log.LogInformation("Janela aberta em {Ms} ms desde o início do processo", Program.MsSinceProcessStart);
+            // Só para testes de tela: abre direto a galeria de modelos do overlay.
+            if (Environment.GetEnvironmentVariable("AFSBENCH_AUTOGALERIA") == "1")
+                Dispatcher.UIThread.Post(() => { games.Tab = "overlay"; games.GalleryOpen = true; });
             // Depois da janela: o resto liga em passos pequenos (sensores, jogos, USB, biblioteca, inventário), sem brigar pelo disco.
             BeginStaggeredStartup();
         };

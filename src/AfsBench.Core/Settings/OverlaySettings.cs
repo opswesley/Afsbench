@@ -19,10 +19,12 @@ public sealed partial record OverlaySettings
         "carbono", "pecas", "capsula", "arco", "rodape", "c3d", "vasas", "aovivo", "torre", "nave", "vidro-placa", "tatico", "bench", "synth", "build",
         // Modelos novos (dezembro de 2026), os que o dono escolheu na galeria.
         "mesa", "terminal", "labquadros", "placacpu", "tendencias", "placarfps", "tickador", "dockicones",
-        "aurora", "nascer", "fumaca", "polaroide", "pilulas",
+        "aurora",
+        // Escondidos até achar o defeito que derruba o programa ao abrir a galeria (nascer, fumaca, polaroide, pilulas: a conferir; geforcelarga: confirmado).
+        // "nascer", "fumaca", "polaroide", "pilulas",
         // Segunda galeria (dezembro de 2026).
         "linhatempo", "boletim", "geforcepainel", "geforcefaixa", "ryzenpainel", "ryzenfaixa", "verdevermelho", "radeonpainel", "placaprocunidos", "relatorio", "ficha", "planilha", "placaresportivo", "cartaoglass", "radar",
-        "geforcevertical", "geforcelarga", "radeonvertical", "radeonlarga", "placaciano", "placaambar",
+        "geforcevertical", /* "geforcelarga", */ "radeonvertical", "radeonlarga", "placaciano", "placaambar",
         "personalizado",
     ];
 

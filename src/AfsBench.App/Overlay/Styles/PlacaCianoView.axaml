@@ -31,7 +31,6 @@
         <Border Grid.Row="2" Grid.Column="1" Classes="ce" Margin="11,0,0,0"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="VRAM" /><TextBlock Name="VVram" Grid.Column="1" Classes="v" Text="-" /></Grid></Border>
       </Grid>
       <!-- Histórico de 30 s do FPS -->
-      <l:TendenciasLinha Height="48" Margin="0,8,0,0" Stroke="#26C6DA" MinSpan="30" Values="{Binding FpsHistory}" />
       <!-- Linhas opcionais: somem sem deixar vão -->
       <TextBlock Name="Logo" Margin="0,8,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" />
       <TextBlock Name="GameName" Classes="ex" Text="{Binding GameTitle}" />

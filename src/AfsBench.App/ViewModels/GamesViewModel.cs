@@ -181,6 +181,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     partial void OnShowLogoChanged(bool value) => SaveOverlay(o => o with { ShowLogo = value });
 
     private static List<OverlayStyleOption> BuildStyles(OverlaySettings o) => OverlaySettings.Styles
+        .Where(id => Environment.GetEnvironmentVariable("AFSBENCH_ESTILOS") is not { Length: > 0 } dev || dev.Split(',').Contains(id))
         .Select(id => new OverlayStyleOption(id, StyleNames[id]) { IsFavorite = o.Favorites.Contains(id), IsSelected = o.Style == id })
         .ToList();
 
