@@ -135,7 +135,6 @@
               </Button>
             </UniformGrid>
           </Border>
-          <TextBlock Classes="small" Text="{Binding VidroNote}" IsVisible="{Binding ShowVidroNote}" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Muted}" />
 
           <TextBlock Classes="h4" Text="Ambiente" />
           <ItemsControl ItemsSource="{Binding Cards}">
@@ -323,7 +322,6 @@
               </Button>
             </UniformGrid>
           </Border>
-          <TextBlock Classes="small" Text="{Binding VidroNote}" IsVisible="{Binding ShowVidroNote}" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Muted}" />
 
           <TextBlock Classes="h4" Text="Leitura dos sensores" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">

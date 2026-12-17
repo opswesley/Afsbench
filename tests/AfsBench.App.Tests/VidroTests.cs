@@ -54,10 +54,19 @@ public sealed class VidroTests
             Assert.Equal(Skins.VidroCampo, Pincel("Afs.Field").Color.A); // peças e campos: branco fraco
             Assert.Equal(Skins.VidroTexto(Ambientes.ParseHex(Ambientes.Get("noite", false).Text)), Pincel("Afs.Text").Color);
 
-            // Modo claro escolhido: o Vidro continua escuro (a cor da janela vem da versão escura do ambiente).
+            // Modo claro escolhido: o Vidro claro (película da cor clara do ambiente, cartão branco em degradê, fio preto fraco).
             ThemeManager.Apply("papel", "claro", systemIsLight: false);
-            Assert.Equal(Skins.VidroCartaoTopo, ((LinearGradientBrush)Rec("Skin.CardBg")).GradientStops[0].Color.A);
-            Assert.Equal(Skins.VidroTinta(Ambientes.ParseHex(Ambientes.Get("papel", false).Bg)).R, Pincel("Skin.WindowBg").Color.R);
+            Assert.Equal(Avalonia.Styling.ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
+            var fundoPapel = Ambientes.ParseHex(Ambientes.Get("papel", true).Bg);
+            Assert.Equal(fundoPapel.R, Pincel("Skin.WindowBg").Color.R);
+            Assert.Equal((byte)Math.Round(Skins.VidroJanelaAlphaClaro * 255), Pincel("Skin.WindowBg").Color.A);
+            var cartaoClaro = (LinearGradientBrush)Rec("Skin.CardBg");
+            Assert.Equal(Skins.VidroCartaoTopoClaro, cartaoClaro.GradientStops[0].Color.A);
+            Assert.Equal(Skins.VidroCartaoBaseClaro, cartaoClaro.GradientStops[1].Color.A);
+            Assert.Equal(Colors.White.R, cartaoClaro.GradientStops[0].Color.R);
+            Assert.Equal((Skins.VidroBordaCartaoClaro, (byte)0), (Pincel("Skin.CardBorder").Color.A, Pincel("Skin.CardBorder").Color.R)); // fio preto fraco
+            Assert.Equal(Skins.VidroCampoClaro, Pincel("Afs.Field").Color.A);
+            Assert.Equal(Ambientes.ParseHex(Ambientes.Get("papel", true).Text), Pincel("Afs.Text").Color); // texto escuro do tema claro, intocado
 
             // Outra skin: janela e cartões opacos de novo, e o modo claro escolhido volta a valer.
             SkinManager.Apply("macio");
@@ -81,7 +90,6 @@ public sealed class VidroTests
             Assert.Equal(255, Pincel("Skin.CardBg").Color.A);
             // O contorno vira a linha do ambiente, não o fio de luz.
             Assert.Equal(Ambientes.ParseHex(Ambientes.Get("noite", false).Line), Pincel("Skin.CardBorder").Color);
-            Assert.False(ThemeManager.ForcaEscuro("papel")); // sem transparência o modo escolhido vale
             Assert.True(ThemeManager.IsLight("papel", "claro", false));
             var w = new Window();
             VidroJanela.Aplicar(w);
@@ -125,55 +133,88 @@ public sealed class VidroTests
     }), TestContext.Current.CancellationToken);
 
     [Fact]
-    public Task ForcaEscuro_SoComOVidroAtivo_ENuncaNoPersonalizado() => TileTests.Sessao.Dispatch(() => MachineArtTests.ComTemaDeVerdade(() =>
+    public Task VidroRespeitaOModoEscolhido_ClaroEscuroESistema() => TileTests.Sessao.Dispatch(() => MachineArtTests.ComTemaDeVerdade(() =>
     {
         try
         {
-            // Skin Padrão: nada muda.
-            Assert.True(ThemeManager.IsLight("papel", "claro", false));
-            Assert.True(ThemeManager.IsLight("papel", "sistema", true));
             VidroJanela.SimularSuporte(true);
             SkinManager.Apply("vidro");
-            Assert.False(ThemeManager.IsLight("papel", "claro", false));
-            Assert.False(ThemeManager.IsLight("papel", "sistema", true));
+            Assert.True(ThemeManager.IsLight("papel", "claro", false));
+            Assert.False(ThemeManager.IsLight("papel", "escuro", true));
+            Assert.True(ThemeManager.IsLight("papel", "sistema", true));
+            ThemeManager.Apply("papel", "sistema", systemIsLight: true);
+            Assert.Equal(Avalonia.Styling.ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
+            ThemeManager.Apply("papel", "escuro", systemIsLight: true);
             Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
-            // Personalizado claro continua claro; modo leve e sem suporte voltam ao modo escolhido.
-            var antes = Ambientes.Custom;
-            try
-            {
-                Ambientes.Custom = antes with { Light = true };
-                Assert.True(ThemeManager.IsLight("personalizado", "escuro", false));
-            }
-            finally { Ambientes.Custom = antes; }
-            LightMode.Apply(true);
-            Assert.True(ThemeManager.IsLight("papel", "claro", false));
-            LightMode.Apply(false);
-            VidroJanela.SimularSuporte(false);
-            Assert.True(ThemeManager.IsLight("papel", "claro", false));
-            VidroJanela.SimularSuporte(true);
-            // Voltar à skin Padrão repinta o tema escolhido na hora.
+            // Trocar de skin repinta o mesmo tema: o Vidro claro vira cartão opaco comum e volta.
             ThemeManager.Apply("papel", "claro", systemIsLight: false);
             SkinManager.Apply("padrao");
             Assert.Equal(Avalonia.Styling.ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
             Assert.Equal(Ambientes.ParseHex(Ambientes.Get("papel", true).Bg), Pincel("Afs.Bg").Color);
+            Assert.Equal(Ambientes.ParseHex(Ambientes.Get("papel", true).Field), Pincel("Afs.Field").Color); // sem sobra do vidro
         }
         finally { Restaurar(); }
     }), TestContext.Current.CancellationToken);
 
     [Fact]
-    public void AjustesMostraAvisoDoVidro_SoComVidroEAmbientePronto()
+    public void Ajustes_SemAvisoDeVersaoEscura_EDescricaoDaSkinNova()
     {
         var vm = new AfsBench.App.ViewModels.SettingsPanelViewModel(new AfsBench.Core.Settings.AppSettings(), (_, _) => { }, _ => { }) { SkinPreview = _ => { } };
-        Assert.False(vm.ShowVidroNote);
+        Assert.Null(typeof(AfsBench.App.ViewModels.SettingsPanelViewModel).GetProperty("VidroNote"));
+        Assert.Null(typeof(AfsBench.App.ViewModels.SettingsPanelViewModel).GetProperty("ShowVidroNote"));
         vm.ChooseSkin("vidro");
-        Assert.True(vm.ShowVidroNote);
-        Assert.Equal("A skin Vidro usa sempre a versão escura.", vm.VidroNote);
-        vm.Choose("personalizado");
-        Assert.False(vm.ShowVidroNote);
-        vm.Choose("papel");
-        Assert.True(vm.ShowVidroNote);
-        vm.ChooseSkin("macio");
-        Assert.False(vm.ShowVidroNote);
+        Assert.Equal("Janela transparente com desfoque, nas versões clara e escura (a barra de cima é sempre escura). Precisa de Windows 11. Com o Modo leve ligado fica sem transparência.", Skins.Vidro.Description);
+    }
+
+    // A barra de título escura é só do Vidro (nos dois temas); as outras skins e o modo leve ficam com a barra normal.
+    [Fact]
+    public Task BarraDeTitulo_EscuraSoNoVidro_NosDoisTemas() => TileTests.Sessao.Dispatch(() => MachineArtTests.ComTemaDeVerdade(() =>
+    {
+        try
+        {
+            VidroJanela.SimularSuporte(true);
+            foreach (var (amb, modo) in new[] { ("noite", "escuro"), ("papel", "claro") })
+            {
+                SkinManager.Apply("padrao");
+                ThemeManager.Apply(amb, modo, systemIsLight: false);
+                Assert.Equal(Colors.Transparent, Pincel("Skin.TitleBarBg").Color);
+                Assert.Equal(Pincel("Afs.Text").Color, Pincel("Skin.TitleBarFg").Color);
+                SkinManager.Apply("vidro");
+                var fundo = Pincel("Skin.TitleBarBg").Color;
+                Assert.Equal((Skins.VidroBarraAlpha, (byte)0, (byte)0, (byte)0), (fundo.A, fundo.R, fundo.G, fundo.B));
+                Assert.Equal(Colors.White, Pincel("Skin.TitleBarFg").Color);
+                Assert.True(Contraste(Pincel("Skin.TitleBarAccent").Color, Sobre(Colors.Black, Skins.VidroBarraAlpha / 255.0, Colors.White)) >= 3.0, $"{amb}: destaque do título sobre a barra num desktop branco");
+                LightMode.Apply(true);
+                Assert.Equal(Colors.Transparent, Pincel("Skin.TitleBarBg").Color);
+                LightMode.Apply(false);
+            }
+            SkinManager.Apply("macio");
+            Assert.Equal(Colors.Transparent, Pincel("Skin.TitleBarBg").Color);
+        }
+        finally { Restaurar(); }
+    }), TestContext.Current.CancellationToken);
+
+    // O brilho redondo atrás das peças (Benchmarks e Placa de vídeo): só uma tinta fraca da cor de destaque, nunca branco.
+    [Fact]
+    public void BrilhoDoHeroi_TemCentroFracoEBordaTransparente_EmQualquerCor()
+    {
+        Assert.InRange(Skins.BrilhoCentroAlpha, 1, 31); // no máximo ~12%
+        foreach (var cor in new[] { "#9B7BFF", "#3FD6C6", "#FF9A52", "#5C9DFF", "#FFFFFF", "#000000" })
+        {
+            var b = (Avalonia.Media.Immutable.ImmutableRadialGradientBrush)Skins.BrilhoHeroi(Color.Parse(cor));
+            Assert.All(b.GradientStops, g => Assert.True(g.Color.A <= Skins.BrilhoCentroAlpha));
+            Assert.Equal(0, b.GradientStops[^1].Color.A);
+            Assert.True(b.RadiusX.Scalar <= 0.6);
+        }
+        // A GpuView desenha o dela em XAML: o primeiro degrau não passa do mesmo limite.
+        var raiz = AppContext.BaseDirectory;
+        while (raiz is not null && !File.Exists(Path.Combine(raiz, "AfsBench.sln")))
+            raiz = Path.GetDirectoryName(raiz);
+        Assert.NotNull(raiz);
+        var xaml = File.ReadAllText(Path.Combine(raiz!, "src", "AfsBench.App", "Views", "GpuView.axaml"));
+        var m = System.Text.RegularExpressions.Regex.Match(xaml, "<GradientStop Color=\"#([0-9A-Fa-f]{2})[0-9A-Fa-f]{6}\" Offset=\"0\" />");
+        Assert.True(m.Success);
+        Assert.True(Convert.ToInt32(m.Groups[1].Value, 16) <= Skins.BrilhoCentroAlpha);
     }
 
     // Pior caso: compõe a película escura da janela sobre um desktop (cor média do que o desfoque pega), depois o cartão
@@ -212,6 +253,40 @@ public sealed class VidroTests
             }
         }
         Assert.InRange(Skins.VidroJanelaAlpha, 0.38, 0.60);
+        Assert.True(falhas.Count == 0, string.Join("\n", falhas));
+    }
+
+    // Vidro claro: película da cor clara do ambiente, cartão branco (o mais forte do degradê) e peça por cima; texto e texto
+    // fraco do tema claro (escuros). Mesmas metas e desktops do escuro (preto, claro 210, branco).
+    [Fact]
+    public void Contraste_VidroClaro_PassaEmTodosOsAmbientesProntos_ComDesktopPretoClaroEBranco()
+    {
+        var falhas = new List<string>();
+        foreach (var (id, _) in Ambientes.All.Where(a => !Ambientes.IsCustom(a.Id)))
+        {
+            var p = Ambientes.Get(id, true);
+            var tinta = Ambientes.ParseHex(p.Bg);
+            var texto = Ambientes.ParseHex(p.Text);
+            var fraco = Ambientes.ParseHex(p.Muted);
+            foreach (var (nome, atras) in new[] { ("preto", Colors.Black), ("claro", Color.FromRgb(210, 210, 210)), ("branco", Colors.White) })
+            {
+                var janela = Sobre(tinta, Skins.VidroJanelaAlphaClaro, atras);
+                var cartao = Sobre(Colors.White, Skins.VidroCartaoTopoClaro / 255.0, janela);
+                var cartaoBase = Sobre(Colors.White, Skins.VidroCartaoBaseClaro / 255.0, janela);
+                var peca = Sobre(Colors.White, Skins.VidroCampoClaro / 255.0, cartaoBase);
+                void Medir(string onde, Color fundo, double minTexto, double? minFraco)
+                {
+                    var t = Contraste(texto, fundo);
+                    if (t < minTexto) falhas.Add($"{id} texto sobre {onde} com desktop {nome}: {t:0.0}");
+                    if (minFraco is { } mf && Contraste(fraco, fundo) < mf) falhas.Add($"{id} texto fraco sobre {onde} com desktop {nome}: {Contraste(fraco, fundo):0.0}");
+                }
+                Medir("janela", janela, 3.0, null);
+                Medir("cartão (topo)", cartao, 4.5, 3.0);
+                Medir("cartão (base)", cartaoBase, 4.5, 3.0);
+                Medir("peça", peca, 4.5, 3.0);
+            }
+        }
+        Assert.InRange(Skins.VidroJanelaAlphaClaro, 0.45, 0.70);
         Assert.True(falhas.Count == 0, string.Join("\n", falhas));
     }
 

@@ -17,6 +17,10 @@
     <Style Selector="chrome|WindowDrawnDecorations /template/ TextBlock">
       <Setter Property="IsVisible" Value="False" />
     </Style>
+    <!-- Botões da janela: no Vidro a barra de cima é escura nos dois temas, então os ícones seguem a cor clara dela. -->
+    <Style Selector="chrome|WindowDrawnDecorations">
+      <Setter Property="TextElement.Foreground" Value="{DynamicResource Skin.TitleBarFg}" />
+    </Style>
 
     <!-- Dock (.dock do modelo C em docs/design-salvo/navegacao/dock-modelo-C.html): itens com canto 13, o ativo
          é uma pílula clara (fundo Afs.Text, texto Afs.Bg). -->
@@ -151,7 +155,7 @@
 
   <DockPanel>
     <!-- Barra de título própria (os botões de minimizar/fechar são os do Windows) -->
-    <Grid DockPanel.Dock="Top" Height="44" IsHitTestVisible="False">
+    <Border Name="TitleBar" DockPanel.Dock="Top" Height="44" IsHitTestVisible="False" Background="{DynamicResource Skin.TitleBarBg}">
       <StackPanel Orientation="Horizontal" Margin="22,0,0,0" VerticalAlignment="Center" Spacing="6">
         <!-- O mesmo desenho do ícone do programa (ícone A). -->
         <Border CornerRadius="6" Width="22" Height="22">
@@ -161,10 +165,10 @@
           <Path Data="M3,17 L8,11 L12,15 L16,8 L21,17" Stroke="White" StrokeThickness="2.4" StrokeLineCap="Round" StrokeJoin="Round"
                 Width="24" Height="24" RenderTransform="scale(0.72)" HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Border>
-        <TextBlock Text="AFS" FontWeight="Black" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{DynamicResource Afs.Text}" />
-        <TextBlock Text="BENCH" FontSize="13" Foreground="{DynamicResource Afs.AccentA}" VerticalAlignment="Center" />
+        <TextBlock Text="AFS" FontWeight="Black" FontSize="13" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{DynamicResource Skin.TitleBarFg}" />
+        <TextBlock Text="BENCH" FontSize="13" Foreground="{DynamicResource Skin.TitleBarAccent}" VerticalAlignment="Center" />
       </StackPanel>
-    </Grid>
+    </Border>
 
     <Grid>
       <DockPanel>

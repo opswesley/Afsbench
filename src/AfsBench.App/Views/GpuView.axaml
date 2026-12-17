@@ -119,8 +119,8 @@
         <Panel>
           <Border CornerRadius="22">
             <Border.Background>
-              <RadialGradientBrush Center="50%,30%" GradientOrigin="50%,30%" RadiusX="65%" RadiusY="65%">
-                <GradientStop Color="#38FF9A52" Offset="0" />
+              <RadialGradientBrush Center="50%,30%" GradientOrigin="50%,30%" RadiusX="55%" RadiusY="55%">
+                <GradientStop Color="#1CFF9A52" Offset="0" />
                 <GradientStop Color="#00FF9A52" Offset="1" />
               </RadialGradientBrush>
             </Border.Background>

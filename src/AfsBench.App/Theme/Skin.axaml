@@ -21,6 +21,10 @@
   <SolidColorBrush x:Key="Skin.CardBorder" Color="Transparent" />
   <!-- Fundo da janela principal: opaco (Afs.Bg) em todas as skins; na Vidro vira uma película translúcida da cor do ambiente. -->
   <SolidColorBrush x:Key="Skin.WindowBg" Color="#0a1228" />
+  <!-- Barra de título (só o Vidro a escurece, nos temas claro e escuro): fundo e cor do texto/ícones dela. -->
+  <SolidColorBrush x:Key="Skin.TitleBarBg" Color="Transparent" />
+  <SolidColorBrush x:Key="Skin.TitleBarFg" Color="#e8ecff" />
+  <SolidColorBrush x:Key="Skin.TitleBarAccent" Color="#9B7BFF" />
   <BoxShadows x:Key="Skin.CardShadow">none</BoxShadows>
   <FontWeight x:Key="Skin.TitleWeight">Bold</FontWeight>
 </ResourceDictionary>

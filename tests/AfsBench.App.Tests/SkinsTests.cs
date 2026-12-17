@@ -114,7 +114,7 @@ public sealed partial class ConferenciaFinalTests
                 {
                     VidroJanela.SimularSuporte(true); // o teste não tem desfoque de sistema, mas mostra a película e os cartões translúcidos
                     var shell = (ShellViewModel)janela.DataContext!;
-                    foreach (var (area, aba, tela) in new[] { ("Início", "Início", "inicio"), ("Hardware", "Peças", "hardware"), ("Testes", "Ao vivo", "testes"), ("Jogos", "Agora", "jogos") })
+                    foreach (var (area, aba, tela) in new[] { ("Início", "Início", "inicio"), ("Hardware", "Peças", "hardware"), ("Testes", "Ao vivo", "testes"), ("Benchmarks", "Benchmarks", "benchmarks"), ("Jogos", "Agora", "jogos") })
                     {
                         shell.SelectedArea = shell.Areas.First(a => a.Title == area);
                         shell.SelectedTab = shell.SelectedArea.Tabs.First(t => t.Title == aba);
@@ -138,7 +138,7 @@ public sealed partial class ConferenciaFinalTests
                                 ctx.DrawRectangle(fundo, null, new Rect(0, 0, 1600, 900));
                                 ctx.DrawImage(janelaBmp, new Rect(0, 0, 1600, 900));
                             }
-                            MachineArtTests.Salvar(composto, $"vidro2/{nomeFundo}-{ambiente}-{tela}");
+                            MachineArtTests.Salvar(composto, $"vidro3/{nomeFundo}-{ambiente}-{tela}");
                             composto.Dispose();
                         }
                         janelaBmp.Dispose();
@@ -155,6 +155,43 @@ public sealed partial class ConferenciaFinalTests
         {
             VidroJanela.SimularSuporte(true);
             SkinManager.Apply("padrao");
+            ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+        }
+    }), TestContext.Current.CancellationToken);
+
+    // Benchmarks > Processador na skin Padrão, tema escuro e claro: prova de que o brilho atrás da peça é só uma tinta fraca (PNGs em art/vidro3 só com AFSBENCH_SAVEART=1).
+    [Fact]
+    public Task Benchmarks_Processador_BrilhoFraco_SalvaPngs() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        if (Environment.GetEnvironmentVariable("AFSBENCH_SAVEART") != "1")
+            return;
+        using var mundo = NovoMundo(semLeitura: false);
+        try
+        {
+            foreach (var (ambiente, modo) in TemasDaSkin)
+            {
+                SkinManager.Apply("padrao");
+                ThemeManager.Apply(ambiente, modo, systemIsLight: false);
+                var janela = NovoShell(mundo, 1600, 900, admin: true);
+                try
+                {
+                    var shell = (ShellViewModel)janela.DataContext!;
+                    shell.SelectedArea = shell.Areas.First(a => a.Title == "Benchmarks");
+                    shell.SelectedTab = shell.SelectedArea.Tabs.First(t => t.Title == "Benchmarks");
+                    Atualizar(janela);
+                    var (bmp, _) = MachineArtTests.Renderizar(janela, 1600, 900);
+                    MachineArtTests.Salvar(bmp, $"vidro3/brilho-padrao-{ambiente}-benchmarks");
+                    bmp.Dispose();
+                }
+                finally
+                {
+                    janela.Close();
+                    Dispatcher_Run();
+                }
+            }
+        }
+        finally
+        {
             ThemeManager.Apply("noite", "escuro", systemIsLight: false);
         }
     }), TestContext.Current.CancellationToken);

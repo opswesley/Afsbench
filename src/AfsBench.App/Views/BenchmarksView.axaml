@@ -226,7 +226,8 @@
       <Grid Grid.Row="1" Name="Main" ColumnDefinitions="600,*" ColumnSpacing="14">
         <!-- Herói: a peça grande, a ficha e as miniaturas -->
         <Panel Name="Hero" MinHeight="480">
-          <Border Name="Glow" CornerRadius="22" Background="{DynamicResource Afs.Card}" />
+          <Border CornerRadius="22" Background="{DynamicResource Afs.Card}" />
+          <Border Name="Glow" CornerRadius="22" IsHitTestVisible="False" />
           <Grid Name="HeroGrid" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12" Margin="22,18">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <TextBlock Name="PartName" Text="{Binding SelectedPart.Name}" FontSize="21" FontWeight="Bold" VerticalAlignment="Bottom" />

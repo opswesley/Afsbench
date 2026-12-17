@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using AfsBench.App.Theme;
 using AfsBench.App.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
@@ -120,17 +121,10 @@ public partial class BenchmarksView : UserControl
         if (!this.TryFindResource(chave, ActualThemeVariant, out var achado) || achado is not ISolidColorBrush pincel)
             return;
         Resources["Bench.Accent"] = pincel;
-        // Brilho redondo atrás da peça: 24% da cor no meio, sumindo até 68% (o radial-gradient do modelo).
-        var fundo = this.TryFindResource("Afs.Card", ActualThemeVariant, out var card) && card is ISolidColorBrush c ? c.Color : Colors.Transparent;
-        var meio = Misturar(pincel.Color, fundo, 0.24);
-        Glow.Background = new ImmutableRadialGradientBrush(
-            [new ImmutableGradientStop(0, meio), new ImmutableGradientStop(0.68, fundo)],
-            center: new RelativePoint(0.5, 0.32, RelativeUnit.Relative),
-            radiusX: new RelativeScalar(0.75, RelativeUnit.Relative), radiusY: new RelativeScalar(0.6, RelativeUnit.Relative));
+        // Brilho atrás da peça: só uma tinta fraca da cor (Skins.BrilhoHeroi), transparente por cima do cartão. Antes ele era
+        // misturado com a cor do cartão, que no Vidro é branco translúcido, e virava um branco estourado.
+        Glow.Background = Skins.BrilhoHeroi(pincel.Color);
     }
-
-    private static Color Misturar(Color a, Color b, double t) => Color.FromArgb(255,
-        (byte)(a.R * t + b.R * (1 - t)), (byte)(a.G * t + b.G * (1 - t)), (byte)(a.B * t + b.B * (1 - t)));
 
     private void Ajustar()
     {

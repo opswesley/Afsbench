@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 
 namespace AfsBench.App.Theme;
@@ -51,6 +52,22 @@ public static class VidroJanela
         Suportado = suportado;
         if (Avalonia.Application.Current is { } app)
             SkinManager.Repintar(app);
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int atributo, ref int valor, int tamanho);
+
+    /// <summary>
+    /// Os botões de minimizar/maximizar/fechar de verdade são do Windows e seguem o claro/escuro da janela. No Vidro a barra de
+    /// cima é escura mesmo no tema claro, então pede os botões claros; fora do Vidro volta a seguir o tema.
+    /// </summary>
+    public static void AjustarBotoes(Window janela, bool temaClaro)
+    {
+        if (!OperatingSystem.IsWindows() || janela.TryGetPlatformHandle() is not { } h || h.Handle == IntPtr.Zero)
+            return;
+        var escuro = SkinManager.VidroAtivo || !temaClaro ? 1 : 0; // DWMWA_USE_IMMERSIVE_DARK_MODE = 20
+        try { DwmSetWindowAttribute(h.Handle, 20, ref escuro, sizeof(int)); }
+        catch (Exception) { /* sem dwmapi: os botões ficam como o Windows quiser */ }
     }
 
     private static void Atualizar(Window janela)

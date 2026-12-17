@@ -37,10 +37,7 @@ public static class ThemeManager
 
     /// <summary>Claro ou escuro de verdade: o ambiente "personalizado" usa a base que o usuário escolheu, os outros seguem o modo.</summary>
     public static bool IsLight(string ambiente, string modo, bool systemIsLight) =>
-        Ambientes.IsCustom(ambiente) ? Ambientes.Custom.Light : ForcaEscuro(ambiente) ? false : IsLight(modo, systemIsLight);
-
-    /// <summary>A skin Vidro (com a transparência valendo) usa sempre a versão escura dos ambientes prontos; o personalizado fica como é.</summary>
-    public static bool ForcaEscuro(string ambiente) => SkinManager.VidroAtivo && !Ambientes.IsCustom(ambiente);
+        Ambientes.IsCustom(ambiente) ? Ambientes.Custom.Light : IsLight(modo, systemIsLight);
 
     private static (string Ambiente, string Modo, bool Sistema)? ultimo;
 
@@ -95,10 +92,18 @@ public static class ThemeManager
             Set(app, "Afs.Text", Skins.VidroTexto(text));
             Set(app, "Afs.Muted", Skins.VidroFraco(muted, text));
         }
+        else if (SkinManager.VidroClaro(bg))
+        {
+            // Vidro claro: peças e campos viram branco fraco com fio preto fraco; o texto e os destaques do tema claro ficam como são.
+            Set(app, "Afs.Card", Color.FromArgb(Skins.VidroCampoClaro, 255, 255, 255));
+            Set(app, "Afs.Field", Color.FromArgb(Skins.VidroCampoClaro, 255, 255, 255));
+            Set(app, "Afs.Line", Color.FromArgb(Skins.VidroLinhaInternaClaro, 0, 0, 0));
+        }
 
         SkinManager.RefreshColors(app);
 
         app.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+        SkinManager.AjustarBotoes(app, light);
     }
 
     private static void Set(Application app, string key, Color color)
