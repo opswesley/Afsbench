@@ -15,6 +15,9 @@ public static class VidroJanela
 
     private static readonly WindowTransparencyLevel[] Nenhum = [WindowTransparencyLevel.None];
 
+    /// <summary>Para o log do programa: diz o que o Windows respondeu sobre a transparência (ajuda a achar por que o vidro não aparece).</summary>
+    public static Action<string>? Registro { get; set; }
+
     /// <summary>Falso quando a janela pediu transparência e o sistema respondeu "nenhuma" (a skin fica opaca).</summary>
     public static bool Suportado { get; private set; } = true;
 
@@ -54,6 +57,8 @@ public static class VidroJanela
     {
         var suporte = !Quer || janela.ActualTransparencyLevel != WindowTransparencyLevel.None;
         var mudou = suporte != Suportado;
+        if (Quer)
+            Registro?.Invoke($"Vidro: nível real da janela = {janela.ActualTransparencyLevel}, suportado = {suporte}, modo leve = {LightMode.IsOn}, pedidos = {string.Join(",", janela.TransparencyLevelHint)}");
         Suportado = suporte;
         if (mudou && Avalonia.Application.Current is { } app)
             SkinManager.RefreshColors(app);
