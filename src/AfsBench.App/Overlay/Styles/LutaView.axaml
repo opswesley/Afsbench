@@ -27,13 +27,13 @@
         </ProgressBar>
       </Border>
     </Grid>
-    <Grid ColumnDefinitions="*,*" Margin="4,-22,4,0">
+    <Grid ColumnDefinitions="*,132,*" Margin="4,-22,4,0">
       <StackPanel>
-        <TextBlock Classes="neo sh" FontSize="26" FontWeight="Bold" FontStyle="Italic" Text="{Binding GpuName}" />
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Classes="neo sh" FontSize="26" FontWeight="Bold" FontStyle="Italic" Text="{Binding GpuName}" /></Viewbox>
         <TextBlock Classes="neo sh" FontSize="16"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuTemp}" /><Run Text="°C · " /><Run Text="{Binding GpuPower}" /><Run Text=" W" /></TextBlock>
       </StackPanel>
-      <StackPanel Grid.Column="1" HorizontalAlignment="Right" Margin="0,0,12,0">
-        <TextBlock Classes="neo sh" FontSize="26" FontWeight="Bold" FontStyle="Italic" HorizontalAlignment="Right" Text="{Binding CpuName}" />
+      <StackPanel Grid.Column="2" HorizontalAlignment="Right" Margin="0,0,12,0">
+        <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Right"><TextBlock Classes="neo sh" FontSize="26" FontWeight="Bold" FontStyle="Italic" HorizontalAlignment="Right" Text="{Binding CpuName}" /></Viewbox>
         <TextBlock Classes="neo sh" FontSize="16" HorizontalAlignment="Right"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuTemp}" /><Run Text="°C · " /><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>
       </StackPanel>
     </Grid>

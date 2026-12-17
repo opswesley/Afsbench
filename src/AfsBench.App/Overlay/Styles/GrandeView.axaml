@@ -10,18 +10,18 @@
     <Grid RowDefinitions="Auto,*" Margin="0,0,8,0">
       <Border Classes="ob" Margin="0,0,0,8">
         <Panel>
-          <TextBlock Classes="neo name" Text="{Binding GpuName}" />
+          <Viewbox StretchDirection="DownOnly"><TextBlock Classes="neo name" Text="{Binding GpuName}" /></Viewbox>
           <Border Classes="obar" Background="{Binding Accent}" />
         </Panel>
       </Border>
       <Border Grid.Row="1" Classes="ob">
         <StackPanel>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+          <Viewbox StretchDirection="DownOnly"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
             <TextBlock Classes="neo fps" Text="{Binding Fps}" Foreground="{Binding Accent}" MinWidth="170" TextAlignment="Center">
               <TextBlock.Effect><DropShadowEffect BlurRadius="22" OffsetX="0" OffsetY="0" Opacity="0.55" Color="{Binding AccentColor}" /></TextBlock.Effect>
             </TextBlock>
             <TextBlock Classes="neo" Text="FPS" FontSize="30" LetterSpacing="2" Foreground="{Binding Accent}" Margin="6,8,0,0" />
-          </StackPanel>
+          </StackPanel></Viewbox>
           <Grid ColumnDefinitions="*,Auto,*" Margin="0,12,0,0">
             <StackPanel><TextBlock Classes="neo pairv" Text="{Binding Low}" /><TextBlock Classes="neo pairk" Text="1% LOW" Foreground="{Binding Accent}" /></StackPanel>
             <Border Grid.Column="1" Width="3" Height="64" CornerRadius="2" Background="{Binding Accent}" />

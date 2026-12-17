@@ -20,12 +20,15 @@
   <Border Classes="glass" Width="460" CornerRadius="24">
     <StackPanel>
       <Border Classes="grow">
-        <Grid ColumnDefinitions="Auto,*">
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Classes="gl" FontSize="68" FontWeight="Light" Text="{Binding Fps}" MinWidth="112" />
-            <TextBlock Classes="gl" FontSize="18" LetterSpacing="3" Foreground="#B3FFFFFF" Text="FPS" Margin="6,26,0,0" />
-          </StackPanel>
-          <UniformGrid Grid.Column="1" Columns="4" Margin="12,0,0,0">
+        <Grid ColumnDefinitions="170,*">
+          <!-- Até 4 dígitos de FPS: o bloco encolhe para caber nos 170 e não empurra os quatro números ao lado -->
+          <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Classes="gl" FontSize="68" FontWeight="Light" Text="{Binding Fps}" MinWidth="112" />
+              <TextBlock Classes="gl" FontSize="18" LetterSpacing="3" Foreground="#B3FFFFFF" Text="FPS" Margin="6,26,0,0" />
+            </StackPanel>
+          </Viewbox>
+          <UniformGrid Grid.Column="1" Columns="4" Margin="8,0,0,0">
             <StackPanel Classes="cell" HorizontalAlignment="Center"><TextBlock Classes="gl cellk" Text="MÍN" HorizontalAlignment="Center" /><TextBlock Classes="gl cv" Text="{Binding Min}" HorizontalAlignment="Center" /></StackPanel>
             <StackPanel Classes="cell" HorizontalAlignment="Center"><TextBlock Classes="gl cellk" Text="MÉD" HorizontalAlignment="Center" /><TextBlock Classes="gl cv" Text="{Binding Average}" HorizontalAlignment="Center" /></StackPanel>
             <StackPanel Classes="cell" HorizontalAlignment="Center"><TextBlock Classes="gl cellk" Text="MÁX" HorizontalAlignment="Center" /><TextBlock Classes="gl cv" Text="{Binding Max}" HorizontalAlignment="Center" /></StackPanel>
@@ -42,7 +45,7 @@
           <StackPanel Grid.Column="1">
             <Border BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1" Padding="0,0,0,3" Margin="0,0,0,6">
               <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="gl nm" Text="{Binding GpuName}" />
+                <TextBlock Classes="gl nm" Text="{Binding GpuName}" TextWrapping="Wrap" />
                 <TextBlock Grid.Column="1" Classes="gl cellk" VerticalAlignment="Center" Text="{Binding GpuHotspot, StringFormat='HOTSPOT {0}°C'}"
                            IsVisible="{Binding GpuHotspot, Converter={x:Static ObjectConverters.IsNotNull}}" />
               </Grid>

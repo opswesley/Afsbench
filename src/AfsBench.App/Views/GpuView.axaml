@@ -99,7 +99,7 @@
       <Setter Property="Padding" Value="14,12" />
     </Style>
     <Style Selector="TextBlock.efv">
-      <Setter Property="FontSize" Value="24" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="FontSize" Value="24" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="FontFeatures" Value="tnum" /> <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.eft">
       <Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="TextWrapping" Value="Wrap" />
