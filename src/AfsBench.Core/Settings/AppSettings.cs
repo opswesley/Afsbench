@@ -29,6 +29,7 @@ public sealed record AppSettings
 
     public const int DefaultCaptureKey = 0x2D; // Insert
     public const int DefaultOverlayKey = 0x91; // Scroll Lock: quase nenhum jogo usa
+    public const int DefaultResetStatsKey = 0x2E; // Delete
     public const int MaxNoteLength = 200;
 
     /// <summary>Código virtual da tecla que inicia e para a captura de benchmark nos jogos.</summary>
@@ -36,6 +37,9 @@ public sealed record AppSettings
 
     /// <summary>Código virtual da tecla que liga e desliga o overlay.</summary>
     public int OverlayKey { get; init; } = DefaultOverlayKey;
+
+    /// <summary>Código virtual da tecla que zera a mínima, a média e a máxima do jogo aberto (não apaga o histórico).</summary>
+    public int ResetStatsKey { get; init; } = DefaultResetStatsKey;
 
     /// <summary>Nome do processo do jogo -> nome dado pelo usuário.</summary>
     public IReadOnlyDictionary<string, string> GameNames { get; init; } = new Dictionary<string, string>();
@@ -64,13 +68,26 @@ public sealed record AppSettings
     /// <summary>Processos que o usuário marcou como "não é jogo".</summary>
     public IReadOnlyList<string> IgnoredGames { get; init; } = [];
 
+    /// <summary>As três teclas de atalho válidas e diferentes entre si; a que sobra repetida volta ao padrão (ou a outro livre).</summary>
+    private (int Capture, int Overlay, int Reset) NormalizedKeys()
+    {
+        var capture = KeyNames.CanBeShortcut(CaptureKey) ? CaptureKey : DefaultCaptureKey;
+        var overlay = KeyNames.CanBeShortcut(OverlayKey) && OverlayKey != capture ? OverlayKey : FirstFree(DefaultOverlayKey, capture);
+        var reset = KeyNames.CanBeShortcut(ResetStatsKey) && ResetStatsKey != capture && ResetStatsKey != overlay
+            ? ResetStatsKey : FirstFree(DefaultResetStatsKey, capture, overlay);
+        return (capture, overlay, reset);
+    }
+
+    private static int FirstFree(int preferred, params int[] taken) =>
+        new[] { preferred, DefaultCaptureKey, DefaultOverlayKey, DefaultResetStatsKey }.First(k => !taken.Contains(k));
+
     /// <summary>Corrige valores vindos de arquivo editado à mão ou de versão antiga.</summary>
     public AppSettings Normalize() => this with
     {
-        CaptureKey = KeyNames.CanBeShortcut(CaptureKey) ? CaptureKey : DefaultCaptureKey,
-        // As duas teclas iguais: uma apertada faria as duas coisas.
-        OverlayKey = KeyNames.CanBeShortcut(OverlayKey) && OverlayKey != CaptureKey ? OverlayKey
-            : CaptureKey == DefaultOverlayKey ? DefaultCaptureKey : DefaultOverlayKey,
+        CaptureKey = NormalizedKeys().Capture,
+        // Teclas iguais: uma apertada faria as duas coisas.
+        OverlayKey = NormalizedKeys().Overlay,
+        ResetStatsKey = NormalizedKeys().Reset,
         GameNames = Clean(GameNames, MaxNoteLength),
         GameNotes = Clean(GameNotes, MaxNoteLength),
         Overlay = (Overlay ?? new()).Normalize(),

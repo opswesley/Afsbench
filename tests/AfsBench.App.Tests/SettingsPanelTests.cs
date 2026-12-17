@@ -185,6 +185,37 @@ public sealed class SettingsPanelTests
     }
 
     [Fact]
+    public void Teclas_Zerar_PadraoDeleteEEscolheNovaTecla()
+    {
+        var vm = Vm();
+        Assert.Equal("Delete", vm.ResetStatsKeyName);
+        vm.ChangeResetStatsKeyCommand.Execute(null);
+        Assert.True(vm.IsWaitingKey);
+        Assert.Contains("zerar", vm.KeyPrompt);
+        Assert.True(vm.OnKey(AppSettings.DefaultCaptureKey)); // Insert é a de gravar
+        Assert.Contains("já está em uso", vm.KeyPrompt);
+        Assert.True(vm.OnKey(AppSettings.DefaultOverlayKey)); // Scroll Lock é a do overlay
+        Assert.Contains("já está em uso", vm.KeyPrompt);
+        Assert.True(vm.OnKey(0x24)); // Home
+        Assert.Null(vm.KeyPrompt);
+        Assert.Equal("Home", vm.ResetStatsKeyName);
+        // A tecla de zerar também bloqueia as outras duas.
+        vm.ChangeCaptureKeyCommand.Execute(null);
+        Assert.True(vm.OnKey(0x24));
+        Assert.Contains("já está em uso", vm.KeyPrompt);
+        vm.ApplyCommand.Execute(null);
+        Assert.Equal(0x24, saved[0].ResetStatsKey);
+    }
+
+    [Fact]
+    public void Teclas_ZerarNaoMudou_SalvaOPadrao()
+    {
+        var vm = Vm();
+        vm.ApplyCommand.Execute(null);
+        Assert.Equal(AppSettings.DefaultResetStatsKey, saved[0].ResetStatsKey);
+    }
+
+    [Fact]
     public void Teclas_EscAntesDaTeclaCrua_CancelaAEsperaEFicaAberto()
     {
         var vm = Vm();

@@ -310,10 +310,16 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     // A escolha das teclas fica no painel de Configurações (aba Teclas); aqui só mostra e usa.
 
     // As teclas ficam guardadas aqui (e mudam no RefreshKeys): antes cada tecla apertada no PC lia o arquivo do disco.
-    private int captureVk = settings.Load().CaptureKey, overlayVk = settings.Load().OverlayKey;
+    private int captureVk = settings.Load().CaptureKey, overlayVk = settings.Load().OverlayKey, resetStatsVk = settings.Load().ResetStatsKey;
 
     [ObservableProperty] public partial string KeyName { get; private set; } = KeyNames.Of(settings.Load().CaptureKey);
     [ObservableProperty] public partial string OverlayKeyName { get; private set; } = KeyNames.Of(settings.Load().OverlayKey);
+    [ObservableProperty] public partial string ResetStatsKeyName { get; private set; } = KeyNames.Of(settings.Load().ResetStatsKey);
+
+    /// <summary>Dica do botão "Zerar mín/méd/máx", com a tecla de agora.</summary>
+    public string ResetStatsTip => $"Zera só os números desta partida (não apaga o histórico). Atalho: {ResetStatsKeyName}";
+
+    partial void OnResetStatsKeyNameChanged(string value) => OnPropertyChanged(nameof(ResetStatsTip));
 
     /// <summary>Relê os nomes das teclas depois que o painel de Configurações salvou.</summary>
     public void RefreshKeys()
@@ -321,6 +327,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         var s = settings.Load();
         captureVk = s.CaptureKey;
         overlayVk = s.OverlayKey;
+        resetStatsVk = s.ResetStatsKey;
+        ResetStatsKeyName = KeyNames.Of(s.ResetStatsKey);
         KeyName = KeyNames.Of(s.CaptureKey);
         OverlayKeyName = KeyNames.Of(s.OverlayKey);
     }
@@ -335,6 +343,27 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             ToggleCaptureCommand.Execute(null);
         else if (vk == overlayVk)
             OverlayEnabled = !OverlayEnabled;
+        else if (vk == resetStatsVk)
+            ResetStatsCommand.Execute(null);
+    }
+
+    /// <summary>Quanto tempo o aviso "Mínima, média e máxima zeradas" fica na tela.</summary>
+    public static readonly TimeSpan ResetNoticeFor = TimeSpan.FromSeconds(4);
+
+    public const string ResetDoneText = "Mínima, média e máxima zeradas";
+    private DateTimeOffset resetShownAt;
+
+    /// <summary>Zera só os números ao vivo do jogo aberto (o histórico não muda). Usada pelo botão e pela tecla.</summary>
+    [RelayCommand]
+    private void ResetStats()
+    {
+        if (!tracker.ResetStats())
+        {
+            Hint = NoGameHint;
+            return;
+        }
+        Hint = ResetDoneText;
+        resetShownAt = Now();
     }
 
     // ---- Relatório de jogos (para comparar configurações e PCs) ----
@@ -514,6 +543,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         if (unavailable)
             return;
         IsRecording = live.CaptureElapsed is not null;
+        if (Hint == ResetDoneText && Now() - resetShownAt >= ResetNoticeFor)
+            Hint = null;
         if (CaptureJustSaved && (IsRecording || Now() - captureSavedAt >= SavedNoticeFor))
             CaptureJustSaved = false;
         FullscreenWarning = live.ExclusiveFullscreen ? ExclusiveFullscreenText : null;

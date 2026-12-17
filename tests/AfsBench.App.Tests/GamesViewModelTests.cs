@@ -284,6 +284,107 @@ public sealed class GamesViewModelTests : IDisposable
         Assert.StartsWith("Última partida: Cyberpunk 2077, 34 min, média 131 fps, 1% baixo 88", vm2.LastSessionLine);
     }
 
+    /// <summary>Tracker com um jogo de verdade detectado (quadros pelo "ETW" e relógio de mentira).</summary>
+    private (GamesViewModel Vm, GameTracker Tracker, FakeTimeProvider Time, FakeNow Clock) VmWithGame()
+    {
+        var time = new FakeTimeProvider(T0);
+        var frames = new LiveFrames();
+        var tracker = new GameTracker(frames, new FocusedWindows(), store, settings.Load, () => (null, null), time);
+        var clock = new FakeNow(T0);
+        var vm = new GamesViewModel(tracker, store, settings, a => a()) { Now = clock.Get };
+        vm.Start();
+        double t = 0;
+        for (var step = 0; step < 60; step++) // 30 s a 60 FPS
+        {
+            for (var i = 0; i < 30; i++)
+                frames.Emit(LiveFrames.Pid, t += 500.0 / 30);
+            time.Advance(TimeSpan.FromMilliseconds(500));
+        }
+        Assert.NotNull(tracker.Live.Game);
+        return (vm, tracker, time, clock);
+    }
+
+    private sealed class FakeNow(DateTimeOffset start)
+    {
+        private DateTimeOffset now = start;
+        public DateTimeOffset Get() => now;
+        public void Advance(TimeSpan by) => now += by;
+    }
+
+    [Fact]
+    public void ResetKey_ResetsTheTrackerAndShowsTheMessage()
+    {
+        var (vm, tracker, _, _) = VmWithGame();
+        Assert.NotNull(tracker.Live.Session);
+        vm.OnKey(AppSettings.DefaultResetStatsKey);
+        Assert.Equal("Mínima, média e máxima zeradas", vm.Hint);
+        Assert.Null(tracker.Live.Session); // os números recomeçaram do zero
+        Assert.Equal("-", vm.SessionMin);
+        Assert.Equal("-", vm.SessionAvg);
+        Assert.Equal("-", vm.SessionMax);
+    }
+
+    [Fact]
+    public void ResetButton_DoesTheSameAsTheKey()
+    {
+        var (vm, tracker, _, _) = VmWithGame();
+        vm.ResetStatsCommand.Execute(null);
+        Assert.Equal("Mínima, média e máxima zeradas", vm.Hint);
+        Assert.Null(tracker.Live.Session);
+    }
+
+    [Fact]
+    public void ResetMessage_GoesAwayAfterAFewSeconds()
+    {
+        var (vm, tracker, _, clock) = VmWithGame();
+        vm.ResetStatsCommand.Execute(null);
+        clock.Advance(TimeSpan.FromSeconds(2));
+        vm.Apply(tracker.Live);
+        Assert.Equal(GamesViewModel.ResetDoneText, vm.Hint);
+        clock.Advance(TimeSpan.FromSeconds(3));
+        vm.Apply(tracker.Live);
+        Assert.Null(vm.Hint);
+    }
+
+    [Fact]
+    public void ResetWithoutGame_SaysThereIsNoGame()
+    {
+        var vm = Vm();
+        vm.ResetStatsCommand.Execute(null);
+        Assert.Equal("Abra um jogo para gravar", vm.Hint);
+        vm.OnKey(AppSettings.DefaultResetStatsKey);
+        Assert.Equal("Abra um jogo para gravar", vm.Hint);
+    }
+
+    [Fact]
+    public void ResetTip_NamesTheCurrentKey_AndFollowsSettings()
+    {
+        var vm = Vm();
+        Assert.Equal("Zera só os números desta partida (não apaga o histórico). Atalho: Delete", vm.ResetStatsTip);
+        settings.Save(settings.Load() with { ResetStatsKey = 0x24 });
+        vm.RefreshKeys();
+        Assert.EndsWith("Atalho: Home", vm.ResetStatsTip);
+        var (vm2, tracker, _, _) = VmWithGame();
+        vm2.OnKey(0x2E); // a antiga não faz mais nada
+        Assert.NotNull(tracker.Live.Session);
+    }
+
+    private sealed class LiveFrames : IFrameSource
+    {
+        public const int Pid = 777;
+        public event Action<int, double>? Present;
+        public string? Start() => null;
+        public void Emit(int pid, double t) => Present?.Invoke(pid, t);
+        public void Dispose() { }
+    }
+
+    private sealed class FocusedWindows : IGameWindowInfo
+    {
+        public ForegroundApp? Foreground() => new(LiveFrames.Pid, "game");
+        public bool IsAlive(int pid) => true;
+        public GameInfo Describe(int pid, string processName) => new(processName, "Game", 1920, 1080, 144);
+    }
+
     [Fact]
     public void NoGameHint_GoesAwayWhenAGameAppears()
     {
