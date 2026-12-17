@@ -37,6 +37,7 @@ public partial class App
     {
         log.LogInformation("Abertura: Main {Main} ms, Avalonia {Init} ms, serviços {Services} ms",
             Program.MainStartedMs, initializeMs, Program.MsSinceProcessStart);
+        AfsBench.App.Theme.Ambientes.Custom = settings.CustomTheme;
         AfsBench.App.Theme.ThemeManager.Apply(settings.Ambiente, settings.Theme, SystemIsLight());
         // Com o modo "Igual ao Windows", acompanha o Windows na hora quando ele troca de claro para escuro.
         if (PlatformSettings is { } platform)

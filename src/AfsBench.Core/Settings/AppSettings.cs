@@ -14,7 +14,7 @@ public sealed record AppSettings
     public static readonly IReadOnlyList<string> EstimateViews = ["capas", "tabela"];
 
     /// <summary>Ambientes de cor do visual (o padrão é o primeiro).</summary>
-    public static readonly IReadOnlyList<string> Ambientes = ["noite", "cobre", "vidro", "papel", "blocos"];
+    public static readonly IReadOnlyList<string> Ambientes = ["noite", "cobre", "vidro", "papel", "blocos", "areia", "floresta", "rosaneon", "oceano", "vinhoeouro", "pretopuro", "ultravioleta", "personalizado"];
 
     public int MonitoringIntervalMs { get; init; } = 1000;
     /// <summary>Modo: "escuro", "claro" ou "sistema" (igual ao Windows).</summary>
@@ -22,6 +22,9 @@ public sealed record AppSettings
 
     /// <summary>Ambiente de cor escolhido, um dos <see cref="Ambientes"/>.</summary>
     public string Ambiente { get; init; } = "noite";
+
+    /// <summary>Cores do ambiente "personalizado", escolhidas à mão em Aparência.</summary>
+    public CustomTheme CustomTheme { get; init; } = CustomTheme.Default;
     /// <summary>Jeito de mostrar Jogos > FPS esperado: "capas" (padrão) ou "tabela".</summary>
     public string EstimateView { get; init; } = "capas";
 
@@ -105,6 +108,7 @@ public sealed record AppSettings
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),
         Theme = Themes.Contains(Theme) ? Theme : "escuro",
         Ambiente = Ambientes.Contains(Ambiente) ? Ambiente : "noite",
+        CustomTheme = (CustomTheme ?? CustomTheme.Default).Normalize(),
         EstimateView = EstimateViews.Contains(EstimateView) ? EstimateView : "capas",
         ProtectedComponentIds = (ProtectedComponentIds ?? [])
             .Where(id => !string.IsNullOrWhiteSpace(id))

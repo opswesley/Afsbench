@@ -35,12 +35,16 @@ public static class ThemeManager
     public static bool IsLight(string modo, bool systemIsLight) =>
         modo == "sistema" ? systemIsLight : modo == "claro";
 
+    /// <summary>Claro ou escuro de verdade: o ambiente "personalizado" usa a base que o usuário escolheu, os outros seguem o modo.</summary>
+    public static bool IsLight(string ambiente, string modo, bool systemIsLight) =>
+        Ambientes.IsCustom(ambiente) ? Ambientes.Custom.Light : IsLight(modo, systemIsLight);
+
     /// <summary>Aplica o ambiente e o modo. Sem aplicativo aberto (testes), não faz nada.</summary>
     public static void Apply(string ambiente, string modo, bool systemIsLight)
     {
         if (Application.Current is not { } app)
             return;
-        var light = IsLight(modo, systemIsLight);
+        var light = IsLight(ambiente, modo, systemIsLight);
         var p = Ambientes.Get(ambiente, light);
 
         var bg = Ambientes.ParseHex(p.Bg);

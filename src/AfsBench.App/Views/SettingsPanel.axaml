@@ -183,6 +183,55 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+
+          <!-- Cores do Personalizado: aparece só com esse ambiente escolhido. O texto é corrigido sozinho para ler bem. -->
+          <Border Name="CustomCard" IsVisible="{Binding IsCustom}" Background="{DynamicResource Afs.Field}" CornerRadius="13" Padding="14">
+            <StackPanel Spacing="10">
+              <TextBlock Classes="h4" Text="Suas cores" />
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Text="Base clara" />
+                  <TextBlock Classes="small" Text="Desligado é base escura. Trocar a base volta as cores ao padrão dela." TextWrapping="Wrap" />
+                </StackPanel>
+                <ToggleSwitch Name="CustomLightSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding CustomLight}" OnContent="" OffContent=""
+                              VerticalAlignment="Center" />
+              </Grid>
+              <ItemsControl ItemsSource="{Binding CustomRows}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CustomColorRow">
+                    <Grid ColumnDefinitions="Auto,*,110" ColumnSpacing="10">
+                      <Button Classes="soft" Padding="3" VerticalAlignment="Center" ToolTip.Tip="Trocar esta cor"
+                              Command="{Binding $parent[ItemsControl].((vm:SettingsPanelViewModel)DataContext).TargetRowCommand}" CommandParameter="{Binding}">
+                        <Border Width="22" Height="22" CornerRadius="6" Background="{Binding Swatch}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1" />
+                      </Button>
+                      <TextBlock Grid.Column="1" Text="{Binding Label}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                      <TextBox Grid.Column="2" Text="{Binding Hex}" MaxLength="7" VerticalAlignment="Center" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="small" Text="Clique no quadradinho da cor que quer trocar e depois numa cor pronta, ou escreva o código (#rrggbb)." TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding CustomSwatches}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:CustomSwatch">
+                    <Button Classes="soft" Padding="3" Margin="0,0,6,6" ToolTip.Tip="{Binding Hex}"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsPanelViewModel)DataContext).PickSwatchCommand}" CommandParameter="{Binding Hex}">
+                      <Border Width="18" Height="18" CornerRadius="5" Background="{Binding Brush}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Classes="soft" HorizontalAlignment="Left" Command="{Binding ResetCustomCommand}">
+                <TextBlock Text="Restaurar cores" />
+              </Button>
+            </StackPanel>
+          </Border>
           <TextBlock Classes="small" Text="{Binding Note}" TextWrapping="Wrap" />
         </StackPanel>
 

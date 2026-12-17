@@ -14,7 +14,7 @@ anything shown to him is Brazilian Portuguese; code comments in this repo are Po
   "total:", "falhou:"). Use `git -c safe.directory=* ...` for git.
 - Portable build: `scripts/publicar.ps1` (close AfsBench first; output in `publish\AfsBench`).
 - Headless screenshots of every screen: set `AFSBENCH_SAVEART=1` and run the test
-  `Telas_TodasConferidas_NosCincoAmbientes`; PNGs land in `.superpowers/sdd/2026-11-22-rework-visual/art/final`.
+  `Telas_TodasConferidas_NosAmbientes_ClaroEEscuro`; new-theme shots go to `art/temas-novos` (test `Temas_Novos_RenderizamInicioEHardware_ClaroEEscuro`); PNGs land in `.superpowers/sdd/2026-11-22-rework-visual/art/final`.
 
 ## Rules
 - Files mix CRLF and LF; keep each file's endings. Git Bash `sed -i` turns CRLF into LF.
