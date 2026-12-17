@@ -1,11 +1,44 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:s="using:AfsBench.App.Overlay.Styles"
              x:Class="AfsBench.App.Overlay.Styles.LabQuadrosView" x:DataType="vm:OverlayViewModel">
-  <!-- 33. Laboratório de quadros (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="LABORATÓRIO DE QUADROS" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+  <!-- 33. Laboratório de quadros: gráfico do tempo de quadro e três quadradinhos (média, 1% low, 0,1% low) -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.lq">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.lq.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1.5" /><Setter Property="Foreground" Value="#9FB0FF" /></Style>
+    <Style Selector="TextBlock.lq.v"><Setter Property="FontSize" Value="28" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LineHeight" Value="32" /></Style>
+    <Style Selector="TextBlock.lq.ms"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="#8D98C9" /></Style>
+    <Style Selector="Border.qd"><Setter Property="Background" Value="#12FFFFFF" /><Setter Property="CornerRadius" Value="9" /><Setter Property="BorderThickness" Value="0,3,0,0" /><Setter Property="Padding" Value="11,6,8,7" /></Style>
+  </UserControl.Styles>
+  <Border Width="440" Background="#E00A0C18" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="14" Padding="16,12,16,13" BoxShadow="0 10 28 0 #73000000">
+    <StackPanel>
+      <!-- Cabeçalho opcional: logo e nome do jogo -->
+      <Grid x:Name="Cabecalho" ColumnDefinitions="Auto,*" Margin="0,0,0,8">
+        <TextBlock x:Name="Logo" Classes="lq" FontSize="13" FontWeight="ExtraBold" LetterSpacing="3" Foreground="{Binding Accent}" Text="AFS BENCH" VerticalAlignment="Center" />
+        <TextBlock x:Name="NomeJogo" Grid.Column="1" Classes="lq" FontSize="13" FontWeight="SemiBold" LetterSpacing="1" Foreground="#C5CBE6" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" Margin="12,0,0,0" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="lq k" Text="TEMPO DE QUADRO" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock x:Name="TempoValor" Classes="lq" FontSize="30" FontWeight="Bold" Text="-" />
+          <TextBlock x:Name="TempoUnidade" Classes="lq k" Margin="4,0,0,0" VerticalAlignment="Bottom" Text="ms" />
+        </StackPanel>
+      </Grid>
+      <s:LabQuadrosGrafico x:Name="Grafico" Height="112" Margin="0,6,0,9" Valores="{Binding FrameTimes}" />
+      <Grid ColumnDefinitions="*,*,*">
+        <Border Classes="qd" BorderBrush="#748FFC" Margin="0,0,4,0"><StackPanel>
+          <TextBlock Classes="lq k" Text="MÉD" /><TextBlock Classes="lq v" Text="{Binding Average}" /><TextBlock x:Name="MsMedia" Classes="lq ms" Text="-" />
+        </StackPanel></Border>
+        <Border Grid.Column="1" Classes="qd" BorderBrush="#FFA94D" Margin="4,0"><StackPanel>
+          <TextBlock Classes="lq k" Text="1% LOW" /><TextBlock Classes="lq v" Text="{Binding Low}" /><TextBlock x:Name="MsLow" Classes="lq ms" Text="-" />
+        </StackPanel></Border>
+        <Border Grid.Column="2" Classes="qd" BorderBrush="#FF6B6B" Margin="4,0,0,0"><StackPanel>
+          <TextBlock Classes="lq k" Text="0,1% LOW" TextTrimming="CharacterEllipsis" /><TextBlock Classes="lq v" Text="{Binding PointOneLow}" /><TextBlock x:Name="MsPonto" Classes="lq ms" Text="-" />
+        </StackPanel></Border>
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>

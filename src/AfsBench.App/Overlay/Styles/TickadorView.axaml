@@ -1,11 +1,46 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              x:Class="AfsBench.App.Overlay.Styles.TickadorView" x:DataType="vm:OverlayViewModel">
-  <!-- 37. Tickador (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="TICKADOR" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
+  <!-- 37. Tickador: faixa fina no topo com a etiqueta vermelha de gravação e uma linha só com todos os números (parada, some na direita) -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.tk">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="Foreground" Value="#E9E9EF" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Run.am"><Setter Property="Foreground" Value="#FFE066" /><Setter Property="FontWeight" Value="ExtraBold" /></Style>
+    <Style Selector="Run.pt"><Setter Property="Foreground" Value="#FF6B6B" /></Style>
+  </UserControl.Styles>
+  <Border Width="900" Height="40" Background="#D10A0A0E" CornerRadius="6" ClipToBounds="True" BoxShadow="0 5 16 0 #66000000">
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+      <Grid x:Name="Etiqueta">
+        <Polygon Points="0,0 1,0 0.94,1 0,1" Stretch="Fill" Fill="#E03131" />
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="14,0,24,0" VerticalAlignment="Center">
+          <Ellipse Width="9" Height="9" Fill="White" VerticalAlignment="Center" />
+          <TextBlock x:Name="RecTexto" Classes="tk" FontSize="14" FontWeight="ExtraBold" LetterSpacing="1.5" Foreground="White" />
+        </StackPanel>
+      </Grid>
+      <TextBlock x:Name="Logo" Grid.Column="1" Classes="tk" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" Margin="10,0,0,0" />
+      <TextBlock x:Name="NomeJogo" Grid.Column="2" Classes="tk" FontSize="14" Foreground="#C9CCD6" MaxWidth="130" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" Margin="10,0,0,0" />
+      <Border Grid.Column="3" ClipToBounds="True" Padding="12,0,0,0">
+        <Border.OpacityMask>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#FF000000" Offset="0.82" />
+            <GradientStop Color="#00000000" Offset="1" />
+          </LinearGradientBrush>
+        </Border.OpacityMask>
+        <TextBlock Classes="tk" TextWrapping="NoWrap" TextTrimming="None" HorizontalAlignment="Left">
+          <Run Classes="am" Text="{Binding Fps}" /><Run Classes="am" Text=" FPS" />
+          <Run Classes="pt" Text=" • " /><Run Text="{Binding FrameTime}" />
+          <Run Classes="pt" Text=" • " /><Run Text="{Binding GpuName}" /><Run Text=" " /><Run Classes="am" Text="{Binding GpuTemp}" /><Run Classes="am" Text="°C" /><Run Text=" " /><Run Text="{Binding GpuLoad}" /><Run Text="%" />
+          <Run Classes="pt" Text=" • " /><Run Text="{Binding CpuName}" /><Run Text=" " /><Run Classes="am" Text="{Binding CpuTemp}" /><Run Classes="am" Text="°C" /><Run Text=" " /><Run Text="{Binding CpuLoad}" /><Run Text="%" />
+          <Run Classes="pt" Text=" • " /><Run Text="RAM " /><Run Text="{Binding Ram}" /><Run Text=" GB" />
+          <Run Classes="pt" Text=" • " /><Run Text="VRAM " /><Run Text="{Binding Vram}" /><Run Text="{Binding VramUnit}" />
+        </TextBlock>
+      </Border>
+    </Grid>
   </Border>
 </UserControl>
