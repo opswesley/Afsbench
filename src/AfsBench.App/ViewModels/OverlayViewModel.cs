@@ -63,6 +63,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<double> GpuPowerHistory { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<double> VramHistory { get; private set; } = [];
     [ObservableProperty] public partial string Resolution { get; private set; } = "";
+    /// <summary>Configuração gráfica que o usuário escreveu para o jogo aberto (Jogos > Agora). Vazia se não escreveu.</summary>
+    [ObservableProperty] public partial string GraphicsNote { get; set; } = "";
     /// <summary>Linhas do modelo personalizado (só os itens que o usuário marcou).</summary>
     [ObservableProperty] public partial IReadOnlyList<OverlayLine> CustomLines { get; private set; } = [];
     [ObservableProperty] public partial bool CustomGraph { get; private set; }

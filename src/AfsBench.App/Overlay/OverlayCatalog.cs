@@ -53,7 +53,22 @@ public static class OverlayCatalog
         new("fumaca", "41. Fumaça", () => new FumacaView()),
         new("polaroide", "42. Polaroide", () => new PolaroideView()),
         new("pilulas", "43. Pílulas", () => new PilulasView()),
-        new("personalizado", "44. Personalizado (você escolhe o que aparece)", () => new PersonalizadoView()),
+        new("linhatempo", "44. Linha do tempo", () => new LinhaTempoView()),
+        new("boletim", "45. Boletim", () => new BoletimView()),
+        new("geforcepainel", "46. GeForce painel", () => new GeForcePainelView()),
+        new("geforcefaixa", "47. GeForce faixa", () => new GeForceFaixaView()),
+        new("ryzenpainel", "48. Ryzen painel", () => new RyzenPainelView()),
+        new("ryzenfaixa", "49. Ryzen faixa", () => new RyzenFaixaView()),
+        new("verdevermelho", "50. Verde e vermelho", () => new VerdeVermelhoView()),
+        new("radeonpainel", "51. Radeon painel", () => new RadeonPainelView()),
+        new("placaprocunidos", "52. Placa e processador unidos", () => new PlacaProcUnidosView()),
+        new("relatorio", "53. Relatório completo", () => new RelatorioView()),
+        new("ficha", "54. Ficha do jogo", () => new FichaJogoView()),
+        new("planilha", "55. Planilha", () => new PlanilhaView()),
+        new("placaresportivo", "56. Placar esportivo", () => new PlacarEsportivoView()),
+        new("cartaoglass", "57. Cartão glass benchmark", () => new CartaoGlassView()),
+        new("radar", "58. Radar", () => new RadarView()),
+        new("personalizado", "59. Personalizado (você escolhe o que aparece)", () => new PersonalizadoView()),
     ];
 
     public static Entry Get(string? id) => All.FirstOrDefault(e => e.Id == id) ?? All[2];

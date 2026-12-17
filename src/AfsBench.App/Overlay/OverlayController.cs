@@ -25,6 +25,7 @@ public sealed class OverlayController : IDisposable
     private readonly OverlayViewModel vm = new();
     private readonly DispatcherTimer previewTimer;
     private OverlaySettings settings;
+    private IReadOnlyDictionary<string, string> gameNotes = new Dictionary<string, string>();
     private OverlayWindow? window;
     private LiveGameState lastLive = LiveGameState.Idle;
     private DateTime previewUntil;
@@ -61,6 +62,7 @@ public sealed class OverlayController : IDisposable
         this.post = post;
         var loaded = settingsStore.Load();
         settings = loaded.Overlay;
+        gameNotes = loaded.GameNotes;
         var loadedLight = loaded.LightMode;
         // Timer próprio só cobre quando o rastreador de jogos não está mandando atualizações (prévia, ou a leitura
         // de FPS do Windows falhou); senão o overlay seria atualizado duas vezes a cada meio segundo.
@@ -96,6 +98,7 @@ public sealed class OverlayController : IDisposable
     {
         var loaded = settingsStore.Load();
         settings = loaded.Overlay;
+        gameNotes = loaded.GameNotes;
         light = loaded.LightMode;
         Update();
     }
@@ -106,6 +109,7 @@ public sealed class OverlayController : IDisposable
         var loaded = settingsStore.Load();
         settings = loaded.Overlay;
         light = loaded.LightMode;
+        gameNotes = loaded.GameNotes;
         previewUntil = DateTime.UtcNow + PreviewLength;
         previewTimer.Start();
         Update();
@@ -133,6 +137,8 @@ public sealed class OverlayController : IDisposable
             ? OverlayDataBuilder.Sample with { GpuName = OverlayDataBuilder.ShortGpu(gpu ?? "RTX 5060"), CpuName = OverlayDataBuilder.ShortCpu(cpu ?? "XEON E5-2667 V4") }
             : OverlayDataBuilder.Build(latest(), lastLive, gpu, cpu);
         vm.LightMode = light;
+        vm.GraphicsNote = data.Game is { } game && gameNotes.TryGetValue(game.ExeName, out var note) ? note
+            : preview && lastLive.Game is null ? "Ultra · DLSS Qualidade" : "";
         vm.Apply(data, settings);
 
         if (window is null)

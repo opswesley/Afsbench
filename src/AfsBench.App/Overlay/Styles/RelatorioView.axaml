@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Overlay.Styles.RelatorioView" x:DataType="vm:OverlayViewModel">
+  <!-- Relatório completo (provisório: será trocado pelo desenho de verdade) -->
+  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="RELATÓRIO COMPLETO" />
+      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+    </StackPanel>
+  </Border>
+</UserControl>
