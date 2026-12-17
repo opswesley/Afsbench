@@ -1,11 +1,56 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.MesaView" x:DataType="vm:OverlayViewModel">
-  <!-- 31. Mesa de benchmark (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="MESA DE BENCHMARK" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.MesaView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- 31. Mesa de benchmark: tabela estilo planilha, cabeçalho azul e roxo, linhas zebradas e uma barrinha por métrica -->
+  <UserControl.Styles>
+    <Style Selector="Border.mr"><Setter Property="Height" Value="40" /><Setter Property="Padding" Value="18,0" /></Style>
+    <Style Selector="Border.mr.z"><Setter Property="Background" Value="#0BFFFFFF" /></Style>
+    <Style Selector="Border.mr TextBlock.k"><Setter Property="FontSize" Value="18" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#AEB8D8" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.mr TextBlock.v"><Setter Property="FontSize" Value="25" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="0,0,14,0" /></Style>
+    <Style Selector="Border.mr Run.u"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#8FA0D8" /></Style>
+    <Style Selector="l|MesaBar"><Setter Property="Height" Value="11" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border Width="510" Background="#E60C101C" BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="10" ClipToBounds="True" BoxShadow="0 10 30 0 #73000000">
+    <StackPanel>
+      <!-- Título: BENCHMARK, o nome do jogo (opção), a placa e a marca (opção) -->
+      <Border Height="46" Padding="18,0">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#3B5BDB" Offset="0" /><GradientStop Color="#5F3DC4" Offset="1" /></LinearGradientBrush>
+        </Border.Background>
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <TextBlock Name="Titulo" FontSize="19" FontWeight="ExtraBold" LetterSpacing="2.4" Foreground="#F2F4FF" VerticalAlignment="Center" Text="BENCHMARK" />
+          <TextBlock Name="GameName" Grid.Column="1" Margin="14,0,0,0" FontSize="16" FontWeight="SemiBold" LetterSpacing="0.8" Foreground="#CCFFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="ShowGameName" />
+                <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <TextBlock Name="GpuNome" Grid.Column="2" Margin="12,0,0,0" MaxWidth="110" FontSize="17" FontWeight="SemiBold" Foreground="#D9FFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GpuName}" />
+          <Border Name="Logo" Grid.Column="3" Margin="12,0,0,0" Padding="9,3" Background="#66000000" CornerRadius="5" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}">
+            <TextBlock FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" />
+          </Border>
+        </Grid>
+      </Border>
+      <!-- Cabeçalho das colunas -->
+      <Border Height="34" Padding="18,0" Background="#1B2440" BorderBrush="#2F3B66" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="140,*,124">
+          <TextBlock FontSize="13" FontWeight="ExtraBold" LetterSpacing="2.2" Foreground="#8FA0D8" VerticalAlignment="Center" Text="MÉTRICA" />
+          <TextBlock Grid.Column="1" Margin="0,0,14,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2.2" Foreground="#8FA0D8" VerticalAlignment="Center" HorizontalAlignment="Right" Text="VALOR" />
+          <TextBlock Grid.Column="2" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2.2" Foreground="#8FA0D8" VerticalAlignment="Center" Text="NÍVEL" />
+        </Grid>
+      </Border>
+      <Border Classes="mr z"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="FPS" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Fps}" /><l:MesaBar Grid.Column="2" Value="{Binding FpsFraction}" /></Grid></Border>
+      <Border Classes="mr"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Low}" /><l:MesaBar Grid.Column="2" Value="{Binding LowOfMax}" /></Grid></Border>
+      <Border Classes="mr z"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="TEMP GPU" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°C" /></TextBlock><l:MesaBar Grid.Column="2" WarnAt="0.7" Value="{Binding GpuTempFraction}" /></Grid></Border>
+      <Border Classes="mr"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="USO GPU" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="%" /></TextBlock><l:MesaBar Grid.Column="2" WarnAt="0.9" Value="{Binding GpuLoadFraction}" /></Grid></Border>
+      <Border Classes="mr z"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuPower}" /><Run Classes="u" Text="W" /></TextBlock><l:MesaBar Name="BarConsumo" Grid.Column="2" /></Grid></Border>
+      <Border Classes="mr"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuClock}" /><Run Classes="u" Text="MHz" /></TextBlock><l:MesaBar Name="BarClock" Grid.Column="2" /></Grid></Border>
+      <Border Classes="mr z"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="VRAM" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding Vram}" /><Run Classes="u" Text="{Binding VramUnit}" /></TextBlock><l:MesaBar Name="BarVram" Grid.Column="2" /></Grid></Border>
+      <Border Classes="mr"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="USO CPU" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="%" /></TextBlock><l:MesaBar Grid.Column="2" WarnAt="0.9" Value="{Binding CpuLoadFraction}" /></Grid></Border>
+      <Border Classes="mr z"><Grid ColumnDefinitions="140,*,124"><TextBlock Classes="k" Text="RAM" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding Ram}" /><Run Classes="u" Text="GB" /></TextBlock><l:MesaBar Grid.Column="2" Value="{Binding RamFraction}" /></Grid></Border>
     </StackPanel>
   </Border>
 </UserControl>
