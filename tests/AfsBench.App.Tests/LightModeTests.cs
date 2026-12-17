@@ -78,7 +78,8 @@ public sealed class LightModeTests
         var data = OverlayDataBuilder.Sample with { FrameTimes = new double[] { 6, 7, 8 }, CoreLoads = new double[] { 10, 20 } };
         vm.Apply(data, s);
         var mudou = new List<string?>();
-        vm.PropertyChanged += (_, e) => mudou.Add(e.PropertyName);
+        // O histórico de 30 s cresce a cada leitura de propósito (o mini gráfico anda); o resto não pode mudar.
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName is not null && !e.PropertyName.EndsWith("History")) mudou.Add(e.PropertyName); };
         // Listas novas (outra instância) com os mesmos valores, como a leitura de cada meio segundo traz.
         vm.Apply(data with { FrameTimes = new double[] { 6, 7, 8 }, CoreLoads = new double[] { 10, 20 } }, s);
         Assert.Empty(mudou);
