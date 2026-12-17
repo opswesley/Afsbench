@@ -1,11 +1,89 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              x:Class="AfsBench.App.Overlay.Styles.PolaroideView" x:DataType="vm:OverlayViewModel">
-  <!-- 42. Polaroide (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="POLAROIDE" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
-  </Border>
+  <!-- 42. Polaroide: cartão de foto instantânea levemente torto, com fita adesiva, FPS na janelinha e medidas na legenda (galeria V7).
+       A inclinação usa LayoutTransformControl para a janela do overlay reservar o espaço dos cantos. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="Foreground" Value="#3B3550" />
+      <Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <Style Selector="TextBlock.ph">
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Effect"><DropShadowEffect BlurRadius="8" OffsetX="0" OffsetY="1" Opacity="0.55" Color="Black" /></Setter>
+    </Style>
+    <Style Selector="TextBlock.cl">
+      <Setter Property="FontSize" Value="19" />
+      <Setter Property="FontStyle" Value="Italic" />
+      <Setter Property="Foreground" Value="#4A4468" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <LayoutTransformControl Margin="14,8,14,24">
+    <LayoutTransformControl.LayoutTransform><RotateTransform Angle="3" /></LayoutTransformControl.LayoutTransform>
+    <Grid Width="360">
+      <Border Margin="0,18,0,0" CornerRadius="26" BorderThickness="1.5" BorderBrush="#CCFFFFFF" Background="#D4FFFFFF"
+              BoxShadow="0 10 22 0 #66000000" Padding="20,20,20,18">
+        <StackPanel>
+          <!-- Janelinha de vidro escuro com o FPS -->
+          <Border Height="250" CornerRadius="14" BorderThickness="1.5" BorderBrush="#80FFFFFF" ClipToBounds="True">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#E04A5C94" Offset="0" />
+                <GradientStop Color="#EC262E5C" Offset="1" />
+              </LinearGradientBrush>
+            </Border.Background>
+            <Grid Margin="20,16,20,14">
+              <TextBlock Classes="ph" FontSize="15" FontWeight="Bold" LetterSpacing="2.5" VerticalAlignment="Top" Text="FPS" />
+              <TextBlock x:Name="Rec" Classes="ph" FontSize="13" FontWeight="Bold" LetterSpacing="1" HorizontalAlignment="Right" VerticalAlignment="Top"
+                         Foreground="#FFC2CA" Text="{Binding RecordingText}"
+                         IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <Viewbox Height="150" ClipToBounds="False" StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,30,0,0">
+                <TextBlock Classes="ph" FontSize="108" FontWeight="Bold" LetterSpacing="-3" Text="{Binding Fps}">
+                  <TextBlock.Effect><DropShadowEffect BlurRadius="26" OffsetX="0" OffsetY="2" Opacity="0.7" Color="{Binding AccentColor}" /></TextBlock.Effect>
+                </TextBlock>
+              </Viewbox>
+              <TextBlock Classes="ph" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Bottom" TextTrimming="CharacterEllipsis">
+                <Run Text="{Binding FrameTime}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" />
+              </TextBlock>
+            </Grid>
+          </Border>
+
+          <!-- Legenda -->
+          <TextBlock Margin="2,12,0,0" FontSize="26" FontWeight="Bold" LetterSpacing="0.3" Foreground="#2F2A45"
+                     TextTrimming="CharacterEllipsis" Text="{Binding GpuName}" />
+          <TextBlock Classes="cl">
+            <Run Text="{Binding GpuTemp, StringFormat='{}{0} °C'}" FontWeight="Bold" FontStyle="Normal" Foreground="#2F2A45" /><Run Text=" · " /><Run Text="{Binding GpuLoad, StringFormat='{}{0} %'}" /><Run Text=" · " /><Run Text="{Binding GpuPower, StringFormat='{}{0} W'}" />
+          </TextBlock>
+          <TextBlock Classes="cl">
+            <Run Text="CPU " /><Run Text="{Binding CpuTemp, StringFormat='{}{0} °C'}" FontWeight="Bold" FontStyle="Normal" Foreground="#2F2A45" /><Run Text=" · " /><Run Text="{Binding CpuLoad, StringFormat='{}{0} %'}" />
+          </TextBlock>
+          <TextBlock Classes="cl">
+            <Run Text="RAM " /><Run Text="{Binding Ram, StringFormat='{}{0} GB'}" FontWeight="Bold" FontStyle="Normal" Foreground="#2F2A45" /><Run Text=" · VRAM " /><Run Text="{Binding Vram}" /><Run Text="{Binding VramUnit}" />
+          </TextBlock>
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock x:Name="GameName" Margin="2,10,10,0" FontSize="14" FontStyle="Italic" Foreground="#6B6488"
+                       TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+              <TextBlock.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="ShowGameName" />
+                  <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                </MultiBinding>
+              </TextBlock.IsVisible>
+            </TextBlock>
+            <TextBlock x:Name="Logo" Grid.Column="1" Margin="0,10,0,0" FontSize="13" FontWeight="Bold" LetterSpacing="3" Foreground="#6B6488"
+                       Text="AFS BENCH" IsVisible="{Binding ShowLogo}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <!-- Fita adesiva -->
+      <Border Width="124" Height="36" CornerRadius="3" Background="#B8FFE9A8" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="120,0,0,0"
+              BoxShadow="0 1 4 0 #33000000" IsHitTestVisible="False">
+        <Border.RenderTransform><RotateTransform Angle="-3" /></Border.RenderTransform>
+      </Border>
+    </Grid>
+  </LayoutTransformControl>
 </UserControl>

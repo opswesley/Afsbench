@@ -1,11 +1,104 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:s="using:AfsBench.App.Overlay.Styles"
              x:Class="AfsBench.App.Overlay.Styles.NascerSolView" x:DataType="vm:OverlayViewModel">
-  <!-- 40. Nascer do sol (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="NASCER DO SOL" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
+  <!-- 40. Nascer do sol: vidro em degradê de pôr do sol com curva suave de quadros e estatísticas (galeria V2). -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <Style Selector="TextBlock.lab">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.5" />
+      <Setter Property="Opacity" Value="0.9" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.val">
+      <Setter Property="FontSize" Value="23" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.chip">
+      <Setter Property="Background" Value="#33FFFFFF" />
+      <Setter Property="CornerRadius" Value="999" />
+      <Setter Property="Padding" Value="6,7" />
+    </Style>
+    <Style Selector="Border.chip > TextBlock">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Width="450" Margin="12,8,12,22" CornerRadius="46" ClipToBounds="True" BorderThickness="1.5" BorderBrush="#66FFFFFF"
+          BoxShadow="0 10 24 0 #553A102E">
+    <Border.Background>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#D2C8693A" Offset="0" />
+        <GradientStop Color="#D2B8467A" Offset="0.52" />
+        <GradientStop Color="#D26A45B8" Offset="1" />
+      </LinearGradientBrush>
+    </Border.Background>
+    <Grid>
+      <Border Height="1.5" VerticalAlignment="Top" Margin="44,0" IsHitTestVisible="False">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#00FFFFFF" Offset="0" />
+            <GradientStop Color="#A0FFFFFF" Offset="0.5" />
+            <GradientStop Color="#00FFFFFF" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+      <StackPanel Margin="26,22">
+        <!-- Cabeçalho: marca e nome do jogo à esquerda, REC à direita -->
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Margin="0,0,10,0">
+            <TextBlock x:Name="Logo" FontSize="14" FontWeight="Bold" LetterSpacing="3" Text="AFS BENCH" IsVisible="{Binding ShowLogo}" />
+            <TextBlock x:Name="GameName" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.2" Opacity="0.85"
+                       TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+              <TextBlock.IsVisible>
+                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                  <Binding Path="ShowGameName" />
+                  <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+                </MultiBinding>
+              </TextBlock.IsVisible>
+            </TextBlock>
+          </StackPanel>
+          <Border x:Name="Rec" Grid.Column="1" Background="#40000000" CornerRadius="999" Padding="12,4" VerticalAlignment="Top"
+                  IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock FontSize="13" FontWeight="Bold" LetterSpacing="1" Foreground="#FFD0D6" Text="{Binding RecordingText}" />
+          </Border>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <TextBlock FontSize="88" FontWeight="Bold" LetterSpacing="-2.5" LineHeight="92" Text="{Binding Fps}">
+            <TextBlock.Effect><DropShadowEffect BlurRadius="26" OffsetX="0" OffsetY="2" Opacity="0.6" Color="{Binding AccentColor}" /></TextBlock.Effect>
+          </TextBlock>
+          <StackPanel Margin="14,0,0,12" VerticalAlignment="Bottom">
+            <TextBlock FontSize="17" FontWeight="Bold" Text="FPS" />
+            <TextBlock FontSize="17" FontWeight="SemiBold" Opacity="0.9" Text="{Binding FrameTime}" />
+          </StackPanel>
+        </StackPanel>
+
+        <s:NascerSolCurve Height="90" Margin="0,4,0,0" Values="{Binding FrameTimes}" />
+
+        <Grid ColumnDefinitions="*,*,*,1.25*" Margin="0,8,0,0">
+          <StackPanel><TextBlock Classes="lab" Text="MÍN" /><TextBlock Classes="val" Text="{Binding Min}" /></StackPanel>
+          <StackPanel Grid.Column="1"><TextBlock Classes="lab" Text="MÉD" /><TextBlock Classes="val" Text="{Binding Average}" /></StackPanel>
+          <StackPanel Grid.Column="2"><TextBlock Classes="lab" Text="MÁX" /><TextBlock Classes="val" Text="{Binding Max}" /></StackPanel>
+          <StackPanel Grid.Column="3"><TextBlock Classes="lab" Text="1% LOW" /><TextBlock Classes="val" Text="{Binding Low}" /></StackPanel>
+        </Grid>
+
+        <Grid ColumnDefinitions="*,*,*" Margin="0,14,0,0">
+          <Border Classes="chip" Margin="0,0,5,0"><TextBlock Text="{Binding GpuTemp, StringFormat='GPU {0} °C'}" /></Border>
+          <Border Grid.Column="1" Classes="chip" Margin="2.5,0"><TextBlock Text="{Binding CpuTemp, StringFormat='CPU {0} °C'}" /></Border>
+          <Border Grid.Column="2" Classes="chip" Margin="5,0,0,0"><TextBlock Text="{Binding Ram, StringFormat='RAM {0} GB'}" /></Border>
+        </Grid>
+      </StackPanel>
+    </Grid>
   </Border>
 </UserControl>
