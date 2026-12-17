@@ -95,6 +95,106 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void ResetStats_NoGame_ReturnsFalse()
+    {
+        var updates = 0;
+        tracker.Updated += _ => updates++;
+        Assert.False(tracker.ResetStats());
+        Assert.Equal(0, updates);
+    }
+
+    [Fact]
+    public void ResetStats_ClearsTheMinimumLeftByAZeroFpsGap()
+    {
+        Play(20, 60);
+        Play(4, 0); // o começo instável do jogo: buraco de quadros
+        Play(20, 60);
+        Assert.True(tracker.Live.Session!.Min < 30);
+        var updates = 0;
+        tracker.Updated += _ => updates++;
+
+        Assert.True(tracker.ResetStats());
+
+        Assert.Equal(1, updates); // as telas atualizam na hora
+        Assert.Null(tracker.Live.Session); // sem dados novos ainda
+        Play(40, 60);
+        var s = tracker.Live.Session!;
+        Assert.InRange(s.Min, 55, 65);
+        Assert.InRange(s.Average, 55, 65);
+        Assert.Equal("game", tracker.Live.Game?.ExeName);
+    }
+
+    [Fact]
+    public void ResetStats_SavedSessionHasOnlyDataAfterTheLastReset()
+    {
+        Play(20, 60);
+        Play(4, 0);
+        Play(20, 60);
+        Assert.True(tracker.ResetStats());
+        tracker.OnSnapshot(Snap(R("g", "GPU", SensorKind.Temperature, "GPU Core", 99)));
+        Assert.True(tracker.ResetStats()); // zerar de novo: vale o último
+        tracker.OnSnapshot(Snap(R("g", "GPU", SensorKind.Temperature, "GPU Core", 60)));
+        Play(80, 100);
+        Play(13, 0);
+        var s = Assert.Single(sessions);
+        Assert.InRange(s.Fps.Min, 95, 105);
+        Assert.InRange(s.Fps.Average, 95, 105);
+        Assert.InRange(s.Fps.Measured.TotalSeconds, 60, 70);
+        var temp = Assert.Single(s.Metrics, x => x.Metric == "GpuTemp");
+        Assert.Equal(60, temp.Max);
+        Assert.Single(store.LoadSessions());
+    }
+
+    [Fact]
+    public void ResetStats_AfterAReset_ASessionWithTenSecondsOfNewDataIsStillSaved()
+    {
+        Play(90, 60);
+        Assert.True(tracker.ResetStats());
+        Play(35, 60); // 15 s ignorados + 20 s medidos
+        Play(13, 0);
+        Assert.Single(sessions); // sem o zerar valeria o mínimo de 60 s e a partida de 2 minutos seria perdida
+    }
+
+    [Fact]
+    public void ResetStats_ResetThenTooLittleData_DoesNotSaveAnEmptySession()
+    {
+        Play(90, 60);
+        Assert.True(tracker.ResetStats());
+        Play(16, 60);
+        Play(13, 0);
+        Assert.Empty(sessions);
+    }
+
+    [Fact]
+    public void ResetStats_RunningCaptureKeepsRecordingWithFreshNumbers()
+    {
+        Play(20, 60);
+        Assert.Equal(CaptureResult.Started, tracker.ToggleCapture());
+        Play(12, 30);
+        Assert.True(tracker.ResetStats());
+        Assert.NotNull(tracker.Live.CaptureElapsed); // a gravação continua
+        Play(12, 60);
+        Assert.InRange(tracker.Live.Capture!.Min, 55, 65);
+        Assert.Equal(CaptureResult.Saved, tracker.ToggleCapture());
+        var c = Assert.Single(captures);
+        Assert.InRange(c.Fps.Average, 55, 65);
+        Assert.InRange(c.Fps.Measured.TotalSeconds, 10, 13);
+    }
+
+    [Fact]
+    public void ResetStats_DoesNotTouchSavedHistory()
+    {
+        Play(80, 60);
+        Play(13, 0);
+        Assert.Single(store.LoadSessions());
+        Assert.False(tracker.ResetStats()); // sem jogo
+        Assert.Single(store.LoadSessions());
+        Play(10, 60);
+        Assert.True(tracker.ResetStats());
+        Assert.Single(store.LoadSessions());
+    }
+
+    [Fact]
     public void Capture_NoGame_ReturnsNoGame() => Assert.Equal(CaptureResult.NoGame, tracker.ToggleCapture());
 
     [Fact]

@@ -89,6 +89,42 @@ public sealed class AppSettingsTests
 
     [Fact]
     public void Defaults_UseInsert() => Assert.Equal(0x2D, new AppSettings().CaptureKey);
+
+    [Fact]
+    public void Defaults_ResetStatsKeyIsDelete() => Assert.Equal(0x2E, new AppSettings().ResetStatsKey);
+
+    [Fact]
+    public void Normalize_ResetStatsKey_InvalidFallsBackToDelete() =>
+        Assert.Equal(0x2E, new AppSettings { ResetStatsKey = KeyNames.Escape }.Normalize().ResetStatsKey);
+
+    [Theory]
+    [InlineData(0x2D, 0x91, 0x2D)] // igual à de gravar
+    [InlineData(0x2D, 0x91, 0x91)] // igual à do overlay
+    [InlineData(0x2E, 0x2E, 0x2E)] // as três iguais
+    [InlineData(0x91, 0x2D, 0x2E)] // trocadas e válidas: ficam
+    [InlineData(0x2E, 0x2D, 0x2D)]
+    public void Normalize_ThreeKeys_AreValidAndDistinct(int capture, int overlay, int reset)
+    {
+        var s = new AppSettings { CaptureKey = capture, OverlayKey = overlay, ResetStatsKey = reset }.Normalize();
+        Assert.Equal(3, new[] { s.CaptureKey, s.OverlayKey, s.ResetStatsKey }.Distinct().Count());
+        Assert.All(new[] { s.CaptureKey, s.OverlayKey, s.ResetStatsKey }, k => Assert.True(KeyNames.CanBeShortcut(k)));
+    }
+
+    [Fact]
+    public void Normalize_DeleteTakenByCapture_ResetUsesAnotherFreeKey()
+    {
+        var s = new AppSettings { CaptureKey = 0x2E }.Normalize();
+        Assert.Equal(0x2E, s.CaptureKey);
+        Assert.NotEqual(0x2E, s.ResetStatsKey);
+    }
+
+    [Fact]
+    public void OldJsonWithoutResetStatsKey_LoadsWithDelete()
+    {
+        var s = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{\"CaptureKey\":45,\"OverlayKey\":145}")!.Normalize();
+        Assert.Equal(0x2E, s.ResetStatsKey);
+        Assert.Equal(45, s.CaptureKey);
+    }
 }
 
 public sealed class AppSettingsGamesTests

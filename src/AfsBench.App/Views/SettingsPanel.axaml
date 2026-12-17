@@ -244,7 +244,7 @@
           </Grid>
         </StackPanel>
 
-        <!-- Teclas: gravar benchmark e overlay -->
+        <!-- Teclas: gravar benchmark, overlay e zerar mínima/média/máxima -->
         <StackPanel Spacing="12" IsVisible="{Binding IsTeclas}">
           <TextBlock Classes="h4" Text="Atalhos nos jogos" />
           <TextBlock Classes="small" Text="Funcionam dentro do jogo; o jogo continua recebendo a tecla. Clique no botão e aperte a tecla nova."
@@ -261,6 +261,13 @@
             <Button Grid.Column="1" Classes="soft" MinWidth="130" Command="{Binding ChangeCaptureKeyCommand}"
                     ToolTip.Tip="Clique e aperte a tecla nova">
               <TextBlock Text="{Binding CaptureKeyName}" />
+            </Button>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <TextBlock Text="Zerar mínima, média e máxima" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Name="ResetStatsKeyButton" Classes="soft" MinWidth="130" Command="{Binding ChangeResetStatsKeyCommand}"
+                    ToolTip.Tip="Clique e aperte a tecla nova">
+              <TextBlock Text="{Binding ResetStatsKeyName}" />
             </Button>
           </Grid>
           <Border Classes="tag warn" HorizontalAlignment="Left"

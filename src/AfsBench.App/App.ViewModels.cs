@@ -439,6 +439,7 @@ public partial class App
                         LightMode = chosen.LightMode,
                         CaptureKey = chosen.CaptureKey,
                         OverlayKey = chosen.OverlayKey,
+                        ResetStatsKey = chosen.ResetStatsKey,
                         ProtectedComponentIds = chosen.ProtectedComponentIds,
                     });
                     AfsBench.App.Theme.ThemeManager.Apply(chosen.Ambiente, chosen.Theme, SystemIsLight());

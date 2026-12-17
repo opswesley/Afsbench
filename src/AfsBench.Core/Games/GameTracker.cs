@@ -94,10 +94,22 @@ public sealed class GameTracker(
     {
         public GameInfo Game { get; } = game;
         public DateTimeOffset StartedAt { get; } = startedAt;
-        public FpsAccumulator Fps { get; } = fps;
-        public SessionStats Stats { get; } = new();
+        public FpsAccumulator Fps { get; private set; } = fps;
+        public SessionStats Stats { get; private set; } = new();
         public string? Note { get; init; }
-        public BottleneckAnalyzer Bottlenecks { get; } = new(game.RefreshHz, game.MaxRefreshHz, game.DesktopRefreshHz);
+        public BottleneckAnalyzer Bottlenecks { get; private set; } = new(game.RefreshHz, game.MaxRefreshHz, game.DesktopRefreshHz);
+
+        /// <summary>true depois de um <see cref="GameTracker.ResetStats"/>: os números daqui em diante são só os de depois dele.</summary>
+        public bool WasReset { get; private set; }
+
+        /// <summary>Recomeça os números (FPS, sensores e gargalos) sem mexer em quem é o jogo nem na hora em que começou.</summary>
+        public void ResetStats(FpsAccumulator newFps)
+        {
+            Fps = newFps;
+            Stats = new SessionStats();
+            Bottlenecks = new BottleneckAnalyzer(Game.RefreshHz, Game.MaxRefreshHz, Game.DesktopRefreshHz);
+            WasReset = true;
+        }
     }
 
     private const int FrameTimesShown = 120;
@@ -241,6 +253,30 @@ public sealed class GameTracker(
         return CaptureResult.Saved;
     }
 
+    /// <summary>
+    /// Zera os números ao vivo do jogo atual (mínimo, média, máximo, 1% e 0,1% low, sensores e gargalos), por exemplo
+    /// depois da tela de carregamento de um jogo instável. Uma gravação em andamento continua gravando, só com os números
+    /// recomeçados. Não apaga nada do histórico. A partida salva ao fechar o jogo passa a ter só os dados de depois do
+    /// último zerar (e, depois de zerar, ela só é salva com pelo menos <see cref="MinCapture"/> de dados, não
+    /// <see cref="MinSession"/>: quem zera de propósito não perde a partida inteira por zerar perto do fim).
+    /// </summary>
+    /// <returns>true se zerou; false quando não há jogo.</returns>
+    public bool ResetStats()
+    {
+        LiveGameState live;
+        lock (gate)
+        {
+            if (session is null)
+                return false;
+            // Os 15 s ignorados contam desde o primeiro quadro depois de zerar, como no começo da partida.
+            session.ResetStats(new FpsAccumulator(SessionIgnoreFirst));
+            capture?.ResetStats(new FpsAccumulator(TimeSpan.Zero));
+            live = Live = BuildLive();
+        }
+        Updated?.Invoke(live);
+        return true;
+    }
+
     private int ticking;
 
     /// <summary>
@@ -355,7 +391,7 @@ public sealed class GameTracker(
         session = null;
         activePid = 0;
         recent.Clear();
-        if (run?.Fps.Summary(exact: true) is not { } fps || fps.Measured < MinSession)
+        if (run?.Fps.Summary(exact: true) is not { } fps || fps.Measured < (run.WasReset ? MinCapture : MinSession))
             return null;
         var (gpu, cpu) = hardware();
         return new GameSessionRecord(GameStore.NewId(run.StartedAt, run.Game.ExeName), run.Game, gpu, cpu,

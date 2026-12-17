@@ -104,8 +104,10 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
 
         captureKey = this.current.CaptureKey;
         overlayKey = this.current.OverlayKey;
+        resetStatsKey = this.current.ResetStatsKey;
         CaptureKeyName = KeyNames.Of(captureKey);
         OverlayKeyName = KeyNames.Of(overlayKey);
+        ResetStatsKeyName = KeyNames.Of(resetStatsKey);
 
         protectedIds = [.. this.current.ProtectedComponentIds];
     }
@@ -230,15 +232,16 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
 
     // ---- Teclas (gravar benchmark e overlay) ----
 
-    private enum KeyTarget { Capture, Overlay }
+    private enum KeyTarget { Capture, Overlay, ResetStats }
     private KeyTarget? waitingKey;
-    private int captureKey, overlayKey;
+    private int captureKey, overlayKey, resetStatsKey;
     // Hora (em ms) em que um Esc da escuta do teclado cancelou a espera: o mesmo Esc não fecha a gaveta.
     private long escapeAt = long.MinValue;
     private const long EscapeWindowMs = 300; // curto: um segundo Esc rápido não pode ser engolido
 
     [ObservableProperty] public partial string CaptureKeyName { get; private set; }
     [ObservableProperty] public partial string OverlayKeyName { get; private set; }
+    [ObservableProperty] public partial string ResetStatsKeyName { get; private set; }
     /// <summary>"Aperte a nova tecla..." enquanto espera a escolha; null no resto do tempo.</summary>
     [ObservableProperty] public partial string? KeyPrompt { get; private set; }
 
@@ -250,14 +253,20 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     [RelayCommand]
     private void ChangeOverlayKey() => WaitForKey(KeyTarget.Overlay);
 
+    [RelayCommand]
+    private void ChangeResetStatsKey() => WaitForKey(KeyTarget.ResetStats);
+
     private void WaitForKey(KeyTarget target)
     {
         waitingKey = target;
         escapeAt = long.MinValue;
         OnPropertyChanged(nameof(IsWaitingKey));
-        KeyPrompt = target == KeyTarget.Capture
-            ? "Aperte a nova tecla de gravar (Esc cancela)"
-            : "Aperte a nova tecla do overlay (Esc cancela)";
+        KeyPrompt = target switch
+        {
+            KeyTarget.Capture => "Aperte a nova tecla de gravar (Esc cancela)",
+            KeyTarget.Overlay => "Aperte a nova tecla do overlay (Esc cancela)",
+            _ => "Aperte a nova tecla de zerar mínima, média e máxima (Esc cancela)",
+        };
     }
 
     private void StopWaiting()
@@ -283,20 +292,27 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         }
         if (!KeyNames.CanBeShortcut(vk))
             return true;
-        if (vk == (target == KeyTarget.Capture ? overlayKey : captureKey))
+        var inUse = (target != KeyTarget.Capture && vk == captureKey) || (target != KeyTarget.Overlay && vk == overlayKey)
+            || (target != KeyTarget.ResetStats && vk == resetStatsKey);
+        if (inUse)
         {
             KeyPrompt = $"{KeyNames.Of(vk)} já está em uso. Aperte outra tecla (Esc cancela)";
             return true;
         }
-        if (target == KeyTarget.Capture)
+        switch (target)
         {
-            captureKey = vk;
-            CaptureKeyName = KeyNames.Of(vk);
-        }
-        else
-        {
-            overlayKey = vk;
-            OverlayKeyName = KeyNames.Of(vk);
+            case KeyTarget.Capture:
+                captureKey = vk;
+                CaptureKeyName = KeyNames.Of(vk);
+                break;
+            case KeyTarget.Overlay:
+                overlayKey = vk;
+                OverlayKeyName = KeyNames.Of(vk);
+                break;
+            default:
+                resetStatsKey = vk;
+                ResetStatsKeyName = KeyNames.Of(vk);
+                break;
         }
         StopWaiting();
         return true;
@@ -368,6 +384,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
                 LightMode = LightMode,
                 CaptureKey = captureKey,
                 OverlayKey = overlayKey,
+                ResetStatsKey = resetStatsKey,
                 ProtectedComponentIds = [.. protectedIds],
             });
         }
