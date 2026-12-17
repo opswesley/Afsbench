@@ -1,11 +1,68 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.PlacaProcUnidosView" x:DataType="vm:OverlayViewModel">
-  <!-- Placa e processador unidos (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PLACA E PROCESSADOR UNIDOS" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             x:Class="AfsBench.App.Overlay.Styles.PlacaProcUnidosView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Placa e processador unidos: um cartão translúcido, bloco verde da placa em cima, vermelho do processador embaixo, rodapé com FPS e configuração -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.wm"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="0.8" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Margin" Value="0,0,0,6" /></Style>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1" /><Setter Property="Foreground" Value="#C4C8CC" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="FontSize" Value="25" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="White" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#C4C8CC" /></Style>
+    <Style Selector="TextBlock.ft"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#CFD3D8" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </UserControl.Styles>
+  <Border Width="460" Background="#CC0E0E12" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14" ClipToBounds="True" BoxShadow="0 8 24 0 #73000000">
+    <StackPanel>
+      <!-- Placa de vídeo -->
+      <Border BorderBrush="#76B900" BorderThickness="4,0,0,0" Padding="16,11,16,11">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#5276B900" Offset="0" /><GradientStop Color="#0F76B900" Offset="1" /></LinearGradientBrush>
+        </Border.Background>
+        <StackPanel>
+          <TextBlock Classes="wm" Foreground="#9EE01A" Text="{Binding GpuName}" />
+          <Grid ColumnDefinitions="*,*,1.35*,1.05*,1.75*">
+            <StackPanel><TextBlock Classes="k" Text="TEMP" /><TextBlock Classes="v"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="°" /></TextBlock></StackPanel>
+            <StackPanel Grid.Column="1"><TextBlock Classes="k" Text="USO" /><TextBlock Classes="v"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="%" /></TextBlock></StackPanel>
+            <StackPanel Grid.Column="2"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Classes="v"><Run Text="{Binding GpuPower}" /><Run Classes="u" Text=" W" /></TextBlock></StackPanel>
+            <StackPanel Grid.Column="3"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Classes="v" Text="{Binding GpuClock}" /></StackPanel>
+            <StackPanel Grid.Column="4"><TextBlock Classes="k" Text="VRAM" /><TextBlock Name="VramCompacto" Classes="v" Text="{Binding Vram}" /></StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+      <!-- Processador -->
+      <Border BorderBrush="#ED1C24" BorderThickness="4,0,0,0" Padding="16,11,16,11">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#52ED1C24" Offset="0" /><GradientStop Color="#0FED1C24" Offset="1" /></LinearGradientBrush>
+        </Border.Background>
+        <StackPanel>
+          <TextBlock Classes="wm" Foreground="#FF6A70" Text="{Binding CpuName}" />
+          <Grid ColumnDefinitions="*,*,1.35*,1.05*,1.75*">
+            <StackPanel><TextBlock Classes="k" Text="TEMP" /><TextBlock Classes="v"><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="°" /></TextBlock></StackPanel>
+            <StackPanel Grid.Column="1"><TextBlock Classes="k" Text="USO" /><TextBlock Classes="v"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="%" /></TextBlock></StackPanel>
+            <StackPanel Grid.Column="2"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Classes="v"><Run Text="{Binding CpuClock}" /><Run Classes="u" Text=" GHz" /></TextBlock></StackPanel>
+            <StackPanel Grid.Column="3" Grid.ColumnSpan="2"><TextBlock Classes="k" Text="RAM" /><TextBlock Classes="v"><Run Text="{Binding Ram}" /><Run Classes="u" Text=" GB" /></TextBlock></StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+      <!-- Rodapé: configuração à esquerda, FPS grande à direita -->
+      <Grid Background="#73000000" ColumnDefinitions="*,Auto" Margin="0">
+        <StackPanel Margin="16,8,8,8" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Name="GameName" Classes="ft" FontWeight="Bold" LetterSpacing="1" Foreground="White" Text="{Binding GameTitle}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="ShowGameName" />
+                <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <TextBlock Classes="ft" Text="{Binding Resolution}" IsVisible="{Binding Resolution, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Name="GraphicsNote" Classes="ft" Text="{Binding GraphicsNote}" IsVisible="{Binding GraphicsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Name="Rec" Classes="ft" Foreground="#FF6A70" FontWeight="Bold" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="8,6,16,6" VerticalAlignment="Center" HorizontalAlignment="Right">
+          <TextBlock HorizontalAlignment="Right" FontSize="44" FontWeight="Black" LineHeight="46" Foreground="White"><Run Text="{Binding Fps}" /><Run FontSize="13" FontWeight="ExtraBold" Text=" FPS" /></TextBlock>
+          <TextBlock Name="Logo" HorizontalAlignment="Right" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+        </StackPanel>
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>

@@ -1,11 +1,57 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.CartaoGlassView" x:DataType="vm:OverlayViewModel">
-  <!-- Cartão glass benchmark (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="CARTÃO GLASS BENCHMARK" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.CartaoGlassView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Cartão glass benchmark: vidro fosco, FPS grande, anel com o uso da GPU, configuração abaixo e lows no rodapé -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.sk"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="0.8" /><Setter Property="Foreground" Value="#E6FFFFFF" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.sv"><Setter Property="FontSize" Value="25" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="White" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </UserControl.Styles>
+  <Border Width="460" CornerRadius="26" BorderBrush="#66FFFFFF" BorderThickness="1" Background="#7A0E1626" ClipToBounds="True" BoxShadow="0 10 28 0 #59000000">
+    <Border Padding="26,18,26,18">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#42FFFFFF" Offset="0" /><GradientStop Color="#12FFFFFF" Offset="1" /></LinearGradientBrush>
+      </Border.Background>
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Name="GameName" Margin="0,0,10,8" FontSize="14" FontWeight="SemiBold" LetterSpacing="1" Foreground="#E6FFFFFF" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding GameTitle}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="ShowGameName" />
+                <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <TextBlock Name="Logo" Grid.Column="1" Margin="0,0,0,8" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock FontSize="84" FontWeight="ExtraBold" LineHeight="84" Foreground="White" TextTrimming="CharacterEllipsis" Text="{Binding Fps}" />
+            <TextBlock FontSize="14" FontWeight="Bold" LetterSpacing="3" Foreground="#D9FFFFFF" Text="FPS" />
+          </StackPanel>
+          <Grid Grid.Column="1" Width="124" Height="124" VerticalAlignment="Center">
+            <o:RingGauge Fraction="{Binding GpuLoadFraction}" Stroke="#7CF0C8" Thickness="14" Track="#33FFFFFF" />
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <TextBlock FontSize="27" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center"><Run Text="{Binding GpuLoad}" /><Run FontSize="15" Text="%" /></TextBlock>
+              <TextBlock FontSize="13" FontWeight="Bold" LetterSpacing="1.5" Foreground="#E6FFFFFF" HorizontalAlignment="Center" Text="GPU" />
+            </StackPanel>
+          </Grid>
+        </Grid>
+        <!-- Configuração logo abaixo do FPS -->
+        <Grid Margin="0,10,0,12" ColumnDefinitions="Auto,*">
+          <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="White" Text="{Binding Resolution}" IsVisible="{Binding Resolution, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock Name="GraphicsNote" Grid.Column="1" FontSize="14" FontWeight="SemiBold" Foreground="White" TextTrimming="CharacterEllipsis" Text="{Binding GraphicsNote, StringFormat=' · {0}'}" IsVisible="{Binding GraphicsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        </Grid>
+        <Border BorderBrush="#4DFFFFFF" BorderThickness="0,1,0,0" Padding="0,9,0,0">
+          <Grid ColumnDefinitions="*,*,*,1.55*">
+            <StackPanel Margin="0,0,6,0"><TextBlock Classes="sk" Text="MÉD" /><TextBlock Classes="sv" Text="{Binding Average}" /></StackPanel>
+            <StackPanel Grid.Column="1" Margin="0,0,6,0"><TextBlock Classes="sk" Text="1% LOW" /><TextBlock Classes="sv" Text="{Binding Low}" /></StackPanel>
+            <StackPanel Grid.Column="2" Margin="0,0,6,0"><TextBlock Classes="sk" Text="0,1% LOW" /><TextBlock Classes="sv" Text="{Binding PointOneLow}" /></StackPanel>
+            <StackPanel Grid.Column="3"><TextBlock Classes="sk" Text="QUADRO" /><TextBlock Classes="sv" FontSize="22" Text="{Binding FrameTime}" /></StackPanel>
+          </Grid>
+        </Border>
+        <TextBlock Name="Rec" Margin="0,8,0,0" FontSize="13" FontWeight="Bold" Foreground="#FF8A8A" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </Border>
   </Border>
 </UserControl>

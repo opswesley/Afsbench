@@ -1,11 +1,50 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.PlacarEsportivoView" x:DataType="vm:OverlayViewModel">
-  <!-- Placar esportivo (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PLACAR ESPORTIVO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             x:Class="AfsBench.App.Overlay.Styles.PlacarEsportivoView" x:DataType="vm:OverlayViewModel"
+             FontFamily="Bahnschrift, Arial Narrow, Segoe UI">
+  <!-- Placar esportivo: FPS enorme numa caixa, células com os números e uma faixa amarela embaixo com a configuração -->
+  <UserControl.Styles>
+    <Style Selector="Border.c"><Setter Property="BorderBrush" Value="#24406F" /><Setter Property="BorderThickness" Value="0,0,1,1" /><Setter Property="Padding" Value="4,6,4,5" /></Style>
+    <Style Selector="Border.c TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="1" /><Setter Property="Foreground" Value="#7F9BD0" /><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="Border.c TextBlock.v"><Setter Property="FontSize" Value="30" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.fx"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="0.8" /><Setter Property="Foreground" Value="#10203F" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </UserControl.Styles>
+  <Border Width="520" Background="#07101F" BorderBrush="#F2C94C" BorderThickness="2" CornerRadius="8" ClipToBounds="True" BoxShadow="0 6 18 0 #80000000">
+    <StackPanel>
+      <!-- Cabeçalho: nome do jogo e marca (somem sem deixar vão) -->
+      <Grid ColumnDefinitions="*,Auto" Background="#0D1D3A">
+        <TextBlock Name="GameName" Margin="12,5,8,5" FontSize="14" FontWeight="Bold" LetterSpacing="1.2" Foreground="#9FB6E6" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding GameTitle}">
+          <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="ShowGameName" />
+              <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Name="Logo" Grid.Column="1" Margin="8,5,12,5" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+      </Grid>
+      <Grid ColumnDefinitions="150,*">
+        <Border Background="#0D1D3A" BorderBrush="#F2C94C" BorderThickness="0,0,2,0">
+          <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+            <TextBlock FontSize="62" FontWeight="Bold" LineHeight="62" Foreground="#FFE27A" HorizontalAlignment="Center" Text="{Binding Fps}" />
+            <TextBlock FontSize="13" FontWeight="Bold" LetterSpacing="3" Foreground="#9FB6E6" HorizontalAlignment="Center" Text="FPS" />
+          </StackPanel>
+        </Border>
+        <Grid Grid.Column="1" ColumnDefinitions="*,*,*" RowDefinitions="*,*">
+          <Border Classes="c"><StackPanel><TextBlock Classes="k" Text="MÍN" /><TextBlock Classes="v" Text="{Binding Min}" /></StackPanel></Border>
+          <Border Grid.Column="1" Classes="c"><StackPanel><TextBlock Classes="k" Text="MÉD" /><TextBlock Classes="v" Text="{Binding Average}" /></StackPanel></Border>
+          <Border Grid.Column="2" Classes="c" BorderThickness="0,0,0,1"><StackPanel><TextBlock Classes="k" Text="MÁX" /><TextBlock Classes="v" Text="{Binding Max}" /></StackPanel></Border>
+          <Border Grid.Row="1" Classes="c" BorderThickness="0,0,1,0"><StackPanel><TextBlock Classes="k" Text="1% LOW" /><TextBlock Classes="v" Text="{Binding Low}" /></StackPanel></Border>
+          <Border Grid.Row="1" Grid.Column="1" Classes="c" BorderThickness="0,0,1,0"><StackPanel><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Classes="v" Text="{Binding PointOneLow}" /></StackPanel></Border>
+          <Border Grid.Row="1" Grid.Column="2" Classes="c" BorderThickness="0"><StackPanel><TextBlock Classes="k" Text="QUADRO" /><TextBlock Classes="v" FontSize="22" Text="{Binding FrameTime}" /></StackPanel></Border>
+        </Grid>
+      </Grid>
+      <!-- Faixa amarela: resolução e configuração gráfica -->
+      <Grid Background="#F2C94C" ColumnDefinitions="Auto,*">
+        <TextBlock Classes="fx" Margin="12,4,10,4" Text="{Binding Resolution}" IsVisible="{Binding Resolution, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Name="GraphicsNote" Grid.Column="1" Classes="fx" Margin="0,4,12,4" TextAlignment="Right" Text="{Binding GraphicsNote}" IsVisible="{Binding GraphicsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </Grid>
+      <TextBlock Name="Rec" Background="#7A1020" Padding="12,3" FontSize="13" FontWeight="Bold" LetterSpacing="1" Foreground="White" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
   </Border>
 </UserControl>

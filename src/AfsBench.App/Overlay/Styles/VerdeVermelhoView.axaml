@@ -1,11 +1,70 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.VerdeVermelhoView" x:DataType="vm:OverlayViewModel">
-  <!-- Verde e vermelho (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="VERDE E VERMELHO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             x:Class="AfsBench.App.Overlay.Styles.VerdeVermelhoView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Verde e vermelho: duelo de duas colunas, placa em verde à esquerda, processador em vermelho à direita e o FPS no meio -->
+  <UserControl.Styles>
+    <Style Selector="Grid.l"><Setter Property="Margin" Value="0,2,0,0" /></Style>
+    <Style Selector="Grid.l TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1.2" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Grid.l TextBlock.v"><Setter Property="FontSize" Value="19" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Grid.g TextBlock.k"><Setter Property="Foreground" Value="#A3AD98" /></Style>
+    <Style Selector="Grid.p TextBlock.k"><Setter Property="Foreground" Value="#C9A3A6" /></Style>
+    <Style Selector="Grid.g TextBlock.v"><Setter Property="Margin" Value="10,0,0,0" /><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+    <Style Selector="Grid.p TextBlock.v"><Setter Property="Margin" Value="0,0,10,0" /><Setter Property="HorizontalAlignment" Value="Left" /></Style>
+    <Style Selector="Run.u"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#C9CDD2" /></Style>
+    <Style Selector="TextBlock.wm"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="0.6" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Margin" Value="0,0,0,8" /></Style>
+  </UserControl.Styles>
+  <Border Width="520" ClipToBounds="True" BoxShadow="0 8 26 0 #80000000">
+    <StackPanel>
+      <Grid ColumnDefinitions="*,128,*">
+        <!-- Placa de vídeo (verde) -->
+        <Border Background="#E0080C06" BorderBrush="#76B900" BorderThickness="0,3,0,0" Padding="14,12,14,12">
+          <StackPanel>
+            <TextBlock Classes="wm" Foreground="#76B900" Text="{Binding GpuName}" />
+            <Grid Classes="l g" ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="TEMP" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text=" °C" /></TextBlock></Grid>
+            <Grid Classes="l g" ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="USO" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text=" %" /></TextBlock></Grid>
+            <Grid Classes="l g" ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuPower}" /><Run Classes="u" Text=" W" /></TextBlock></Grid>
+            <Grid Classes="l g" ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="VRAM" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding Vram}" /><Run Classes="u" Text="{Binding VramUnit}" /></TextBlock></Grid>
+            <Grid Classes="l g" ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuClock}" /><Run Classes="u" Text=" MHz" /></TextBlock></Grid>
+          </StackPanel>
+        </Border>
+        <!-- FPS no meio, com o degradê verde para vermelho -->
+        <Border Grid.Column="1" Background="#99000000" BorderBrush="White" BorderThickness="0,3,0,0">
+          <Border>
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%"><GradientStop Color="#8C76B900" Offset="0" /><GradientStop Color="#8CED1C24" Offset="1" /></LinearGradientBrush>
+            </Border.Background>
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <TextBlock FontSize="52" FontWeight="Black" LineHeight="54" Foreground="White" HorizontalAlignment="Center" Text="{Binding Fps}" />
+              <TextBlock FontSize="13" FontWeight="ExtraBold" LetterSpacing="3" Foreground="White" HorizontalAlignment="Center" Text="FPS" />
+            </StackPanel>
+          </Border>
+        </Border>
+        <!-- Processador (vermelho) -->
+        <Border Grid.Column="2" Background="#E010080A" BorderBrush="#ED1C24" BorderThickness="0,3,0,0" Padding="14,12,14,12">
+          <StackPanel>
+            <TextBlock Classes="wm" Foreground="#ED1C24" TextAlignment="Right" Text="{Binding CpuName}" />
+            <Grid Classes="l p" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Grid.Column="1" Text="TEMP" /><TextBlock Classes="v"><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text=" °C" /></TextBlock></Grid>
+            <Grid Classes="l p" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Grid.Column="1" Text="USO" /><TextBlock Classes="v"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text=" %" /></TextBlock></Grid>
+            <Grid Classes="l p" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Grid.Column="1" Text="CLOCK" /><TextBlock Classes="v"><Run Text="{Binding CpuClock}" /><Run Classes="u" Text=" GHz" /></TextBlock></Grid>
+            <Grid Classes="l p" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Grid.Column="1" Text="RAM" /><TextBlock Classes="v"><Run Text="{Binding Ram}" /><Run Classes="u" Text=" GB" /></TextBlock></Grid>
+            <Grid Classes="l p" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Grid.Column="1" Text="RAM %" /><TextBlock Classes="v"><Run Text="{Binding RamPercent}" /><Run Classes="u" Text=" %" /></TextBlock></Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <!-- Rodapé: nome do jogo, marca, configuração gráfica e gravação (cada um some sozinho, sem deixar vão) -->
+      <Grid Background="#E0101010" ColumnDefinitions="*,Auto">
+        <TextBlock Name="GameName" Margin="14,7,8,7" FontSize="14" FontWeight="SemiBold" LetterSpacing="1" Foreground="#C9CDD2" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Text="{Binding GameTitle}">
+          <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="ShowGameName" />
+              <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Name="Logo" Grid.Column="1" Margin="8,7,14,7" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+      </Grid>
+      <TextBlock Name="GraphicsNote" Background="#E0101010" Padding="14,0,14,8" FontSize="13" FontWeight="SemiBold" Foreground="#C9CDD2" TextTrimming="CharacterEllipsis" Text="{Binding GraphicsNote}" IsVisible="{Binding GraphicsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
   </Border>
 </UserControl>
