@@ -1,11 +1,37 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.RyzenFaixaView" x:DataType="vm:OverlayViewModel">
-  <!-- Ryzen faixa (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="RYZEN FAIXA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
-  </Border>
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.RyzenFaixaView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Ryzen faixa: faixa horizontal vermelha AMD só com os números do processador e da RAM. Marca só em texto. -->
+  <UserControl.Styles>
+    <Style Selector="Border.cl"><Setter Property="Padding" Value="16,0" /><Setter Property="Height" Value="40" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="BorderBrush" Value="#66ED1C24" /><Setter Property="BorderThickness" Value="1,0,0,0" /></Style>
+    <Style Selector="Border.cl TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Run.k"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="#E58A8E" /></Style>
+    <Style Selector="Run.v"><Setter Property="FontSize" Value="24" /><Setter Property="FontWeight" Value="ExtraBold" /></Style>
+    <Style Selector="TextBlock.ex"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#D9A5A8" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <StackPanel HorizontalAlignment="Left">
+    <Border Height="62" Background="#E60E0A0C" BorderBrush="#ED1C24" BorderThickness="13,0,0,0" BoxShadow="0 8 24 0 #73000000">
+      <StackPanel Orientation="Horizontal">
+        <!-- Marca inclinada em texto e nome do processador -->
+        <StackPanel Orientation="Horizontal" Margin="16,0,16,0" VerticalAlignment="Center" Spacing="12">
+          <TextBlock FontSize="20" FontWeight="Black" FontStyle="Italic" LetterSpacing="3" Foreground="White" VerticalAlignment="Center" RenderTransform="skewX(-12deg)" Text="RYZEN" />
+          <TextBlock MaxWidth="120" FontSize="15" FontWeight="SemiBold" Foreground="#F0DADB" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding CpuName}" />
+        </StackPanel>
+        <Border Classes="cl"><TextBlock><Run Classes="k" Text="TEMP " /><Run Name="VTemp" Classes="v" Text="-" /></TextBlock></Border>
+        <Border Classes="cl"><TextBlock><Run Classes="k" Text="USO " /><Run Name="VUso" Classes="v" Text="-" /></TextBlock></Border>
+        <Border Classes="cl"><TextBlock><Run Classes="k" Text="CLOCK " /><Run Name="VClock" Classes="v" Text="-" /></TextBlock></Border>
+        <Border Classes="cl" Margin="0,0,10,0"><TextBlock><Run Classes="k" Text="RAM " /><Run Name="VRam" Classes="v" Text="-" /></TextBlock></Border>
+      </StackPanel>
+    </Border>
+    <!-- Linha opcional embaixo da faixa: logo, jogo, configuração gráfica e gravação. Some inteira se nada estiver ligado. -->
+    <Border Name="Extras" Background="#CC0E0A0C" BorderBrush="#ED1C24" BorderThickness="13,0,0,0" Padding="16,7,16,7">
+      <StackPanel Orientation="Horizontal" Spacing="22">
+        <TextBlock Name="Logo" VerticalAlignment="Center" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" />
+        <TextBlock Name="GameName" Classes="ex" MaxWidth="260" Text="{Binding GameTitle}" />
+        <TextBlock Name="GraphicsNote" Classes="ex" MaxWidth="320" Text="{Binding GraphicsNote}" />
+        <TextBlock Name="Recording" Classes="ex" Foreground="White" FontWeight="Bold" Text="" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
 </UserControl>
