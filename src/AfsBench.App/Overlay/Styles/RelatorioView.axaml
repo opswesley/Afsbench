@@ -1,11 +1,47 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.RelatorioView" x:DataType="vm:OverlayViewModel">
-  <!-- Relatório completo (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="RELATÓRIO COMPLETO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.RelatorioView" x:DataType="vm:OverlayViewModel"
+             FontFamily="Consolas, Cascadia Mono, Courier New">
+  <!-- LA1. Relatório completo: tabela técnica em fonte monoespaçada com as seções SISTEMA, DESEMPENHO e TEMPERATURAS -->
+  <UserControl.Styles>
+    <Style Selector="Grid.r > TextBlock.k"><Setter Property="FontSize" Value="17" /><Setter Property="Foreground" Value="#8AA0B5" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="Grid.r > TextBlock.v"><Setter Property="Grid.Column" Value="1" /><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="Margin" Value="12,0,0,0" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="Grid.r Run.u"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Foreground" Value="#6C8296" /></Style>
+    <Style Selector="Border.h6"><Setter Property="Margin" Value="0,11,0,2" /><Setter Property="Padding" Value="4,0" /><Setter Property="Background" Value="#1F5AD1FF" /></Style>
+    <Style Selector="Border.h6 > TextBlock"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="3" /><Setter Property="Foreground" Value="#5AD1FF" /></Style>
+  </UserControl.Styles>
+  <Border Width="500" Background="#E6070B10" BorderBrush="#4D78C8FF" BorderThickness="1" CornerRadius="6" Padding="15,9,15,12" BoxShadow="0 8 28 0 #80000000">
+    <StackPanel>
+      <!-- Cabeçalho: nome do jogo (opção) e marca (opção), com a linha tracejada embaixo -->
+      <Grid Name="Cabecalho" ColumnDefinitions="*,Auto">
+        <TextBlock Name="GameName" FontSize="14" LetterSpacing="1.2" Foreground="#7FA9C9" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+          <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="ShowGameName" />
+              <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Name="Logo" Grid.Column="1" Margin="12,0,0,0" FontSize="14" FontWeight="Bold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+      </Grid>
+      <Line Name="LinhaCabecalho" Margin="0,6,0,0" StartPoint="0,0" EndPoint="1,0" Stretch="Fill" Stroke="#4D78C8FF" StrokeThickness="1" StrokeDashArray="4,3" />
+
+      <Border Name="SecaoSistema" Classes="h6"><TextBlock Text="SISTEMA" /></Border>
+      <Grid Name="LinhaResolucao" ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="RESOLUÇÃO" /><TextBlock Name="ResolucaoTxt" Classes="v" /></Grid>
+      <TextBlock Name="Config" FontSize="15" Foreground="#FFD479" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Text="{Binding GraphicsNote}" IsVisible="{Binding GraphicsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Border Classes="h6"><TextBlock Text="DESEMPENHO" /></Border>
+      <Grid ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="FPS" /><TextBlock Classes="v" Text="{Binding Fps}" /></Grid>
+      <Grid ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="TEMPO DE QUADRO" /><TextBlock Classes="v" Text="{Binding FrameTime}" /></Grid>
+      <Grid ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="MÍN / MÉD / MÁX" /><TextBlock Classes="v"><Run Text="{Binding Min}" /><Run Text=" / " /><Run Text="{Binding Average}" /><Run Text=" / " /><Run Text="{Binding Max}" /></TextBlock></Grid>
+      <Grid ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Classes="v" Text="{Binding Low}" /></Grid>
+      <Grid ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Classes="v" Text="{Binding PointOneLow}" /></Grid>
+
+      <Border Classes="h6"><TextBlock Text="TEMPERATURAS" /></Border>
+      <Grid ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="GPU" /><TextBlock Classes="v"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="{Binding GpuTemp, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=°C}" /></TextBlock></Grid>
+      <Grid ColumnDefinitions="*,Auto" Classes="r" IsVisible="{Binding GpuHotspot, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Classes="k" Text="GPU HOTSPOT" /><TextBlock Classes="v"><Run Text="{Binding GpuHotspot}" /><Run Classes="u" Text="°C" /></TextBlock></Grid>
+      <Grid ColumnDefinitions="*,Auto" Classes="r"><TextBlock Classes="k" Text="CPU" /><TextBlock Classes="v"><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="{Binding CpuTemp, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=°C}" /></TextBlock></Grid>
+      <Grid ColumnDefinitions="*,Auto" Classes="r" IsVisible="{Binding ShowFans}"><TextBlock Classes="k" Text="VENTOINHA" /><TextBlock Classes="v"><Run Text="{Binding FanText}" /><Run Classes="u" Text="{Binding FanUnit}" /></TextBlock></Grid>
     </StackPanel>
   </Border>
 </UserControl>

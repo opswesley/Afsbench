@@ -1,11 +1,45 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.BoletimView" x:DataType="vm:OverlayViewModel">
-  <!-- Boletim (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="BOLETIM" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.BoletimView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- LA4. Boletim: cartão claro, suave e translúcido, de letra leve: FPS grande e linhas simples de MÍN, MÉD, MÁX e lows -->
+  <UserControl.Styles>
+    <Style Selector="Border.ln"><Setter Property="BorderBrush" Value="#47FFFFFF" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Height" Value="33" /></Style>
+    <Style Selector="Border.ln.u"><Setter Property="BorderThickness" Value="0" /></Style>
+    <Style Selector="Border.ln TextBlock.k"><Setter Property="FontSize" Value="19" /><Setter Property="FontWeight" Value="Normal" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.ln TextBlock.v"><Setter Property="FontSize" Value="19" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <!-- Camada escura bem leve por baixo do vidro: o desenho usa sombra no texto, que o Avalonia não tem -->
+  <Border Width="400" CornerRadius="30" BorderBrush="#8CFFFFFF" BorderThickness="1" Background="#4D000000" BoxShadow="0 16 44 0 #4D000000">
+    <Border CornerRadius="29" Padding="27,20,27,20">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="30%,0%" EndPoint="70%,100%"><GradientStop Color="#4DFFFFFF" Offset="0" /><GradientStop Color="#1FFFFFFF" Offset="1" /></LinearGradientBrush>
+      </Border.Background>
+      <StackPanel>
+        <!-- Nome do jogo (opção) e marca (opção) -->
+        <Grid Name="Cabecalho" ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+          <TextBlock Name="GameName" FontSize="15" FontWeight="SemiBold" LetterSpacing="0.8" Foreground="#E6FFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="ShowGameName" />
+                <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <TextBlock Name="Logo" Grid.Column="1" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="11" Margin="0,0,0,8">
+          <TextBlock FontSize="72" FontWeight="Light" LineHeight="74" Foreground="#FFFFFF" Text="{Binding Fps}" />
+          <TextBlock FontSize="21" FontWeight="SemiBold" LetterSpacing="2" Foreground="#FFFFFF" VerticalAlignment="Bottom" Margin="0,0,0,10" Text="FPS" />
+        </StackPanel>
+        <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÍN" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Min}" /></Grid></Border>
+        <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÉD" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Average}" /></Grid></Border>
+        <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÁX" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Max}" /></Grid></Border>
+        <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Low}" /></Grid></Border>
+        <Border Classes="ln u"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding PointOneLow}" /></Grid></Border>
+        <!-- Rodapé: resolução, Hz e configuração gráfica (some se não há nada) -->
+        <Border Name="Rodape" Margin="0,11,0,0"><TextBlock Name="RodapeTxt" FontSize="16" FontWeight="SemiBold" Foreground="#EBFFFFFF" TextAlignment="Center" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" /></Border>
+      </StackPanel>
+    </Border>
   </Border>
 </UserControl>
