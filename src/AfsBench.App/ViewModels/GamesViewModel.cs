@@ -174,6 +174,12 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     partial void OnCornerChanged(OverlayCorner value) => SaveOverlay(o => o with { Corner = value });
 
+    [ObservableProperty] public partial bool ShowGameName { get; set; } = settings.Load().Overlay.ShowGameName;
+    [ObservableProperty] public partial bool ShowLogo { get; set; } = settings.Load().Overlay.ShowLogo;
+
+    partial void OnShowGameNameChanged(bool value) => SaveOverlay(o => o with { ShowGameName = value });
+    partial void OnShowLogoChanged(bool value) => SaveOverlay(o => o with { ShowLogo = value });
+
     private static List<OverlayStyleOption> BuildStyles(OverlaySettings o) => OverlaySettings.Styles
         .Select(id => new OverlayStyleOption(id, StyleNames[id]) { IsFavorite = o.Favorites.Contains(id), IsSelected = o.Style == id })
         .ToList();

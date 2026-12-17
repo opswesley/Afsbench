@@ -3,7 +3,7 @@ using Avalonia.Controls;
 
 namespace AfsBench.App.Overlay;
 
-/// <summary>Os 30 modelos do overlay, na ordem e com os nomes do anexo aprovado.</summary>
+/// <summary>Os modelos do overlay, na ordem do seletor: os 30 do anexo aprovado, os escolhidos na galeria de dezembro e o personalizado.</summary>
 public static class OverlayCatalog
 {
     public sealed record Entry(string Id, string Name, Func<Control> Create);
@@ -40,7 +40,20 @@ public static class OverlayCatalog
         new("bench", "28. Tabela de benchmark", () => new BenchView()),
         new("synth", "29. Synthwave escuro", () => new SynthView()),
         new("build", "30. Montagem do PC", () => new BuildView()),
-        new("personalizado", "31. Personalizado (você escolhe o que aparece)", () => new PersonalizadoView()),
+        new("mesa", "31. Mesa de benchmark", () => new MesaView()),
+        new("terminal", "32. Terminal verde", () => new TerminalView()),
+        new("labquadros", "33. Laboratório de quadros", () => new LabQuadrosView()),
+        new("placacpu", "34. Placa e processador", () => new PlacaCpuView()),
+        new("tendencias", "35. Linhas com tendência", () => new TendenciasView()),
+        new("placarfps", "36. Placar de FPS", () => new PlacarFpsView()),
+        new("tickador", "37. Tickador", () => new TickadorView()),
+        new("dockicones", "38. Dock de ícones", () => new DockIconesView()),
+        new("aurora", "39. Aurora", () => new AuroraView()),
+        new("nascer", "40. Nascer do sol", () => new NascerSolView()),
+        new("fumaca", "41. Fumaça", () => new FumacaView()),
+        new("polaroide", "42. Polaroide", () => new PolaroideView()),
+        new("pilulas", "43. Pílulas", () => new PilulasView()),
+        new("personalizado", "44. Personalizado (você escolhe o que aparece)", () => new PersonalizadoView()),
     ];
 
     public static Entry Get(string? id) => All.FirstOrDefault(e => e.Id == id) ?? All[2];

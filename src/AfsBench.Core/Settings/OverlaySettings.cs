@@ -16,7 +16,11 @@ public sealed partial record OverlaySettings
     public static IReadOnlyList<string> Styles { get; } =
     [
         "grande", "medio", "vidro", "faixa", "gauges", "cyber", "coluna", "placar", "holo", "vitrine", "aneis", "sunset", "fita", "luta", "claro",
-        "carbono", "pecas", "capsula", "arco", "rodape", "c3d", "vasas", "aovivo", "torre", "nave", "vidro-placa", "tatico", "bench", "synth", "build", "personalizado",
+        "carbono", "pecas", "capsula", "arco", "rodape", "c3d", "vasas", "aovivo", "torre", "nave", "vidro-placa", "tatico", "bench", "synth", "build",
+        // Modelos novos (dezembro de 2026), os que o dono escolheu na galeria.
+        "mesa", "terminal", "labquadros", "placacpu", "tendencias", "placarfps", "tickador", "dockicones",
+        "aurora", "nascer", "fumaca", "polaroide", "pilulas",
+        "personalizado",
     ];
 
     /// <summary>Itens do modelo "personalizado" (chaves de <c>OverlayLines.All</c>).</summary>
@@ -30,6 +34,12 @@ public sealed partial record OverlaySettings
     public double Scale { get; init; } = 1.0;
     public FanMode Fans { get; init; } = FanMode.Automatico;
     public int ManualFanPercent { get; init; } = 50;
+
+    /// <summary>Mostrar o nome do jogo nos modelos que têm um lugar para ele (os novos). Ligado de fábrica; dá para esconder.</summary>
+    public bool ShowGameName { get; init; } = true;
+
+    /// <summary>Mostrar o logo do AfsBench nos modelos que têm um lugar para ele (os novos). Ligado de fábrica; dá para esconder.</summary>
+    public bool ShowLogo { get; init; } = true;
 
     public OverlaySettings Normalize() => this with
     {

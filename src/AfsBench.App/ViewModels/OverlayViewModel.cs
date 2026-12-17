@@ -72,6 +72,10 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial double FanTargetRpm { get; private set; }
     [ObservableProperty] public partial bool ShowFans { get; private set; } = true;
 
+    /// <summary>Os modelos novos mostram o nome do jogo e o logo só se estas duas estiverem ligadas (Jogos > Overlay).</summary>
+    [ObservableProperty] public partial bool ShowGameName { get; private set; } = true;
+    [ObservableProperty] public partial bool ShowLogo { get; private set; } = true;
+
     /// <summary>Modo leve: sem brilho nos números, sem sombras e com a ventoinha parada.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FanAnimated))]
@@ -150,6 +154,8 @@ public sealed partial class OverlayViewModel : ObservableObject
             : Dash;
         FanUnit = FanText.All(char.IsDigit) ? "RPM" : "";
 
+        ShowGameName = s.ShowGameName;
+        ShowLogo = s.ShowLogo;
         Style = s.Style;
         Scale = s.Scale;
         if (s.Accent != accentHex)
