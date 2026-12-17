@@ -44,10 +44,10 @@ public static class Skins
         None, None, None, None, None,
         FontWeight.ExtraBold);
 
-    /// <summary>Opacidade (0 a 1) da película de cor da janela na skin Vidro. 0,85 é o menor valor em que o texto fraco passa no teste de contraste do pior caso (desktop todo branco ou todo preto) nos 13 ambientes.</summary>
-    public const double VidroJanelaAlpha = 0.85;
+    /// <summary>Opacidade (0 a 1) da película de cor da janela na skin Vidro. 0,60 é o menor valor em que o texto passa no teste de contraste do pior caso (desktop todo branco ou todo preto) nos 13 ambientes; os cartões (0,80) é que seguram o texto fraco.</summary>
+    public const double VidroJanelaAlpha = 0.60;
     /// <summary>Opacidade (0 a 1) dos cartões da skin Vidro, por cima da película da janela.</summary>
-    public const double VidroCartaoAlpha = 0.55;
+    public const double VidroCartaoAlpha = 0.80;
 
     public static readonly SkinSpec Vidro = new("vidro", "Vidro",
         "Janela transparente com um leve desfoque e cartões de vidro. Precisa de Windows 11. Com o Modo leve ligado fica sem transparência.",

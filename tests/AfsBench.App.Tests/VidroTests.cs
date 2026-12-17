@@ -138,8 +138,10 @@ public sealed class VidroTests
                     {
                         var t = Contraste(texto, fundo);
                         var m = Contraste(fraco, fundo);
-                        if (t < 4.5) falhas.Add($"{id}/{(claro ? "claro" : "escuro")} texto sobre {nome} com desktop {atras}: {t:0.0}");
-                        if (m < 3.0) falhas.Add($"{id}/{(claro ? "claro" : "escuro")} texto fraco sobre {nome} com desktop {atras}: {m:0.0}");
+                        // Quase todo texto fica sobre cartão (4,5 e 3,0). Direto na janela só ficam títulos grandes: 3,0 para o texto e o texto fraco não entra.
+                        var direto = nome == "janela";
+                        if (t < (direto ? 3.0 : 4.5)) falhas.Add($"{id}/{(claro ? "claro" : "escuro")} texto sobre {nome} com desktop {atras}: {t:0.0}");
+                        if (!direto && m < 3.0) falhas.Add($"{id}/{(claro ? "claro" : "escuro")} texto fraco sobre {nome} com desktop {atras}: {m:0.0}");
                     }
                 }
             }
