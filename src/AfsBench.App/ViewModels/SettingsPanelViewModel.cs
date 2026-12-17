@@ -245,7 +245,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     public partial string Mode { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPreview), nameof(Note), nameof(IsCustom))]
+    [NotifyPropertyChangedFor(nameof(IsPreview), nameof(Note), nameof(IsCustom), nameof(ShowVidroNote))]
     public partial string Ambiente { get; private set; }
 
     public bool IsDark => Mode == "escuro";
@@ -278,6 +278,10 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
 
     /// <summary>O ambiente escolhido é o Personalizado: mostra o cartão de cores.</summary>
     public bool IsCustom => Ambientes.IsCustom(Ambiente);
+
+    /// <summary>Aviso ao lado do Claro/Escuro: a skin Vidro (com ambiente pronto) usa sempre a versão escura.</summary>
+    public bool ShowVidroNote => skin == "vidro" && !IsCustom;
+    public string VidroNote => "A skin Vidro usa sempre a versão escura.";
 
     /// <summary>Fundo, texto e os três destaques, com a amostra e o texto "#rrggbb" de cada um.</summary>
     public IReadOnlyList<CustomColorRow> CustomRows { get; }
@@ -384,7 +388,10 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(Skin));
         OnPropertyChanged(nameof(IsPreview));
         OnPropertyChanged(nameof(Note));
+        OnPropertyChanged(nameof(ShowVidroNote));
         SkinPreview(id);
+        foreach (var c in Cards)
+            c.Paint(LightFor(c.Id)); // a skin Vidro força a versão escura nas prévias
     }
 
     /// <summary>Os ambientes (cinco do modelo, sete novos e o Personalizado), com a mini prévia no modo escolhido.</summary>

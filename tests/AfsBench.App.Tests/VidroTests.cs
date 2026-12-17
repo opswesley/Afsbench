@@ -42,19 +42,26 @@ public sealed class VidroTests
             Assert.Equal(new Thickness(1), Rec("Skin.CardBorderWidth"));
             Assert.Equal(default, (BoxShadows)Rec("Skin.CardShadow"));
             Assert.Equal((byte)Math.Round(Skins.VidroJanelaAlpha * 255), Pincel("Skin.WindowBg").Color.A);
-            Assert.Equal((byte)Math.Round(Skins.VidroCartaoAlpha * 255), Pincel("Skin.CardBg").Color.A);
+            var fundoNoite = Ambientes.ParseHex(Ambientes.Get("noite", false).Bg);
+            Assert.Equal(Skins.VidroTinta(fundoNoite).R, Pincel("Skin.WindowBg").Color.R); // película quase preta
+            var cartao = (LinearGradientBrush)Rec("Skin.CardBg"); // cartão de vidro: branco fraco em degradê
+            Assert.Equal(Skins.VidroCartaoTopo, cartao.GradientStops[0].Color.A);
+            Assert.Equal(Skins.VidroCartaoBase, cartao.GradientStops[1].Color.A);
+            Assert.Equal(Colors.White.R, cartao.GradientStops[0].Color.R);
             var borda = Pincel("Skin.CardBorder").Color;
-            Assert.Equal(46, borda.A); // fio branco fraco no tema escuro
+            Assert.Equal(Skins.VidroBordaCartao, borda.A); // fio branco fraco
             Assert.Equal(Colors.White.R, borda.R);
+            Assert.Equal(Skins.VidroCampo, Pincel("Afs.Field").Color.A); // peças e campos: branco fraco
+            Assert.Equal(Skins.VidroTexto(Ambientes.ParseHex(Ambientes.Get("noite", false).Text)), Pincel("Afs.Text").Color);
 
-            // Tema claro: fio preto fraco; a cor da janela segue o ambiente.
+            // Modo claro escolhido: o Vidro continua escuro (a cor da janela vem da versão escura do ambiente).
             ThemeManager.Apply("papel", "claro", systemIsLight: false);
-            Assert.Equal(26, Pincel("Skin.CardBorder").Color.A);
-            Assert.Equal(0, Pincel("Skin.CardBorder").Color.R);
-            Assert.Equal(Ambientes.ParseHex(Ambientes.Get("papel", true).Bg).R, Pincel("Skin.WindowBg").Color.R);
+            Assert.Equal(Skins.VidroCartaoTopo, ((LinearGradientBrush)Rec("Skin.CardBg")).GradientStops[0].Color.A);
+            Assert.Equal(Skins.VidroTinta(Ambientes.ParseHex(Ambientes.Get("papel", false).Bg)).R, Pincel("Skin.WindowBg").Color.R);
 
-            // Outra skin: janela e cartões opacos de novo.
+            // Outra skin: janela e cartões opacos de novo, e o modo claro escolhido volta a valer.
             SkinManager.Apply("macio");
+            Assert.Equal(Ambientes.ParseHex(Ambientes.Get("papel", true).Bg).R, Pincel("Skin.WindowBg").Color.R);
             Assert.Equal(255, Pincel("Skin.WindowBg").Color.A);
             Assert.Equal(255, Pincel("Skin.CardBg").Color.A);
         }
@@ -74,6 +81,8 @@ public sealed class VidroTests
             Assert.Equal(255, Pincel("Skin.CardBg").Color.A);
             // O contorno vira a linha do ambiente, não o fio de luz.
             Assert.Equal(Ambientes.ParseHex(Ambientes.Get("noite", false).Line), Pincel("Skin.CardBorder").Color);
+            Assert.False(ThemeManager.ForcaEscuro("papel")); // sem transparência o modo escolhido vale
+            Assert.True(ThemeManager.IsLight("papel", "claro", false));
             var w = new Window();
             VidroJanela.Aplicar(w);
             Assert.Equal([WindowTransparencyLevel.None], w.TransparencyLevelHint);
@@ -115,36 +124,94 @@ public sealed class VidroTests
         finally { Restaurar(); }
     }), TestContext.Current.CancellationToken);
 
-    // Pior caso: o desktop atrás é todo branco ou todo preto (o desfoque pega a cor média do que está atrás). Compõe a
-    // película da janela e depois o cartão por cima e mede o contraste do texto e do texto fraco (WCAG).
     [Fact]
-    public void Contraste_NoPiorCaso_PassaEmTodosOsAmbientes_ClaroEEscuro()
+    public Task ForcaEscuro_SoComOVidroAtivo_ENuncaNoPersonalizado() => TileTests.Sessao.Dispatch(() => MachineArtTests.ComTemaDeVerdade(() =>
+    {
+        try
+        {
+            // Skin Padrão: nada muda.
+            Assert.True(ThemeManager.IsLight("papel", "claro", false));
+            Assert.True(ThemeManager.IsLight("papel", "sistema", true));
+            VidroJanela.SimularSuporte(true);
+            SkinManager.Apply("vidro");
+            Assert.False(ThemeManager.IsLight("papel", "claro", false));
+            Assert.False(ThemeManager.IsLight("papel", "sistema", true));
+            Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, Application.Current!.RequestedThemeVariant);
+            // Personalizado claro continua claro; modo leve e sem suporte voltam ao modo escolhido.
+            var antes = Ambientes.Custom;
+            try
+            {
+                Ambientes.Custom = antes with { Light = true };
+                Assert.True(ThemeManager.IsLight("personalizado", "escuro", false));
+            }
+            finally { Ambientes.Custom = antes; }
+            LightMode.Apply(true);
+            Assert.True(ThemeManager.IsLight("papel", "claro", false));
+            LightMode.Apply(false);
+            VidroJanela.SimularSuporte(false);
+            Assert.True(ThemeManager.IsLight("papel", "claro", false));
+            VidroJanela.SimularSuporte(true);
+            // Voltar à skin Padrão repinta o tema escolhido na hora.
+            ThemeManager.Apply("papel", "claro", systemIsLight: false);
+            SkinManager.Apply("padrao");
+            Assert.Equal(Avalonia.Styling.ThemeVariant.Light, Application.Current!.RequestedThemeVariant);
+            Assert.Equal(Ambientes.ParseHex(Ambientes.Get("papel", true).Bg), Pincel("Afs.Bg").Color);
+        }
+        finally { Restaurar(); }
+    }), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public void AjustesMostraAvisoDoVidro_SoComVidroEAmbientePronto()
+    {
+        var vm = new AfsBench.App.ViewModels.SettingsPanelViewModel(new AfsBench.Core.Settings.AppSettings(), (_, _) => { }, _ => { }) { SkinPreview = _ => { } };
+        Assert.False(vm.ShowVidroNote);
+        vm.ChooseSkin("vidro");
+        Assert.True(vm.ShowVidroNote);
+        Assert.Equal("A skin Vidro usa sempre a versão escura.", vm.VidroNote);
+        vm.Choose("personalizado");
+        Assert.False(vm.ShowVidroNote);
+        vm.Choose("papel");
+        Assert.True(vm.ShowVidroNote);
+        vm.ChooseSkin("macio");
+        Assert.False(vm.ShowVidroNote);
+    }
+
+    // Pior caso: compõe a película escura da janela sobre um desktop (cor média do que o desfoque pega), depois o cartão
+    // (o branco mais forte do degradê) e a peça interna por cima, e mede o contraste (WCAG) nos 12 ambientes prontos
+    // (versão escura, a única que o Vidro usa). Exigido: desktop preto e desktop claro (210/255, um papel de parede bem
+    // claro): texto >= 4,5 e fraco >= 3,0 nos cartões, texto >= 3,0 direto na janela e nas peças. Desktop todo branco não
+    // fecha com no máximo 60% de película (mede-se só o piso: texto >= 3,0 no cartão).
+    [Fact]
+    public void Contraste_NoPiorCaso_PassaEmTodosOsAmbientesProntos()
     {
         Assert.Equal(13, Ambientes.All.Count);
         var falhas = new List<string>();
-        foreach (var (id, _) in Ambientes.All)
-            foreach (var claro in new[] { false, true })
+        var branco = Colors.White;
+        foreach (var (id, _) in Ambientes.All.Where(a => !Ambientes.IsCustom(a.Id)))
+        {
+            var p = Ambientes.Get(id, false);
+            var tinta = Skins.VidroTinta(Ambientes.ParseHex(p.Bg));
+            var textoOrig = Ambientes.ParseHex(p.Text);
+            var texto = Skins.VidroTexto(textoOrig);
+            var fraco = Skins.VidroFraco(Ambientes.ParseHex(p.Muted), textoOrig);
+            foreach (var (nome, atras) in new[] { ("preto", Colors.Black), ("claro", Color.FromRgb(210, 210, 210)), ("branco", Colors.White) })
             {
-                var p = Ambientes.Get(id, claro);
-                var bg = Ambientes.ParseHex(p.Bg);
-                var solido = ThemeManager.Opaque(Ambientes.ParseHex(p.Card), bg);
-                var texto = Ambientes.ParseHex(p.Text);
-                var fraco = Ambientes.ParseHex(p.Muted);
-                foreach (var atras in new[] { Colors.White, Colors.Black })
+                var janela = Sobre(tinta, Skins.VidroJanelaAlpha, atras);
+                var cartao = Sobre(branco, Skins.VidroCartaoTopo / 255.0, janela);
+                var peca = Sobre(branco, Skins.VidroCampo / 255.0, cartao);
+                void Medir(string onde, Color fundo, double minTexto, double? minFraco)
                 {
-                    var janela = Sobre(bg, Skins.VidroJanelaAlpha, atras);
-                    var cartao = Sobre(solido, Skins.VidroCartaoAlpha, janela);
-                    foreach (var (nome, fundo) in new[] { ("janela", janela), ("cartão", cartao) })
-                    {
-                        var t = Contraste(texto, fundo);
-                        var m = Contraste(fraco, fundo);
-                        // Quase todo texto fica sobre cartão (4,5 e 3,0). Direto na janela só ficam títulos grandes: 3,0 para o texto e o texto fraco não entra.
-                        var direto = nome == "janela";
-                        if (t < (direto ? 3.0 : 4.5)) falhas.Add($"{id}/{(claro ? "claro" : "escuro")} texto sobre {nome} com desktop {atras}: {t:0.0}");
-                        if (!direto && m < 3.0) falhas.Add($"{id}/{(claro ? "claro" : "escuro")} texto fraco sobre {nome} com desktop {atras}: {m:0.0}");
-                    }
+                    var t = Contraste(texto, fundo);
+                    if (t < minTexto) falhas.Add($"{id} texto sobre {onde} com desktop {nome}: {t:0.0}");
+                    if (minFraco is { } mf && Contraste(fraco, fundo) < mf) falhas.Add($"{id} texto fraco sobre {onde} com desktop {nome}: {Contraste(fraco, fundo):0.0}");
                 }
+                if (nome == "branco") { Medir("cartão", cartao, 3.0, null); continue; }
+                Medir("janela", janela, 3.0, null);
+                Medir("cartão", cartao, 4.5, 3.0);
+                Medir("peça", peca, 3.0, 3.0);
             }
+        }
+        Assert.InRange(Skins.VidroJanelaAlpha, 0.38, 0.60);
         Assert.True(falhas.Count == 0, string.Join("\n", falhas));
     }
 

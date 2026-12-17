@@ -37,13 +37,28 @@ public static class ThemeManager
 
     /// <summary>Claro ou escuro de verdade: o ambiente "personalizado" usa a base que o usuário escolheu, os outros seguem o modo.</summary>
     public static bool IsLight(string ambiente, string modo, bool systemIsLight) =>
-        Ambientes.IsCustom(ambiente) ? Ambientes.Custom.Light : IsLight(modo, systemIsLight);
+        Ambientes.IsCustom(ambiente) ? Ambientes.Custom.Light : ForcaEscuro(ambiente) ? false : IsLight(modo, systemIsLight);
+
+    /// <summary>A skin Vidro (com a transparência valendo) usa sempre a versão escura dos ambientes prontos; o personalizado fica como é.</summary>
+    public static bool ForcaEscuro(string ambiente) => SkinManager.VidroAtivo && !Ambientes.IsCustom(ambiente);
+
+    private static (string Ambiente, string Modo, bool Sistema)? ultimo;
+
+    /// <summary>Repete a última aplicação (a skin ou a transparência mudou e o claro/escuro pode ter mudado). Falso se nada foi aplicado ainda.</summary>
+    public static bool Reapply()
+    {
+        if (ultimo is not { } u || Application.Current is null)
+            return false;
+        Apply(u.Ambiente, u.Modo, u.Sistema);
+        return true;
+    }
 
     /// <summary>Aplica o ambiente e o modo. Sem aplicativo aberto (testes), não faz nada.</summary>
     public static void Apply(string ambiente, string modo, bool systemIsLight)
     {
         if (Application.Current is not { } app)
             return;
+        ultimo = (ambiente, modo, systemIsLight);
         var light = IsLight(ambiente, modo, systemIsLight);
         var p = Ambientes.Get(ambiente, light);
 
@@ -70,6 +85,16 @@ public static class ThemeManager
             Set(app, key, Color.Parse(hex));
         foreach (var (key, hex) in TagColors(light))
             Set(app, key, Color.Parse(hex));
+
+        if (SkinManager.VidroEscuro(bg))
+        {
+            // Vidro escuro: peças e campos viram branco bem fraco (o vidro aparece por baixo); o cartão das gavetas continua opaco.
+            Set(app, "Afs.Card", Color.FromArgb(Skins.VidroCampo, 255, 255, 255));
+            Set(app, "Afs.Field", Color.FromArgb(Skins.VidroCampo, 255, 255, 255));
+            Set(app, "Afs.Line", Color.FromArgb(Skins.VidroLinhaInterna, 255, 255, 255));
+            Set(app, "Afs.Text", Skins.VidroTexto(text));
+            Set(app, "Afs.Muted", Skins.VidroFraco(muted, text));
+        }
 
         SkinManager.RefreshColors(app);
 

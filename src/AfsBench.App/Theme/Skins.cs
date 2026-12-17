@@ -44,13 +44,32 @@ public static class Skins
         None, None, None, None, None,
         FontWeight.ExtraBold);
 
-    /// <summary>Opacidade (0 a 1) da película de cor da janela na skin Vidro. 0,60 é o menor valor em que o texto passa no teste de contraste do pior caso (desktop todo branco ou todo preto) nos 13 ambientes; os cartões (0,80) é que seguram o texto fraco.</summary>
-    public const double VidroJanelaAlpha = 0.60;
-    /// <summary>Opacidade (0 a 1) dos cartões da skin Vidro, por cima da película da janela.</summary>
-    public const double VidroCartaoAlpha = 0.80;
+    /// <summary>Opacidade (0 a 1) da película escura da janela na skin Vidro (0,55: o menor valor em que, com o texto levantado abaixo, o contraste passa nos 12 ambientes com um desktop claro de 210/255 atrás; desktop todo branco não dá com no máximo 0,60, ver VidroTests).</summary>
+    public const double VidroJanelaAlpha = 0.55;
+    /// <summary>Quanto a cor de fundo do ambiente escuro é escurecida para virar a película da janela (0,70 = 70% em direção ao preto).</summary>
+    public const double VidroEscurecer = 0.70;
+    /// <summary>Branco por cima da película nos cartões de vidro: topo e base do degradê (alpha 0 a 255).</summary>
+    public const byte VidroCartaoTopo = 26, VidroCartaoBase = 10;
+    /// <summary>Branco dos campos, pílulas e peças dentro dos cartões, e o contorno deles (alpha 0 a 255).</summary>
+    public const byte VidroCampo = 15, VidroLinhaInterna = 26;
+    /// <summary>Fio de luz de 1 px em volta dos cartões de vidro (alpha 0 a 255).</summary>
+    public const byte VidroBordaCartao = 36;
+
+    /// <summary>Texto no Vidro: a cor do ambiente puxada 75% para o branco (o fundo atrás pode ser claro).</summary>
+    public static Color VidroTexto(Color texto) => Misturar(texto, Colors.White, 0.75);
+
+    /// <summary>Texto fraco no Vidro: a cor do ambiente puxada 70% para o texto levantado, para passar de 3:1 em desktops claros.</summary>
+    public static Color VidroFraco(Color fraco, Color texto) => Misturar(fraco, VidroTexto(texto), 0.7);
+
+    private static Color Misturar(Color a, Color b, double t) => Color.FromRgb(
+        (byte)Math.Round(a.R + (b.R - a.R) * t), (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
+
+    /// <summary>A película da janela: a cor de fundo do ambiente escuro puxada para o preto.</summary>
+    public static Color VidroTinta(Color bg) => Color.FromRgb(
+        (byte)Math.Round(bg.R * (1 - VidroEscurecer)), (byte)Math.Round(bg.G * (1 - VidroEscurecer)), (byte)Math.Round(bg.B * (1 - VidroEscurecer)));
 
     public static readonly SkinSpec Vidro = new("vidro", "Vidro",
-        "Janela transparente com um leve desfoque e cartões de vidro. Precisa de Windows 11. Com o Modo leve ligado fica sem transparência.",
+        "Janela transparente com desfoque, sempre na versão escura. Precisa de Windows 11. Com o Modo leve ligado fica sem transparência.",
         26, 20, 20, 18, 14, 12, 10, 1, true, true,
         new(18, 16), new(16, 14), new(16, 12), new(26, 22),
         None, None, None, None, None,

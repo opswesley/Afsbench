@@ -46,20 +46,38 @@ public static class SkinManager
     /// </summary>
     public static bool VidroAtivo => Current.Glass && !LightMode.IsOn && VidroJanela.Suportado;
 
+    /// <summary>Vidro com transparência valendo e fundo escuro (o caso normal: o Vidro força a versão escura). Só um tema personalizado claro cai fora.</summary>
+    public static bool VidroEscuro(Color bg) => VidroAtivo && Luz(bg) <= 140;
+
+    private static double Luz(Color c) => 0.299 * c.R + 0.587 * c.G + 0.114 * c.B;
+
+    /// <summary>Repinta tudo que depende do claro/escuro: reaplica o tema (a skin ou a transparência mudou) ou, sem tema aplicado ainda, só as cores da skin.</summary>
+    public static void Repintar(Application app)
+    {
+        if (!ThemeManager.Reapply())
+            RefreshColors(app);
+    }
+
     /// <summary>Repinta o fundo e o contorno dos cartões e o fundo da janela com as cores do ambiente (o ThemeManager chama ao trocar de ambiente).</summary>
     public static void RefreshColors(Application app)
     {
         var s = Current;
         var bgCor = Cor(app, "Afs.Bg");
+        var escuro = bgCor is { } bc && VidroEscuro(bc);
         if (app.TryGetResource("Skin.WindowBg", null, out var wb) && wb is SolidColorBrush wbBrush && bgCor is { } b0)
-            wbBrush.Color = VidroAtivo ? Com(b0, Skins.VidroJanelaAlpha) : Opaco(b0);
-        if (app.TryGetResource("Skin.CardBg", null, out var bg) && bg is SolidColorBrush bgBrush)
+            wbBrush.Color = !VidroAtivo ? Opaco(b0) : escuro ? Com(Skins.VidroTinta(b0), Skins.VidroJanelaAlpha) : Com(b0, 0.60);
+        if (s.Glass && escuro)
+            app.Resources["Skin.CardBg"] = CartaoVidro(app.Resources["Skin.CardBg"] as LinearGradientBrush);
+        else
         {
+            var bgBrush = app.TryGetResource("Skin.CardBg", null, out var bg) && bg is SolidColorBrush sb ? sb : null;
+            if (bgBrush is null)
+                app.Resources["Skin.CardBg"] = bgBrush = new SolidColorBrush();
             if (s.Glass)
             {
-                // Vidro: o cartão sem transparência do ambiente, mais ralo por cima da janela; sem transparência fica firme.
+                // Vidro claro (só no tema personalizado claro) ou sem transparência: cartão do ambiente, firme sem vidro.
                 var solido = Cor(app, "Afs.CardSolid") ?? Colors.Black;
-                bgBrush.Color = VidroAtivo ? Com(solido, Skins.VidroCartaoAlpha) : Opaco(solido);
+                bgBrush.Color = VidroAtivo ? Com(solido, 0.80) : Opaco(solido);
             }
             else
                 bgBrush.Color = s.CardFilled && Cor(app, "Afs.Card") is { } card ? card : Colors.Transparent;
@@ -67,14 +85,24 @@ public static class SkinManager
         if (app.TryGetResource("Skin.CardBorder", null, out var bd) && bd is SolidColorBrush bdBrush)
         {
             if (s.Glass && VidroAtivo)
-            {
-                // Fio de luz: branco fraco nos temas escuros, preto fraco nos claros.
-                var claro = bgCor is { } c && (0.299 * c.R + 0.587 * c.G + 0.114 * c.B) > 140;
-                bdBrush.Color = claro ? Color.FromArgb(26, 0, 0, 0) : Color.FromArgb(46, 255, 255, 255);
-            }
+                bdBrush.Color = escuro ? Color.FromArgb(Skins.VidroBordaCartao, 255, 255, 255) : Color.FromArgb(26, 0, 0, 0);
             else
                 bdBrush.Color = s.BorderIsLine && Cor(app, "Afs.Line") is { } line ? line : Colors.Transparent;
         }
+    }
+
+    /// <summary>O cartão de vidro: branco fraco com um brilho leve no topo (degradê vertical), sem sombra nem efeito.</summary>
+    private static LinearGradientBrush CartaoVidro(LinearGradientBrush? atual)
+    {
+        var b = atual ?? new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = new GradientStops { new GradientStop(default, 0), new GradientStop(default, 1) },
+        };
+        b.GradientStops[0].Color = Color.FromArgb(Skins.VidroCartaoTopo, 255, 255, 255);
+        b.GradientStops[1].Color = Color.FromArgb(Skins.VidroCartaoBase, 255, 255, 255);
+        return b;
     }
 
     private static Color Com(Color c, double alpha) => Color.FromArgb((byte)Math.Round(alpha * 255), c.R, c.G, c.B);
@@ -86,7 +114,7 @@ public static class SkinManager
         if (app.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
             foreach (var w in desktop.Windows.OfType<Views.ShellView>()) // só a janela principal (o overlay e o aviso têm transparência própria)
                 VidroJanela.Aplicar(w);
-        RefreshColors(app);
+        Repintar(app);
     }
 
     private static Color? Cor(Application app, string key) =>

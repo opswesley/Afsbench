@@ -120,20 +120,27 @@ public sealed partial class ConferenciaFinalTests
                         shell.SelectedTab = shell.SelectedArea.Tabs.First(t => t.Title == aba);
                         Atualizar(janela);
                         var (janelaBmp, _) = MachineArtTests.Renderizar(janela, 1600, 900);
-                        var composto = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1600, 900), new Vector(96, 96));
-                        using (var ctx = composto.CreateDrawingContext())
+                        // Dois "papéis de parede" atrás, como o desktop que o desfoque mostraria: um bem colorido e um bem claro (pior caso).
+                        foreach (var (nomeFundo, cores) in new[]
                         {
-                            // Um "papel de parede" bem colorido atrás, como o desktop que o desfoque mostraria.
-                            var fundo = new LinearGradientBrush
+                            ("colorido", new[] { "#ff3d81", "#ffb347", "#3ed6ff", "#7a4dff" }),
+                            ("claro", new[] { "#ffffff", "#fff6d6", "#e8f4ff", "#ffffff" }),
+                        })
+                        {
+                            var composto = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1600, 900), new Vector(96, 96));
+                            using (var ctx = composto.CreateDrawingContext())
                             {
-                                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                                GradientStops = [new(Color.Parse("#ff3d81"), 0), new(Color.Parse("#ffb347"), 0.3), new(Color.Parse("#3ed6ff"), 0.65), new(Color.Parse("#7a4dff"), 1)],
-                            };
-                            ctx.DrawRectangle(fundo, null, new Rect(0, 0, 1600, 900));
-                            ctx.DrawImage(janelaBmp, new Rect(0, 0, 1600, 900));
+                                var fundo = new LinearGradientBrush
+                                {
+                                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                                    GradientStops = [new(Color.Parse(cores[0]), 0), new(Color.Parse(cores[1]), 0.3), new(Color.Parse(cores[2]), 0.65), new(Color.Parse(cores[3]), 1)],
+                                };
+                                ctx.DrawRectangle(fundo, null, new Rect(0, 0, 1600, 900));
+                                ctx.DrawImage(janelaBmp, new Rect(0, 0, 1600, 900));
+                            }
+                            MachineArtTests.Salvar(composto, $"vidro2/{nomeFundo}-{ambiente}-{tela}");
+                            composto.Dispose();
                         }
-                        MachineArtTests.Salvar(composto, $"vidro/vidro-{ambiente}-{tela}");
-                        composto.Dispose();
                         janelaBmp.Dispose();
                     }
                 }

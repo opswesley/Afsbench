@@ -50,7 +50,7 @@ public static class VidroJanela
     {
         Suportado = suportado;
         if (Avalonia.Application.Current is { } app)
-            SkinManager.RefreshColors(app);
+            SkinManager.Repintar(app);
     }
 
     private static void Atualizar(Window janela)
@@ -61,6 +61,6 @@ public static class VidroJanela
             Registro?.Invoke($"Vidro: nível real da janela = {janela.ActualTransparencyLevel}, suportado = {suporte}, modo leve = {LightMode.IsOn}, pedidos = {string.Join(",", janela.TransparencyLevelHint)}");
         Suportado = suporte;
         if (mudou && Avalonia.Application.Current is { } app)
-            SkinManager.RefreshColors(app);
+            SkinManager.Repintar(app);
     }
 }
