@@ -1,11 +1,42 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.PlacaCianoView" x:DataType="vm:OverlayViewModel">
-  <!-- Placa neutra ciano (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PLACA NEUTRA CIANO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.PlacaCianoView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Placa neutra ciano: para qualquer placa de vídeo, grafite com detalhe ciano, grade de números e histórico de 30 s do FPS. Sem marca. -->
+  <UserControl.Styles>
+    <Style Selector="Border.ce"><Setter Property="BorderBrush" Value="#1AFFFFFF" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Padding" Value="0,0,0,1" /></Style>
+    <Style Selector="Border.ce TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="1.3" /><Setter Property="Foreground" Value="#9AA3AD" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.ce TextBlock.v"><Setter Property="FontSize" Value="19" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Margin" Value="6,0,0,0" /></Style>
+    <Style Selector="TextBlock.ex"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#B4BCC5" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Margin" Value="0,7,0,0" /></Style>
+  </UserControl.Styles>
+  <Border Width="420" Background="#E61C1E22" CornerRadius="13" BorderBrush="#26C6DA" BorderThickness="0,4,0,0" Padding="20,12,20,14">
+    <StackPanel>
+      <!-- Nome da placa e tempo de quadro -->
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock FontSize="16" FontWeight="ExtraBold" LetterSpacing="1.6" Foreground="#9AA3AD" TextTrimming="CharacterEllipsis" Text="{Binding GpuName}" />
+        <TextBlock Grid.Column="1" FontSize="16" FontWeight="ExtraBold" Foreground="#26C6DA" Margin="12,0,0,0" Text="{Binding FrameTime}" />
+      </Grid>
+      <!-- FPS -->
+      <StackPanel Orientation="Horizontal" Spacing="9" Margin="0,2,0,5">
+        <TextBlock FontSize="66" LineHeight="70" FontWeight="ExtraBold" Foreground="White" Text="{Binding Fps}" />
+        <TextBlock FontSize="17" FontWeight="ExtraBold" LetterSpacing="3" Foreground="#26C6DA" VerticalAlignment="Bottom" Margin="0,0,0,12" Text="FPS" />
+      </StackPanel>
+      <!-- Grade de números -->
+      <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
+        <Border Classes="ce" Margin="0,0,11,6"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="TEMP" /><TextBlock Name="VTemp" Grid.Column="1" Classes="v" Text="-" /></Grid></Border>
+        <Border Grid.Column="1" Classes="ce" Margin="11,0,0,6"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="USO" /><TextBlock Name="VUso" Grid.Column="1" Classes="v" Text="-" /></Grid></Border>
+        <Border Grid.Row="1" Classes="ce" Margin="0,0,11,6"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Name="VConsumo" Grid.Column="1" Classes="v" Text="-" /></Grid></Border>
+        <Border Grid.Row="1" Grid.Column="1" Classes="ce" Margin="11,0,0,6"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Name="VClock" Grid.Column="1" Classes="v" Text="-" /></Grid></Border>
+        <Border Grid.Row="2" Classes="ce" Margin="0,0,11,0"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="HOTSPOT" /><TextBlock Name="VHotspot" Grid.Column="1" Classes="v" Text="-" /></Grid></Border>
+        <Border Grid.Row="2" Grid.Column="1" Classes="ce" Margin="11,0,0,0"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="VRAM" /><TextBlock Name="VVram" Grid.Column="1" Classes="v" Text="-" /></Grid></Border>
+      </Grid>
+      <!-- Histórico de 30 s do FPS -->
+      <l:TendenciasLinha Height="48" Margin="0,8,0,0" Stroke="#26C6DA" MinSpan="30" Values="{Binding FpsHistory}" />
+      <!-- Linhas opcionais: somem sem deixar vão -->
+      <TextBlock Name="Logo" Margin="0,8,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" />
+      <TextBlock Name="GameName" Classes="ex" Text="{Binding GameTitle}" />
+      <TextBlock Name="GraphicsNote" Classes="ex" TextWrapping="Wrap" MaxLines="2" Text="{Binding GraphicsNote}" />
+      <TextBlock Name="Recording" Classes="ex" Foreground="White" FontWeight="Bold" Text="" />
     </StackPanel>
   </Border>
 </UserControl>
