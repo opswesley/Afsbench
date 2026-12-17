@@ -1,11 +1,41 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.RyzenPainelView" x:DataType="vm:OverlayViewModel">
-  <!-- Ryzen painel (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="RYZEN PAINEL" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.RyzenPainelView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Ryzen painel: cartão vermelho AMD para o processador, uma barrinha por núcleo e a RAM. Marca só em texto. -->
+  <UserControl.Styles>
+    <Style Selector="StackPanel.nm TextBlock.k"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1.8" /><Setter Property="Foreground" Value="#C9A3A6" /></Style>
+    <Style Selector="StackPanel.nm TextBlock.v"><Setter Property="FontSize" Value="36" /><Setter Property="LineHeight" Value="38" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="TextBlock.ex"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#C9A3A6" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border Width="390" Background="#E60E0A0C" BorderBrush="#ED1C24" BorderThickness="0,7,0,0" Padding="20,16,20,16" BoxShadow="0 10 28 0 #80000000">
+    <StackPanel>
+      <!-- Marca inclinada em texto e nome do processador -->
+      <Grid ColumnDefinitions="Auto,*">
+        <Border Background="#ED1C24" Padding="14,1" RenderTransform="skewX(-14deg)" RenderTransformOrigin="0%,50%">
+          <TextBlock FontSize="24" FontWeight="Black" FontStyle="Italic" LetterSpacing="3" Foreground="White" Text="RYZEN" />
+        </Border>
+        <TextBlock Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold" Foreground="#F0DADB" TextTrimming="CharacterEllipsis" Text="{Binding CpuName}" />
+      </Grid>
+      <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,12,0,10">
+        <StackPanel Classes="nm"><TextBlock Classes="k" Text="TEMP" /><TextBlock Name="VTemp" Classes="v" Text="-" /></StackPanel>
+        <StackPanel Classes="nm" Grid.Column="1" Margin="26,0,0,0"><TextBlock Classes="k" Text="USO" /><TextBlock Name="VUso" Classes="v" Text="-" /></StackPanel>
+        <StackPanel Classes="nm" Grid.Column="2" Margin="26,0,0,0" HorizontalAlignment="Right"><TextBlock Classes="k" HorizontalAlignment="Right" Text="CLOCK" /><TextBlock Name="VClock" Classes="v" HorizontalAlignment="Right" Text="-" /></StackPanel>
+      </Grid>
+      <!-- Um núcleo por barrinha -->
+      <Border Background="#0FFFFFFF" Padding="5">
+        <l:R2BNucleos Height="62" Values="{Binding CoreLoads}" Top="#FF5A4F" Bottom="#ED1C24" />
+      </Border>
+      <Grid ColumnDefinitions="Auto,*" Margin="0,10,0,0">
+        <TextBlock FontSize="15" FontWeight="Bold" LetterSpacing="1.4" Foreground="#C9A3A6" VerticalAlignment="Center" Text="RAM" />
+        <TextBlock Name="VRam" Grid.Column="1" HorizontalAlignment="Right" FontSize="21" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis" Text="-" />
+      </Grid>
+      <Grid Name="LinhaJogo" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+        <TextBlock Name="GameName" Classes="ex" Text="{Binding GameTitle}" />
+        <TextBlock Name="Logo" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" />
+      </Grid>
+      <TextBlock Name="GraphicsNote" Classes="ex" Margin="0,6,0,0" TextWrapping="Wrap" MaxLines="2" Text="{Binding GraphicsNote}" />
+      <TextBlock Name="Recording" Classes="ex" Margin="0,6,0,0" Foreground="White" FontWeight="Bold" Text="" />
     </StackPanel>
   </Border>
 </UserControl>

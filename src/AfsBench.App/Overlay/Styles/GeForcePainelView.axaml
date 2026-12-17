@@ -1,11 +1,39 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.GeForcePainelView" x:DataType="vm:OverlayViewModel">
-  <!-- GeForce painel (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="GEFORCE PAINEL" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
-  </Border>
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.GeForcePainelView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- GeForce painel: cartão verde NVIDIA em preto e grafite, cantos cortados, FPS grande e números da placa. Marca só em texto. -->
+  <UserControl.Styles>
+    <Style Selector="Border.rw"><Setter Property="Height" Value="32" /><Setter Property="BorderBrush" Value="#4076B900" /><Setter Property="BorderThickness" Value="0,0,0,1" /></Style>
+    <Style Selector="Border.rw TextBlock.rl"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="1.4" /><Setter Property="Foreground" Value="#A7B39A" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.rw TextBlock.rv"><Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Margin" Value="12,0,0,0" /></Style>
+    <Style Selector="TextBlock.ex"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#A7B39A" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /><Setter Property="Margin" Value="0,8,0,0" /></Style>
+  </UserControl.Styles>
+  <l:R2BCortado CortaSupDir="26" CortaInfEsq="26">
+    <Border Width="390" Background="#E60A0C0A" BorderBrush="#76B900" BorderThickness="7,0,0,0" Padding="16,14,26,18">
+      <StackPanel>
+        <!-- Marca em texto e logo do AfsBench -->
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock FontSize="21" FontWeight="Black" FontStyle="Italic" LetterSpacing="2" Foreground="#76B900" Text="GEFORCE RTX" />
+          <TextBlock Name="Logo" Grid.Column="1" VerticalAlignment="Center" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+        </Grid>
+        <TextBlock FontSize="19" FontWeight="SemiBold" Foreground="#DDE8CC" TextTrimming="CharacterEllipsis" Text="{Binding GpuName}" />
+        <!-- FPS -->
+        <StackPanel Orientation="Horizontal" Margin="0,2,0,6" Spacing="8">
+          <TextBlock FontSize="76" LineHeight="76" FontWeight="Black" Foreground="White" Text="{Binding Fps}" />
+          <TextBlock FontSize="20" FontWeight="ExtraBold" LetterSpacing="2.2" Foreground="#76B900" VerticalAlignment="Bottom" Margin="0,0,0,12" Text="FPS" />
+        </StackPanel>
+        <Border Classes="rw"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rl" Text="TEMPERATURA" /><TextBlock Name="VTemp" Grid.Column="1" Classes="rv" Text="-" /></Grid></Border>
+        <Border Classes="rw" BorderThickness="0"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rl" Text="USO" /><TextBlock Name="VUso" Grid.Column="1" Classes="rv" Text="-" /></Grid></Border>
+        <l:R2BBarra Height="7" Margin="0,0,0,5" Track="{x:Static l:R2BCores.TrilhoVerde}" Fill="{x:Static l:R2BCores.Verde}" Value="{Binding GpuLoadFraction}" />
+        <Border Classes="rw"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rl" Text="CONSUMO" /><TextBlock Name="VConsumo" Grid.Column="1" Classes="rv" Text="-" /></Grid></Border>
+        <Border Classes="rw"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rl" Text="VRAM" /><TextBlock Name="VVram" Grid.Column="1" Classes="rv" Text="-" /></Grid></Border>
+        <Border Classes="rw" BorderThickness="0"><Grid ColumnDefinitions="Auto,*"><TextBlock Classes="rl" Text="CLOCK" /><TextBlock Name="VClock" Grid.Column="1" Classes="rv" Text="-" /></Grid></Border>
+        <!-- Linhas opcionais: somem sem deixar vão -->
+        <TextBlock Name="GameName" Classes="ex" Text="{Binding GameTitle}" />
+        <TextBlock Name="GraphicsNote" Classes="ex" TextWrapping="Wrap" MaxLines="2" Text="{Binding GraphicsNote}" />
+        <TextBlock Name="Recording" Classes="ex" Foreground="White" FontWeight="Bold" Text="" />
+      </StackPanel>
+    </Border>
+  </l:R2BCortado>
 </UserControl>
