@@ -24,6 +24,8 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial string Average { get; private set; } = Dash;
     [ObservableProperty] public partial string Max { get; private set; } = Dash;
     [ObservableProperty] public partial string Low { get; private set; } = Dash;
+    /// <summary>0,1% low (as engasgadas mais fortes).</summary>
+    [ObservableProperty] public partial string PointOneLow { get; private set; } = Dash;
     [ObservableProperty] public partial string GpuTemp { get; private set; } = Dash;
     [ObservableProperty] public partial string GpuLoad { get; private set; } = Dash;
     [ObservableProperty] public partial string GpuPower { get; private set; } = Dash;
@@ -49,6 +51,17 @@ public sealed partial class OverlayViewModel : ObservableObject
     [ObservableProperty] public partial IBrush WarningBrush { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<double> FrameTimes { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<double> CoreLoads { get; private set; } = [];
+
+    // Histórico dos últimos 30 s (uma leitura a cada 0,5 s, no máximo 60 pontos) para os mini gráficos dos modelos.
+    // Leituras ausentes não entram (nunca viram zero). Do mais antigo para o mais novo.
+    public const int HistoryLength = 60;
+    private readonly Queue<double>[] histories = [.. Enumerable.Range(0, 6).Select(_ => new Queue<double>(HistoryLength))];
+    [ObservableProperty] public partial IReadOnlyList<double> FpsHistory { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<double> GpuTempHistory { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<double> GpuLoadHistory { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<double> CpuLoadHistory { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<double> GpuPowerHistory { get; private set; } = [];
+    [ObservableProperty] public partial IReadOnlyList<double> VramHistory { get; private set; } = [];
     [ObservableProperty] public partial string Resolution { get; private set; } = "";
     /// <summary>Linhas do modelo personalizado (só os itens que o usuário marcou).</summary>
     [ObservableProperty] public partial IReadOnlyList<OverlayLine> CustomLines { get; private set; } = [];
@@ -98,6 +111,13 @@ public sealed partial class OverlayViewModel : ObservableObject
         Average = Whole(d.Stats?.Average);
         Max = Whole(d.Stats?.Max);
         Low = Whole(d.Stats?.OnePercentLow);
+        PointOneLow = Whole(d.Stats?.PointOnePercentLow);
+        FpsHistory = Push(0, d.Fps);
+        GpuTempHistory = Push(1, d.GpuTemp);
+        GpuLoadHistory = Push(2, d.GpuLoad);
+        CpuLoadHistory = Push(3, d.CpuLoad);
+        GpuPowerHistory = Push(4, d.GpuPower);
+        VramHistory = Push(5, d.VramUsedGb);
         GpuTemp = Whole(d.GpuTemp);
         GpuLoad = Whole(d.GpuLoad);
         GpuPower = Whole(d.GpuPower);
@@ -166,6 +186,19 @@ public sealed partial class OverlayViewModel : ObservableObject
             AccentGlow = new SolidColorBrush(c, 0.4);
             AccentColor = c;
         }
+    }
+
+    /// <summary>Põe a leitura no histórico (se houver) e devolve uma cópia dele para a tela.</summary>
+    private IReadOnlyList<double> Push(int which, double? value)
+    {
+        var q = histories[which];
+        if (value is { } v && double.IsFinite(v))
+        {
+            if (q.Count >= HistoryLength)
+                q.Dequeue();
+            q.Enqueue(v);
+        }
+        return [.. q];
     }
 
     private static string Whole(double? v) => v is { } x && double.IsFinite(x) ? Math.Round(x).ToString("0", PtBr) : Dash;

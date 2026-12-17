@@ -93,4 +93,30 @@ public sealed class OverlayViewModelTests
         Assert.Equal(1.5, vm.Scale);
         Assert.Equal("grande", vm.Style);
     }
-}
+
+    // Mini gráficos dos modelos: os últimos 30 s (60 pontos), sem leitura ausente virar zero, e o 0,1% low.
+    [Fact]
+    public void History_KeepsTheLast60_SkipsMissing_AndShowsPointOneLow()
+    {
+        var vm = new OverlayViewModel();
+        for (var i = 0; i < 70; i++)
+            vm.Apply(OverlayDataBuilder.Sample with { Fps = i }, Defaults);
+        Assert.Equal(OverlayViewModel.HistoryLength, vm.FpsHistory.Count);
+        Assert.Equal(69, vm.FpsHistory[^1]);
+        Assert.Equal(10, vm.FpsHistory[0]);
+        vm.Apply(OverlayDataBuilder.Sample with { Fps = null, GpuTemp = null }, Defaults);
+        Assert.Equal(OverlayViewModel.HistoryLength, vm.FpsHistory.Count);
+        Assert.Equal(69, vm.FpsHistory[^1]);
+        Assert.Equal("70", vm.PointOneLow);
+        Assert.NotEmpty(vm.GpuLoadHistory);
+    }
+
+    // Os dois botões do Overlay valem para os modelos novos: nome do jogo e logo, ligados de fábrica.
+    [Fact]
+    public void GameNameAndLogo_FollowTheSettings()
+    {
+        Assert.True(Vm(OverlayDataBuilder.Sample).ShowGameName);
+        var off = Vm(OverlayDataBuilder.Sample, new OverlaySettings { ShowGameName = false, ShowLogo = false });
+        Assert.False(off.ShowGameName);
+        Assert.False(off.ShowLogo);
+    }}
