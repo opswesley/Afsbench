@@ -433,6 +433,7 @@ public partial class App
                     settingsStore.Save(settingsStore.Load() with
                     {
                         Ambiente = chosen.Ambiente,
+                        CustomTheme = chosen.CustomTheme,
                         Theme = chosen.Theme,
                         MonitoringIntervalMs = chosen.MonitoringIntervalMs,
                         DeviceToasts = chosen.DeviceToasts,
@@ -442,6 +443,7 @@ public partial class App
                         ResetStatsKey = chosen.ResetStatsKey,
                         ProtectedComponentIds = chosen.ProtectedComponentIds,
                     });
+                    AfsBench.App.Theme.Ambientes.Custom = chosen.CustomTheme;
                     AfsBench.App.Theme.ThemeManager.Apply(chosen.Ambiente, chosen.Theme, SystemIsLight());
                     games.RefreshKeys();
                 })

@@ -1,3 +1,4 @@
+using AfsBench.Core.Settings;
 using Avalonia.Media;
 
 namespace AfsBench.App.Theme;
@@ -10,7 +11,10 @@ namespace AfsBench.App.Theme;
 public sealed record AmbientePalette(string Bg, string Card, string Field, string Line, string Muted, string Text,
     string A, string B, string C, string? BackgroundGradient, bool Glass);
 
-/// <summary>Os cinco ambientes de cor, com as cores exatas do modelo (docs/design-salvo/aparencia/ambientes.html).</summary>
+/// <summary>
+/// Os ambientes de cor: os cinco do modelo (docs/design-salvo/aparencia/ambientes.html), sete temas novos (paletas da galeria de temas) e o
+/// "personalizado", cujas cores o usuário escolhe e que saem de <see cref="Custom"/>.
+/// </summary>
 public static class Ambientes
 {
     public static IReadOnlyList<(string Id, string Name)> All { get; } =
@@ -20,6 +24,14 @@ public static class Ambientes
         ("vidro", "Vidro"),
         ("papel", "Papel e tinta"),
         ("blocos", "Cor por peça"),
+        ("areia", "Areia do deserto"),
+        ("floresta", "Floresta"),
+        ("rosaneon", "Rosa neon"),
+        ("oceano", "Oceano profundo"),
+        ("vinhoeouro", "Vinho e ouro"),
+        ("pretopuro", "Preto puro"),
+        ("ultravioleta", "Ultravioleta"),
+        ("personalizado", "Personalizado"),
     ];
 
     private static readonly Dictionary<string, (AmbientePalette Dark, AmbientePalette Light)> Table = new()
@@ -43,6 +55,27 @@ public static class Ambientes
         ["blocos"] = (
             new("#0c0d11", "#15171d", "#1c1f27", "#2a2e39", "#8c93a4", "#eef0f6", "#9b7bff", "#ff9a52", "#3fd6c6", null, false),
             new("#eceef3", "#ffffff", "#f3f4f8", "#d8dbe5", "#5e6577", "#141821", "#6a45f0", "#e0661c", "#0d9488", null, false)),
+        ["areia"] = (
+            new("#1b1a14", "#26241b", "#302d22", "#4a4533", "#b5ab8a", "#f6f1de", "#d8c27a", "#e0714f", "#86bfa8", null, false),
+            new("#f1e7cf", "#fffaf0", "#f7eed9", "#e0d1ac", "#766841", "#2b2411", "#94640c", "#b3431f", "#2d7a62", null, false)),
+        ["floresta"] = (
+            new("#0d1a14", "#14261d", "#1b3126", "#2b4a3a", "#8fb09f", "#e8f5ec", "#5fd38a", "#e8c468", "#7ad0d8", null, false),
+            new("#e9f1e8", "#fbfdf9", "#f0f6ee", "#cddccb", "#55705f", "#12261a", "#1f7a46", "#8a600a", "#1b7f8a", null, false)),
+        ["rosaneon"] = (
+            new("#140a17", "#21102a", "#2b1736", "#4a2557", "#b48cc4", "#fdeefc", "#ff4fd8", "#4df3ff", "#ffe45c", null, false),
+            new("#fbeaf6", "#fff8fd", "#fff0fa", "#efc6e3", "#85507a", "#2a0f27", "#c4119c", "#0a7f95", "#8a6800", null, false)),
+        ["oceano"] = (
+            new("#04171a", "#082428", "#0d3036", "#17474d", "#7fb0b3", "#e3f8f7", "#1fd6c1", "#ff7a66", "#8fb4ff", null, false),
+            new("#e3f2f2", "#fbfefe", "#eef8f8", "#bcdcdc", "#46717a", "#0a2327", "#0b7f78", "#c4402b", "#3a5fc2", null, false)),
+        ["vinhoeouro"] = (
+            new("#1a0b10", "#2a1119", "#35161f", "#55263a", "#c29aa4", "#f9ecee", "#d9a441", "#e0566f", "#8ed1b0", null, false),
+            new("#f5e8e8", "#fffafa", "#fbf0f0", "#e6c9cc", "#7a4a54", "#2a0e14", "#8e1b3a", "#86600a", "#2d7a5c", null, false)),
+        ["pretopuro"] = (
+            new("#000000", "#0b0b0b", "#151515", "#2a2a2a", "#9a9a9a", "#f5f5f5", "#c6ff3d", "#ff3d71", "#3dc9ff", null, false),
+            new("#f4f4f4", "#ffffff", "#eeeeee", "#d4d4d4", "#5e5e5e", "#0a0a0a", "#4b7600", "#d4124b", "#0a7aa8", null, false)),
+        ["ultravioleta"] = (
+            new("#0f0a24", "#19113a", "#221850", "#3b2c7a", "#a99ae0", "#f1edff", "#8b5cff", "#00e5a8", "#ff5ec4", null, false),
+            new("#efeaff", "#ffffff", "#f5f1ff", "#d6cbf5", "#5f50a0", "#1b1040", "#5b2fe0", "#00805f", "#bf1a85", null, false)),
     };
 
     /// <summary>Lê "#rrggbb" ou "#rrggbbaa" (ordem do CSS) e devolve a cor certa; o Avalonia leria o alfa no começo.</summary>
@@ -54,9 +87,20 @@ public static class Ambientes
             : Color.FromRgb(Convert.ToByte(h[0..2], 16), Convert.ToByte(h[2..4], 16), Convert.ToByte(h[4..6], 16));
     }
 
-    /// <summary>Cores do ambiente no modo pedido. Id desconhecido cai na "noite".</summary>
+    /// <summary>Cores escolhidas à mão para o "personalizado" (o app grava aqui ao abrir e a cada mudança no painel).</summary>
+    public static CustomTheme Custom { get; set; } = CustomTheme.Default;
+
+    /// <summary>O "personalizado" tem a própria base clara ou escura: o modo do app não manda nele.</summary>
+    public static bool IsCustom(string? ambiente) => ambiente == "personalizado";
+
+    /// <summary>Cores do ambiente no modo pedido. Id desconhecido cai na "noite". No "personalizado" vale a base escolhida, não o modo.</summary>
     public static AmbientePalette Get(string ambiente, bool light)
     {
+        if (IsCustom(ambiente))
+        {
+            var c = CustomThemeMath.Derive(Custom);
+            return new(c.Bg, c.Card, c.Field, c.Line, c.Muted, c.Text, c.A, c.B, c.C, null, false);
+        }
         var (dark, clara) = Table.TryGetValue(ambiente ?? "", out var p) ? p : Table["noite"];
         return light ? clara : dark;
     }

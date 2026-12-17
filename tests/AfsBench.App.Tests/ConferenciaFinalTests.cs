@@ -29,8 +29,10 @@ namespace AfsBench.App.Tests;
 /// salva os PNGs em art/final/. Também abre tudo sem nenhuma leitura de sensor (PC sem PawnIO ou sem administrador).
 /// </summary>
 [Collection("Headless")]
-public sealed class ConferenciaFinalTests
+public sealed partial class ConferenciaFinalTests
 {
+    private static readonly string[] Originais = ["noite", "cobre", "vidro", "papel", "blocos"];
+
     private static readonly (int W, int H)[] Tamanhos = [(1920, 1040), (1600, 900), (1366, 768)];
 
     // Abas que entram no PNG de amostra das outras combinações de ambiente e modo (em 1600x900).
@@ -362,7 +364,7 @@ public sealed class ConferenciaFinalTests
     }), TestContext.Current.CancellationToken);
 
     [Fact]
-    public Task Telas_TodasConferidas_NosCincoAmbientes_ClaroEEscuro() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    public Task Telas_TodasConferidas_NosAmbientes_ClaroEEscuro() => TileTests.Sessao.Dispatch(() => ComRework(() =>
     {
         var app = Application.Current!;
         using var mundo = NovoMundo(semLeitura: false);
@@ -376,7 +378,8 @@ public sealed class ConferenciaFinalTests
                 foreach (var chave in chaves)
                     Assert.True(app.TryGetResource(chave, app.ActualThemeVariant, out _), $"{id}/{modo}: {chave} não existe no Application");
                 var principal = id == "noite" && modo == "escuro";
-                foreach (var (w, h) in Tamanhos)
+                // Os cinco do modelo passam pelos três tamanhos; os novos (só mudam a cor) por um, para o teste não ficar enorme.
+                foreach (var (w, h) in Tamanhos.Where(t => Originais.Contains(id) || t.W == 1600))
                 {
                     var janela = NovoShell(mundo, w, h, admin: true);
                     try

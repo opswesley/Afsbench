@@ -84,7 +84,9 @@ public sealed class AppSettingsTests
         Assert.Equal("escuro", s.Theme);
         Assert.Equal("sistema", new AppSettings { Theme = "sistema" }.Normalize().Theme);
         Assert.Equal("vidro", new AppSettings { Ambiente = "vidro" }.Normalize().Ambiente);
-        Assert.Equal(["noite", "cobre", "vidro", "papel", "blocos"], AppSettings.Ambientes);
+        Assert.Equal(["noite", "cobre", "vidro", "papel", "blocos", "areia", "floresta", "rosaneon", "oceano", "vinhoeouro", "pretopuro", "ultravioleta", "personalizado"], AppSettings.Ambientes);
+        foreach (var id in AppSettings.Ambientes)
+            Assert.Equal(id, new AppSettings { Ambiente = id }.Normalize().Ambiente);
     }
 
     [Fact]

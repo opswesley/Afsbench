@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AfsBench.App.Tests;
 
+[Collection("Headless")] // mexe em Ambientes.Custom (estático)
 public sealed class SettingsPanelTests
 {
     private readonly List<(string Ambiente, string Modo)> previews = [];
@@ -105,16 +106,66 @@ public sealed class SettingsPanelTests
     }
 
     [Fact]
-    public void Cartoes_CincoAmbientes_MarcaEscolhidoEEmUso()
+    public void Cartoes_TodosOsAmbientes_MarcaEscolhidoEEmUso()
     {
         var vm = Vm(new AppSettings { Ambiente = "cobre" });
-        Assert.Equal(["noite", "cobre", "vidro", "papel", "blocos"], vm.Cards.Select(c => c.Id));
+        Assert.Equal(["noite", "cobre", "vidro", "papel", "blocos", "areia", "floresta", "rosaneon", "oceano", "vinhoeouro", "pretopuro", "ultravioleta", "personalizado"], vm.Cards.Select(c => c.Id));
         Assert.True(vm.Cards.Single(c => c.Id == "cobre").IsSelected);
         vm.Choose("blocos");
         Assert.True(vm.Cards.Single(c => c.Id == "blocos").IsSelected);
         Assert.False(vm.Cards.Single(c => c.Id == "cobre").IsSelected);
         Assert.True(vm.Cards.Single(c => c.Id == "cobre").IsInUse);
         Assert.All(vm.Cards, c => Assert.False(string.IsNullOrWhiteSpace(c.Description)));
+    }
+
+    [Fact]
+    public void Personalizado_EditarCor_AplicaNaHora_SalvaEAplicarERestaurarVoltaAoPadrao()
+    {
+        var antes = AfsBench.App.Theme.Ambientes.Custom;
+        try
+        {
+            var vm = Vm();
+            Assert.False(vm.IsCustom);
+            vm.Choose("personalizado");
+            Assert.True(vm.IsCustom);
+            var n = previews.Count;
+            vm.CustomRows.Single(r => r.Key == "A").Hex = "#ff0000";
+            Assert.True(previews.Count > n);
+            Assert.Equal("#ff0000", AfsBench.App.Theme.Ambientes.Custom.A);
+            // Texto ainda incompleto não vale e não estraga a cor.
+            vm.CustomRows.Single(r => r.Key == "A").Hex = "#ff00";
+            Assert.False(vm.CustomRows.Single(r => r.Key == "A").IsValid);
+            Assert.Equal("#ff0000", AfsBench.App.Theme.Ambientes.Custom.A);
+            vm.PickSwatchCommand.Execute("#00ff00");
+            Assert.Equal("#00ff00", AfsBench.App.Theme.Ambientes.Custom.Bg);
+            vm.ApplyCommand.Execute(null);
+            Assert.Equal("#00ff00", saved.Single().CustomTheme.Bg);
+            Assert.Equal("personalizado", saved.Single().Ambiente);
+
+            vm.ResetCustomCommand.Execute(null);
+            Assert.Equal(AfsBench.Core.Settings.CustomTheme.Default, AfsBench.App.Theme.Ambientes.Custom);
+            Assert.Equal("#10131a", vm.CustomRows[0].Hex);
+            vm.CustomLight = true;
+            Assert.True(AfsBench.App.Theme.Ambientes.Custom.Light);
+            Assert.Equal(AfsBench.Core.Settings.CustomTheme.DefaultFor(true).Bg, vm.CustomRows[0].Hex);
+        }
+        finally { AfsBench.App.Theme.Ambientes.Custom = antes; }
+    }
+
+    [Fact]
+    public void Personalizado_Cancelar_VoltaAsCoresSalvas()
+    {
+        var antes = AfsBench.App.Theme.Ambientes.Custom;
+        try
+        {
+            var vm = Vm();
+            vm.Choose("personalizado");
+            vm.CustomRows[0].Hex = "#123456";
+            vm.CancelCommand.Execute(null);
+            Assert.Equal(AfsBench.Core.Settings.CustomTheme.Default.Bg, AfsBench.App.Theme.Ambientes.Custom.Bg);
+            Assert.Empty(saved);
+        }
+        finally { AfsBench.App.Theme.Ambientes.Custom = antes; }
     }
 
     [Fact]

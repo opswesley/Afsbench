@@ -44,7 +44,7 @@ public class MachineArtTests
     private static string AcharRaiz()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
-        while (d is not null && !Directory.Exists(Path.Combine(d.FullName, ".git")))
+        while (d is not null && !Directory.Exists(Path.Combine(d.FullName, ".git")) && !File.Exists(Path.Combine(d.FullName, ".git")))
             d = d.Parent;
         return d?.FullName ?? AppContext.BaseDirectory;
     }

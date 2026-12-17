@@ -58,6 +58,61 @@ public sealed partial class AmbienteCard(string id, string name, string descript
     }
 }
 
+/// <summary>Uma cor do ambiente Personalizado no painel: nome, texto "#rrggbb" que se edita e a amostra. Só vale quando o texto é uma cor.</summary>
+public sealed partial class CustomColorRow : ObservableObject
+{
+    private readonly Action<string, string> changed;
+
+    public CustomColorRow(string key, string label, string hex, Action<string, string> changed)
+    {
+        Key = key;
+        Label = label;
+        this.changed = changed;
+        Set(hex);
+    }
+
+    /// <summary>Campo do <see cref="CustomTheme"/> que esta linha edita: Bg, Text, A, B ou C.</summary>
+    public string Key { get; }
+    public string Label { get; }
+
+    [ObservableProperty] public partial string Hex { get; set; } = "";
+    [ObservableProperty] public partial IBrush? Swatch { get; private set; }
+    /// <summary>Falso enquanto o texto digitado ainda não é uma cor (a amostra fica com a última cor boa).</summary>
+    [ObservableProperty] public partial bool IsValid { get; private set; } = true;
+
+    partial void OnHexChanged(string value)
+    {
+        IsValid = CustomThemeMath.IsHex(value);
+        if (!IsValid)
+            return;
+        var clean = CustomThemeMath.CleanHex(value, "#000000");
+        Swatch = new ImmutableSolidColorBrush(Ambientes.ParseHex(clean));
+        if (clean != value)
+        {
+            Hex = clean;
+            return;
+        }
+        if (!quiet)
+            changed(Key, clean);
+    }
+
+    /// <summary>Põe a cor sem avisar o painel (usado ao restaurar e ao trocar a base).</summary>
+    public void Set(string hex)
+    {
+        quiet = true;
+        try { Hex = hex; }
+        finally { quiet = false; }
+    }
+
+    private bool quiet;
+
+    /// <summary>A linha que recebe a cor ao clicar numa amostra pronta.</summary>
+    [ObservableProperty] public partial bool IsTarget { get; set; }
+}
+
+/// <summary>Amostra de cor pronta para clicar na escolha das cores do Personalizado.</summary>
+public sealed record CustomSwatch(string Hex, IBrush Brush);
+
 /// <summary>
 /// Painel de Configurações (gaveta do pincel no dock). Escolher ambiente ou modo mostra a prévia na hora
 /// (<c>preview</c>), sem salvar; Aplicar salva tudo de uma vez (<c>save</c>), Cancelar volta ao que estava. As outras
@@ -75,6 +130,14 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         ["vidro"] = "Degradê no fundo e cartões translúcidos.",
         ["papel"] = "Sóbrio, cartões com sombra leve, azul de destaque.",
         ["blocos"] = "Cada peça com a sua cor: processador, memória e placa de vídeo.",
+        ["areia"] = "Areia e oliva com terracota: quente e seco.",
+        ["floresta"] = "Verde musgo profundo com dourado de folha seca: calmo e natural.",
+        ["rosaneon"] = "Magenta elétrico com ciano e amarelo sobre roxo escuro: festa de arcade.",
+        ["oceano"] = "Azul-petróleo escuro com turquesa e um toque de coral.",
+        ["vinhoeouro"] = "Bordô fechado com dourado quente: elegante e sofisticado.",
+        ["pretopuro"] = "Preto de verdade para tela OLED, com verde-limão elétrico.",
+        ["ultravioleta"] = "Índigo vibrante com verde ácido e rosa: luz negra.",
+        ["personalizado"] = "As cores são suas: escolha o fundo, o texto e os destaques.",
     };
 
     private readonly AppSettings current;
@@ -88,6 +151,16 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         this.save = save;
         Ambiente = this.current.Ambiente;
         Mode = this.current.Theme;
+        custom = this.current.CustomTheme;
+        CustomRows =
+        [
+            new("Bg", "Fundo", custom.Bg, OnCustomEdited),
+            new("Text", "Texto", custom.Text, OnCustomEdited),
+            new("A", "Destaque principal", custom.A, OnCustomEdited),
+            new("B", "Destaque 2", custom.B, OnCustomEdited),
+            new("C", "Destaque 3", custom.C, OnCustomEdited),
+        ];
+        CustomRows[0].IsTarget = true;
 
         var intervals = new List<IntervalChoice>
         {
@@ -146,7 +219,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     public partial string Mode { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPreview), nameof(Note))]
+    [NotifyPropertyChangedFor(nameof(IsPreview), nameof(Note), nameof(IsCustom))]
     public partial string Ambiente { get; private set; }
 
     public bool IsDark => Mode == "escuro";
@@ -154,7 +227,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     public bool IsSystem => Mode == "sistema";
 
     /// <summary>Mudou ambiente ou modo e ainda não aplicou.</summary>
-    public bool IsPreview => Ambiente != current.Ambiente || Mode != current.Theme;
+    public bool IsPreview => Ambiente != current.Ambiente || Mode != current.Theme || custom != current.CustomTheme;
 
     private string? error;
 
@@ -173,7 +246,91 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             ? "Você está vendo uma prévia. Aplique para manter, ou cancele para voltar ao anterior."
             : "Clique num ambiente para ver como fica.");
 
-    /// <summary>Os 5 ambientes, com a mini prévia no modo escolhido.</summary>
+    // ---- Cores do ambiente Personalizado ----
+
+    private CustomTheme custom;
+
+    /// <summary>O ambiente escolhido é o Personalizado: mostra o cartão de cores.</summary>
+    public bool IsCustom => Ambientes.IsCustom(Ambiente);
+
+    /// <summary>Fundo, texto e os três destaques, com a amostra e o texto "#rrggbb" de cada um.</summary>
+    public IReadOnlyList<CustomColorRow> CustomRows { get; }
+
+    /// <summary>Amostras prontas para clicar (valem para qualquer uma das cinco cores).</summary>
+    public IReadOnlyList<CustomSwatch> CustomSwatches { get; } =
+    [
+        .. new[] { "#10131a", "#000000", "#ffffff", "#eceef3", "#4da3ff", "#3ed6ff", "#5ee7a0", "#ffe45c", "#ff9a52", "#ff4fd8", "#8b5cff", "#ff5a5f" }
+            .Select(h => new CustomSwatch(h, new ImmutableSolidColorBrush(Ambientes.ParseHex(h)))),
+    ];
+
+    /// <summary>Base clara (ligado) ou escura (desligado) do Personalizado. Trocar de base volta as cores para as padrão dela.</summary>
+    public bool CustomLight
+    {
+        get => custom.Light;
+        set
+        {
+            if (value == custom.Light)
+                return;
+            ApplyCustom(CustomTheme.DefaultFor(value), refreshRows: true);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Escolhe qual das cinco cores recebe a próxima amostra pronta.</summary>
+    [RelayCommand]
+    private void TargetRow(CustomColorRow row)
+    {
+        foreach (var r in CustomRows)
+            r.IsTarget = ReferenceEquals(r, row);
+    }
+
+    /// <summary>Clicou numa amostra pronta: vai para a cor marcada.</summary>
+    [RelayCommand]
+    private void PickSwatch(string hex)
+    {
+        var alvo = CustomRows.FirstOrDefault(r => r.IsTarget) ?? CustomRows[0];
+        alvo.Hex = hex;
+    }
+
+    private void OnCustomEdited(string key, string hex)
+    {
+        var next = key switch
+        {
+            "Bg" => custom with { Bg = hex },
+            "Text" => custom with { Text = hex },
+            "A" => custom with { A = hex },
+            "B" => custom with { B = hex },
+            _ => custom with { C = hex },
+        };
+        ApplyCustom(next, refreshRows: false);
+    }
+
+    /// <summary>Restaurar cores: volta as cinco cores ao padrão da base atual.</summary>
+    [RelayCommand]
+    public void ResetCustom() => ApplyCustom(CustomTheme.DefaultFor(custom.Light), refreshRows: true);
+
+    private void ApplyCustom(CustomTheme next, bool refreshRows)
+    {
+        ClearError();
+        custom = next;
+        Ambientes.Custom = next;
+        if (refreshRows)
+        {
+            CustomRows[0].Set(next.Bg);
+            CustomRows[1].Set(next.Text);
+            CustomRows[2].Set(next.A);
+            CustomRows[3].Set(next.B);
+            CustomRows[4].Set(next.C);
+        }
+        foreach (var c in Cards.Where(c => Ambientes.IsCustom(c.Id)))
+            c.Paint(next.Light);
+        OnPropertyChanged(nameof(IsPreview));
+        OnPropertyChanged(nameof(Note));
+        if (IsCustom)
+            preview(Ambiente, Mode);
+    }
+
+    /// <summary>Os ambientes (cinco do modelo, sete novos e o Personalizado), com a mini prévia no modo escolhido.</summary>
     public IReadOnlyList<AmbienteCard> Cards => field ??= BuildCards();
 
     private List<AmbienteCard> BuildCards()
@@ -183,9 +340,8 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             IsSelected = a.Id == Ambiente,
             IsInUse = a.Id == current.Ambiente,
         }).ToList();
-        var light = ThemeManager.IsLight(Mode, SystemIsLight());
         foreach (var c in cards)
-            c.Paint(light);
+            c.Paint(LightFor(c.Id));
         return cards;
     }
 
@@ -197,6 +353,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             return;
         ClearError();
         Ambiente = ambiente;
+        Ambientes.Custom = custom;
         foreach (var c in Cards)
             c.IsSelected = c.Id == ambiente;
         preview(Ambiente, Mode);
@@ -210,11 +367,13 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             return;
         ClearError();
         Mode = mode;
-        var light = ThemeManager.IsLight(Mode, SystemIsLight());
         foreach (var c in Cards)
-            c.Paint(light);
+            c.Paint(LightFor(c.Id));
         preview(Ambiente, Mode);
     }
+
+    /// <summary>Claro ou escuro da mini prévia de um ambiente: o Personalizado tem a base própria.</summary>
+    private bool LightFor(string id) => ThemeManager.IsLight(id, Mode, SystemIsLight());
 
     // ---- Geral ----
 
@@ -378,6 +537,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             save(current with
             {
                 Ambiente = Ambiente,
+                CustomTheme = custom,
                 Theme = Mode,
                 MonitoringIntervalMs = Interval.Ms,
                 DeviceToasts = DeviceToasts,
@@ -403,6 +563,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         if (IsFinished)
             return;
         StopWaiting();
+        Ambientes.Custom = current.CustomTheme;
         preview(current.Ambiente, current.Theme);
         LightPreview?.Invoke(current.LightMode);
         Finish();

@@ -2,6 +2,7 @@ using AfsBench.App.Theme;
 
 namespace AfsBench.App.Tests;
 
+[Collection("Headless")] // mexe em Ambientes.Custom (estático): não roda junto de outras telas
 public class ThemeTests
 {
     [Fact]
@@ -23,7 +24,7 @@ public class ThemeTests
     [Fact]
     public void Ambientes_TodosTemClaroEEscuro()
     {
-        string[] ids = ["noite", "cobre", "vidro", "papel", "blocos"];
+        string[] ids = ["noite", "cobre", "vidro", "papel", "blocos", "areia", "floresta", "rosaneon", "oceano", "vinhoeouro", "pretopuro", "ultravioleta", "personalizado"];
         Assert.Equal(ids, Ambientes.All.Select(a => a.Id));
         foreach (var id in ids)
             foreach (var light in new[] { false, true })
@@ -33,6 +34,69 @@ public class ThemeTests
                 Assert.False(string.IsNullOrEmpty(p.Text));
             }
         Assert.Equal("Cor por peça", Ambientes.All.Single(a => a.Id == "blocos").Name);
+    }
+
+    private static double Contraste(string a, string b)
+    {
+        static double L(string hex)
+        {
+            var c = Ambientes.ParseHex(hex);
+            static double F(byte v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+            return 0.2126 * F(c.R) + 0.7152 * F(c.G) + 0.0722 * F(c.B);
+        }
+        double x = L(a), y = L(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    [Fact]
+    public void Ambientes_TodasAsPaletas_TemContrasteDeLeitura()
+    {
+        foreach (var (id, _) in Ambientes.All)
+            foreach (var light in new[] { false, true })
+            {
+                var p = Ambientes.Get(id, light);
+                var onde = $"{id}/{(light ? "claro" : "escuro")}";
+                Assert.True(Contraste(p.Text, p.Bg) >= 4.5, $"{onde}: texto/fundo");
+                // O Vidro tem cartão translúcido: vale a cor dele já pintada sobre o fundo.
+                var cartao = ThemeManager.Opaque(Ambientes.ParseHex(p.Card), Ambientes.ParseHex(p.Bg));
+                var cartaoHex = $"#{cartao.R:x2}{cartao.G:x2}{cartao.B:x2}";
+                Assert.True(Contraste(p.Text, cartaoHex) >= 4.5, $"{onde}: texto/cartão");
+                Assert.True(Contraste(p.Muted, cartaoHex) >= 4.5, $"{onde}: cinza/cartão");
+            }
+    }
+
+    [Fact]
+    public void Ambientes_SeteNovos_TemNomesDaGaleriaEPretoPuroLiso()
+    {
+        var nomes = Ambientes.All.ToDictionary(a => a.Id, a => a.Name);
+        Assert.Equal("Areia do deserto", nomes["areia"]);
+        Assert.Equal("Floresta", nomes["floresta"]);
+        Assert.Equal("Rosa neon", nomes["rosaneon"]);
+        Assert.Equal("Oceano profundo", nomes["oceano"]);
+        Assert.Equal("Vinho e ouro", nomes["vinhoeouro"]);
+        Assert.Equal("Preto puro", nomes["pretopuro"]);
+        Assert.Equal("Ultravioleta", nomes["ultravioleta"]);
+        Assert.Equal("Personalizado", nomes["personalizado"]);
+        var preto = Ambientes.Get("pretopuro", false);
+        Assert.Equal("#000000", preto.Bg);
+        Assert.Null(preto.BackgroundGradient);
+        Assert.Equal("#d8c27a", Ambientes.Get("areia", false).A);
+    }
+
+    [Fact]
+    public void Ambientes_Personalizado_UsaAsCoresEscolhidasEABaseDelas()
+    {
+        var antes = Ambientes.Custom;
+        try
+        {
+            Ambientes.Custom = new AfsBench.Core.Settings.CustomTheme { Bg = "#ffffff", Text = "#ffffff", Light = true };
+            var p = Ambientes.Get("personalizado", light: false);
+            Assert.Equal("#ffffff", p.Bg);
+            Assert.True(Contraste(p.Text, p.Bg) >= 4.5);
+            Assert.True(ThemeManager.IsLight("personalizado", "escuro", systemIsLight: false));
+            Assert.False(ThemeManager.IsLight("noite", "escuro", systemIsLight: false));
+        }
+        finally { Ambientes.Custom = antes; }
     }
 
     [Fact]
