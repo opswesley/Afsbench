@@ -1,11 +1,59 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.LinhaTempoView" x:DataType="vm:OverlayViewModel">
-  <!-- Linha do tempo (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="LINHA DO TEMPO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.LinhaTempoView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- LA3. Linha do tempo: gráfico do tempo de quadro em cima e três colunas de números embaixo; a configuração fica no rodapé -->
+  <UserControl.Styles>
+    <Style Selector="Border.col"><Setter Property="BorderThickness" Value="3,0,0,0" /><Setter Property="Padding" Value="9,0,0,0" /></Style>
+    <Style Selector="Border.col TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="#9FB4D0" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="Border.col TextBlock.v"><Setter Property="Grid.Column" Value="1" /><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="Margin" Value="8,0,0,0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border Width="520" Background="#DB090E16" BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="14" Padding="16,12,16,10" BoxShadow="0 12 34 0 #73000000">
+    <StackPanel>
+      <!-- Nome do jogo (opção) e marca (opção) -->
+      <Grid Name="Cabecalho" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock Name="GameName" FontSize="14" FontWeight="Bold" LetterSpacing="1" Foreground="#9FB4D0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+          <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="ShowGameName" />
+              <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Name="Logo" Grid.Column="1" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock FontSize="14" FontWeight="ExtraBold" LetterSpacing="1.8" Foreground="#8FD0FF" VerticalAlignment="Bottom" Text="TEMPO DE QUADRO" />
+        <TextBlock Grid.Column="1" FontSize="28" FontWeight="Bold" Foreground="#FFFFFF" Text="{Binding FrameTime}" />
+      </Grid>
+      <l:LinhaTempoGrafico Height="80" Margin="0,5,0,9" Valores="{Binding FrameTimes}" />
+      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+        <Border Classes="col" BorderBrush="#4DABF7">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÍN" /><TextBlock Classes="v" Text="{Binding Min}" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÉD" /><TextBlock Classes="v" Text="{Binding Average}" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÁX" /><TextBlock Classes="v" Text="{Binding Max}" /></Grid>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="col" BorderBrush="#FFA94D">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Classes="v" Text="{Binding Low}" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Classes="v" Text="{Binding PointOneLow}" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="FPS" /><TextBlock Classes="v" Text="{Binding Fps}" /></Grid>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="col" BorderBrush="#69DB7C">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="QUADRO" /><TextBlock Classes="v" Text="{Binding FrameTime}" /></Grid>
+            <Grid Name="LinhaAltura" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="RESOLUÇÃO" /><TextBlock Name="AlturaTxt" Classes="v" /></Grid>
+            <Grid Name="LinhaTela" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="TELA" /><TextBlock Name="TelaTxt" Classes="v" /></Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <!-- Rodapé: resolução, Hz e configuração gráfica numa linha só (some se não há nada) -->
+      <Border Name="Rodape" Margin="0,9,0,0" Padding="0,6,0,0" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+        <TextBlock Name="RodapeTxt" FontSize="14" Foreground="#AEBFD6" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      </Border>
     </StackPanel>
   </Border>
 </UserControl>

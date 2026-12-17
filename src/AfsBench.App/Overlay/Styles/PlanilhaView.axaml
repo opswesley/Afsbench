@@ -1,11 +1,49 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.PlanilhaView" x:DataType="vm:OverlayViewModel">
-  <!-- Planilha (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PLANILHA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.PlanilhaView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- LA5. Planilha: grade fina de planilha, duas colunas de nome e valor, bem compacta -->
+  <UserControl.Styles>
+    <Style Selector="Border.l"><Setter Property="Height" Value="26" /><Setter Property="Padding" Value="8,0" /><Setter Property="Background" Value="#DCEFE2" /><Setter Property="BorderBrush" Value="#9CC7AA" /><Setter Property="BorderThickness" Value="0,0,1,1" /></Style>
+    <Style Selector="Border.v"><Setter Property="Height" Value="26" /><Setter Property="Padding" Value="8,0" /><Setter Property="BorderBrush" Value="#9CC7AA" /><Setter Property="BorderThickness" Value="0,0,1,1" /></Style>
+    <Style Selector="Border.v.e"><Setter Property="BorderThickness" Value="0,0,0,1" /></Style>
+    <Style Selector="Border.l > TextBlock"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#2B5A3A" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="Border.v > TextBlock"><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#0B1F12" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </UserControl.Styles>
+  <Border Width="500" Background="#E6F0F8F0" BorderBrush="#2F7D4A" BorderThickness="1" ClipToBounds="True" BoxShadow="0 8 28 0 #66000000">
+    <StackPanel>
+      <!-- Barra de título verde: nome do jogo (opção), REC (só gravando) e marca (opção) -->
+      <Border Name="Cabecalho" Background="#217346" Padding="10,3">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <TextBlock Name="GameName" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="ShowGameName" />
+                <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <TextBlock Name="Rec" Grid.Column="1" Margin="12,0,0,0" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" VerticalAlignment="Center" />
+          <Border Name="Logo" Grid.Column="2" Margin="12,0,0,0" Padding="8,1" Background="#66000000" CornerRadius="4" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}">
+            <TextBlock FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" />
+          </Border>
+        </Grid>
+      </Border>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="FPS" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Text="{Binding Fps}" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="QUADRO" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Text="{Binding FrameTime}" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="MÍN" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Text="{Binding Min}" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="MÉD" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Text="{Binding Average}" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="MÁX" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Text="{Binding Max}" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="1% LOW" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Text="{Binding Low}" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="0,1% LOW" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Text="{Binding PointOneLow}" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="RESOL." /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Name="ResTxt" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="HZ" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Name="HzTxt" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="GPU" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Name="GpuTempTxt" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="HOTSPOT" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Name="HotTxt" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="USO GPU" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Name="GpuLoadTxt" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="CONSUMO" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Name="PowerTxt" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="CLOCK" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Name="GpuClockTxt" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="VRAM" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Name="VramTxt" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="CPU" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Name="CpuTempTxt" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="USO CPU" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Name="CpuLoadTxt" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="CLOCK" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Name="CpuClockTxt" /></Border></Grid>
+        <Grid ColumnDefinitions="106,*,120,*" Classes="gr"><Border Grid.Column="0" Classes="l"><TextBlock Text="RAM" /></Border><Border Grid.Column="1" Classes="v"><TextBlock Name="RamTxt" /></Border><Border Grid.Column="2" Classes="l"><TextBlock Text="RAM %" /></Border><Border Grid.Column="3" Classes="v e"><TextBlock Name="RamPctTxt" /></Border></Grid>
+      <!-- Configuração gráfica: linha inteira, só quando o usuário escreveu algo -->
+      <Grid Name="LinhaConfig" ColumnDefinitions="106,*,120,*" Classes="gr" IsVisible="{Binding GraphicsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <Border Classes="l"><TextBlock Text="CONFIG." /></Border>
+        <Border Grid.Column="1" Grid.ColumnSpan="3" Classes="v e"><TextBlock Name="Config" HorizontalAlignment="Left" Text="{Binding GraphicsNote}" /></Border>
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>
