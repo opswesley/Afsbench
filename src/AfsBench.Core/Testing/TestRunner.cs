@@ -9,7 +9,7 @@ public enum TestOutcome { Concluido, Interrompido, Abortado, Erro }
 
 /// <param name="GpuProtected">A placa de vídeo foi marcada como protegida: teste de GPU bloqueado.</param>
 /// <param name="UserCpuLimitC">Limite escolhido pelo usuário (só pode ser menor que o calculado).</param>
-public sealed record RunOptions(bool GpuProtected = false, double? UserCpuLimitC = null, double? UserGpuLimitC = null, string? GpuAdapterName = null);
+public sealed record RunOptions(bool GpuProtected = false, double? UserCpuLimitC = null, double? UserGpuLimitC = null, string? GpuAdapterName = null, bool ThermalProtection = true);
 
 public sealed record TestProgress(
     TestStage Stage, TimeSpan StageRemaining, TimeSpan TotalRemaining, GuardDecision Guard,
@@ -80,7 +80,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
         var loads = profile.Loads;
         var stats = new SessionStats();
         var startedAt = time.GetUtcNow();
-        var limits = new GuardLimits(ThermalLimits.CpuLimit(null, options.UserCpuLimitC), ThermalLimits.GpuLimit(options.UserGpuLimitC));
+        var limits = new GuardLimits(ThermalLimits.CpuLimit(null, options.UserCpuLimitC), ThermalLimits.GpuLimit(options.UserGpuLimitC), options.ThermalProtection);
         double? tjMax = null;
         var hwErrors = 0;
         DateTimeOffset? loadStart = null;
@@ -139,7 +139,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                     if (loadStart is null)
                     {
                         tjMax = ThermalLimits.DetectCpuTjMax(snap);
-                        limits = new GuardLimits(ThermalLimits.CpuLimit(tjMax, options.UserCpuLimitC), ThermalLimits.GpuLimit(options.UserGpuLimitC));
+                        limits = new GuardLimits(ThermalLimits.CpuLimit(tjMax, options.UserCpuLimitC), ThermalLimits.GpuLimit(options.UserGpuLimitC), options.ThermalProtection);
                         Report(TestStage.Preparando, profile.Total, profile.Total, GuardDecision.Ok, snap, null, limits);
 
                         if (Preflight(loads, options, snap, limits) is { } refusal)
@@ -244,6 +244,10 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
     {
         if (loads.Gpu && options.GpuProtected)
             return "A placa de vídeo está marcada como protegida. Teste de GPU bloqueado.";
+
+        // Proteção de temperatura desligada: sem recusa por falta de leitura ou peça já quente.
+        if (!limits.Enforce)
+            return null;
 
         var cpuTemp = SensorPicker.CpuTemp(snap);
         if (loads.HeatsCpu && cpuTemp is null)

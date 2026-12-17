@@ -249,6 +249,18 @@
                           VerticalAlignment="Center" />
           </Grid>
 
+          <!-- Proteção de temperatura dos testes e benchmarks -->
+          <TextBlock Classes="h4" Text="Testes e benchmarks" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Proteção de temperatura" TextWrapping="Wrap" />
+              <TextBlock Classes="small" TextWrapping="Wrap"
+                         Text="Ligada: o teste para sozinho se a CPU ou a placa chegar no limite de calor. Desligada: o teste usa 100% até o fim (ou até você parar) e só mostra o aviso. Sem a proteção o PC pode esquentar demais: use com bom resfriamento e fique de olho." />
+            </StackPanel>
+            <ToggleSwitch Name="ThermalProtectionSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding ThermalProtection}" OnContent="" OffContent=""
+                          VerticalAlignment="Center" />
+          </Grid>
+
           <!-- O mesmo seletor de tema da aba Aparência (mesmos comandos e estado), para achar sem abrir o pincel de novo -->
           <TextBlock Classes="h4" Text="Tema" />
           <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="3">

@@ -365,7 +365,7 @@ public sealed partial class TestsViewModel : ObservableObject
                 TestResult result;
                 try
                 {
-                    result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected, GpuAdapterName: GpuName?.Invoke()), cts.Token)
+                    result = await runner.RunAsync(Selected.Profile, new RunOptions(GpuProtected: GpuProtected, GpuAdapterName: GpuName?.Invoke(), ThermalProtection: settings.Load().ThermalProtection), cts.Token)
                         with { CpuPowerUnreliable = powerCheck.Unreliable };
                 }
                 catch (InvalidOperationException)

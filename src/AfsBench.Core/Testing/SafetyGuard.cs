@@ -7,7 +7,8 @@ public sealed record TestLoads(bool Cpu, bool Ram, bool Gpu)
     public bool HeatsCpu => Cpu || Ram;
 }
 
-public sealed record GuardLimits(double CpuC, double GpuC);
+/// <param name="Enforce">false: a proteção de temperatura está desligada (só avisa, nunca para o teste por calor ou falta de leitura).</param>
+public sealed record GuardLimits(double CpuC, double GpuC, bool Enforce = true);
 
 public sealed record GuardReadings(double? CpuTempC, double? GpuTempC, long MemoryErrors, int HardwareErrors, bool GpuWindowClosed, long CpuErrors = 0);
 
@@ -47,20 +48,22 @@ public sealed class SafetyGuard(TestLoads loads, GuardLimits limits)
             return Stop(GpuWindowClosedMessage);
 
         var warnings = new List<string>();
-        if (loads.HeatsCpu && Check("CPU", r.CpuTempC, limits.CpuC, ref missingCpu, warnings) is { } cpuStop)
+        if (loads.HeatsCpu && Check("CPU", r.CpuTempC, limits.CpuC, limits.Enforce, ref missingCpu, warnings) is { } cpuStop)
             return cpuStop;
-        if (loads.Gpu && Check("GPU", r.GpuTempC, limits.GpuC, ref missingGpu, warnings) is { } gpuStop)
+        if (loads.Gpu && Check("GPU", r.GpuTempC, limits.GpuC, limits.Enforce, ref missingGpu, warnings) is { } gpuStop)
             return gpuStop;
 
         return warnings.Count > 0 ? new GuardDecision(GuardLevel.Warning, string.Join(" ", warnings)) : GuardDecision.Ok;
     }
 
-    private static GuardDecision? Check(string part, double? temp, double limit, ref int missing, List<string> warnings)
+    private static GuardDecision? Check(string part, double? temp, double limit, bool enforce, ref int missing, List<string> warnings)
     {
         // Valor impossível (NaN, 0, 255) conta como sem leitura: senão ele nunca passa do limite e a proteção fica cega.
         if (temp is not { } t || !SensorPicker.PlausibleTemp(t))
         {
             missing++;
+            if (!enforce)
+                return null;
             if (missing >= MaxMissingReadings)
                 return Stop($"Sem leitura de temperatura da {part}. Teste parado por segurança.");
             warnings.Add($"Leitura de temperatura da {part} falhou.");
@@ -69,7 +72,12 @@ public sealed class SafetyGuard(TestLoads loads, GuardLimits limits)
 
         missing = 0;
         if (t >= limit)
-            return Stop($"{part} chegou a {t:0} °C (limite {limit:0} °C).");
+        {
+            if (enforce)
+                return Stop($"{part} chegou a {t:0} °C (limite {limit:0} °C).");
+            warnings.Add($"{part} em {t:0} °C, acima de {limit:0} °C (proteção desligada).");
+            return null;
+        }
         if (t >= limit - ThermalLimits.WarningBandC)
             warnings.Add($"{part} perto do limite: {t:0} °C de {limit:0} °C.");
         return null;

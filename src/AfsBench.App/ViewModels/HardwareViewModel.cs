@@ -195,8 +195,18 @@ public sealed partial class HardwareViewModel(
                 return;
             // Seção que falhou agora não é "peça removida": fica fora da comparação.
             var skip = current.FailedSections;
-            HardwareChanged = HardwareFingerprint.Compute(current, skip) != HardwareFingerprint.Compute(saved, skip);
-            StatusText = HardwareChanged ? "Detectei hardware diferente do salvo. Quer analisar de novo?" : null;
+            var changed = HardwareFingerprint.Compute(current, skip) != HardwareFingerprint.Compute(saved, skip);
+            if (changed)
+            {
+                // Peça trocada: já atualiza sozinho com a leitura que acabou de fazer, sem precisar de "Ler de novo".
+                var inventory = DiskSensorEnricher.Enrich(current, latestSensors?.Invoke());
+                store.Save(inventory);
+                Show(inventory);
+                HardwareChanged = false;
+                StatusText = "Detectei hardware diferente do salvo e atualizei a leitura sozinho.";
+            }
+            else
+                StatusText = null;
         }
         catch (Exception ex)
         {

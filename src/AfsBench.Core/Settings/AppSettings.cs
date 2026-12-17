@@ -38,6 +38,12 @@ public sealed record AppSettings
     /// <summary>Código virtual da tecla que inicia e para a captura de benchmark nos jogos.</summary>
     public int CaptureKey { get; init; } = DefaultCaptureKey;
 
+    /// <summary>
+    /// Proteção de temperatura dos testes e benchmarks. Ligada de fábrica: o teste para sozinho no limite da CPU/GPU.
+    /// Desligada, o teste vai até o fim (ou até o usuário parar) e só avisa; a temperatura continua aparecendo.
+    /// </summary>
+    public bool ThermalProtection { get; init; } = true;
+
     /// <summary>Código virtual da tecla que liga e desliga o overlay.</summary>
     public int OverlayKey { get; init; } = DefaultOverlayKey;
 

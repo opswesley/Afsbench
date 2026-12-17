@@ -279,15 +279,17 @@ public sealed class HardwareViewModelTests : IDisposable
     public void Dispose() => temp.Dispose();
 
     [Fact]
-    public async Task Init_ShowsSavedImmediately_ThenFlagsChange()
+    public async Task Init_ShowsSavedImmediately_ThenUpdatesAloneWhenHardwareChanged()
     {
         store.Save(Samples.Inventory());
         collector.Next = Samples.Inventory() with { Gpus = [Samples.Gt710()] };
         await vm.InitializeAsync();
         Assert.NotNull(vm.Inventory);
-        Assert.Equal("NVIDIA GeForce RTX 5060", vm.Inventory.Gpus[0].Name); // não troca o salvo sozinho
-        Assert.True(vm.HardwareChanged);
-        Assert.Equal("Detectei hardware diferente do salvo. Quer analisar de novo?", vm.StatusText);
+        // Peça trocada: o programa já relê e salva sozinho (sem pedir "Ler de novo").
+        Assert.Equal(Samples.Gt710().Name, vm.Inventory.Gpus[0].Name);
+        Assert.False(vm.HardwareChanged);
+        Assert.Equal("Detectei hardware diferente do salvo e atualizei a leitura sozinho.", vm.StatusText);
+        Assert.Equal(Samples.Gt710().Name, store.Load()!.Gpus[0].Name);
     }
 
     [Fact]

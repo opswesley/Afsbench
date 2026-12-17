@@ -117,7 +117,8 @@ public partial class App
         : new DiskEngine(BenchDir(drive, "bench-disco"), diskMb);
 
     private GuardLimits BenchLimits() => new(
-        ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null));
+        ThermalLimits.CpuLimit(engine?.Latest is { } snap ? ThermalLimits.DetectCpuTjMax(snap) : null, null), ThermalLimits.GpuLimit(null),
+        settingsStore.Load().ThermalProtection);
 
     // Partidas de programas que não são jogo (salvas antes de entrarem na lista, ou marcadas com NÃO É JOGO) ficam fora do relatório.
     // A lista de ignorados vem de uma leitura só, guardada por 2 s (uma por item lia o arquivo de novo e podia falhar).

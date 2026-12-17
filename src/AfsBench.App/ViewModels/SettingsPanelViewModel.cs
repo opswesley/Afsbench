@@ -174,6 +174,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         DeviceToasts = this.current.DeviceToasts;
         // Antes de LightPreview existir (init roda depois do construtor): não dispara a prévia ao abrir.
         LightMode = this.current.LightMode;
+        ThermalProtection = this.current.ThermalProtection;
 
         captureKey = this.current.CaptureKey;
         overlayKey = this.current.OverlayKey;
@@ -384,6 +385,9 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     /// <summary>Modo leve (PC fraco). Ligar ou desligar vale na hora (<see cref="LightPreview"/>); Aplicar salva, Cancelar volta.</summary>
     [ObservableProperty] public partial bool LightMode { get; set; }
 
+    /// <summary>Proteção de temperatura dos testes (ligada de fábrica). Desligada, o teste só avisa e vai até o fim.</summary>
+    [ObservableProperty] public partial bool ThermalProtection { get; set; } = true;
+
     /// <summary>Liga ou desliga o modo leve na tela, sem salvar.</summary>
     public Action<bool>? LightPreview { get; init; }
 
@@ -542,6 +546,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
                 MonitoringIntervalMs = Interval.Ms,
                 DeviceToasts = DeviceToasts,
                 LightMode = LightMode,
+                ThermalProtection = ThermalProtection,
                 CaptureKey = captureKey,
                 OverlayKey = overlayKey,
                 ResetStatsKey = resetStatsKey,

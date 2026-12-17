@@ -168,7 +168,7 @@ public partial class App
             () => tests.GpuProtected, () => runner.IsRunning || memory?.IsChecking == true || memory?.IsMeasuring == true, Post)
         {
             Stability = stabilityRunner,
-            StabilityOptions = () => new RunOptions(GpuProtected: tests.GpuProtected, GpuAdapterName: GpuTarget.Pick(hardware.Inventory)?.Name),
+            StabilityOptions = () => new RunOptions(GpuProtected: tests.GpuProtected, GpuAdapterName: GpuTarget.Pick(hardware.Inventory)?.Name, ThermalProtection: settingsStore.Load().ThermalProtection),
             MemoryCheck = (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct),
             SaveMemoryCheck = memoryChecks.Save,
             Inventory = () => hardware.Inventory,
@@ -438,6 +438,7 @@ public partial class App
                         MonitoringIntervalMs = chosen.MonitoringIntervalMs,
                         DeviceToasts = chosen.DeviceToasts,
                         LightMode = chosen.LightMode,
+                        ThermalProtection = chosen.ThermalProtection,
                         CaptureKey = chosen.CaptureKey,
                         OverlayKey = chosen.OverlayKey,
                         ResetStatsKey = chosen.ResetStatsKey,
