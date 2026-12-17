@@ -1,11 +1,41 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.TendenciasView" x:DataType="vm:OverlayViewModel">
-  <!-- 35. Linhas com tendência (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="LINHAS COM TENDÊNCIA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.TendenciasView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- 35. Linhas com tendência: cada métrica numa linha, com um mini gráfico dos últimos 30 s ao lado -->
+  <UserControl.Styles>
+    <Style Selector="Grid.tr"><Setter Property="Height" Value="70" /></Style>
+    <Style Selector="Grid.tr TextBlock.a"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1.6" /><Setter Property="Foreground" Value="#8E98D8" /></Style>
+    <Style Selector="Grid.tr TextBlock.b"><Setter Property="FontSize" Value="30" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="White" /><Setter Property="LineHeight" Value="32" /></Style>
+    <Style Selector="Grid.tr Run.u"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#8E98D8" /></Style>
+    <Style Selector="Grid.tr l|TendenciasLinha"><Setter Property="Height" Value="52" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="8,0,0,0" /></Style>
+    <Style Selector="Border.sep"><Setter Property="Height" Value="1" /><Setter Property="Background" Value="#14FFFFFF" /></Style>
+  </UserControl.Styles>
+  <Border Width="480" Background="#D6080A1E" BorderBrush="#4D8C96FF" BorderThickness="1" CornerRadius="12" ClipToBounds="True" BoxShadow="0 0 30 0 #40006EFF" Padding="20,6">
+    <StackPanel>
+      <!-- Cabeçalho: nome do jogo à esquerda, marca à direita (some inteiro se as duas opções estiverem desligadas) -->
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Name="GameName" Margin="0,10,10,6" FontSize="14" FontWeight="SemiBold" LetterSpacing="1" Foreground="#C4CAF2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+          <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="ShowGameName" />
+              <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Name="Logo" Grid.Column="1" Margin="0,10,0,6" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+      </Grid>
+      <Grid Classes="tr" ColumnDefinitions="165,*"><StackPanel VerticalAlignment="Center"><TextBlock Classes="a" Text="FPS" /><TextBlock Classes="b" Text="{Binding Fps}" /></StackPanel><l:TendenciasLinha Grid.Column="1" Stroke="#63E6BE" MinSpan="30" Values="{Binding FpsHistory}" /></Grid>
+      <Border Classes="sep" />
+      <Grid Classes="tr" ColumnDefinitions="165,*"><StackPanel VerticalAlignment="Center"><TextBlock Classes="a" Text="TEMP GPU" /><TextBlock Classes="b"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text=" °C" /></TextBlock></StackPanel><l:TendenciasLinha Grid.Column="1" Stroke="#FF922B" MinSpan="10" Values="{Binding GpuTempHistory}" /></Grid>
+      <Border Classes="sep" />
+      <Grid Classes="tr" ColumnDefinitions="165,*"><StackPanel VerticalAlignment="Center"><TextBlock Classes="a" Text="USO GPU" /><TextBlock Classes="b"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text=" %" /></TextBlock></StackPanel><l:TendenciasLinha Grid.Column="1" Stroke="#FFD43B" MinSpan="20" Values="{Binding GpuLoadHistory}" /></Grid>
+      <Border Classes="sep" />
+      <Grid Classes="tr" ColumnDefinitions="165,*"><StackPanel VerticalAlignment="Center"><TextBlock Classes="a" Text="USO CPU" /><TextBlock Classes="b"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text=" %" /></TextBlock></StackPanel><l:TendenciasLinha Grid.Column="1" Stroke="#74C0FC" MinSpan="20" Values="{Binding CpuLoadHistory}" /></Grid>
+      <Border Classes="sep" />
+      <Grid Classes="tr" ColumnDefinitions="165,*"><StackPanel VerticalAlignment="Center"><TextBlock Classes="a" Text="CONSUMO" /><TextBlock Classes="b"><Run Text="{Binding GpuPower}" /><Run Classes="u" Text=" W" /></TextBlock></StackPanel><l:TendenciasLinha Grid.Column="1" Stroke="#F783AC" MinSpan="30" Values="{Binding GpuPowerHistory}" /></Grid>
+      <Border Classes="sep" />
+      <Grid Classes="tr" ColumnDefinitions="165,*"><StackPanel VerticalAlignment="Center"><TextBlock Classes="a" Text="VRAM" /><TextBlock Classes="b"><Run Text="{Binding Vram}" /><Run Classes="u" Text="{Binding VramUnit}" /></TextBlock></StackPanel><l:TendenciasLinha Grid.Column="1" Stroke="#B197FC" MinSpan="1" Values="{Binding VramHistory}" /></Grid>
     </StackPanel>
   </Border>
 </UserControl>
