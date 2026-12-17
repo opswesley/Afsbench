@@ -175,9 +175,9 @@
                   </Grid>
                 </Panel>
                 <Grid ColumnDefinitions="*,*,*">
-                  <TextBlock Classes="small" Text="a placa limita" />
-                  <TextBlock Grid.Column="1" Classes="small" Text="equilibrado" HorizontalAlignment="Center" />
-                  <TextBlock Grid.Column="2" Classes="small" Text="o processador limita" HorizontalAlignment="Right" />
+                  <TextBlock Classes="small" Text="a placa limita" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="1" Classes="small" Text="equilibrado" HorizontalAlignment="Center" TextWrapping="Wrap" />
+                  <TextBlock Grid.Column="2" Classes="small" Text="o processador limita" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" />
                 </Grid>
                 <TextBlock Text="{Binding BalanceText}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="13.5" Foreground="{DynamicResource Afs.Text}" />
               </StackPanel>

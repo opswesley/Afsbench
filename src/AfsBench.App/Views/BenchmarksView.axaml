@@ -58,7 +58,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource Bench.Accent}" />
     </Style>
     <Style Selector="Button.th TextBlock">
-      <Setter Property="FontSize" Value="11.5" /><Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="11.5" /><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="TextWrapping" Value="Wrap" /><Setter Property="TextAlignment" Value="Center" />
     </Style>
 
     <!-- Linhas de teste (.row): fundo Afs.Field, canto 16, filete de 3 na cor da peça -->
@@ -451,7 +451,7 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:BenchmarkHistoryRow">
                           <Grid ColumnDefinitions="128,190,*,240,40" ColumnSpacing="12" Margin="0,3">
-                            <TextBlock Text="{Binding Date}" FontFeatures="tnum" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Muted}" />
+                            <TextBlock Text="{Binding Date}" FontFeatures="tnum" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Muted}" />
                             <TextBlock Grid.Column="1" Text="{Binding ScoreText}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ScoreText}" />
                             <StackPanel Grid.Column="2" VerticalAlignment="Center">

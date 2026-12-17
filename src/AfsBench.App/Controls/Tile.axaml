@@ -27,7 +27,7 @@
                          VerticalAlignment="Center" />
             </Grid>
             <!-- Número grande + unidade -->
-            <StackPanel Orientation="Horizontal" Spacing="6">
+            <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><StackPanel Orientation="Horizontal" Spacing="6">
               <TextBlock Name="PART_Value" Text="{TemplateBinding Value}" FontSize="52" FontWeight="Bold"
                          FontFeatures="tnum" Foreground="{TemplateBinding Foreground}" />
               <TextBlock Name="PART_Unit" Text="{TemplateBinding Unit}" FontSize="18"
@@ -35,7 +35,7 @@
               <TextBlock Name="PART_NoRead" Text="sem leitura" FontSize="18" FontStyle="Italic"
                          Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom"
                          Margin="0,0,0,8" />
-            </StackPanel>
+            </StackPanel></Viewbox>
             <TextBlock Text="{TemplateBinding Sub}" Classes="small"
                        IsVisible="{TemplateBinding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
             <c:SparkLine Name="PART_Spark" Height="56"
@@ -67,14 +67,14 @@
                 <TextBlock Grid.Column="2" Name="PART_Label" Text="último minuto" Classes="small"
                            VerticalAlignment="Center" Margin="10,0,0,0" />
               </Grid>
-              <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6">
+              <Viewbox Grid.Row="1" StretchDirection="DownOnly" HorizontalAlignment="Left"><StackPanel Orientation="Horizontal" Spacing="6">
                 <TextBlock Name="PART_Value" Text="{TemplateBinding Value}" FontSize="52" FontWeight="Bold"
                            FontFeatures="tnum" Foreground="{TemplateBinding Foreground}" />
                 <TextBlock Name="PART_Unit" Text="{TemplateBinding Unit}" FontSize="18"
                            Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
                 <TextBlock Name="PART_NoRead" Text="sem leitura" FontSize="18" FontStyle="Italic"
                            Foreground="{DynamicResource Afs.Muted}" VerticalAlignment="Bottom" Margin="0,0,0,8" />
-              </StackPanel>
+              </StackPanel></Viewbox>
               <TextBlock Grid.Row="2" Text="{TemplateBinding Sub}" Classes="small" TextWrapping="Wrap"
                          IsVisible="{TemplateBinding Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <c:SparkLine Grid.Row="3" Name="PART_Spark" MinHeight="30" MaxHeight="90"

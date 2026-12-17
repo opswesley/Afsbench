@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:c="using:AfsBench.App.Controls"
              x:Class="AfsBench.App.Views.OptimizationView"
              x:DataType="vm:OptimizationViewModel"
              FontFamily="{DynamicResource Afs.Font}" FontSize="13">
@@ -33,7 +34,7 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.qt">
-      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" /> <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <!-- Botão redondo do modo jogo (.power): 84, canto 26 -->
     <Style Selector="Button.power">
@@ -93,7 +94,8 @@
   </UserControl.Styles>
 
   <ScrollViewer Name="Scroll" HorizontalScrollBarVisibility="Disabled">
-    <!-- A altura de Root vem do código: a altura visível, ou o mínimo que os quadros pedem (aí a página rola). -->
+    <!-- A altura de Root vem do código: a altura visível, ou o mínimo que os quadros pedem (aí a página rola). O mínimo
+         conta o texto de verdade (letra maior do Windows, janela estreita), para nenhuma frase ser cortada. -->
     <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8">
 
       <!-- Modo jogo -->
@@ -122,22 +124,22 @@
 
         <!-- Coluna 1: ajustes do modo jogo e memória em espera -->
         <Grid RowDefinitions="*,Auto" RowSpacing="14">
-          <Border Classes="rcard">
-            <Grid RowDefinitions="Auto,*" RowSpacing="10">
-              <StackPanel Orientation="Horizontal" Spacing="10">
+          <Border Name="CartaoAjustes" Classes="rcard">
+            <Grid Name="MioloAjustes" RowDefinitions="Auto,*" RowSpacing="10">
+              <Grid Name="CabAjustes" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <Panel>
                   <Border Classes="ico2" Background="{DynamicResource Afs.Ok}" Opacity="0.18" />
                   <Path Classes="ic" Data="{DynamicResource Icon.bolt}" Stroke="{DynamicResource Afs.Ok}" HorizontalAlignment="Center" />
                 </Panel>
-                <StackPanel VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock Classes="qt" Text="Ajustes do modo jogo" />
                   <TextBlock Classes="small" Text="o que muda quando você liga" />
                 </StackPanel>
-              </StackPanel>
-              <!-- As linhas se repartem pela altura do quadro, sem sobrar vazio embaixo -->
+              </Grid>
+              <!-- Cada linha tem a altura do próprio texto; a sobra do quadro se reparte entre elas, sem vazio embaixo -->
               <ItemsControl Grid.Row="1" Name="Ajustes" ItemsSource="{Binding Tweaks}" IsEnabled="{Binding !IsOn}">
                 <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate><UniformGrid Columns="1" /></ItemsPanelTemplate>
+                  <ItemsPanelTemplate><c:GrowRowsPanel /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:TweakRow">
@@ -160,16 +162,16 @@
           <!-- Memória em espera (botão à parte: não é ajuste, não precisa desfazer) -->
           <Border Grid.Row="1" Name="Memoria" Classes="rcard" IsVisible="{Binding CanPurgeMemory}">
             <StackPanel Spacing="10">
-              <StackPanel Orientation="Horizontal" Spacing="10">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <Panel>
                   <Border Classes="ico2" Background="{DynamicResource Afs.Ram}" Opacity="0.18" />
                   <Path Classes="ic" Data="{DynamicResource Icon.memory}" Stroke="{DynamicResource Afs.Ram}" HorizontalAlignment="Center" />
                 </Panel>
-                <StackPanel VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock Classes="qt" Text="Memória" />
                   <TextBlock Classes="small" Text="em espera" />
                 </StackPanel>
-              </StackPanel>
+              </Grid>
               <TextBlock Classes="small"
                          Text="O Windows guarda na RAM arquivos usados há pouco, por via das dúvidas. Em PC com pouca memória isso pode faltar para o jogo e dar travadinha. O botão libera essa reserva (como o ISLC), sem fechar nada e sem mudar configuração; o Windows volta a encher sozinho aos poucos." />
               <Panel IsVisible="{Binding HasMemoryBar}" Height="18">
@@ -191,19 +193,19 @@
         </Grid>
 
         <!-- Coluna 2: fechar ao ligar -->
-        <Border Grid.Column="1" Classes="rcard">
-          <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+        <Border Grid.Column="1" Name="CartaoFechar" Classes="rcard">
+          <Grid Name="MioloFechar" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-              <StackPanel Orientation="Horizontal" Spacing="10">
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                 <Panel>
                   <Border Classes="ico2" Background="{DynamicResource Afs.Gpu}" Opacity="0.18" />
                   <Path Classes="ic" Data="{DynamicResource Icon.x}" Stroke="{DynamicResource Afs.Gpu}" HorizontalAlignment="Center" />
                 </Panel>
-                <StackPanel VerticalAlignment="Center">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock Classes="qt" Text="Fechar ao ligar" />
                   <TextBlock Classes="small" Text="é isto que o botão Ligar modo jogo fecha" />
                 </StackPanel>
-              </StackPanel>
+              </Grid>
               <Button Grid.Column="1" Classes="soft" Command="{Binding RefreshAppsCommand}" Padding="10,6" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                   <Path Classes="ic" Width="15" Height="15" Data="{DynamicResource Icon.refresh}" />
@@ -230,8 +232,8 @@
                         <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                           <CheckBox IsChecked="{Binding IsChecked}" MinWidth="0" Padding="0" VerticalAlignment="Center" />
                           <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="small" Text="{Binding What}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Classes="small" Text="{Binding What}" />
                           </StackPanel>
                           <TextBlock Grid.Column="2" Classes="small num" Text="{Binding Memory}" VerticalAlignment="Center" TextWrapping="NoWrap" />
                           <Border Grid.Column="3" Classes="tag ok" VerticalAlignment="Center" IsVisible="{Binding Suggested}">
@@ -261,7 +263,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:KeptRow">
                         <Border Classes="tag" Margin="0,0,6,6" Padding="10,5" ToolTip.Tip="{Binding Reason}">
-                          <TextBlock Text="{Binding Chip}" FontSize="12" Foreground="{DynamicResource Afs.Text}" />
+                          <TextBlock Text="{Binding Chip}" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Text}" />
                         </Border>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -278,25 +280,23 @@
           <Border Name="Hags" Classes="rcard" IsVisible="{Binding HasHags}">
             <StackPanel Spacing="10">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                   <Panel>
                     <Border Classes="ico2" Background="{DynamicResource Afs.AccentA}" Opacity="0.18" />
                     <Path Classes="ic" Data="{DynamicResource Icon.gpu}" Stroke="{DynamicResource Afs.AccentA}" HorizontalAlignment="Center" />
                   </Panel>
-                  <StackPanel VerticalAlignment="Center">
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Classes="qt" Text="Placa de vídeo" />
                     <TextBlock Classes="small" Text="agendamento por hardware (HAGS)" />
                   </StackPanel>
-                </StackPanel>
+                </Grid>
                 <Border Grid.Column="1" Classes="tag warn" VerticalAlignment="Center"><TextBlock Text="precisa reiniciar" /></Border>
               </Grid>
               <TextBlock Classes="small"
                          Text="A própria placa organiza a fila de trabalho dela, em vez do processador. Necessário para o Frame Generation do DLSS 3/4 e pode reduzir o atraso. Precisa de placa e driver compatíveis. É o mesmo interruptor de Configurações > Tela > Gráficos. Na primeira troca o AfsBench anota como estava, e Voltar ao original desfaz." />
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <Border Classes="tag" Classes.ok="{Binding HagsIsOn}" Padding="10,5" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding HagsState}" FontSize="12" />
-                </Border>
-              </StackPanel>
+              <Border Classes="tag" Classes.ok="{Binding HagsIsOn}" Padding="10,5" HorizontalAlignment="Left">
+                <TextBlock Text="{Binding HagsState}" FontSize="12" TextWrapping="Wrap" />
+              </Border>
               <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
                 <Button Classes="soft" Content="Ligar" Command="{Binding HagsOnCommand}" Padding="12,7" />
                 <Button Classes="soft" Content="Desligar" Command="{Binding HagsOffCommand}" Padding="12,7" />
@@ -309,18 +309,18 @@
 
           <!-- Inicialização -->
           <Border Grid.Row="1" Name="Inicio" Classes="rcard" IsVisible="{Binding HasStartup}">
-            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
+            <Grid Name="MioloInicio" RowDefinitions="Auto,Auto,*" RowSpacing="10">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <StackPanel Orientation="Horizontal" Spacing="10">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                   <Panel>
                     <Border Classes="ico2" Background="{DynamicResource Afs.Cpu}" Opacity="0.18" />
                     <Path Classes="ic" Data="{DynamicResource Icon.play}" Stroke="{DynamicResource Afs.Cpu}" HorizontalAlignment="Center" />
                   </Panel>
-                  <StackPanel VerticalAlignment="Center">
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock Classes="qt" Text="Abrem com o Windows" />
                     <TextBlock Classes="small" Text="{Binding StartupSummary}" />
                   </StackPanel>
-                </StackPanel>
+                </Grid>
                 <Button Grid.Column="1" Classes="soft" Command="{Binding RefreshStartupCommand}" Padding="10,6" VerticalAlignment="Center">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <Path Classes="ic" Width="15" Height="15" Data="{DynamicResource Icon.refresh}" />
@@ -346,8 +346,8 @@
                           <ToggleSwitch Classes="rtoggle" IsChecked="{Binding Enabled}" IsEnabled="{Binding CanChange}" OnContent="" OffContent=""
                                         MinWidth="0" VerticalAlignment="Center" />
                           <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="small" Text="{Binding Detail}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Classes="small" Text="{Binding Detail}" MaxLines="3" TextTrimming="CharacterEllipsis"
                                        ToolTip.Tip="{Binding Detail}" />
                           </StackPanel>
                           <TextBlock Grid.Column="2" Classes="small" Text="abre com o Windows" VerticalAlignment="Center" TextWrapping="NoWrap"

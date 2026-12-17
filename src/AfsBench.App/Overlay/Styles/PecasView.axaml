@@ -13,10 +13,10 @@
       <StackPanel><TextBlock Classes="neo k" Text="FPS" /><TextBlock Classes="neo v" Text="{Binding Fps}" />
         <TextBlock Classes="neo s"><Run Text="MÍN " /><Run Text="{Binding Min}" /><Run Text=" · MÉD " /><Run Text="{Binding Average}" /><Run Text=" · MÁX " /><Run Text="{Binding Max}" /></TextBlock></StackPanel></Border>
     <Border Classes="t"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#1FC46E" Offset="0" /><GradientStop Color="#0D8A4A" Offset="1" /></LinearGradientBrush></Border.Background>
-      <StackPanel><TextBlock Classes="neo k" Text="{Binding GpuName}" /><TextBlock Classes="neo v"><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock>
+      <StackPanel><Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Classes="neo k" Text="{Binding GpuName}" /></Viewbox><TextBlock Classes="neo v"><Run Text="{Binding GpuTemp}" /><Run Text="°C" /></TextBlock>
         <TextBlock Classes="neo s"><Run Text="{Binding GpuLoad}" /><Run Text="% · " /><Run Text="{Binding GpuPower}" /><Run Text=" W · " /><Run Text="{Binding FanText}" /><Run Text=" " /><Run Text="{Binding FanUnit}" /></TextBlock></StackPanel></Border>
     <Border Classes="t"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#2A8CFF" Offset="0" /><GradientStop Color="#1557C9" Offset="1" /></LinearGradientBrush></Border.Background>
-      <StackPanel><TextBlock Classes="neo k" Text="{Binding CpuName}" /><TextBlock Classes="neo v"><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
+      <StackPanel><Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left"><TextBlock Classes="neo k" Text="{Binding CpuName}" /></Viewbox><TextBlock Classes="neo v"><Run Text="{Binding CpuTemp}" /><Run Text="°C" /></TextBlock>
         <TextBlock Classes="neo s"><Run Text="{Binding CpuLoad}" /><Run Text="% · " /><Run Text="{Binding CpuClock}" /><Run Text=" GHz" /></TextBlock></StackPanel></Border>
     <Border Classes="t"><Border.Background><LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%"><GradientStop Color="#FF8A1F" Offset="0" /><GradientStop Color="#D65A00" Offset="1" /></LinearGradientBrush></Border.Background>
       <StackPanel><TextBlock Classes="neo k" Text="MEMÓRIA" /><TextBlock Classes="neo v"><Run Text="{Binding Ram}" /><Run Text=" GB" /></TextBlock>

@@ -298,11 +298,11 @@
 
         <!-- Faixa do limite -->
         <Border Grid.Row="1" Name="Guard" Classes="guard" Classes.warn="{Binding GuardIsWarning}">
-          <StackPanel Orientation="Horizontal" Spacing="10">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
             <Path Classes="ic" Data="{StaticResource Icon.shield}" IsVisible="{Binding !GuardIsWarning}" />
             <Path Classes="ic" Data="{StaticResource Icon.alert}" IsVisible="{Binding GuardIsWarning}" />
-            <TextBlock Text="{Binding LimitText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-          </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding LimitText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </Grid>
         </Border>
 
         <!-- Os 9 quadros: temperaturas e FPS, usos e clock da placa, consumos e clock do processador -->

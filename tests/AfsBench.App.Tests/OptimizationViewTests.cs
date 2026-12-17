@@ -14,6 +14,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Win32;
+using System.Globalization;
 
 namespace AfsBench.App.Tests;
 
@@ -80,6 +81,10 @@ public sealed class OptimizationViewTests
         public RegistryKey Usuario { get; }
         public OptimizationViewModel Vm { get; }
 
+        // O texto de verdade dos ajustes (duas a três linhas cada): com frase curta de mentira o corte nunca aparecia.
+        private string Real(string nome) => WindowsTweaks.All(Usuario).FirstOrDefault(t => t.Name == nome)?.Description
+            ?? "Jogos DirectX 10 e 11 em janela ou \"sem bordas\" passam a usar o jeito moderno de mostrar a imagem: menos atraso, e o overlay continua aparecendo.";
+
         public Mundo()
         {
             Hags = Registry.CurrentUser.CreateSubKey(chave + @"\hags");
@@ -92,11 +97,11 @@ public sealed class OptimizationViewTests
                     run.SetValue(n, $@"C:\Nada\{n}.exe -silent");
             var sessao = new OptimizationSession(new OptimizationJournalStore(Temp.Paths),
             [
-                new FakeTweak("energia", "Plano de energia: Alto desempenho", "o processador fica pronto para subir o clock na hora", Log),
-                new FakeTweak("jogo", "Modo de Jogo do Windows", "o Windows dá preferência ao jogo", Log),
-                new FakeTweak("xbox", "Desligar a gravação em segundo plano do Xbox", "para de gravar os últimos minutos sem você pedir", Log),
-                new FakeTweak("fso", "Otimização para jogos em janela", "jogos em janela sem bordas com menos atraso", Log),
-                new FakeTweak("mouse", "Desligar a aceleração do mouse", "a mira fica mais constante", Log, defaultOn: false),
+                new FakeTweak("energia", "Plano de energia: Alto desempenho", Real("Plano de energia: Alto desempenho"), Log),
+                new FakeTweak("jogo", "Modo de Jogo do Windows", Real("Modo de Jogo do Windows"), Log),
+                new FakeTweak("xbox", "Desligar a gravação em segundo plano do Xbox", Real("Desligar a gravação em segundo plano do Xbox"), Log),
+                new FakeTweak("fso", "Otimização para jogos em janela", Real("Otimização para jogos em janela"), Log),
+                new FakeTweak("mouse", "Desligar a aceleração do mouse", Real("Desligar a aceleração do mouse"), Log, defaultOn: false),
             ], new FakeApps(Log), TimeProvider.System);
             Vm = new OptimizationViewModel(sessao, null, null,
                 () => { Liberacoes++; return (6L << 30, null); }, new StartupPrograms(Usuario, maquina, maquina32, pasta, null))
@@ -253,6 +258,116 @@ public sealed class OptimizationViewTests
         Tela(1366, 768, "ferramentas-otimizacao-1366", cabe: false);
         // Aviso de administrador aberto: 1920x985 dá uns 785 à página. Ela rola, mas nada é cortado.
         Tela(1920, 985, "ferramentas-otimizacao-1920-aviso", cabe: false, aviso: true, salvar: false);
+    }), TestContext.Current.CancellationToken);
+
+    /// <summary>Faz a letra crescer como numa configuração de texto maior do Windows (só o texto, a janela fica igual).</summary>
+    private static void AumentarLetra(Visual raiz, double escala)
+    {
+        foreach (var t in raiz.GetVisualDescendants().OfType<TextBlock>())
+        {
+            t.FontSize *= escala;
+            if (!double.IsNaN(t.LineHeight))
+                t.LineHeight *= escala;
+        }
+    }
+
+    private static void Assentar(Window janela)
+    {
+        for (var i = 0; i < 4; i++)
+        {
+            Dispatcher.UIThread.RunJobs();
+            janela.UpdateLayout();
+        }
+    }
+
+    /// <summary>Todo texto fica dentro da linha e do quadro onde mora (a lista que rola só vale pela linha).</summary>
+    private static List<string> TextosForaDasCaixas(Visual raiz, Visual referencia)
+    {
+        var falhas = new List<string>();
+        foreach (var t in raiz.GetVisualDescendants().OfType<TextBlock>())
+        {
+            if (!t.IsEffectivelyVisible || string.IsNullOrWhiteSpace(t.Text) || t.TranslatePoint(default, referencia) is not { } topo)
+                continue;
+            var r = new Rect(topo, t.Bounds.Size);
+            // O próprio texto tem que caber onde foi posto: sem quebra não passa da largura, e com quebra não passa da altura.
+            if (t.TextTrimming == TextTrimming.None && t.Inlines is not { Count: > 0 })
+            {
+                var ft = new FormattedText(t.Text!, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                    new Typeface(t.FontFamily, t.FontStyle, t.FontWeight, t.FontStretch), t.FontSize, null);
+                if (t.TextWrapping == TextWrapping.NoWrap ? ft.Width > t.Bounds.Width + 1.5 : (ft.MaxTextWidth = Math.Max(1, t.Bounds.Width)) > 0 && ft.Height > t.Bounds.Height + 2)
+                    falhas.Add($"\"{t.Text![..Math.Min(30, t.Text.Length)]}\" cortado no próprio texto ({ft.Width:0}x{ft.Height:0} em {t.Bounds.Width:0}x{t.Bounds.Height:0})");
+            }
+            foreach (var a in t.GetVisualAncestors())
+            {
+                if (a is ScrollViewer)
+                    break;
+                if (a is Border b && (b.Classes.Contains("orow") || b.Classes.Contains("rcard")) && b.TranslatePoint(default, referencia) is { } t2)
+                {
+                    var c = new Rect(t2, b.Bounds.Size);
+                    if (r.Bottom > c.Bottom + 1 || r.Right > c.Right + 1 || r.Y < c.Y - 1 || r.X < c.X - 1)
+                        falhas.Add($"\"{t.Text![..Math.Min(30, t.Text.Length)]}\" sai da caixa ({r.Y:0}..{r.Bottom:0} em {c.Y:0}..{c.Bottom:0})");
+                }
+            }
+        }
+        return falhas;
+    }
+
+    // A queixa do dono: as frases dos ajustes do modo jogo (duas a três linhas) passavam da linha e se misturavam com a de
+    // baixo. A linha tem que crescer com o texto, em janela larga e estreita e com a letra maior.
+    [Fact]
+    public Task Otimizacao_TextoMaior_LinhasCrescemENadaVazaDaCaixa() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        foreach (var (w, h, escala) in new[] { (1920, 1040, 1.0), (1366, 768, 1.0), (1366, 768, 1.25), (1000, 700, 1.0), (1000, 700, 1.25), (1366, 768, 1.5) })
+        {
+            using var mundo = new Mundo();
+            var vm = mundo.Vm;
+            Bombear(() => vm.Apps.Count == FakeApps.Abertos.Length && !vm.IsBusy);
+            var (janela, view) = Shell(vm, w, h, mundo.Temp);
+            var nome = $"{w}x{h} letra {escala}";
+            try
+            {
+                AumentarLetra(view, escala);
+                Assentar(janela);
+
+                var raiz = view.FindControl<Grid>("Root")!;
+                var falhas = TextosForaDasCaixas(view, raiz);
+                Assert.True(falhas.Count == 0, $"{nome}: {falhas.Count} texto(s) vazando:\n" + string.Join("\n", falhas.Take(10)));
+
+                // A página tem pelo menos a altura que o texto pede; se a janela é baixa, ela rola em vez de cortar.
+                Assert.True(raiz.Bounds.Height >= view.AlturaPedida - 1, $"{nome}: página com {raiz.Bounds.Height} e o texto pede {view.AlturaPedida}");
+                var scroll = view.FindControl<ScrollViewer>("Scroll")!;
+                Assert.True(scroll.Extent.Height >= raiz.Bounds.Height - 1, $"{nome}: a rolagem não alcança a página toda");
+
+                // Cada linha dos ajustes é do tamanho do texto dela ou maior, e uma não invade a seguinte.
+                var linhas = view.FindControl<ItemsControl>("Ajustes")!.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("orow")).ToList();
+                Assert.Equal(5, linhas.Count);
+                for (var i = 0; i < linhas.Count; i++)
+                {
+                    var texto = linhas[i].GetVisualDescendants().OfType<StackPanel>().First(p => p.Children.OfType<TextBlock>().Count() == 2);
+                    Assert.True(linhas[i].Bounds.Height >= texto.Bounds.Height + linhas[i].Padding.Top + linhas[i].Padding.Bottom - 1,
+                        $"{nome}: linha {i} com {linhas[i].Bounds.Height} para um texto de {texto.Bounds.Height}");
+                    if (i > 0)
+                        Assert.True(Baixo(linhas[i - 1], raiz) <= linhas[i].TranslatePoint(default, raiz)!.Value.Y + linhas[i - 1].Margin.Bottom + 1,
+                            $"{nome}: linha {i - 1} invade a {i}");
+                }
+
+                // As listas que rolam não somem: a altura mínima delas é garantida mesmo com letra grande.
+                foreach (var lista in new[] { view.FindControl<ScrollViewer>("ListaApps")!, view.FindControl<ScrollViewer>("ListaInicio")! })
+                    Assert.True(lista.Viewport.Height >= 100, $"{nome}: lista com só {lista.Viewport.Height} de altura");
+
+                if (escala > 1)
+                {
+                    var (bmp, _) = MachineArtTests.Renderizar(janela, w, h);
+                    MachineArtTests.Salvar(bmp, $"ferramentas-otimizacao-{w}-letra{escala * 100:0}");
+                    bmp.Dispose();
+                }
+            }
+            finally
+            {
+                janela.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
     }), TestContext.Current.CancellationToken);
 
     [Fact]

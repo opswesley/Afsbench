@@ -56,10 +56,10 @@
           <Border Background="{DynamicResource Afs.Gpu}" Opacity="0.08" IsHitTestVisible="False" Margin="-24,-20" />
           <TextBlock Name="Lendo" Classes="small" FontSize="13" VerticalAlignment="Center" Text="Lendo a placa de vídeo..." IsVisible="{Binding !HasMain}" />
           <StackPanel Spacing="12" IsVisible="{Binding HasMain}">
-            <Grid DataContext="{Binding Main}" x:DataType="vm:GpuDriverRow" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="56" HorizontalAlignment="Center">
+            <Grid DataContext="{Binding Main}" x:DataType="vm:GpuDriverRow" ColumnDefinitions="Auto,Auto,Auto" ColumnSpacing="32" HorizontalAlignment="Center">
               <art:GpuArt Name="HeroGpu" Width="220" Height="146" Spec="{Binding Art}" Accent="{DynamicResource Afs.Gpu}" VerticalAlignment="Center" />
 
-              <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" MinWidth="420" MaxWidth="560">
+              <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center" MinWidth="300" MaxWidth="560">
                 <StackPanel Orientation="Horizontal" Spacing="10">
                   <TextBlock Text="Driver de vídeo" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" />
                   <Border Classes="tag warn" IsVisible="{Binding UpdateAvailable}" VerticalAlignment="Center"><TextBlock Text="versão nova disponível" /></Border>

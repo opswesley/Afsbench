@@ -123,8 +123,8 @@
             <TextBlock Name="PlacaNome" Text="{Binding BoardName}" FontSize="17" FontWeight="Bold" TextWrapping="Wrap" />
             <TextBlock Name="PlacaNota" Classes="small" FontSize="12.5" Text="{Binding BoardNote}" />
             <Border Classes="chk" Padding="12,6">
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                <TextBlock Classes="small" Text="Fabricante da BIOS" VerticalAlignment="Center" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <TextBlock Classes="small" Text="Fabricante da BIOS" VerticalAlignment="Center" TextWrapping="Wrap" />
                 <TextBlock Name="PlacaBios" Grid.Column="1" Text="{Binding BoardBios}" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Right" />
               </Grid>
             </Border>
@@ -158,12 +158,12 @@
                           </Panel>
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="2">
-                          <StackPanel Orientation="Horizontal" Spacing="8">
+                          <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="2">
                             <TextBlock Text="{Binding What}" FontSize="15" FontWeight="Bold" TextWrapping="Wrap" />
                             <Border Classes="tag" Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarn}" Classes.bad="{Binding IsBad}" VerticalAlignment="Center">
                               <TextBlock Text="{Binding Tag}" />
                             </Border>
-                          </StackPanel>
+                          </WrapPanel>
                           <TextBlock Classes="small" FontSize="13.5" Text="{Binding Why}" />
                         </StackPanel>
                       </Grid>
