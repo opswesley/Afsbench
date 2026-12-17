@@ -68,7 +68,13 @@ public static class OverlayCatalog
         new("placaresportivo", "56. Placar esportivo", () => new PlacarEsportivoView()),
         new("cartaoglass", "57. Cartão glass benchmark", () => new CartaoGlassView()),
         new("radar", "58. Radar", () => new RadarView()),
-        new("personalizado", "59. Personalizado (você escolhe o que aparece)", () => new PersonalizadoView()),
+        new("geforcevertical", "59. GeForce vertical", () => new GeForceVerticalView()),
+        new("geforcelarga", "60. GeForce faixa larga", () => new GeForceLargaView()),
+        new("radeonvertical", "61. Radeon vertical", () => new RadeonVerticalView()),
+        new("radeonlarga", "62. Radeon faixa larga", () => new RadeonLargaView()),
+        new("placaciano", "63. Placa neutra ciano", () => new PlacaCianoView()),
+        new("placaambar", "64. Placa neutra âmbar", () => new PlacaAmbarView()),
+        new("personalizado", "65. Personalizado (você escolhe o que aparece)", () => new PersonalizadoView()),
     ];
 
     public static Entry Get(string? id) => All.FirstOrDefault(e => e.Id == id) ?? All[2];

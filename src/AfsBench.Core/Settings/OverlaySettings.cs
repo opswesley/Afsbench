@@ -22,6 +22,7 @@ public sealed partial record OverlaySettings
         "aurora", "nascer", "fumaca", "polaroide", "pilulas",
         // Segunda galeria (dezembro de 2026).
         "linhatempo", "boletim", "geforcepainel", "geforcefaixa", "ryzenpainel", "ryzenfaixa", "verdevermelho", "radeonpainel", "placaprocunidos", "relatorio", "ficha", "planilha", "placaresportivo", "cartaoglass", "radar",
+        "geforcevertical", "geforcelarga", "radeonvertical", "radeonlarga", "placaciano", "placaambar",
         "personalizado",
     ];
 
