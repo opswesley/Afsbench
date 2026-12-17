@@ -1,11 +1,93 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              x:Class="AfsBench.App.Overlay.Styles.PilulasView" x:DataType="vm:OverlayViewModel">
-  <!-- 43. Pílulas (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PÍLULAS" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
-  </Border>
+  <!-- 43. Pílulas: pilha de sete pílulas de vidro coloridas, uma medida por pílula (galeria V8). -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.p">
+      <Setter Property="Height" Value="58" />
+      <Setter Property="CornerRadius" Value="29" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="BorderBrush" Value="#59FFFFFF" />
+      <Setter Property="Padding" Value="7,0,18,0" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="BoxShadow" Value="0 6 18 0 #40000000" />
+    </Style>
+    <Style Selector="Border.p > Grid > Border.ico"><Setter Property="Width" Value="42" /><Setter Property="Height" Value="42" /><Setter Property="CornerRadius" Value="21" /></Style>
+    <Style Selector="Border.p > Grid > Border.ico > TextBlock">
+      <Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="#2A2040" />
+      <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="LetterSpacing" Value="0.3" />
+    </Style>
+    <Style Selector="Border.p > Grid > TextBlock.k">
+      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="2" />
+      <Setter Property="Margin" Value="12,0,0,0" /><Setter Property="Opacity" Value="0.95" />
+    </Style>
+    <Style Selector="Border.p > Grid > StackPanel > TextBlock.v"><Setter Property="FontSize" Value="26" /><Setter Property="FontWeight" Value="Bold" /></Style>
+    <Style Selector="Border.p > Grid > StackPanel > TextBlock.u">
+      <Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Opacity" Value="0.85" />
+      <Setter Property="Margin" Value="3,4,0,0" />
+    </Style>
+    <!-- Cores de cada pílula: base escura com a cor do tema (sem desfoque de fundo, o texto precisa de contraste) -->
+    <Style Selector="Border.p.a"><Setter Property="Background"><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#B0485068" Offset="0" /><GradientStop Color="#A0333A52" Offset="1" /></LinearGradientBrush></Setter></Style>
+    <Style Selector="Border.p.b"><Setter Property="Background"><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#C0D04E8C" Offset="0" /><GradientStop Color="#B0A0346C" Offset="1" /></LinearGradientBrush></Setter></Style>
+    <Style Selector="Border.p.c"><Setter Property="Background"><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#C07058E8" Offset="0" /><GradientStop Color="#B04C3CB4" Offset="1" /></LinearGradientBrush></Setter></Style>
+    <Style Selector="Border.p.d"><Setter Property="Background"><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#C0DC7A2C" Offset="0" /><GradientStop Color="#B0B05A1C" Offset="1" /></LinearGradientBrush></Setter></Style>
+    <Style Selector="Border.p.e"><Setter Property="Background"><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#C01EA898" Offset="0" /><GradientStop Color="#B0127C70" Offset="1" /></LinearGradientBrush></Setter></Style>
+    <Style Selector="Border.p.f"><Setter Property="Background"><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#C04C86E8" Offset="0" /><GradientStop Color="#B03062B8" Offset="1" /></LinearGradientBrush></Setter></Style>
+    <Style Selector="Border.p.g"><Setter Property="Background"><LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Color="#B0645E50" Offset="0" /><GradientStop Color="#A04A4540" Offset="1" /></LinearGradientBrush></Setter></Style>
+    <Style Selector="Border.ico.a"><Setter Property="Background" Value="#FFFFFF" /></Style>
+    <Style Selector="Border.ico.b"><Setter Property="Background" Value="#FFC2E2" /></Style>
+    <Style Selector="Border.ico.c"><Setter Property="Background" Value="#D4C6FF" /></Style>
+    <Style Selector="Border.ico.d"><Setter Property="Background" Value="#FFD9A8" /></Style>
+    <Style Selector="Border.ico.e"><Setter Property="Background" Value="#B8F5EC" /></Style>
+    <Style Selector="Border.ico.f"><Setter Property="Background" Value="#BCD8FF" /></Style>
+    <Style Selector="Border.ico.g"><Setter Property="Background" Value="#FFF0A8" /></Style>
+    <Style Selector="TextBlock.cap">
+      <Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="2.5" />
+      <Setter Property="Effect"><DropShadowEffect BlurRadius="6" OffsetX="0" OffsetY="1" Opacity="0.9" Color="Black" /></Setter>
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Width="360" Margin="12,6,12,16">
+    <!-- Legenda acima da pilha: marca e nome do jogo; some se os dois estiverem desligados -->
+    <Grid ColumnDefinitions="Auto,*">
+      <TextBlock x:Name="Logo" Classes="cap" Margin="10,0,12,8" Text="AFS BENCH" IsVisible="{Binding ShowLogo}" />
+      <TextBlock x:Name="GameName" Grid.Column="1" Classes="cap" Margin="0,0,10,8" HorizontalAlignment="Right" Opacity="0.9"
+                 TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+        <TextBlock.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.And}">
+            <Binding Path="ShowGameName" />
+            <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+          </MultiBinding>
+        </TextBlock.IsVisible>
+      </TextBlock>
+    </Grid>
+
+    <Border Classes="p a"><Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="ico a"><TextBlock Text="FPS" /></Border><TextBlock Grid.Column="1" Classes="k" Text="FPS" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Classes="v" Text="{Binding Fps}" /></StackPanel></Grid></Border>
+    <Border Classes="p b"><Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="ico b"><TextBlock Text="GPU" /></Border><TextBlock Grid.Column="1" Classes="k" Text="TEMP" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Classes="v" Text="{Binding GpuTemp}" /><TextBlock Classes="u" Text="°C" /></StackPanel></Grid></Border>
+    <Border Classes="p c"><Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="ico c"><TextBlock Text="GPU" /></Border><TextBlock Grid.Column="1" Classes="k" Text="USO" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Classes="v" Text="{Binding GpuLoad}" /><TextBlock Classes="u" Text="%" /></StackPanel></Grid></Border>
+    <Border Classes="p d"><Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="ico d"><TextBlock Text="W" /></Border><TextBlock Grid.Column="1" Classes="k" Text="CONSUMO" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Classes="v" Text="{Binding GpuPower}" /><TextBlock Classes="u" Text="W" /></StackPanel></Grid></Border>
+    <Border Classes="p e"><Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="ico e"><TextBlock Text="CPU" /></Border><TextBlock Grid.Column="1" Classes="k" Text="TEMP" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Classes="v" Text="{Binding CpuTemp}" /><TextBlock Classes="u" Text="°C" /></StackPanel></Grid></Border>
+    <Border Classes="p f"><Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="ico f"><TextBlock Text="RAM" /></Border><TextBlock Grid.Column="1" Classes="k" Text="RAM" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Classes="v" Text="{Binding Ram}" /><TextBlock Classes="u" Text="GB" /></StackPanel></Grid></Border>
+    <Border Classes="p g" Margin="0"><Grid ColumnDefinitions="Auto,*,Auto">
+      <Border Classes="ico g"><TextBlock Text="VR" /></Border><TextBlock Grid.Column="1" Classes="k" Text="VRAM" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal"><TextBlock Classes="v" Text="{Binding Vram}" /><TextBlock Classes="u" Text="GB" /></StackPanel></Grid></Border>
+  </StackPanel>
 </UserControl>

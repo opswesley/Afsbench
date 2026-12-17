@@ -1,11 +1,170 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:s="using:AfsBench.App.Overlay.Styles"
              x:Class="AfsBench.App.Overlay.Styles.AuroraView" x:DataType="vm:OverlayViewModel">
-  <!-- 39. Aurora (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="AURORA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
+  <!-- 39. Aurora: cartão alto de vidro leitoso com reflexos verde, roxo e rosa (galeria V1). Sem desfoque de fundo:
+       o vidro é feito com degradês translúcidos, manchas suaves de luz e uma linha de brilho no topo. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <Style Selector="TextBlock.lab">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.5" />
+      <Setter Property="Opacity" Value="0.8" />
+    </Style>
+    <Style Selector="TextBlock.val">
+      <Setter Property="FontSize" Value="25" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.unit">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Opacity" Value="0.75" />
+      <Setter Property="Margin" Value="3,0,0,3" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+    </Style>
+    <Style Selector="TextBlock.sec">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="LetterSpacing" Value="2" />
+      <Setter Property="Foreground" Value="#D6FFF2" />
+      <Setter Property="Margin" Value="0,16,0,0" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.row">
+      <Setter Property="FontSize" Value="19" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Width="400" Margin="12,8,12,22" CornerRadius="44" ClipToBounds="True" BorderThickness="1.5" BorderBrush="#59FFFFFF"
+          BoxShadow="0 10 24 0 #661A0B4A">
+    <Border.Background>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+        <GradientStop Color="#C2307F78" Offset="0" />
+        <GradientStop Color="#C24B3AA8" Offset="0.55" />
+        <GradientStop Color="#C28A3A92" Offset="1" />
+      </LinearGradientBrush>
+    </Border.Background>
+    <Grid>
+      <!-- Reflexos de aurora: manchas de luz bem suaves nos cantos -->
+      <Ellipse Width="340" Height="300" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-110,-90,0,0" IsHitTestVisible="False">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#665EF5C8" Offset="0" />
+            <GradientStop Color="#005EF5C8" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="320" Height="280" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-130,40" IsHitTestVisible="False">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#55A07CFF" Offset="0" />
+            <GradientStop Color="#00A07CFF" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <Ellipse Width="340" Height="280" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-80,0,0,-110" IsHitTestVisible="False">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#55FF6AD5" Offset="0" />
+            <GradientStop Color="#00FF6AD5" Offset="1" />
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <!-- Brilho do vidro no topo -->
+      <Border Height="1.5" VerticalAlignment="Top" Margin="40,0" IsHitTestVisible="False">
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+            <GradientStop Color="#00FFFFFF" Offset="0" />
+            <GradientStop Color="#99FFFFFF" Offset="0.5" />
+            <GradientStop Color="#00FFFFFF" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+
+      <StackPanel Margin="26,22">
+        <Grid ColumnDefinitions="Auto,*">
+          <TextBlock Classes="lab" FontSize="15" FontWeight="Bold" LetterSpacing="2" Opacity="0.9" Text="FPS" />
+          <TextBlock Grid.Column="1" Classes="lab" FontSize="15" HorizontalAlignment="Right" Text="{Binding FrameTime}" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Margin="0,-8,0,-12">
+          <TextBlock FontSize="100" FontWeight="Bold" LetterSpacing="-3" Text="{Binding Fps}">
+            <TextBlock.Effect><DropShadowEffect BlurRadius="30" OffsetX="0" OffsetY="2" Opacity="0.6" Color="{Binding AccentColor}" /></TextBlock.Effect>
+          </TextBlock>
+          <TextBlock FontSize="21" FontWeight="SemiBold" LetterSpacing="1" Opacity="0.85" Margin="10,0,0,16" VerticalAlignment="Bottom" Text="FPS" />
+        </StackPanel>
+
+        <Border Background="#1FFFFFFF" CornerRadius="24" Padding="6,10" Margin="0,6,0,0">
+          <Grid ColumnDefinitions="*,*,*,1.25*">
+            <StackPanel HorizontalAlignment="Center"><TextBlock Classes="lab" HorizontalAlignment="Center" Text="MÍN" /><TextBlock Classes="val" HorizontalAlignment="Center" Text="{Binding Min}" /></StackPanel>
+            <StackPanel Grid.Column="1" HorizontalAlignment="Center"><TextBlock Classes="lab" HorizontalAlignment="Center" Text="MÉD" /><TextBlock Classes="val" HorizontalAlignment="Center" Text="{Binding Average}" /></StackPanel>
+            <StackPanel Grid.Column="2" HorizontalAlignment="Center"><TextBlock Classes="lab" HorizontalAlignment="Center" Text="MÁX" /><TextBlock Classes="val" HorizontalAlignment="Center" Text="{Binding Max}" /></StackPanel>
+            <StackPanel Grid.Column="3" HorizontalAlignment="Center"><TextBlock Classes="lab" HorizontalAlignment="Center" Text="1% LOW" /><TextBlock Classes="val" HorizontalAlignment="Center" Text="{Binding Low}" /></StackPanel>
+          </Grid>
+        </Border>
+
+        <TextBlock Classes="sec" Text="{Binding GpuName}" />
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" RowSpacing="8" Margin="0,6,0,0">
+          <StackPanel>
+            <TextBlock Classes="lab" Text="TEMP" />
+            <StackPanel Orientation="Horizontal"><TextBlock Classes="val" Text="{Binding GpuTemp}" /><TextBlock Classes="unit" Text="°C" /></StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Column="1">
+            <TextBlock Classes="lab" Text="USO" />
+            <StackPanel Orientation="Horizontal"><TextBlock Classes="val" Text="{Binding GpuLoad}" /><TextBlock Classes="unit" Text="%" /></StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Row="1">
+            <TextBlock Classes="lab" Text="CONSUMO" />
+            <StackPanel Orientation="Horizontal"><TextBlock Classes="val" Text="{Binding GpuPower}" /><TextBlock Classes="unit" Text="W" /></StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Row="1" Grid.Column="1" IsVisible="{Binding ShowFans}">
+            <TextBlock Classes="lab" Text="VENTOINHAS" />
+            <StackPanel Orientation="Horizontal"><TextBlock Classes="val" Text="{Binding FanText}" /><TextBlock Classes="unit" Text="{Binding FanUnit}" /></StackPanel>
+          </StackPanel>
+        </Grid>
+
+        <TextBlock Classes="sec" Text="{Binding CpuName}" />
+        <Grid ColumnDefinitions="*,*,*">
+          <TextBlock Classes="row" Text="{Binding CpuTemp, StringFormat='{}{0} °C'}" />
+          <TextBlock Grid.Column="1" Classes="row" Text="{Binding CpuLoad, StringFormat='{}{0} %'}" />
+          <TextBlock Grid.Column="2" Classes="row" Text="{Binding CpuClock, StringFormat='{}{0} GHz'}" />
+        </Grid>
+
+        <TextBlock Classes="sec" Text="MEMÓRIA" />
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="row" Text="{Binding Ram, StringFormat='RAM {0} GB'}" />
+          <TextBlock Grid.Column="1" Classes="row" Text="{Binding RamPercent, StringFormat='{}{0} %'}" />
+        </Grid>
+        <s:AuroraBar Height="9" Margin="0,8,0,0" Fraction="{Binding RamFraction}" Track="#33FFFFFF">
+          <s:AuroraBar.Fill>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+              <GradientStop Color="#5EF5C8" Offset="0" />
+              <GradientStop Color="#B490FF" Offset="1" />
+            </LinearGradientBrush>
+          </s:AuroraBar.Fill>
+        </s:AuroraBar>
+
+        <!-- Rodapé: nome do jogo e marca; some por inteiro se os dois estiverem desligados -->
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="GameName" Margin="0,16,10,0" FontSize="13" FontWeight="SemiBold" LetterSpacing="1.5" Opacity="0.8"
+                     TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="ShowGameName" />
+                <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+          <TextBlock x:Name="Logo" Grid.Column="1" Margin="0,16,0,0" FontSize="13" FontWeight="Bold" LetterSpacing="3" Opacity="0.7"
+                     Text="AFS BENCH" IsVisible="{Binding ShowLogo}" />
+        </Grid>
+      </StackPanel>
+    </Grid>
   </Border>
 </UserControl>

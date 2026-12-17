@@ -1,11 +1,82 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:s="using:AfsBench.App.Overlay.Styles"
              x:Class="AfsBench.App.Overlay.Styles.FumacaView" x:DataType="vm:OverlayViewModel">
-  <!-- 41. Fumaça (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="FUMAÇA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+  <!-- 41. Fumaça: vidro escuro esfumaçado com um número de FPS enorme e fininho (galeria V4). -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontFeatures" Value="tnum" />
+    </Style>
+    <Style Selector="TextBlock.lab">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.8" />
+      <Setter Property="Foreground" Value="#99FFFFFF" />
+    </Style>
+    <Style Selector="TextBlock.val">
+      <Setter Property="FontSize" Value="25" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.low">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.5" />
+      <Setter Property="Foreground" Value="#B3FFFFFF" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Border Width="480" Margin="12,8,12,22" CornerRadius="42" BorderThickness="1.5" BorderBrush="#2EFFFFFF" BoxShadow="0 10 24 0 #80000000">
+    <Border.Background>
+      <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+        <GradientStop Color="#D01C1C26" Offset="0" />
+        <GradientStop Color="#CC0B0B12" Offset="1" />
+      </LinearGradientBrush>
+    </Border.Background>
+    <StackPanel Margin="30,20,30,22">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock x:Name="Logo" Classes="lab" FontWeight="Bold" LetterSpacing="3" Text="AFS BENCH" IsVisible="{Binding ShowLogo}" />
+          <TextBlock x:Name="GameName" Grid.Column="1" Classes="lab" TextTrimming="CharacterEllipsis" Margin="14,0,10,0" Text="{Binding GameTitle}">
+            <TextBlock.IsVisible>
+              <MultiBinding Converter="{x:Static BoolConverters.And}">
+                <Binding Path="ShowGameName" />
+                <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+              </MultiBinding>
+            </TextBlock.IsVisible>
+          </TextBlock>
+        <Border x:Name="Rec" Grid.Column="2" IsVisible="{Binding RecordingText, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock FontSize="13" FontWeight="SemiBold" LetterSpacing="1" Foreground="#FFB3BC" Text="{Binding RecordingText}" />
+        </Border>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,Auto" Margin="0,2,0,0">
+        <!-- O Viewbox só encolhe: 1000 FPS cabe sem empurrar a coluna da direita -->
+        <Viewbox Height="150" ClipToBounds="False" StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <TextBlock FontSize="160" FontWeight="Thin" LetterSpacing="-8" LineHeight="150" Text="{Binding Fps}" />
+        </Viewbox>
+        <StackPanel Grid.Column="1" Margin="14,10,0,0" Spacing="12" MinWidth="112">
+          <StackPanel><TextBlock Classes="lab" Text="TEMPO" /><TextBlock Classes="val" Text="{Binding FrameTime}" /></StackPanel>
+          <StackPanel><TextBlock Classes="lab" Text="1% LOW" /><TextBlock Classes="val" Text="{Binding Low}" /></StackPanel>
+          <StackPanel><TextBlock Classes="lab" Text="TEMP" /><TextBlock Classes="val" Text="{Binding GpuTemp, StringFormat='{}{0} °C'}" /></StackPanel>
+        </StackPanel>
+      </Grid>
+      <TextBlock Margin="4,-6,0,0" FontSize="17" FontWeight="Bold" LetterSpacing="5" Foreground="#B3FFFFFF" Text="FPS" />
+
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
+        <TextBlock Classes="low" Text="{Binding GpuLoad, StringFormat='USO {0} %'}" />
+        <s:AuroraBar Grid.Column="1" Height="6" Margin="14,0" VerticalAlignment="Center" Fraction="{Binding GpuLoadFraction}" Track="#26FFFFFF">
+          <s:AuroraBar.Fill>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+              <GradientStop Color="#FFD36E" Offset="0" />
+              <GradientStop Color="#FF7A5C" Offset="1" />
+            </LinearGradientBrush>
+          </s:AuroraBar.Fill>
+        </s:AuroraBar>
+        <TextBlock Grid.Column="2" Classes="low" Text="{Binding GpuPower, StringFormat='{}{0} W'}" />
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>
