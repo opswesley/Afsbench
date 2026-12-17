@@ -1,11 +1,42 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.RadarView" x:DataType="vm:OverlayViewModel">
-  <!-- Radar (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="RADAR" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
-    </StackPanel>
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:o="using:AfsBench.App.Overlay"
+             x:Class="AfsBench.App.Overlay.Styles.RadarView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Radar: quatro anéis concêntricos (GPU, CPU, RAM e VRAM) e a lista dos valores ao lado -->
+  <UserControl.Styles>
+    <Style Selector="Grid.lg"><Setter Property="Height" Value="38" /></Style>
+    <Style Selector="Grid.lg Ellipse"><Setter Property="Width" Value="13" /><Setter Property="Height" Value="13" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Grid.lg TextBlock.k"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="1" /><Setter Property="Foreground" Value="#B9D6D2" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="9,0,0,0" /></Style>
+    <Style Selector="Grid.lg TextBlock.v"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="White" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="Margin" Value="12,0,0,0" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="o|RingGauge"><Setter Property="Thickness" Value="15" /><Setter Property="Track" Value="#1AFFFFFF" /></Style>
+  </UserControl.Styles>
+  <Border Width="500" Background="#D1061012" BorderBrush="#5950E6D2" BorderThickness="1" CornerRadius="135,22,22,135" ClipToBounds="True" BoxShadow="0 8 24 0 #73000000">
+    <Grid ColumnDefinitions="Auto,*" Margin="20,18,26,18">
+      <!-- Anéis: GPU por fora, depois CPU, RAM e VRAM por dentro -->
+      <Grid Width="232" Height="232" VerticalAlignment="Center">
+        <o:RingGauge Width="232" Height="232" Fraction="{Binding GpuLoadFraction}" Stroke="#FF6B6B" />
+        <o:RingGauge Width="188" Height="188" Fraction="{Binding CpuLoadFraction}" Stroke="#4DD0FF" />
+        <o:RingGauge Width="144" Height="144" Fraction="{Binding RamFraction}" Stroke="#FFD43B" />
+        <o:RingGauge Name="AnelVram" Width="100" Height="100" Stroke="#69DB7C" />
+        <TextBlock FontSize="21" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Fps}" />
+      </Grid>
+      <StackPanel Grid.Column="1" Margin="22,0,0,0" VerticalAlignment="Center">
+        <Grid Classes="lg" ColumnDefinitions="Auto,Auto,*"><Ellipse Fill="#FF6B6B" /><TextBlock Grid.Column="1" Classes="k" Text="GPU" /><TextBlock Grid.Column="2" Classes="v"><Run Text="{Binding GpuLoad}" /><Run FontSize="14" Text="%" /></TextBlock></Grid>
+        <Grid Classes="lg" ColumnDefinitions="Auto,Auto,*"><Ellipse Fill="#4DD0FF" /><TextBlock Grid.Column="1" Classes="k" Text="CPU" /><TextBlock Grid.Column="2" Classes="v"><Run Text="{Binding CpuLoad}" /><Run FontSize="14" Text="%" /></TextBlock></Grid>
+        <Grid Classes="lg" ColumnDefinitions="Auto,Auto,*"><Ellipse Fill="#FFD43B" /><TextBlock Grid.Column="1" Classes="k" Text="RAM" /><TextBlock Grid.Column="2" Classes="v"><Run Text="{Binding RamPercent}" /><Run FontSize="14" Text="%" /></TextBlock></Grid>
+        <Grid Classes="lg" ColumnDefinitions="Auto,Auto,*"><Ellipse Fill="#69DB7C" /><TextBlock Grid.Column="1" Classes="k" Text="VRAM" /><TextBlock Grid.Column="2" Classes="v"><Run Text="{Binding Vram}" /><Run FontSize="14" Text=" GB" /></TextBlock></Grid>
+        <TextBlock Name="GameName" Margin="0,10,0,0" FontSize="13" FontWeight="SemiBold" LetterSpacing="0.8" Foreground="#B9D6D2" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}">
+          <TextBlock.IsVisible>
+            <MultiBinding Converter="{x:Static BoolConverters.And}">
+              <Binding Path="ShowGameName" />
+              <Binding Path="GameTitle" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            </MultiBinding>
+          </TextBlock.IsVisible>
+        </TextBlock>
+        <TextBlock Name="GraphicsNote" Margin="0,2,0,0" FontSize="13" FontWeight="SemiBold" Foreground="#B9D6D2" TextTrimming="CharacterEllipsis" Text="{Binding GraphicsNote}" IsVisible="{Binding GraphicsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Name="Rec" Margin="0,2,0,0" FontSize="13" FontWeight="Bold" Foreground="#FF8A8A" Text="{Binding RecordingText}" IsVisible="{Binding RecordingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Name="Logo" Margin="0,8,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" IsVisible="{Binding ShowLogo}" Text="AFS BENCH" />
+      </StackPanel>
+    </Grid>
   </Border>
 </UserControl>
