@@ -71,6 +71,8 @@ public static class ThemeManager
         foreach (var (key, hex) in TagColors(light))
             Set(app, key, Color.Parse(hex));
 
+        SkinManager.RefreshColors(app);
+
         app.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
     }
 

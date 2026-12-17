@@ -20,9 +20,12 @@
     </Style>
     <!-- Cartão (.pc): canto 18, padding 16,18 -->
     <Style Selector="Border.pc">
-      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="Padding" Value="18,16" />
+      <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCard}" />
+      <Setter Property="Padding" Value="{DynamicResource Skin.PadCard}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
     </Style>
     <!-- Ficha (.kv): chave apagada à esquerda, valor à direita -->
     <Style Selector="TextBlock.sec">
@@ -39,7 +42,7 @@
     </Style>
     <!-- Quadros ao vivo (.lv): o Tile menor, número 28, linha de 34 -->
     <Style Selector="c|Tile.lv">
-      <Setter Property="Padding" Value="14,12" /><Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="14,12" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCardM}" />
       <Setter Property="Accent" Value="{DynamicResource Afs.Gpu}" />
     </Style>
     <Style Selector="c|Tile.lv /template/ TextBlock#PART_Value">
@@ -95,7 +98,7 @@
     </Style>
     <!-- Quadro do efeito (.ef) -->
     <Style Selector="Border.ef">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusBox}" />
       <Setter Property="Padding" Value="14,12" />
     </Style>
     <Style Selector="TextBlock.efv">

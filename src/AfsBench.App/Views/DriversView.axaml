@@ -16,11 +16,11 @@
       <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.drow">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" />
       <Setter Property="Padding" Value="14,7" /><Setter Property="Margin" Value="0,0,0,3" />
     </Style>
     <Style Selector="TextBlock.ver">
-      <Setter Property="FontSize" Value="34" /><Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="34" /><Setter Property="FontWeight" Value="{DynamicResource Skin.TitleWeight}" />
     </Style>
     <Style Selector="TextBlock.qtitle">
       <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="VerticalAlignment" Value="Center" />

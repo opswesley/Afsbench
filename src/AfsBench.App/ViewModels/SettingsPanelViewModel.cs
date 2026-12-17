@@ -16,6 +16,29 @@ public sealed record IntervalChoice(int Ms, string Label);
 public sealed record ProtectedRow(string Id, string Name);
 
 /// <summary>
+/// Cartão de uma skin no painel: nome (no peso de título da skin), descrição e os valores da mini prévia (cantos, contorno, sombra),
+/// tirados da própria skin; as cores da prévia seguem o ambiente em uso (recursos Afs.* na tela).
+/// </summary>
+public sealed partial class SkinCard(SkinSpec spec) : ObservableObject
+{
+    public string Id { get; } = spec.Id;
+    public string Name { get; } = spec.Name;
+    public string Description { get; } = spec.Description;
+    public FontWeight TitleWeight { get; } = spec.TitleWeight;
+
+    /// <summary>Cantos da mini prévia: os do cartão da skin em escala pequena.</summary>
+    public CornerRadius PreviewRadius { get; } = new(Math.Round(spec.Card * 0.4, 1));
+    public CornerRadius PreviewInnerRadius { get; } = new(Math.Round(spec.Control * 0.3, 1));
+    /// <summary>Contorno da mini prévia (só nas skins com linha: Reto e Contorno).</summary>
+    public Thickness PreviewBorder { get; } = new(spec.BorderIsLine ? Math.Max(1, spec.BorderWidth * 0.75) : 0);
+    public bool PreviewFilled { get; } = spec.CardFilled;
+    public BoxShadows PreviewShadow { get; } = spec.ShadowCard == Skins.None ? default : BoxShadows.Parse("0 3 8 0 #55000000");
+
+    [ObservableProperty] public partial bool IsSelected { get; set; }
+    [ObservableProperty] public partial bool IsInUse { get; set; }
+}
+
+/// <summary>
 /// Cartão de um ambiente no painel: nome, descrição e as cores da mini prévia (fundo com 3 blocos), no modo claro
 /// ou escuro que está escolhido. Os pincéis são imutáveis: dá para criar fora da tela (nos testes).
 /// </summary>
@@ -142,6 +165,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
 
     private readonly AppSettings current;
     private readonly Action<string, string> preview;
+    private string skin;
     private readonly Action<AppSettings> save;
 
     public SettingsPanelViewModel(AppSettings current, Action<string, string> preview, Action<AppSettings> save)
@@ -151,6 +175,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         this.save = save;
         Ambiente = this.current.Ambiente;
         Mode = this.current.Theme;
+        skin = this.current.Skin;
         custom = this.current.CustomTheme;
         CustomRows =
         [
@@ -228,7 +253,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     public bool IsSystem => Mode == "sistema";
 
     /// <summary>Mudou ambiente ou modo e ainda não aplicou.</summary>
-    public bool IsPreview => Ambiente != current.Ambiente || Mode != current.Theme || custom != current.CustomTheme;
+    public bool IsPreview => Ambiente != current.Ambiente || Mode != current.Theme || custom != current.CustomTheme || skin != current.Skin;
 
     private string? error;
 
@@ -329,6 +354,37 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(Note));
         if (IsCustom)
             preview(Ambiente, Mode);
+    }
+
+    // ---- Skins (forma do visual, independente da cor) ----
+
+    /// <summary>Mostra a skin na hora (o app põe <see cref="SkinManager.Apply"/>); sem isso a escolha só vale no Aplicar.</summary>
+    public Action<string> SkinPreview { get; init; } = _ => { };
+
+    /// <summary>A skin escolhida (ainda não salva se for diferente da que estava em uso).</summary>
+    public string Skin => skin;
+
+    /// <summary>As skins disponíveis, com a escolhida marcada.</summary>
+    public IReadOnlyList<SkinCard> SkinCards => field ??= [.. Skins.All.Select(s => new SkinCard(s)
+    {
+        IsSelected = s.Id == skin,
+        IsInUse = s.Id == current.Skin,
+    })];
+
+    /// <summary>Escolhe a skin e mostra na hora (não salva). Skin desconhecida é ignorada.</summary>
+    [RelayCommand]
+    public void ChooseSkin(string id)
+    {
+        if (!AppSettings.Skins.Contains(id))
+            return;
+        ClearError();
+        skin = id;
+        foreach (var c in SkinCards)
+            c.IsSelected = c.Id == id;
+        OnPropertyChanged(nameof(Skin));
+        OnPropertyChanged(nameof(IsPreview));
+        OnPropertyChanged(nameof(Note));
+        SkinPreview(id);
     }
 
     /// <summary>Os ambientes (cinco do modelo, sete novos e o Personalizado), com a mini prévia no modo escolhido.</summary>
@@ -541,6 +597,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             save(current with
             {
                 Ambiente = Ambiente,
+                Skin = skin,
                 CustomTheme = custom,
                 Theme = Mode,
                 MonitoringIntervalMs = Interval.Ms,
@@ -570,6 +627,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         StopWaiting();
         Ambientes.Custom = current.CustomTheme;
         preview(current.Ambiente, current.Theme);
+        SkinPreview(current.Skin);
         LightPreview?.Invoke(current.LightMode);
         Finish();
     }

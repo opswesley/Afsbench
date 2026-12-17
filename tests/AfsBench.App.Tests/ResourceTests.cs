@@ -54,7 +54,7 @@ public class ResourceTests
                 definidas.Add(m.Groups[1].Value);
 
         bool Nosso(string k) => k.StartsWith("Afs.", StringComparison.Ordinal) || k.StartsWith("Icon.", StringComparison.Ordinal)
-                                || k.StartsWith("Bench.", StringComparison.Ordinal);
+                                || k.StartsWith("Bench.", StringComparison.Ordinal) || k.StartsWith("Skin.", StringComparison.Ordinal);
         var faltam = new SortedSet<string>();
         foreach (var arq in ArquivosDoApp("*.axaml"))
             foreach (Match m in Regex.Matches(SemComentarios(File.ReadAllText(arq)), @"\{(?:Static|Dynamic)Resource\s+([^\s}]+)\s*\}"))
@@ -130,7 +130,7 @@ public class ResourceTests
                 locais.Add(m.Groups[1].Value);
         var usadas = new SortedSet<string>();
         foreach (var arq in ArquivosDoApp("*.axaml"))
-            foreach (Match m in Regex.Matches(SemComentarios(File.ReadAllText(arq)), @"\{(?:Static|Dynamic)Resource\s+((?:Afs|Icon)\.[^\s}]+)\s*\}"))
+            foreach (Match m in Regex.Matches(SemComentarios(File.ReadAllText(arq)), @"\{(?:Static|Dynamic)Resource\s+((?:Afs|Icon|Skin)\.[^\s}]+)\s*\}"))
                 usadas.Add(m.Groups[1].Value);
         foreach (var arq in ArquivosDoApp("*.cs"))
             foreach (Match m in Regex.Matches(File.ReadAllText(arq), @"""((?:Afs\.[A-Za-z]+)|(?:Icon\.[a-z-]+))"""))

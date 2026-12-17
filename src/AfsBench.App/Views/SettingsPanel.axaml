@@ -9,7 +9,7 @@
     <!-- Abas (.tabs): padding 6x11, canto 9; a ativa com fundo Afs.Field e texto Afs.Text -->
     <Style Selector="Button.tab">
       <Setter Property="Padding" Value="11,6" />
-      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusInner}" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Cursor" Value="Hand" />
@@ -31,7 +31,7 @@
     <!-- Segmento do modo (.seg): trilho Afs.Field canto 11 padding 3; opção com canto 9, a ativa com fundo Afs.Text -->
     <Style Selector="Button.seg">
       <Setter Property="Padding" Value="6,8" />
-      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusInner}" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -232,6 +232,52 @@
               </Button>
             </StackPanel>
           </Border>
+          <!-- Skin: a forma do visual (cantos, linhas, sombras, folga), combinável com qualquer ambiente de cor -->
+          <TextBlock Classes="h4" Text="Skin" />
+          <ItemsControl ItemsSource="{Binding SkinCards}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SkinCard">
+                <Button Classes="thm" Classes.on="{Binding IsSelected}"
+                        Command="{Binding $parent[ItemsControl].((vm:SettingsPanelViewModel)DataContext).ChooseSkinCommand}"
+                        CommandParameter="{Binding Id}">
+                  <Grid ColumnDefinitions="120,*" ColumnSpacing="12">
+                    <!-- Mini prévia: o fundo do ambiente em uso com três cartões na forma da skin (cantos, contorno, sombra) -->
+                    <Border Height="72" CornerRadius="9" Background="{DynamicResource Afs.Bg}" BorderBrush="{DynamicResource Afs.Line}"
+                            BorderThickness="1" Padding="8" VerticalAlignment="Center">
+                      <Grid ColumnDefinitions="1.3*,*" RowDefinitions="*,*" ColumnSpacing="6" RowSpacing="6">
+                        <Panel Grid.RowSpan="2">
+                          <Border Background="{DynamicResource Afs.Card}" CornerRadius="{Binding PreviewRadius}" BoxShadow="{Binding PreviewShadow}"
+                                  IsVisible="{Binding PreviewFilled}" />
+                          <Border CornerRadius="{Binding PreviewRadius}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="{Binding PreviewBorder}" Padding="6">
+                            <StackPanel VerticalAlignment="Bottom" Spacing="3">
+                              <Border Height="3" CornerRadius="2" Background="{DynamicResource Afs.AccentA}" HorizontalAlignment="Left" Width="22" />
+                              <Border Height="3" CornerRadius="2" Background="{DynamicResource Afs.Muted}" HorizontalAlignment="Left" Width="34" />
+                            </StackPanel>
+                          </Border>
+                        </Panel>
+                        <Panel Grid.Column="1">
+                          <Border Background="{DynamicResource Afs.Card}" CornerRadius="{Binding PreviewRadius}" BoxShadow="{Binding PreviewShadow}"
+                                  IsVisible="{Binding PreviewFilled}" />
+                          <Border CornerRadius="{Binding PreviewRadius}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="{Binding PreviewBorder}" />
+                        </Panel>
+                        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource Afs.AccentA}" CornerRadius="{Binding PreviewInnerRadius}" />
+                      </Grid>
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                      <TextBlock Text="{Binding Name}" FontWeight="{Binding TitleWeight}" />
+                      <TextBlock Classes="small" Text="{Binding Description}" TextWrapping="Wrap" />
+                      <Border Classes="tag ok" HorizontalAlignment="Left" Margin="0,4,0,0" IsVisible="{Binding IsInUse}">
+                        <TextBlock Text="em uso" FontSize="10.5" />
+                      </Border>
+                    </StackPanel>
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
           <TextBlock Classes="small" Text="{Binding Note}" TextWrapping="Wrap" />
         </StackPanel>
 

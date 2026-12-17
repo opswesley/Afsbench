@@ -32,9 +32,12 @@
       <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
     </Style>
     <Style Selector="Grid.pg Border.pc">
-      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="Padding" Value="18,16" />
+      <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCard}" />
+      <Setter Property="Padding" Value="{DynamicResource Skin.PadCard}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
     </Style>
     <Style Selector="Grid.pg Path.ic">
       <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
@@ -59,7 +62,7 @@
     </Style>
     <Style Selector="Grid.pg TextBlock.live.rec"><Setter Property="Foreground" Value="{DynamicResource Afs.BadInk}" /></Style>
     <Style Selector="Grid.pg Border.bott">
-      <Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource Afs.WarnSoft}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusBox}" />
       <Setter Property="Padding" Value="16,12" />
     </Style>
     <Style Selector="Grid.pg Border.bott TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.WarnInk}" /></Style>
@@ -71,7 +74,7 @@
       <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /><Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="Grid.pg Border.in">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" />
       <Setter Property="Padding" Value="12,9" /><Setter Property="MinHeight" Value="40" />
     </Style>
     <Style Selector="Grid.pg Button.soft"><Setter Property="MinHeight" Value="40" /></Style>
@@ -91,7 +94,7 @@
     </Style>
     <!-- Overlay: cartão de modelo (.mc, com borda na cor de destaque quando escolhido) e a estrela de favorito -->
     <Style Selector="Border.mc">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusBox}" />
       <Setter Property="Padding" Value="8" /><Setter Property="BorderThickness" Value="2" /><Setter Property="BorderBrush" Value="Transparent" />
     </Style>
     <Style Selector="Border.mc.sel"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
@@ -104,10 +107,10 @@
     </Style>
     <!-- Histórico: linha da tabela (.tr), capa pequena (.cov), números (.n), anotação (.note) e o X de apagar (.ghost) -->
     <Style Selector="Border.tr">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="14,8" />
     </Style>
-    <Style Selector="Border.tr Border.tag"><Setter Property="CornerRadius" Value="12" /><Setter Property="Padding" Value="10,4" /></Style>
+    <Style Selector="Border.tr Border.tag"><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" /><Setter Property="Padding" Value="10,4" /></Style>
     <Style Selector="Border.cov">
       <Setter Property="CornerRadius" Value="8" /><Setter Property="ClipToBounds" Value="True" />
       <Setter Property="Background" Value="{DynamicResource Afs.Card}" />

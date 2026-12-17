@@ -18,9 +18,12 @@
     </Style>
     <!-- Cartão (.pc): canto 18, padding 16,18 -->
     <Style Selector="Border.pc">
-      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="Padding" Value="18,16" />
+      <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCard}" />
+      <Setter Property="Padding" Value="{DynamicResource Skin.PadCard}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
     </Style>
     <Style Selector="Path.ic">
       <Setter Property="Width" Value="18" /><Setter Property="Height" Value="18" /><Setter Property="Stretch" Value="Uniform" />
@@ -35,7 +38,7 @@
     <Style Selector="Path.pc"><Setter Property="Stroke" Value="{DynamicResource Afs.AccentA}" /></Style>
     <Style Selector="Path.ram"><Setter Property="Stroke" Value="{DynamicResource Afs.Ram}" /></Style>
     <Style Selector="Border.pibg">
-      <Setter Property="CornerRadius" Value="10" /><Setter Property="Opacity" Value="0.18" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" /><Setter Property="Opacity" Value="0.18" />
     </Style>
     <Style Selector="Border.pibg.cpu"><Setter Property="Background" Value="{DynamicResource Afs.Cpu}" /></Style>
     <Style Selector="Border.pibg.gpu"><Setter Property="Background" Value="{DynamicResource Afs.Gpu}" /></Style>
@@ -63,7 +66,7 @@
     <!-- Item da lista (.tl): ícone 32, nome 14 e o tempo; escolhido com fundo e borda azul -->
     <Style Selector="Button.tl">
       <Setter Property="Background" Value="Transparent" /><Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="2" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BorderThickness" Value="2" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="12,8" /><Setter Property="Cursor" Value="Hand" />
       <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Template">
@@ -127,7 +130,7 @@
 
     <!-- Faixa do limite (.guard): verde quando está tudo bem, amarela com o aviso do guarda de segurança -->
     <Style Selector="Border.guard">
-      <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="14,9" />
     </Style>
     <Style Selector="Border.guard TextBlock">
@@ -167,7 +170,7 @@
     </Style>
     <!-- Linha da tabela (.tr): fundo, canto 12, padding 16 -->
     <Style Selector="Border.tr">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="16,6" /><Setter Property="Margin" Value="0,3" /><Setter Property="MinHeight" Value="34" />
     </Style>
   </UserControl.Styles>

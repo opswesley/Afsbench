@@ -24,7 +24,7 @@
     <!-- Linha de lista (.row): fundo de campo, canto 12 -->
     <Style Selector="Border.orow">
       <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
-      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="14,9" />
       <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
@@ -34,7 +34,7 @@
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.qt">
-      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" /> <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="{DynamicResource Skin.TitleWeight}" /> <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <!-- Botão redondo do modo jogo (.power): 84, canto 26 -->
     <Style Selector="Button.power">
@@ -74,8 +74,11 @@
       <Setter Property="Stroke" Value="{DynamicResource Afs.Bg}" />
     </Style>
     <Style Selector="Border.big">
-      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-      <Setter Property="CornerRadius" Value="22" /><Setter Property="Padding" Value="26,22" />
+      <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusHero}" /><Setter Property="Padding" Value="{DynamicResource Skin.PadBig}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
     </Style>
     <Style Selector="Border.big.on">
       <Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" />
@@ -83,13 +86,13 @@
     <!-- Barra da memória (.mem): trilho de campo, em espera mais clara por baixo, em uso por cima -->
     <Style Selector="ProgressBar.mem">
       <Setter Property="Height" Value="18" /><Setter Property="MinHeight" Value="18" /><Setter Property="Maximum" Value="100" />
-      <Setter Property="CornerRadius" Value="9" /><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusInner}" /><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" />
     </Style>
     <Style Selector="ProgressBar.mem /template/ Border#PART_Indicator">
-      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusInner}" />
     </Style>
     <Style Selector="ProgressBar.mem /template/ Border#ProgressBarRoot">
-      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusInner}" />
     </Style>
   </UserControl.Styles>
 

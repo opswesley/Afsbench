@@ -46,9 +46,12 @@
   <UserControl.Styles>
     <!-- Cartão (.pc): canto 16, padding 14,16 -->
     <Style Selector="Border.pc">
-      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-      <Setter Property="CornerRadius" Value="16" />
-      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCardM}" />
+      <Setter Property="Padding" Value="{DynamicResource Skin.PadCardM}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
     </Style>
     <Style Selector="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
@@ -106,12 +109,12 @@
     </Style>
     <!-- Quadros pequenos da placa de vídeo (.gm) e dos Hz (.hz) -->
     <Style Selector="Border.q">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" />
       <Setter Property="Padding" Value="10,8" /><Setter Property="Margin" Value="4" />
     </Style>
     <!-- Dicas (.warn, .good, .info) -->
     <Style Selector="Border.hint">
-      <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="10,8" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" /><Setter Property="Padding" Value="10,8" />
     </Style>
     <Style Selector="Border.hint.ok"><Setter Property="Background" Value="{DynamicResource Afs.OkSoft}" /></Style>
     <Style Selector="Border.hint.ok TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.OkInk}" /></Style>

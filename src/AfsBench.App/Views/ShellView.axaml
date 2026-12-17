@@ -137,7 +137,7 @@
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="Padding" Value="10,7" />
-      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusInner}" />
       <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
     </Style>
     <Style Selector="Button.menuitem /template/ ContentPresenter">

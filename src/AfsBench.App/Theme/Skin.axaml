@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Chaves da skin (forma e jeito do visual, independente da cor). Os valores abaixo são os da skin "Padrão", ou seja,
+       o visual de sempre; o SkinManager troca cada um em tempo de execução. As telas usam sempre DynamicResource. -->
+  <CornerRadius x:Key="Skin.RadiusHero">22</CornerRadius>
+  <CornerRadius x:Key="Skin.RadiusCard">18</CornerRadius>
+  <CornerRadius x:Key="Skin.RadiusCardM">16</CornerRadius>
+  <CornerRadius x:Key="Skin.RadiusBox">14</CornerRadius>
+  <CornerRadius x:Key="Skin.RadiusControl">12</CornerRadius>
+  <CornerRadius x:Key="Skin.RadiusControlS">10</CornerRadius>
+  <CornerRadius x:Key="Skin.RadiusInner">9</CornerRadius>
+
+  <Thickness x:Key="Skin.CardBorderWidth">0</Thickness>
+  <Thickness x:Key="Skin.PadCard">18,16</Thickness>
+  <Thickness x:Key="Skin.PadCardM">16,14</Thickness>
+  <Thickness x:Key="Skin.PadCardS">16,12</Thickness>
+  <Thickness x:Key="Skin.PadBig">26,22</Thickness>
+
+  <!-- Fundo e contorno dos cartões: pincéis próprios, repintados pelo ThemeManager/SkinManager (fundo = Afs.Card, ou nada no Contorno). -->
+  <SolidColorBrush x:Key="Skin.CardBg" Color="#101b38" />
+  <SolidColorBrush x:Key="Skin.CardBorder" Color="Transparent" />
+  <BoxShadows x:Key="Skin.CardShadow">none</BoxShadows>
+  <FontWeight x:Key="Skin.TitleWeight">Bold</FontWeight>
+</ResourceDictionary>

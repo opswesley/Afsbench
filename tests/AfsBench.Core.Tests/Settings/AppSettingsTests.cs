@@ -69,6 +69,34 @@ public sealed class AppSettingsTests
     }
 
     [Fact]
+    public void Normalize_SkinInvalida_VoltaParaPadrao_ERoundTrip()
+    {
+        Assert.Equal("padrao", new AppSettings().Skin);
+        Assert.Equal(["padrao", "reto", "macio", "contorno"], AppSettings.Skins);
+        Assert.Equal("padrao", new AppSettings { Skin = "futurista" }.Normalize().Skin);
+        Assert.Equal("padrao", new AppSettings { Skin = null! }.Normalize().Skin);
+        foreach (var id in AppSettings.Skins)
+            Assert.Equal(id, new AppSettings { Skin = id }.Normalize().Skin);
+
+        var root = Path.Combine(Path.GetTempPath(), "afsbench-skin", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var paths = new AfsBench.Core.Storage.AppPaths(root);
+            var store = new SettingsStore(paths);
+            store.Save(new AppSettings { Skin = "contorno", Ambiente = "cobre" }.Normalize());
+            var lido = store.Load();
+            Assert.Equal("contorno", lido.Skin);
+            Assert.Equal("cobre", lido.Ambiente);
+            // Arquivo antigo (sem Skin) e valor desconhecido caem na Padrão.
+            File.WriteAllText(paths.SettingsFile, "{\"Ambiente\":\"cobre\"}");
+            Assert.Equal("padrao", store.Load().Skin);
+            File.WriteAllText(paths.SettingsFile, "{\"Skin\":\"xyz\"}");
+            Assert.Equal("padrao", store.Load().Skin);
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void Normalize_FpsEsperado_PadraoCapasEInvalidoVoltaParaCapas()
     {
         Assert.Equal("capas", new AppSettings().EstimateView);

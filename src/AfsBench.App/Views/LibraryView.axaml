@@ -53,7 +53,7 @@
     <Style Selector="Button.addtile:pointerover Rectangle"><Setter Property="Stroke" Value="{DynamicResource Afs.AccentA}" /><Setter Property="Opacity" Value="1" /></Style>
     <Style Selector="Border.opt">
       <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
-      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="14,10" />
     </Style>
     <Style Selector="TextBlock.sec">

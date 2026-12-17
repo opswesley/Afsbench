@@ -20,7 +20,7 @@
       <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.qt">
-      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="{DynamicResource Skin.TitleWeight}" />
     </Style>
     <!-- Barra de quatro níveis (.gauge): 46 x 10, a cor segue o veredito -->
     <Style Selector="Border.bar">
@@ -42,11 +42,11 @@
     <Style Selector="Border.mk.warn Path"><Setter Property="Stroke" Value="{DynamicResource Afs.WarnInk}" /></Style>
     <Style Selector="Border.mk.bad Path"><Setter Property="Stroke" Value="{DynamicResource Afs.BadInk}" /></Style>
     <Style Selector="Border.chk">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="14,12" />
     </Style>
     <Style Selector="Border.step">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusBox}" />
       <Setter Property="Padding" Value="16,14" />
     </Style>
     <!-- Caminho na BIOS (.path): fonte mono, cor de destaque, fundo da página -->

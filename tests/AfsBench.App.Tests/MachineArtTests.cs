@@ -157,14 +157,22 @@ public class MachineArtTests
         app.Resources.MergedDictionaries.Add(tema);
         var sombras = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Sombras.axaml") };
         app.Resources.MergedDictionaries.Add(sombras);
+        var skin = new ResourceInclude(new Uri("avares://AfsBench/")) { Source = new Uri("avares://AfsBench/Theme/Skin.axaml") };
+        app.Resources.MergedDictionaries.Add(skin);
         var variante = app.RequestedThemeVariant;
         try
         {
+            AfsBench.App.Theme.SkinManager.Apply("padrao");
             AfsBench.App.Theme.ThemeManager.Apply("noite", "escuro", systemIsLight: false);
             desenhar();
         }
         finally
         {
+            // Volta à skin padrão e tira as chaves "Skin.*" que a troca de skin pôs no Application.
+            AfsBench.App.Theme.SkinManager.Apply("padrao");
+            foreach (var chave in app.Resources.Keys.OfType<string>().Where(k => k.StartsWith("Skin.", StringComparison.Ordinal)).ToList())
+                app.Resources.Remove(chave);
+            app.Resources.MergedDictionaries.Remove(skin);
             app.Resources.MergedDictionaries.Remove(tema);
             app.Resources.MergedDictionaries.Remove(sombras);
             foreach (var kv in falsas) app.Resources[kv.Key] = kv.Value;

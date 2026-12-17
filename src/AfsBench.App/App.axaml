@@ -10,6 +10,7 @@
         <ResourceInclude Source="avares://AfsBench/Theme/Tintas.axaml" />
         <ResourceInclude Source="avares://AfsBench/Theme/Icons.axaml" />
         <ResourceInclude Source="avares://AfsBench/Theme/Sombras.axaml" />
+        <ResourceInclude Source="avares://AfsBench/Theme/Skin.axaml" />
         <ResourceInclude Source="avares://AfsBench/Controls/Tile.axaml" />
         <ResourceInclude Source="avares://AfsBench/Controls/Drawer.axaml" />
       </ResourceDictionary.MergedDictionaries>

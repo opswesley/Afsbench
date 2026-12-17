@@ -16,12 +16,18 @@ public sealed record AppSettings
     /// <summary>Ambientes de cor do visual (o padrão é o primeiro).</summary>
     public static readonly IReadOnlyList<string> Ambientes = ["noite", "cobre", "vidro", "papel", "blocos", "areia", "floresta", "rosaneon", "oceano", "vinhoeouro", "pretopuro", "ultravioleta", "personalizado"];
 
+    /// <summary>Skins (jeito e forma do visual, independente da cor); o padrão é o primeiro.</summary>
+    public static readonly IReadOnlyList<string> Skins = ["padrao", "reto", "macio", "contorno"];
+
     public int MonitoringIntervalMs { get; init; } = 1000;
     /// <summary>Modo: "escuro", "claro" ou "sistema" (igual ao Windows).</summary>
     public string Theme { get; init; } = "escuro";
 
     /// <summary>Ambiente de cor escolhido, um dos <see cref="Ambientes"/>.</summary>
     public string Ambiente { get; init; } = "noite";
+
+    /// <summary>Skin escolhida, uma das <see cref="Skins"/>: muda a forma (cantos, linhas, sombras), não as cores.</summary>
+    public string Skin { get; init; } = "padrao";
 
     /// <summary>Cores do ambiente "personalizado", escolhidas à mão em Aparência.</summary>
     public CustomTheme CustomTheme { get; init; } = CustomTheme.Default;
@@ -114,6 +120,7 @@ public sealed record AppSettings
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),
         Theme = Themes.Contains(Theme) ? Theme : "escuro",
         Ambiente = Ambientes.Contains(Ambiente) ? Ambiente : "noite",
+        Skin = Skins.Contains(Skin) ? Skin : "padrao",
         CustomTheme = (CustomTheme ?? CustomTheme.Default).Normalize(),
         EstimateView = EstimateViews.Contains(EstimateView) ? EstimateView : "capas",
         ProtectedComponentIds = (ProtectedComponentIds ?? [])

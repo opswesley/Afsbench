@@ -13,9 +13,12 @@
     </Style>
     <!-- Cartão da peça (.pc): canto 18, padding 14,16 -->
     <Style Selector="Border.pc">
-      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="Padding" Value="16,14" />
+      <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCard}" />
+      <Setter Property="Padding" Value="{DynamicResource Skin.PadCardM}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
     </Style>
     <Style Selector="TextBlock.small">
       <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
@@ -30,7 +33,7 @@
       <Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.pname">
-      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="{DynamicResource Skin.TitleWeight}" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.model">
       <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />

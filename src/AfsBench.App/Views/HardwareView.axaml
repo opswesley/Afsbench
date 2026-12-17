@@ -15,9 +15,12 @@
     </Style>
     <!-- Cartão da peça (.fc): canto 18, padding 12,16 -->
     <Style Selector="Border.fc">
-      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-      <Setter Property="CornerRadius" Value="18" />
-      <Setter Property="Padding" Value="16,12" />
+      <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+      <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCard}" />
+      <Setter Property="Padding" Value="{DynamicResource Skin.PadCardS}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+      <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
     </Style>
     <Style Selector="TextBlock.small">
       <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
@@ -26,7 +29,7 @@
       <Setter Property="Foreground" Value="{DynamicResource Afs.Warn}" />
     </Style>
     <Style Selector="TextBlock.pname">
-      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="{DynamicResource Skin.TitleWeight}" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
     <!-- Título de cada parte da ficha (.sec) -->

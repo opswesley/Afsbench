@@ -433,6 +433,7 @@ public partial class App
                     settingsStore.Save(settingsStore.Load() with
                     {
                         Ambiente = chosen.Ambiente,
+                        Skin = chosen.Skin,
                         CustomTheme = chosen.CustomTheme,
                         Theme = chosen.Theme,
                         MonitoringIntervalMs = chosen.MonitoringIntervalMs,
@@ -445,12 +446,14 @@ public partial class App
                         ProtectedComponentIds = chosen.ProtectedComponentIds,
                     });
                     AfsBench.App.Theme.Ambientes.Custom = chosen.CustomTheme;
+                    AfsBench.App.Theme.SkinManager.Apply(chosen.Skin);
                     AfsBench.App.Theme.ThemeManager.Apply(chosen.Ambiente, chosen.Theme, SystemIsLight());
                     games.RefreshKeys();
                 })
             {
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,
+                SkinPreview = AfsBench.App.Theme.SkinManager.Apply,
                 ComponentName = id => hardware.Inventory?.Gpus.FirstOrDefault(g => g.PnpDeviceId == id)?.Name,
             },
         };

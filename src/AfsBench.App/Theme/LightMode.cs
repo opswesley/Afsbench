@@ -29,13 +29,8 @@ public static class LightMode
         IsOn = on;
         if (Application.Current is { } app)
         {
-            foreach (var key in ShadowKeys)
-            {
-                if (on)
-                    app.Resources[key] = default(Avalonia.Media.BoxShadows);
-                else
-                    app.Resources.Remove(key);
-            }
+            // Sombras: nenhuma no modo leve; fora dele, as da skin em uso (a "Padrão" volta às de Theme/Sombras.axaml).
+            SkinManager.ApplyShadows(app);
             if (app.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
                 foreach (var window in desktop.Windows)
                     SetClass(window, on);

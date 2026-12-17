@@ -8,7 +8,7 @@
   <!-- Texto -->
   <Style Selector="TextBlock.rh1">
     <Setter Property="FontSize" Value="22" />
-    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="FontWeight" Value="{DynamicResource Skin.TitleWeight}" />
     <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
   </Style>
   <Style Selector="TextBlock.small">
@@ -22,19 +22,22 @@
 
   <!-- Cartões e campos -->
   <Style Selector="Border.rcard">
-    <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-    <Setter Property="CornerRadius" Value="18" />
-    <Setter Property="Padding" Value="18,16" />
-  </Style>
+    <Setter Property="Background" Value="{DynamicResource Skin.CardBg}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusCard}" />
+    <Setter Property="Padding" Value="{DynamicResource Skin.PadCard}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Skin.CardBorder}" />
+    <Setter Property="BorderThickness" Value="{DynamicResource Skin.CardBorderWidth}" />
+    <Setter Property="BoxShadow" Value="{DynamicResource Skin.CardShadow}" />
+    </Style>
   <Style Selector="Border.field">
     <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
   </Style>
 
   <!-- Botões: .btn (padding 16,10, canto 12, peso 600) -->
   <Style Selector="Button.rprimary, Button.soft, Button.rdanger">
     <Setter Property="Padding" Value="16,10" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
     <Setter Property="FontWeight" Value="SemiBold" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -138,7 +141,7 @@
   <!-- Abas em pílula (.subtabs): trilho Afs.Card, canto 12, espaço 4; aba ativa com fundo Afs.Text e texto Afs.Bg -->
   <Style Selector="ListBox.pills">
     <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
-    <Setter Property="CornerRadius" Value="12" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
     <Setter Property="Padding" Value="4" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="ItemsPanel">
@@ -149,7 +152,7 @@
   </Style>
   <Style Selector="ListBox.pills ListBoxItem">
     <Setter Property="Padding" Value="14,7" />
-    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusInner}" />
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
     <Setter Property="FontWeight" Value="Medium" />
@@ -174,7 +177,7 @@
     </Style.Resources>
     <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="11,8" /><Setter Property="MinHeight" Value="40" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" /><Setter Property="Padding" Value="11,8" /><Setter Property="MinHeight" Value="40" />
     <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" /><Setter Property="VerticalContentAlignment" Value="Center" />
   </Style>
   <Style Selector="TextBox /template/ Border#PART_BorderElement, TextBox:pointerover /template/ Border#PART_BorderElement">
@@ -193,7 +196,7 @@
   <Style Selector="AutoCompleteBox">
     <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="BorderThickness" Value="1" />
     <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="CornerRadius" Value="10" /><Setter Property="Padding" Value="11,8" /><Setter Property="MinHeight" Value="40" />
+    <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" /><Setter Property="Padding" Value="11,8" /><Setter Property="MinHeight" Value="40" />
     <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
   </Style>
 </Styles>

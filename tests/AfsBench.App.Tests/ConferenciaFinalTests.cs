@@ -154,10 +154,10 @@ public sealed partial class ConferenciaFinalTests
         return m;
     }
 
-    private static ShellView NovoShell(Mundo m, int w, int h, bool admin)
+    private static ShellView NovoShell(Mundo m, int w, int h, bool admin, Func<SettingsPanelViewModel>? configuracoes = null)
     {
         var shell = new ShellViewModel(() => admin, m.Hw, m.Sensores, null, m.Testes, m.Memoria, m.Jogos, m.Bench, m.Otimizacao, m.Inicio, m.Gpu,
-            m.Rede, m.Bateria, m.Programas, m.Biblioteca, m.Resultados, m.Estimativa, m.Drivers, m.Oc);
+            m.Rede, m.Bateria, m.Programas, m.Biblioteca, m.Resultados, m.Estimativa, m.Drivers, m.Oc) { MakeSettings = configuracoes };
         var janela = new ShellView { Width = w, Height = h, DataContext = shell };
         janela.Resources["Afs.Font"] = new FontFamily("avares://AfsBench/Assets/Fonts#Onest");
         janela.DataTemplates.Add(new FuncDataTemplate<HardwareViewModel>((_, _) => new HardwareView()));

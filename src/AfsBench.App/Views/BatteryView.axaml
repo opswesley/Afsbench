@@ -30,7 +30,7 @@
       <Setter Property="Stroke" Value="{DynamicResource Afs.Text}" />
     </Style>
     <Style Selector="TextBlock.pname">
-      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="{DynamicResource Skin.TitleWeight}" /><Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.model">
       <Setter Property="FontSize" Value="11.5" /><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" />
@@ -38,7 +38,7 @@
     </Style>
     <!-- Quadro de um número: título pequeno, valor grande e uma linha de explicação -->
     <Style Selector="Border.stat">
-      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" /><Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControl}" />
       <Setter Property="Padding" Value="14,12" />
     </Style>
     <Style Selector="Border.stat > StackPanel">
