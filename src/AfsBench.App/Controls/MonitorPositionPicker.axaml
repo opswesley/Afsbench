@@ -1,0 +1,50 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="AfsBench.App.Controls.MonitorPositionPicker"
+             Width="220" Height="166" Focusable="True" FocusAdorner="{x:Null}" Cursor="Arrow">
+  <!-- Monitor desenhado com 8 pontos clicáveis (como no FRAPS). Só cores do tema (Afs.*); sem sombra, sem efeito e sem
+       transição, então o modo leve não precisa de tratamento à parte. -->
+  <UserControl.Styles>
+    <Style Selector="Border.ponto">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Card}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Border.ponto:pointerover">
+      <Setter Property="Background" Value="{DynamicResource Afs.Line}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Border.ponto.foco">
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Border.ponto.sel">
+      <Setter Property="Background" Value="{DynamicResource Afs.AccentA}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+    </Style>
+    <Style Selector="Border.ponto.sel.foco">
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.Text}" />
+    </Style>
+    <Style Selector="Border.ponto > StackPanel > Border">
+      <Setter Property="Height" Value="3" />
+      <Setter Property="CornerRadius" Value="1.5" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Muted}" />
+    </Style>
+    <Style Selector="Border.ponto.sel > StackPanel > Border">
+      <Setter Property="Background" Value="{DynamicResource Afs.Bg}" />
+    </Style>
+  </UserControl.Styles>
+  <Canvas>
+    <Border Canvas.Left="0" Canvas.Top="0" Width="220" Height="124" CornerRadius="12" BorderThickness="2"
+            Background="{DynamicResource Afs.Card}" BorderBrush="{DynamicResource Afs.Line}" />
+    <Border Canvas.Left="14" Canvas.Top="8" Width="192" Height="108" CornerRadius="5" Background="{DynamicResource Afs.Bg}" />
+    <Border Canvas.Left="100" Canvas.Top="124" Width="20" Height="9" Background="{DynamicResource Afs.Line}" />
+    <Border Canvas.Left="74" Canvas.Top="132" Width="72" Height="7" CornerRadius="3.5" Background="{DynamicResource Afs.Line}" />
+    <Canvas Name="Pontos" />
+    <TextBlock Name="Legenda" Canvas.Left="0" Canvas.Top="146" Width="220" TextAlignment="Center" FontSize="12.5"
+               TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Afs.Muted}" FontFamily="{DynamicResource Afs.Font}" />
+  </Canvas>
+</UserControl>

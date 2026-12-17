@@ -48,6 +48,26 @@ public sealed class AppSettingsTests
         Assert.Equal(FanMode.Automatico, o.Fans);
     }
 
+    [Theory]
+    [InlineData(6, OverlayCorner.MeioEsquerdo)]
+    [InlineData(7, OverlayCorner.MeioDireito)]
+    [InlineData(4, OverlayCorner.TopoCentro)]
+    [InlineData(8, OverlayCorner.SuperiorDireito)]
+    [InlineData(-1, OverlayCorner.SuperiorDireito)]
+    public void Overlay_Corner_ArquivoAntigoEValoresDesconhecidos(int salvo, OverlayCorner esperado)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "afsbench-corner", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var paths = new AfsBench.Core.Storage.AppPaths(root);
+            var store = new SettingsStore(paths);
+            store.Save(new AppSettings().Normalize());
+            File.WriteAllText(paths.SettingsFile, "{\"Overlay\":{\"Corner\":" + salvo + "}}");
+            Assert.Equal(esperado, store.Load().Overlay.Corner);
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
     [Fact]
     public void Normalize_FpsEsperado_PadraoCapasEInvalidoVoltaParaCapas()
     {

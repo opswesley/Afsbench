@@ -14,6 +14,8 @@ public sealed class OverlayPlacementTests
     [InlineData(OverlayCorner.InferiorDireito, 1496, 716)]
     [InlineData(OverlayCorner.TopoCentro, 760, 24)]
     [InlineData(OverlayCorner.BaseCentro, 760, 716)]
+    [InlineData(OverlayCorner.MeioEsquerdo, 24, 370)]
+    [InlineData(OverlayCorner.MeioDireito, 1496, 370)]
     public void Corners(OverlayCorner corner, int x, int y) =>
         Assert.Equal((x, y), OverlayPlacement.Position(Area, 400, 300, corner));
 

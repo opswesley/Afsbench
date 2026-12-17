@@ -146,6 +146,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         new(OverlayCorner.SuperiorEsquerdo, "Canto superior esquerdo"), new(OverlayCorner.SuperiorDireito, "Canto superior direito"),
         new(OverlayCorner.InferiorEsquerdo, "Canto inferior esquerdo"), new(OverlayCorner.InferiorDireito, "Canto inferior direito"),
         new(OverlayCorner.TopoCentro, "Topo, no centro"), new(OverlayCorner.BaseCentro, "Embaixo, no centro"),
+        new(OverlayCorner.MeioEsquerdo, "Meio, na esquerda"), new(OverlayCorner.MeioDireito, "Meio, na direita"),
     ];
     public IReadOnlyList<Choice> FanModes { get; } =
         [new(FanMode.Automatico, "Automático (pelo sensor da placa)"), new(FanMode.Manual, "Manual (placa sem sensor)"), new(FanMode.Desligado, "Desligado (placa parada)")];

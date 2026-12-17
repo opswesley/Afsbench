@@ -245,6 +245,9 @@ public sealed class GamesViewTests
         janela.UpdateLayout();
         Dispatcher.UIThread.RunJobs();
         janela.UpdateLayout();
+        // O monitor das posições cabe inteiro na tela, com os 8 pontos.
+        var seletor = Assert.Single(view.GetVisualDescendants().OfType<MonitorPositionPicker>());
+        Assert.Equal(8, seletor.Spots.Count);
         // A galeria inteira (31 modelos), um só escolhido.
         Assert.Equal(31, view.GetVisualDescendants().OfType<AfsBench.App.Overlay.OverlayThumb>().Count());
         Assert.Single(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("mc") && b.Classes.Contains("sel"));

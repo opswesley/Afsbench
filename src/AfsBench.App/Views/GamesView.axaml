@@ -393,7 +393,7 @@
           <Border Grid.Column="1" Classes="pc" Padding="20,18">
             <StackPanel Spacing="14">
               <TextBlock Text="Cor, posição e tamanho" FontSize="16" FontWeight="Bold" />
-              <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" ColumnSpacing="14">
+              <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12" ColumnSpacing="14">
                 <TextBlock Classes="lb" Text="Cor" VerticalAlignment="Center" />
                 <ItemsControl Grid.Column="1" ItemsSource="{Binding Accents}" VerticalAlignment="Center">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -404,22 +404,23 @@
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Grid.Column="2" Classes="lb" Text="Posição" VerticalAlignment="Center" />
-                <ComboBox Grid.Column="3" ItemsSource="{Binding Corners}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
-                          SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Corner}" HorizontalAlignment="Stretch" />
+                <StackPanel Grid.Column="2" Grid.RowSpan="2" Spacing="8">
+                  <TextBlock Classes="lb" Text="Posição" />
+                  <c:MonitorPositionPicker Value="{Binding Corner, Mode=TwoWay}" HorizontalAlignment="Left" />
+                </StackPanel>
 
                 <TextBlock Grid.Row="1" Classes="lb" Text="Tamanho" VerticalAlignment="Center" />
-                <Grid Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="10">
                   <Slider Minimum="0.5" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding OverlayScale}" />
                   <TextBlock Grid.Column="1" Classes="num" VerticalAlignment="Center" Text="{Binding OverlayScale, StringFormat='{}{0:0.0}x'}" />
                 </Grid>
 
                 <TextBlock Grid.Row="2" Classes="lb" Text="Ventoinhas" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
+                <ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" ItemsSource="{Binding FanModes}" DisplayMemberBinding="{Binding Name, x:DataType=vm:Choice}"
                           SelectedValueBinding="{Binding Value, x:DataType=vm:Choice}" SelectedValue="{Binding Fans}" HorizontalAlignment="Stretch" />
 
                 <TextBlock Grid.Row="3" Classes="lb" Text="Velocidade manual" VerticalAlignment="Center" IsEnabled="{Binding ManualFanEnabled}" />
-                <Slider Name="ManualFan" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
+                <Slider Name="ManualFan" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True"
                         Value="{Binding ManualFanPercent}" IsEnabled="{Binding ManualFanEnabled}" />
               </Grid>
             </StackPanel>

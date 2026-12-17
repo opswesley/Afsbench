@@ -4,7 +4,8 @@ namespace AfsBench.Core.Settings;
 
 public enum FanMode { Automatico, Manual, Desligado }
 
-public enum OverlayCorner { SuperiorEsquerdo, SuperiorDireito, InferiorEsquerdo, InferiorDireito, TopoCentro, BaseCentro }
+// Os valores novos ficam no fim: o settings.json guarda o número, então os antigos continuam valendo.
+public enum OverlayCorner { SuperiorEsquerdo, SuperiorDireito, InferiorEsquerdo, InferiorDireito, TopoCentro, BaseCentro, MeioEsquerdo, MeioDireito }
 
 public sealed partial record OverlaySettings
 {

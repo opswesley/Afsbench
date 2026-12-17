@@ -16,6 +16,7 @@ public static class OverlayPlacement
         var center = workArea.X + (workArea.Width - width) / 2;
         var top = workArea.Y + margin;
         var bottom = workArea.Y + workArea.Height - margin - height;
+        var middle = workArea.Y + (workArea.Height - height) / 2;
 
         var (x, y) = corner switch
         {
@@ -24,6 +25,8 @@ public static class OverlayPlacement
             OverlayCorner.InferiorEsquerdo => (left, bottom),
             OverlayCorner.InferiorDireito => (right, bottom),
             OverlayCorner.TopoCentro => (center, top),
+            OverlayCorner.MeioEsquerdo => (left, middle),
+            OverlayCorner.MeioDireito => (right, middle),
             _ => (center, bottom),
         };
         // Nunca sai da área: se não couber com margem, encosta na borda.
