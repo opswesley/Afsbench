@@ -9,7 +9,7 @@
         Icon="/Assets/afsbench.ico"
         Width="1400" Height="900" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource Afs.Bg}"
+        Background="{DynamicResource Skin.WindowBg}"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="44">
   <Window.Styles>

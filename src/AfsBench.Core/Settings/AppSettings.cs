@@ -17,7 +17,7 @@ public sealed record AppSettings
     public static readonly IReadOnlyList<string> Ambientes = ["noite", "cobre", "vidro", "papel", "blocos", "areia", "floresta", "rosaneon", "oceano", "vinhoeouro", "pretopuro", "ultravioleta", "personalizado"];
 
     /// <summary>Skins (jeito e forma do visual, independente da cor); o padrão é o primeiro.</summary>
-    public static readonly IReadOnlyList<string> Skins = ["padrao", "reto", "macio", "contorno"];
+    public static readonly IReadOnlyList<string> Skins = ["padrao", "reto", "macio", "contorno", "vidro"];
 
     public int MonitoringIntervalMs { get; init; } = 1000;
     /// <summary>Modo: "escuro", "claro" ou "sistema" (igual ao Windows).</summary>

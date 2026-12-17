@@ -31,6 +31,7 @@ public static class LightMode
         {
             // Sombras: nenhuma no modo leve; fora dele, as da skin em uso (a "Padrão" volta às de Theme/Sombras.axaml).
             SkinManager.ApplyShadows(app);
+            SkinManager.RefreshWindows(app); // a skin Vidro perde (ou volta a ter) a transparência
             if (app.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
                 foreach (var window in desktop.Windows)
                     SetClass(window, on);

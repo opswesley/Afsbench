@@ -52,9 +52,9 @@ public sealed partial class ConferenciaFinalTests
         SemFalhas(falhas);
     }), TestContext.Current.CancellationToken);
 
-    // Início, Hardware, Testes e Jogos nas quatro skins, em um tema escuro e um claro (PNGs em art/skins só com AFSBENCH_SAVEART=1).
+    // Início, Hardware, Testes e Jogos nas cinco skins, em um tema escuro e um claro (PNGs em art/skins só com AFSBENCH_SAVEART=1).
     [Fact]
-    public Task Skins_QuatroTelas_NasQuatroSkins_SalvaPngs() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    public Task Skins_QuatroTelas_NasCincoSkins_SalvaPngs() => TileTests.Sessao.Dispatch(() => ComRework(() =>
     {
         if (Environment.GetEnvironmentVariable("AFSBENCH_SAVEART") != "1")
             return;
@@ -95,6 +95,63 @@ public sealed partial class ConferenciaFinalTests
         }
     }), TestContext.Current.CancellationToken);
 
+    // A skin Vidro: o desfoque só existe numa janela de verdade, então aqui a janela (com a película e os cartões translúcidos de verdade)
+    // é desenhada sobre um fundo colorido, sem desfoque (PNGs em art/vidro só com AFSBENCH_SAVEART=1).
+    [Fact]
+    public Task Vidro_QuatroTelas_SobreFundoColorido_SalvaPngs() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        if (Environment.GetEnvironmentVariable("AFSBENCH_SAVEART") != "1")
+            return;
+        using var mundo = NovoMundo(semLeitura: false);
+        try
+        {
+            foreach (var (ambiente, modo) in TemasDaSkin)
+            {
+                SkinManager.Apply("vidro");
+                ThemeManager.Apply(ambiente, modo, systemIsLight: false);
+                var janela = NovoShell(mundo, 1600, 900, admin: true);
+                try
+                {
+                    VidroJanela.SimularSuporte(true); // o teste não tem desfoque de sistema, mas mostra a película e os cartões translúcidos
+                    var shell = (ShellViewModel)janela.DataContext!;
+                    foreach (var (area, aba, tela) in new[] { ("Início", "Início", "inicio"), ("Hardware", "Peças", "hardware"), ("Testes", "Ao vivo", "testes"), ("Jogos", "Agora", "jogos") })
+                    {
+                        shell.SelectedArea = shell.Areas.First(a => a.Title == area);
+                        shell.SelectedTab = shell.SelectedArea.Tabs.First(t => t.Title == aba);
+                        Atualizar(janela);
+                        var (janelaBmp, _) = MachineArtTests.Renderizar(janela, 1600, 900);
+                        var composto = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(1600, 900), new Vector(96, 96));
+                        using (var ctx = composto.CreateDrawingContext())
+                        {
+                            // Um "papel de parede" bem colorido atrás, como o desktop que o desfoque mostraria.
+                            var fundo = new LinearGradientBrush
+                            {
+                                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                                GradientStops = [new(Color.Parse("#ff3d81"), 0), new(Color.Parse("#ffb347"), 0.3), new(Color.Parse("#3ed6ff"), 0.65), new(Color.Parse("#7a4dff"), 1)],
+                            };
+                            ctx.DrawRectangle(fundo, null, new Rect(0, 0, 1600, 900));
+                            ctx.DrawImage(janelaBmp, new Rect(0, 0, 1600, 900));
+                        }
+                        MachineArtTests.Salvar(composto, $"vidro/vidro-{ambiente}-{tela}");
+                        composto.Dispose();
+                        janelaBmp.Dispose();
+                    }
+                }
+                finally
+                {
+                    janela.Close();
+                    Dispatcher_Run();
+                }
+            }
+        }
+        finally
+        {
+            VidroJanela.SimularSuporte(true);
+            SkinManager.Apply("padrao");
+            ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+        }
+    }), TestContext.Current.CancellationToken);
+
     // O painel de Ajustes (Aparência) rolado até as skins, com a skin Macio escolhida (PNG só com AFSBENCH_SAVEART=1).
     [Fact]
     public Task Skins_PainelDeAparencia_MostraOsCartoesDeSkin() => TileTests.Sessao.Dispatch(() => ComRework(() =>
@@ -119,7 +176,7 @@ public sealed partial class ConferenciaFinalTests
             var (bmp, _) = MachineArtTests.Renderizar(janela, 1600, 900);
             MachineArtTests.Salvar(bmp, "skins/painel-aparencia-macio");
             bmp.Dispose();
-            Assert.Equal(4, janela.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("thm") && b.DataContext is SkinCard));
+            Assert.Equal(5, janela.GetVisualDescendants().OfType<Button>().Count(b => b.Classes.Contains("thm") && b.DataContext is SkinCard));
         }
         finally
         {
@@ -133,11 +190,11 @@ public sealed partial class ConferenciaFinalTests
 public sealed class SkinManagerTests
 {
     [Fact]
-    public void Skins_SaoQuatro_ComOsIdsDasConfiguracoes()
+    public void Skins_SaoCinco_ComOsIdsDasConfiguracoes()
     {
-        Assert.Equal(["padrao", "reto", "macio", "contorno"], Skins.All.Select(s => s.Id));
+        Assert.Equal(["padrao", "reto", "macio", "contorno", "vidro"], Skins.All.Select(s => s.Id));
         Assert.Equal(AppSettings.Skins, Skins.All.Select(s => s.Id));
-        Assert.Equal(["Padrão", "Reto", "Macio", "Contorno"], Skins.All.Select(s => s.Name));
+        Assert.Equal(["Padrão", "Reto", "Macio", "Contorno", "Vidro"], Skins.All.Select(s => s.Name));
         Assert.Same(Skins.Padrao, Skins.Get("nao-existe"));
         Assert.Same(Skins.Padrao, Skins.Get(null));
     }
@@ -239,7 +296,7 @@ public sealed class SkinManagerTests
         var previews = new List<string>();
         var saved = new List<AppSettings>();
         var vm = new SettingsPanelViewModel(new AppSettings { Skin = "reto" }, (_, _) => { }, saved.Add) { SkinPreview = previews.Add };
-        Assert.Equal(4, vm.SkinCards.Count);
+        Assert.Equal(5, vm.SkinCards.Count);
         Assert.True(vm.SkinCards.Single(c => c.Id == "reto").IsInUse);
         Assert.False(vm.IsPreview);
         vm.ChooseSkin("macio");

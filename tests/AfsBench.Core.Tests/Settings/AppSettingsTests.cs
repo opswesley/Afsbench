@@ -72,7 +72,7 @@ public sealed class AppSettingsTests
     public void Normalize_SkinInvalida_VoltaParaPadrao_ERoundTrip()
     {
         Assert.Equal("padrao", new AppSettings().Skin);
-        Assert.Equal(["padrao", "reto", "macio", "contorno"], AppSettings.Skins);
+        Assert.Equal(["padrao", "reto", "macio", "contorno", "vidro"], AppSettings.Skins);
         Assert.Equal("padrao", new AppSettings { Skin = "futurista" }.Normalize().Skin);
         Assert.Equal("padrao", new AppSettings { Skin = null! }.Normalize().Skin);
         foreach (var id in AppSettings.Skins)

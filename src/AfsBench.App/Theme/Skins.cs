@@ -12,7 +12,7 @@ public sealed record SkinSpec(string Id, string Name, string Description,
     double BorderWidth, bool BorderIsLine, bool CardFilled,
     Thickness PadCard, Thickness PadCardM, Thickness PadCardS, Thickness PadBig,
     string ShadowCapa, string ShadowGaveta, string ShadowDock, string ShadowPainel, string ShadowCard,
-    FontWeight TitleWeight);
+    FontWeight TitleWeight, bool Glass = false);
 
 /// <summary>As skins do AfsBench. A "Padrão" tem exatamente os valores de Theme/Skin.axaml (o visual de antes das skins).</summary>
 public static class Skins
@@ -44,7 +44,19 @@ public static class Skins
         None, None, None, None, None,
         FontWeight.ExtraBold);
 
-    public static IReadOnlyList<SkinSpec> All { get; } = [Padrao, Reto, Macio, Contorno];
+    /// <summary>Opacidade (0 a 1) da película de cor da janela na skin Vidro. 0,85 é o menor valor em que o texto fraco passa no teste de contraste do pior caso (desktop todo branco ou todo preto) nos 13 ambientes.</summary>
+    public const double VidroJanelaAlpha = 0.85;
+    /// <summary>Opacidade (0 a 1) dos cartões da skin Vidro, por cima da película da janela.</summary>
+    public const double VidroCartaoAlpha = 0.55;
+
+    public static readonly SkinSpec Vidro = new("vidro", "Vidro",
+        "Janela transparente com um leve desfoque e cartões de vidro. Precisa de Windows 11. Com o Modo leve ligado fica sem transparência.",
+        26, 20, 20, 18, 14, 12, 10, 1, true, true,
+        new(18, 16), new(16, 14), new(16, 12), new(26, 22),
+        None, None, None, None, None,
+        FontWeight.Bold, Glass: true);
+
+    public static IReadOnlyList<SkinSpec> All { get; } = [Padrao, Reto, Macio, Contorno, Vidro];
 
     /// <summary>A skin do id; id desconhecido cai na "Padrão".</summary>
     public static SkinSpec Get(string? id) => All.FirstOrDefault(s => s.Id == id) ?? Padrao;

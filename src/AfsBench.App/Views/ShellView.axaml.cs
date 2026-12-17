@@ -6,7 +6,11 @@ namespace AfsBench.App.Views;
 
 public partial class ShellView : Window
 {
-    public ShellView() => InitializeComponent();
+    public ShellView()
+    {
+        InitializeComponent();
+        AfsBench.App.Theme.VidroJanela.Registrar(this);
+    }
 
     // Como administrador, a barra de tarefas mostrava o ícone genérico de janela no lugar do "A".
     protected override void OnOpened(EventArgs e)
