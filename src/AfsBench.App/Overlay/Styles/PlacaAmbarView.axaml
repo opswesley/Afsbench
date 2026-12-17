@@ -1,11 +1,44 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.PlacaAmbarView" x:DataType="vm:OverlayViewModel">
-  <!-- Placa neutra âmbar (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PLACA NEUTRA ÂMBAR" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.PlacaAmbarView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Placa neutra âmbar: grafite com detalhe âmbar para qualquer placa; FPS ao lado dos números e, no rodapé, histórico de 30 s da temperatura e a ventoinha. -->
+  <UserControl.Styles>
+    <Style Selector="StackPanel.st TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="0.8" /><Setter Property="Foreground" Value="#9A9AA2" /></Style>
+    <Style Selector="StackPanel.st TextBlock.v"><Setter Property="FontSize" Value="21" /><Setter Property="LineHeight" Value="25" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="TextBlock.ex"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#C9C9CF" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </UserControl.Styles>
+  <Border Width="500" Background="#E0181A1A" CornerRadius="14" Padding="16,10,16,10" BoxShadow="0 10 28 0 #80000000">
+    <StackPanel>
+      <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+        <StackPanel VerticalAlignment="Center" MinWidth="110" Margin="0,0,16,0">
+          <TextBlock FontSize="66" LineHeight="66" FontWeight="ExtraBold" Foreground="#FFB300" Text="{Binding Fps}" />
+          <TextBlock FontSize="14" FontWeight="Bold" LetterSpacing="3" Foreground="#C9C9CF" Text="FPS" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock FontSize="16" FontWeight="ExtraBold" LetterSpacing="0.8" Foreground="#C9C9CF" Margin="0,0,0,4" TextTrimming="CharacterEllipsis" Text="{Binding GpuName}" />
+          <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="14">
+            <StackPanel Classes="st"><TextBlock Classes="k" Text="TEMP" /><TextBlock Name="VTemp" Classes="v" TextTrimming="CharacterEllipsis" Text="-" /></StackPanel>
+            <StackPanel Grid.Column="1" Classes="st"><TextBlock Classes="k" Text="USO" /><TextBlock Name="VUso" Classes="v" TextTrimming="CharacterEllipsis" Text="-" /></StackPanel>
+            <StackPanel Grid.Column="2" Classes="st"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Name="VConsumo" Classes="v" TextTrimming="CharacterEllipsis" Text="-" /></StackPanel>
+            <StackPanel Grid.Column="3" Classes="st"><TextBlock Classes="k" Text="VRAM" /><TextBlock Name="VVram" Classes="v" TextTrimming="CharacterEllipsis" Text="-" /></StackPanel>
+          </Grid>
+        </StackPanel>
+      </Grid>
+      <!-- Rodapé: ventoinha e histórico de 30 s da temperatura -->
+      <Border Margin="0,8,0,0" Padding="0,8,0,0" BorderBrush="#1AFFFFFF" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Name="Ventoinha" Classes="ex" Foreground="#9A9AA2" VerticalAlignment="Center" Text="" />
+          <l:TendenciasLinha Grid.Column="1" Width="230" Height="28" Margin="12,0,0,0" Stroke="#FFB300" MinSpan="10" Values="{Binding GpuTempHistory}" />
+        </Grid>
+      </Border>
+      <!-- Linhas opcionais: somem inteiras (sem vão) quando desligadas -->
+      <Grid Name="LinhaJogo" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+        <TextBlock Name="GameName" Classes="ex" VerticalAlignment="Center" Text="{Binding GameTitle}" />
+        <TextBlock Name="Logo" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" Text="AFS BENCH" />
+      </Grid>
+      <TextBlock Name="GraphicsNote" Classes="ex" Margin="0,6,0,0" TextWrapping="Wrap" MaxLines="2" Text="{Binding GraphicsNote}" />
+      <TextBlock Name="Recording" Classes="ex" Margin="0,6,0,0" Foreground="White" FontWeight="Bold" Text="" />
     </StackPanel>
   </Border>
 </UserControl>
