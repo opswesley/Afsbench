@@ -1,11 +1,44 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:s="using:AfsBench.App.Overlay.Styles"
              x:Class="AfsBench.App.Overlay.Styles.PlacarFpsView" x:DataType="vm:OverlayViewModel">
-  <!-- 36. Placar de FPS (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PLACAR DE FPS" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+  <!-- 36. Placar de FPS: verde, FPS grande, média e 1% low ao lado e uma régua do mínimo ao máximo -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.pf">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.pf.d"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#8FB59A" /></Style>
+  </UserControl.Styles>
+  <Border Width="390" Background="#E00A120E" BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="16" Padding="18,12,18,14" BoxShadow="0 10 28 0 #73000000">
+    <StackPanel>
+      <Grid x:Name="Cabecalho" ColumnDefinitions="Auto,*" Margin="0,0,0,8">
+        <TextBlock x:Name="Logo" Classes="pf" FontSize="13" FontWeight="ExtraBold" LetterSpacing="3" Foreground="{Binding Accent}" Text="AFS BENCH" VerticalAlignment="Center" />
+        <TextBlock x:Name="NomeJogo" Grid.Column="1" Classes="pf" FontSize="13" FontWeight="SemiBold" LetterSpacing="1" Foreground="#CFE3D6" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" Margin="12,0,0,0" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+          <Border Width="14" Height="14" CornerRadius="7" Background="#69DB7C" BoxShadow="0 0 10 0 #69DB7C" VerticalAlignment="Center" />
+          <TextBlock Classes="pf" FontSize="22" FontWeight="ExtraBold" LetterSpacing="2" Foreground="#69DB7C" Text="FPS" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock x:Name="Rec" Grid.Column="1" Classes="pf" FontSize="14" FontWeight="ExtraBold" LetterSpacing="1" Foreground="#FF6B6B" VerticalAlignment="Center" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+          <TextBlock Classes="pf" FontSize="62" FontWeight="ExtraBold" LineHeight="62" Text="{Binding Fps}" />
+          <TextBlock Classes="pf d" Margin="6,0,0,6" Text="FPS" VerticalAlignment="Bottom" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,4">
+          <TextBlock Classes="pf" FontSize="16" FontWeight="Bold" Foreground="#CFE3D6" HorizontalAlignment="Right"><Run Text="MÉD " /><Run Text="{Binding Average}" /></TextBlock>
+          <TextBlock Classes="pf" FontSize="16" FontWeight="Bold" Foreground="#CFE3D6" HorizontalAlignment="Right"><Run Text="1% LOW " /><Run Text="{Binding Low}" /></TextBlock>
+        </StackPanel>
+      </Grid>
+      <s:PlacarFpsRegua x:Name="Regua" Margin="0,10,0,4" />
+      <Grid ColumnDefinitions="*,*,*">
+        <TextBlock Classes="pf d"><Run Text="MÍN " /><Run Text="{Binding Min}" Foreground="White" /></TextBlock>
+        <TextBlock Grid.Column="1" Classes="pf d" HorizontalAlignment="Center"><Run Text="MÉD " /><Run Text="{Binding Average}" Foreground="White" /></TextBlock>
+        <TextBlock Grid.Column="2" Classes="pf d" HorizontalAlignment="Right"><Run Text="MÁX " /><Run Text="{Binding Max}" Foreground="White" /></TextBlock>
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>

@@ -1,11 +1,72 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              x:Class="AfsBench.App.Overlay.Styles.DockIconesView" x:DataType="vm:OverlayViewModel">
-  <!-- 38. Dock de ícones (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="DOCK DE ÍCONES" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+  <!-- 38. Dock de ícones: cápsula de vidro fosco embaixo no centro com cinco bolinhas coloridas (GPU, CPU, RAM, ventoinha, FPS) -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.dk">
+      <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+      <Setter Property="FontFeatures" Value="tnum" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="TextBlock.dk.v"><Setter Property="FontSize" Value="23" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LineHeight" Value="24" /></Style>
+    <Style Selector="TextBlock.dk.u"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="1.2" /><Setter Property="Foreground" Value="#E6FFFFFF" /></Style>
+    <Style Selector="Border.bo"><Setter Property="Width" Value="46" /><Setter Property="Height" Value="46" /><Setter Property="CornerRadius" Value="23" /><Setter Property="BoxShadow" Value="0 3 8 0 #59000000" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Viewbox.ic"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="28" /><Setter Property="HorizontalAlignment" Value="Center" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Path.tr"><Setter Property="Stroke" Value="White" /><Setter Property="StrokeThickness" Value="1.4" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" /></Style>
+    <Style Selector="StackPanel.it"><Setter Property="Orientation" Value="Horizontal" /><Setter Property="Spacing" Value="9" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <StackPanel HorizontalAlignment="Center" TextOptions.TextRenderingMode="Antialias">
+    <!-- Legenda opcional (logo e nome do jogo) em cima da cápsula -->
+    <StackPanel x:Name="Legenda" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,0,0,8">
+      <TextBlock x:Name="Logo" Classes="dk" FontSize="13" FontWeight="ExtraBold" LetterSpacing="3" Foreground="{Binding Accent}" Text="AFS BENCH" VerticalAlignment="Center" />
+      <TextBlock x:Name="NomeJogo" Classes="dk" FontSize="13" FontWeight="SemiBold" LetterSpacing="1" Foreground="#E6FFFFFF" MaxWidth="360" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" VerticalAlignment="Center" />
     </StackPanel>
-  </Border>
+    <Border MinHeight="70" CornerRadius="35" Padding="24,0" Background="#59141824" BorderBrush="#8CFFFFFF" BorderThickness="1" BoxShadow="0 8 22 0 #66000000">
+      <Border CornerRadius="35" Margin="-24,0" Background="#26FFFFFF">
+        <StackPanel Orientation="Horizontal" Spacing="30" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,0">
+          <!-- GPU: placa de vídeo -->
+          <StackPanel Classes="it">
+            <Border Classes="bo" Background="#F76707"><Viewbox Classes="ic"><Canvas Width="16" Height="16">
+              <Rectangle Canvas.Left="2" Canvas.Top="3" Width="12" Height="9" RadiusX="1.5" RadiusY="1.5" Stroke="White" StrokeThickness="1.4" />
+              <Ellipse Canvas.Left="5.8" Canvas.Top="5.3" Width="4.4" Height="4.4" Stroke="White" StrokeThickness="1.4" />
+              <Path Classes="tr" Data="M4,14 L4,12 M12,14 L12,12" />
+            </Canvas></Viewbox></Border>
+            <StackPanel VerticalAlignment="Center"><TextBlock x:Name="GpuValor" Classes="dk v" Text="-" /><TextBlock Classes="dk u" Text="GPU" /></StackPanel>
+          </StackPanel>
+          <!-- CPU: processador com pinos -->
+          <StackPanel Classes="it">
+            <Border Classes="bo" Background="#1C7ED6"><Viewbox Classes="ic"><Canvas Width="16" Height="16">
+              <Rectangle Canvas.Left="4" Canvas.Top="4" Width="8" Height="8" RadiusX="1" RadiusY="1" Stroke="White" StrokeThickness="1.4" />
+              <Path Classes="tr" Data="M6.5,1.5 L6.5,4 M9.5,1.5 L9.5,4 M6.5,12 L6.5,14.5 M9.5,12 L9.5,14.5 M1.5,6.5 L4,6.5 M1.5,9.5 L4,9.5 M12,6.5 L14.5,6.5 M12,9.5 L14.5,9.5" />
+            </Canvas></Viewbox></Border>
+            <StackPanel VerticalAlignment="Center"><TextBlock x:Name="CpuValor" Classes="dk v" Text="-" /><TextBlock Classes="dk u" Text="CPU" /></StackPanel>
+          </StackPanel>
+          <!-- RAM: pente de memória -->
+          <StackPanel Classes="it">
+            <Border Classes="bo" Background="#9C36B5"><Viewbox Classes="ic"><Canvas Width="16" Height="16">
+              <Rectangle Canvas.Left="1.5" Canvas.Top="4.5" Width="13" Height="6" RadiusX="1" RadiusY="1" Stroke="White" StrokeThickness="1.4" />
+              <Path Classes="tr" Data="M4.5,7 L4.5,8.5 M7,7 L7,8.5 M9.5,7 L9.5,8.5 M12,7 L12,8.5 M3,12.5 L3,14 M13,12.5 L13,14" />
+            </Canvas></Viewbox></Border>
+            <StackPanel VerticalAlignment="Center"><TextBlock x:Name="RamValor" Classes="dk v" Text="-" /><TextBlock Classes="dk u" Text="RAM" /></StackPanel>
+          </StackPanel>
+          <!-- Ventoinha: círculo com três pás -->
+          <StackPanel x:Name="ItemVentoinha" Classes="it">
+            <Border Classes="bo" Background="#0CA678"><Viewbox Classes="ic"><Canvas Width="16" Height="16">
+              <Ellipse Canvas.Left="1.8" Canvas.Top="1.8" Width="12.4" Height="12.4" Stroke="White" StrokeThickness="1.3" />
+              <Ellipse Canvas.Left="6.8" Canvas.Top="6.8" Width="2.4" Height="2.4" Fill="White" />
+              <Path Classes="tr" StrokeThickness="1.3" Data="M8,6.8 C8,4 9.5,3 10.5,3.6 M9.1,8.6 C11.5,10 11.5,11.6 10.7,12.4 M6.9,8.6 C4.5,10 3.2,9.4 3,8.3" />
+            </Canvas></Viewbox></Border>
+            <StackPanel VerticalAlignment="Center"><TextBlock Classes="dk v" Text="{Binding FanText}" /><TextBlock x:Name="FanLegenda" Classes="dk u" Text="RPM" /></StackPanel>
+          </StackPanel>
+          <!-- FPS: seta de subida -->
+          <StackPanel Classes="it">
+            <Border Classes="bo" Background="#E03131"><Viewbox Classes="ic"><Canvas Width="16" Height="16">
+              <Path Classes="tr" StrokeThickness="1.5" Data="M1.5,12.5 L5.5,7 L8.5,10 L14.5,3 M10.5,3 L14.5,3 L14.5,7" />
+            </Canvas></Viewbox></Border>
+            <StackPanel VerticalAlignment="Center"><TextBlock Classes="dk v" Text="{Binding Fps}" /><TextBlock Classes="dk u" Text="FPS" /></StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </StackPanel>
 </UserControl>
