@@ -199,4 +199,28 @@
     <Setter Property="CornerRadius" Value="{DynamicResource Skin.RadiusControlS}" /><Setter Property="Padding" Value="11,8" /><Setter Property="MinHeight" Value="40" />
     <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
   </Style>
+
+  <!-- Superfícies que abrem por cima (menus, flyouts, listas de seleção, dicas): sempre opacas, em toda skin.
+       No Vidro o Afs.Card é branco a 6%, o que deixava o menu invisível e impossível de usar. -->
+  <Style Selector="FlyoutPresenter, MenuFlyoutPresenter, ContextMenu">
+    <Setter Property="Background" Value="{DynamicResource Afs.CardSolid}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource Afs.CardSolid}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
+  <Style Selector="ComboBox /template/ Popup Border#PopupBorder">
+    <Setter Property="Background" Value="{DynamicResource Afs.CardSolid}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource Afs.Line}" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
+  </Style>
 </Styles>

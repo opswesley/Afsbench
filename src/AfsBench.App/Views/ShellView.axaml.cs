@@ -40,6 +40,14 @@ public partial class ShellView : Window
             e.Cancel = true;
     }
 
+    // "Clique fora" fecha o Popup sem avisar o modelo (o Avalonia muda o IsOpen só localmente): sem isto o botão
+    // Relatórios ficava marcado (escuro) junto com a tela atual. Aqui o modelo sempre acompanha o que está na tela.
+    private void OnReportPopupClosed(object? sender, EventArgs e)
+    {
+        if (DataContext is ShellViewModel { ReportMenuOpen: true } vm)
+            vm.ReportMenuOpen = false;
+    }
+
     private void AtualizarDock(double largura)
     {
         if (DataContext is ShellViewModel vm)

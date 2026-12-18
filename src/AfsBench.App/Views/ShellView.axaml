@@ -243,10 +243,10 @@
               <StackPanel Spacing="3"><Path Classes="dockglyph" HorizontalAlignment="Center" Data="{StaticResource Icon.file-down}" /><TextBlock Text="Relatórios" FontSize="{Binding DockLabelSize}" HorizontalAlignment="Center" /></StackPanel>
             </ToggleButton>
             <!-- O clique no próprio botão passa direto para ele (não fecha por "clique fora" e reabre pelo botão) -->
-            <Popup IsOpen="{Binding ReportMenuOpen}" PlacementTarget="{Binding #ReportButton}" Placement="TopEdgeAlignedRight"
+            <Popup Name="ReportPopup" Closed="OnReportPopupClosed" IsOpen="{Binding ReportMenuOpen}" PlacementTarget="{Binding #ReportButton}" Placement="TopEdgeAlignedRight"
                    VerticalOffset="-12" IsLightDismissEnabled="True" OverlayInputPassThroughElement="{Binding #ReportButton}">
-              <Border Background="{DynamicResource Afs.Card}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
-                      CornerRadius="14" Padding="6" MinWidth="240" BoxShadow="{DynamicResource Afs.Sombra.Painel}">
+              <Border Background="{DynamicResource Afs.CardSolid}" BorderBrush="{DynamicResource Afs.Line}" BorderThickness="1"
+                      CornerRadius="14" Padding="6" MinWidth="240" TextElement.Foreground="{DynamicResource Afs.Text}" BoxShadow="{DynamicResource Afs.Sombra.Painel}">
                 <StackPanel Spacing="2">
                   <Button Classes="menuitem" Content="Relatório completo" Command="{Binding ReportCommand}"
                           ToolTip.Tip="Página com suas peças, testes e partidas para mandar depois da live (sem números de série)" />
