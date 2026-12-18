@@ -94,21 +94,32 @@ public sealed class AssistantBubbleTests : IDisposable
     }
 
     [Fact]
-    public void Balao_SoApareceComIaLigada_EAndaDeCanto_Gravando()
+    public void Balao_SoApareceComIaLigada_ELembraOndeFoiSolto()
     {
         var s = new AppSettings { Ai = new AiSettings(false, "ollama") };
         var vm = new AssistantViewModel(new AiService(new AiClient(new Http()), () => s, new NoProt()), () => "", _ => null);
-        var saved = new List<int>();
-        var shell = new ShellViewModel(() => true, new HardwareViewModel(new FakeCollector(), new AfsBench.Core.Hardware.InventoryStore(temp.Paths), Microsoft.Extensions.Logging.Abstractions.NullLogger<HardwareViewModel>.Instance), new SensorsViewModel(a => a()), assistant: vm) { SaveBubbleCorner = saved.Add };
+        var saved = new List<(double, double)>();
+        var shell = new ShellViewModel(() => true, new HardwareViewModel(new FakeCollector(), new AfsBench.Core.Storage.InventoryStore(temp.Paths), Microsoft.Extensions.Logging.Abstractions.NullLogger<HardwareViewModel>.Instance), new SensorsViewModel(a => a()), assistant: vm)
+        { SaveBubblePosition = (x, y) => saved.Add((x, y)) };
         Assert.False(shell.ShowBubble);
         s = new AppSettings { Ai = new AiSettings(true, "ollama") };
         vm.Refresh();
         Assert.True(shell.ShowBubble);
-        Assert.Equal(2, shell.BubbleCorner);
-        vm.MoveCommand.Execute(null);
-        vm.MoveCommand.Execute(null);
-        Assert.Equal(0, shell.BubbleCorner);
-        Assert.Equal([3, 0], saved);
-        Assert.Equal(Avalonia.Layout.VerticalAlignment.Top, shell.BubbleV);
+        Assert.False(shell.BubbleOpen);
+        shell.ToggleBubbleCommand.Execute(null);
+        Assert.True(shell.BubbleOpen);
+        shell.ToggleBubbleCommand.Execute(null);
+        Assert.False(shell.BubbleOpen);
+        shell.BubbleDropped(0.25, 0.5);
+        Assert.Equal([(0.25, 0.5)], saved);
+        Assert.Equal(0.25, shell.BubbleX);
     }
+
+    [Theory]
+    [InlineData(double.NaN, 1.0)]
+    [InlineData(-3.0, 0.0)]
+    [InlineData(7.0, 1.0)]
+    [InlineData(0.4, 0.4)]
+    public void PosicaoDoBalao_SempreDentroDaJanela(double entrada, double esperado) =>
+        Assert.Equal(esperado, new AppSettings { AiBubbleX = entrada }.Normalize().AiBubbleX);
 }

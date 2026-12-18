@@ -23,7 +23,6 @@ public sealed partial class ShellViewModel : ObservableObject
         Assistant = assistant;
         if (assistant is not null)
         {
-            assistant.OnMove = MoveBubble;
             assistant.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(AssistantViewModel.Enabled))
@@ -313,20 +312,24 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>O botão só existe com a IA ligada nos Ajustes.</summary>
     public bool ShowBubble => Assistant is { Enabled: true };
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(BubbleH), nameof(BubbleV), nameof(BubbleMargin))]
-    public partial int BubbleCorner { get; set; } = 2;
-
+    /// <summary>Painel aberto (true) ou só o ícone (false).</summary>
     [ObservableProperty] public partial bool BubbleOpen { get; set; }
 
-    public Avalonia.Layout.HorizontalAlignment BubbleH => BubbleCorner is 0 or 3 ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Right;
-    public Avalonia.Layout.VerticalAlignment BubbleV => BubbleCorner is 0 or 1 ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Bottom;
+    /// <summary>Onde o balão está, de 0 a 1 da área livre da janela (a tela arrasta e guarda aqui).</summary>
+    public double BubbleX { get; set; } = 1;
 
-    /// <summary>Margem: nos cantos de cima fica abaixo da barra do título; nos de baixo, longe do dock.</summary>
-    public Avalonia.Thickness BubbleMargin => BubbleCorner is 0 or 1 ? new(20, 56, 20, 20) : new(20, 20, 20, 24);
+    public double BubbleY { get; set; } = 0.8;
 
-    /// <summary>Grava o canto escolhido (montado no App).</summary>
-    public Action<int>? SaveBubbleCorner { get; init; }
+    /// <summary>Grava a posição do balão (montado no App).</summary>
+    public Action<double, double>? SaveBubblePosition { get; init; }
+
+    /// <summary>A tela soltou o balão em outro lugar.</summary>
+    public void BubbleDropped(double x, double y)
+    {
+        BubbleX = x;
+        BubbleY = y;
+        SaveBubblePosition?.Invoke(x, y);
+    }
 
     [RelayCommand]
     private void ToggleBubble()
@@ -334,13 +337,6 @@ public sealed partial class ShellViewModel : ObservableObject
         BubbleOpen = !BubbleOpen;
         if (BubbleOpen)
             Assistant?.Refresh();
-    }
-
-    /// <summary>Anda para o próximo canto: cima-esquerda, cima-direita, baixo-direita, baixo-esquerda.</summary>
-    private void MoveBubble()
-    {
-        BubbleCorner = (BubbleCorner + 1) % 4;
-        SaveBubbleCorner?.Invoke(BubbleCorner);
     }
 
     /// <summary>Liga o Modo leve (montado no App). Devolve o texto para o chat.</summary>

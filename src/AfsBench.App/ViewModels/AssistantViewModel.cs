@@ -45,12 +45,6 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
     [ObservableProperty] public partial bool Enabled { get; set; }
     [ObservableProperty] public partial string? Notice { get; set; }
 
-    /// <summary>Muda o balão de canto (montado pela janela principal).</summary>
-    public Action? OnMove { get; set; }
-
-    [RelayCommand]
-    private void Move() => OnMove?.Invoke();
-
     public bool NotBusy => !Busy;
     public string SendText => Busy ? "Pensando..." : "Enviar";
     public bool Disabled => !Enabled;

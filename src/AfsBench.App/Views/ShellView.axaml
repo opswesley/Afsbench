@@ -204,19 +204,6 @@
         <ContentControl Content="{Binding CurrentPage}" Margin="28,0,22,92" />
       </DockPanel>
 
-      <!-- Balão do assistente de IA (opcional): botão redondo num canto; abre um painel de conversa pequeno -->
-      <StackPanel IsVisible="{Binding ShowBubble}" Spacing="10" HorizontalAlignment="{Binding BubbleH}" VerticalAlignment="{Binding BubbleV}"
-                  Margin="{Binding BubbleMargin}" Orientation="Vertical">
-        <Border Width="380" Height="460" CornerRadius="18" Background="{DynamicResource Afs.CardSolid}" BorderThickness="1"
-                BorderBrush="{DynamicResource Afs.Field}" IsVisible="{Binding BubbleOpen}" BoxShadow="0 8 28 0 #55000000">
-          <ContentControl Content="{Binding Assistant}" />
-        </Border>
-        <Button Width="52" Height="52" CornerRadius="26" Padding="0" HorizontalAlignment="{Binding BubbleH}" Command="{Binding ToggleBubbleCommand}"
-                Background="{DynamicResource Afs.AccentA}" ToolTip.Tip="Assistente de IA (experimental)">
-          <Path Classes="ic" Data="{StaticResource Icon.bolt}" Width="22" Height="22" Stroke="{DynamicResource Afs.Bg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-        </Button>
-      </StackPanel>
-
       <!-- Faixa de baixo (os 92 que o conteúdo deixa livres): dock no centro e o aviso do relatório ao lado dele,
            sem cobrir a página -->
       <Grid VerticalAlignment="Bottom" ColumnDefinitions="*,Auto,*" Margin="0,0,0,18">
@@ -286,6 +273,38 @@
           </StackPanel>
         </Border>
       </Grid>
+
+      <!-- Balão do assistente de IA (opcional): arrasta para onde quiser; clicar no ícone abre, o "-" do painel minimiza.
+           A camada não tem fundo, então não bloqueia cliques na página. -->
+      <Canvas Name="BubbleLayer">
+        <Border Name="Bubble" IsVisible="{Binding ShowBubble}">
+          <Panel>
+            <Border Name="BubbleIcon" Width="56" Height="56" CornerRadius="28" Cursor="Hand" IsVisible="{Binding !BubbleOpen}"
+                    Background="{DynamicResource Afs.AccentA}" BoxShadow="0 6 18 0 #55000000"
+                    ToolTip.Tip="Assistente de IA (experimental). Clique para abrir, arraste para mover.">
+              <Path Classes="ic" Data="{StaticResource Icon.assistente}" Width="26" Height="26" Stroke="{DynamicResource Afs.Bg}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
+            </Border>
+            <Border Width="380" Height="460" CornerRadius="18" Background="{DynamicResource Afs.CardSolid}" BorderThickness="1"
+                    BorderBrush="{DynamicResource Afs.Field}" BoxShadow="0 8 28 0 #55000000" IsVisible="{Binding BubbleOpen}">
+              <Grid RowDefinitions="Auto,*">
+                <!-- Barra de cima: segurar e arrastar move o balão -->
+                <Border Name="BubbleHandle" Background="{DynamicResource Afs.Field}" CornerRadius="18,18,0,0" Padding="14,6,8,6" Cursor="SizeAll">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Path Classes="ic" Data="{StaticResource Icon.assistente}" Width="16" Height="16" Stroke="{DynamicResource Afs.Text}"
+                          VerticalAlignment="Center" IsHitTestVisible="False" />
+                    <TextBlock Grid.Column="1" Text="Assistente (experimental)" FontWeight="SemiBold" VerticalAlignment="Center" IsHitTestVisible="False" />
+                    <Button Grid.Column="2" Classes="ghost" Padding="8,2" Command="{Binding ToggleBubbleCommand}" ToolTip.Tip="Minimizar">
+                      <Path Classes="ic" Data="M5 12h14" Width="14" Height="14" Stroke="{DynamicResource Afs.Text}" />
+                    </Button>
+                  </Grid>
+                </Border>
+                <ContentControl Grid.Row="1" Content="{Binding Assistant}" />
+              </Grid>
+            </Border>
+          </Panel>
+        </Border>
+      </Canvas>
 
       <!-- Gaveta de Configurações (pincel do dock). Fechar sem Aplicar conta como Cancelar. -->
       <c:Drawer Title="Configurações" IsOpen="{Binding IsSettingsOpen}" Content="{Binding Settings}"

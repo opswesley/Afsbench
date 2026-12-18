@@ -605,8 +605,9 @@ public partial class App
             assistantVm)
         {
             EnableLightMode = EnableLightModeFromAi,
-            BubbleCorner = settingsStore.Load().AiBubbleCorner,
-            SaveBubbleCorner = c => settingsStore.Save(settingsStore.Load() with { AiBubbleCorner = c }),
+            BubbleX = settingsStore.Load().AiBubbleX,
+            BubbleY = settingsStore.Load().AiBubbleY,
+            SaveBubblePosition = (x, y) => settingsStore.Save(settingsStore.Load() with { AiBubbleX = x, AiBubbleY = y }),
             MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                 hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                 [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],

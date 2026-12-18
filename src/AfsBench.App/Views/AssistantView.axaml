@@ -5,17 +5,11 @@
              x:DataType="vm:AssistantViewModel"
              FontFamily="{DynamicResource Afs.Font}" FontSize="13">
   <!-- Conversa simples com o AfsBench (IA opcional). Só texto; as ações sugeridas viram botões que a pessoa clica. -->
-  <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10" Margin="14" HorizontalAlignment="Stretch">
+  <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10" Margin="14,10,14,14" HorizontalAlignment="Stretch">
     <Grid ColumnDefinitions="*,Auto">
-      <StackPanel Spacing="2">
-        <TextBlock Classes="h4" Text="Assistente (experimental)" />
-        <TextBlock Classes="small" TextWrapping="Wrap"
-                   Text="Respondo com o que medi neste PC. Vai só o resumo das peças e dos resultados. Posso errar." />
-      </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-        <Button Classes="ghost" Command="{Binding MoveCommand}" ToolTip.Tip="Mudar o balão de canto"><TextBlock Text="Mover" /></Button>
-        <Button Classes="ghost" Command="{Binding NewChatCommand}"><TextBlock Text="Nova" /></Button>
-      </StackPanel>
+      <TextBlock Classes="small" TextWrapping="Wrap" VerticalAlignment="Center"
+                 Text="Respondo com o que medi neste PC. Vai só o resumo das peças e dos resultados. Posso errar." />
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding NewChatCommand}" VerticalAlignment="Top"><TextBlock Text="Nova conversa" /></Button>
     </Grid>
 
     <Border Grid.Row="1" Classes="card" Padding="14" IsVisible="{Binding Disabled}">
