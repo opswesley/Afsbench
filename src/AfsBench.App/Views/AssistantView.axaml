@@ -17,7 +17,11 @@
       <ItemsControl ItemsSource="{Binding Messages}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:ChatMessage">
-            <StackPanel Spacing="4" Margin="0,0,12,12">
+            <Grid HorizontalAlignment="{Binding Side}" Margin="0,0,0,10" MaxWidth="290">
+              <!-- Fundo: neutro para o AfsBench, cor de destaque suave para o que eu mando -->
+              <Border CornerRadius="14" Background="{DynamicResource Afs.Field}" IsVisible="{Binding !FromUser}" />
+              <Border CornerRadius="14" Background="{DynamicResource Afs.AccentA}" Opacity="0.3" IsVisible="{Binding FromUser}" />
+              <StackPanel Spacing="4" Margin="12,8">
               <TextBlock Classes="small" Text="{Binding Who}" FontWeight="SemiBold" />
               <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
               <ItemsControl ItemsSource="{Binding Actions}" IsVisible="{Binding HasActions}">
@@ -32,7 +36,8 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-            </StackPanel>
+              </StackPanel>
+            </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>

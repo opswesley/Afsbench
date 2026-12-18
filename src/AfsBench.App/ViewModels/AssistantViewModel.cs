@@ -16,7 +16,10 @@ public sealed class ChatActionRow(AiAction action, Action<AiAction> run)
 public sealed class ChatMessage(bool fromUser, string text, IReadOnlyList<ChatActionRow>? actions = null)
 {
     public bool FromUser { get; } = fromUser;
-    public string Who => FromUser ? "Você" : "AfsBench";
+    public string Who => FromUser ? "Eu" : "AfsBench";
+
+    /// <summary>Estilo WhatsApp: o que eu mando fica na direita, o que o AfsBench responde na esquerda.</summary>
+    public Avalonia.Layout.HorizontalAlignment Side => FromUser ? Avalonia.Layout.HorizontalAlignment.Right : Avalonia.Layout.HorizontalAlignment.Left;
     public string Text { get; } = text;
     public IReadOnlyList<ChatActionRow> Actions { get; } = actions ?? [];
     public bool HasActions => Actions.Count > 0;
