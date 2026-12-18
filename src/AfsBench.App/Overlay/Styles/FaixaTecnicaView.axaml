@@ -1,11 +1,50 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.FaixaTecnicaView" x:DataType="vm:OverlayViewModel">
-  <!-- Faixa técnica (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="FAIXA TÉCNICA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.FaixaTecnicaView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TB8. Faixa técnica: uma faixa larga com todos os números lado a lado, em quatro grupos -->
+  <UserControl.Styles>
+    <Style Selector="StackPanel.c"><Setter Property="MinWidth" Value="40" /><Setter Property="Margin" Value="2,0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="StackPanel.c TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="0.4" /><Setter Property="Foreground" Value="#8EA0B6" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector="StackPanel.c TextBlock.v"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="Foreground" Value="White" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.h6"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1.6" /><Setter Property="Foreground" Value="#8EA0B6" /><Setter Property="Margin" Value="8,0,0,2" /></Style>
+    <Style Selector="Border.gp"><Setter Property="BorderBrush" Value="#33FFFFFF" /><Setter Property="BorderThickness" Value="1,0,0,0" /><Setter Property="Padding" Value="4,0,4,0" /></Style>
+  </UserControl.Styles>
+  <Border Background="#EB090C12" BorderBrush="#E8EEF7" BorderThickness="0,3,0,0" CornerRadius="6" Padding="10,8,10,9" BoxShadow="0 10 30 0 #73000000">
+    <StackPanel>
+      <l:TecCabecalho Margin="8,0,8,8" Foreground="#8EA0B6" />
+      <StackPanel Orientation="Horizontal">
+        <Border Classes="gp" BorderThickness="0" Padding="0,0,4,0"><StackPanel><TextBlock Classes="h6" Margin="2,0,0,2" Text="DESEMPENHO" />
+          <StackPanel Orientation="Horizontal">
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="FPS" /><TextBlock Classes="v" FontSize="30" Foreground="#4CC9F0" Text="{Binding Fps}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="MS" /><TextBlock Name="Quadro" Classes="v" Text="-" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="MÍN" /><TextBlock Classes="v" Text="{Binding Min}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="MÉD" /><TextBlock Classes="v" Text="{Binding Average}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="MÁX" /><TextBlock Classes="v" Text="{Binding Max}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Classes="v" Text="{Binding Low}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="0,1%" /><TextBlock Classes="v" Text="{Binding PointOneLow}" /></StackPanel>
+          </StackPanel></StackPanel></Border>
+        <Border Classes="gp"><StackPanel><TextBlock Classes="h6" Text="PLACA DE VÍDEO" />
+          <StackPanel Orientation="Horizontal">
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="TEMP" /><TextBlock Classes="v" Text="{Binding GpuTemp}" /></StackPanel>
+            <StackPanel Name="ColunaHot" Classes="c"><TextBlock Classes="k" Text="HOT" /><TextBlock Classes="v" Text="{Binding GpuHotspot}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="USO" /><TextBlock Classes="v" Text="{Binding GpuLoad}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="WATTS" /><TextBlock Classes="v" Text="{Binding GpuPower}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="MHZ" /><TextBlock Classes="v" Text="{Binding GpuClock}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Name="RotuloVram" Text="VRAM" /><TextBlock Name="Vram" Classes="v" Text="-" /></StackPanel>
+          </StackPanel></StackPanel></Border>
+        <Border Classes="gp"><StackPanel><TextBlock Classes="h6" Text="PROCESSADOR" />
+          <StackPanel Orientation="Horizontal">
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="TEMP" /><TextBlock Classes="v" Text="{Binding CpuTemp}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="USO" /><TextBlock Classes="v" Text="{Binding CpuLoad}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="GHZ" /><TextBlock Classes="v" Text="{Binding CpuClock}" /></StackPanel>
+          </StackPanel></StackPanel></Border>
+        <Border Classes="gp"><StackPanel><TextBlock Classes="h6" Text="RAM" />
+          <StackPanel Orientation="Horizontal">
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="GB" /><TextBlock Classes="v" Text="{Binding Ram}" /></StackPanel>
+            <StackPanel Classes="c"><TextBlock Classes="k" Text="USO" /><TextBlock Classes="v" Text="{Binding RamPercent}" /></StackPanel>
+          </StackPanel></StackPanel></Border>
+      </StackPanel>
     </StackPanel>
   </Border>
 </UserControl>

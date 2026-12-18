@@ -1,11 +1,57 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.SistemaCompletoView" x:DataType="vm:OverlayViewModel">
-  <!-- Sistema completo (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="SISTEMA COMPLETO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.SistemaCompletoView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TB5. Sistema completo: FPS no topo e quatro colunas (placa, processador, RAM e VRAM) num painel só -->
+  <UserControl.Styles>
+    <Style Selector="Grid.sr"><Setter Property="Height" Value="25" /></Style>
+    <Style Selector="Grid.sr TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="LetterSpacing" Value="0.8" /><Setter Property="Foreground" Value="#9FB1C4" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Grid.sr TextBlock.v"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+    <Style Selector="Grid.sr Run.u"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#9FB1C4" /></Style>
+    <Style Selector="TextBlock.h6"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="Margin" Value="0,0,0,4" /></Style>
+  </UserControl.Styles>
+  <Border Width="750" Background="#E6080E14" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="8" ClipToBounds="True" BoxShadow="0 10 30 0 #73000000">
+    <StackPanel>
+      <Border Padding="16,8,16,8" Background="#12FFFFFF">
+        <StackPanel>
+          <l:TecCabecalho Margin="0,0,0,6" Foreground="#B4C4D6" />
+          <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+            <TextBlock FontSize="14" FontWeight="ExtraBold" LetterSpacing="2" Foreground="#B4C4D6" VerticalAlignment="Bottom" Margin="0,0,10,3" Text="FPS" />
+            <TextBlock Grid.Column="1" FontSize="34" LineHeight="34" FontWeight="ExtraBold" Foreground="White" Text="{Binding Fps}" />
+            <TextBlock Name="MsQuadro" Grid.Column="2" FontSize="14" FontWeight="ExtraBold" LetterSpacing="1.2" Foreground="#B4C4D6" VerticalAlignment="Bottom" Margin="16,0,0,3" Text="-" />
+            <TextBlock Name="Resolucao" Grid.Column="3" FontSize="14" FontWeight="ExtraBold" LetterSpacing="1.2" Foreground="#B4C4D6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12,0,0,3" TextTrimming="CharacterEllipsis" Text="{Binding Resolution}" />
+          </Grid>
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="214,172,162,200">
+        <Border BorderBrush="#76E0A0" BorderThickness="0,3,0,0" Padding="14,6,12,10"><StackPanel>
+          <TextBlock Classes="h6" Foreground="#76E0A0" Text="PLACA" />
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="TEMP" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuTemp}" /><Run Classes="u" Text="{Binding GpuTemp, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' °C'}" /></TextBlock></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto" IsVisible="{Binding GpuHotspot, Converter={x:Static ObjectConverters.IsNotNull}}"><TextBlock Classes="k" Text="HOTSPOT" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuHotspot}" /><Run Classes="u" Text=" °C" /></TextBlock></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USO" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuLoad}" /><Run Classes="u" Text="{Binding GpuLoad, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' %'}" /></TextBlock></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuPower}" /><Run Classes="u" Text="{Binding GpuPower, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' W'}" /></TextBlock></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding GpuClock}" /><Run Classes="u" Text="{Binding GpuClock, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' MHz'}" /></TextBlock></Grid>
+        </StackPanel></Border>
+        <Border Grid.Column="1" BorderBrush="#FFB454" BorderThickness="1,3,0,0" Padding="14,6,12,10"><StackPanel>
+          <TextBlock Classes="h6" Foreground="#FFB454" Text="PROCESSADOR" FontSize="13" LetterSpacing="1" />
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="TEMP" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="{Binding CpuTemp, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' °C'}" /></TextBlock></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USO" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="{Binding CpuLoad, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' %'}" /></TextBlock></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding CpuClock}" /><Run Classes="u" Text="{Binding CpuClock, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' GHz'}" /></TextBlock></Grid>
+        </StackPanel></Border>
+        <Border Grid.Column="2" BorderBrush="#5AD1FF" BorderThickness="1,3,0,0" Padding="14,6,12,10"><StackPanel>
+          <TextBlock Classes="h6" Foreground="#5AD1FF" Text="RAM" />
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USADA" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding Ram}" /><Run Classes="u" Text="{Binding Ram, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' GB'}" /></TextBlock></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USO" /><TextBlock Grid.Column="1" Classes="v"><Run Text="{Binding RamPercent}" /><Run Classes="u" Text="{Binding RamPercent, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' %'}" /></TextBlock></Grid>
+          <l:TecBarra Width="136" Height="7" Margin="0,5,0,0" Cor="#5AD1FF" Value="{Binding RamFraction}" />
+        </StackPanel></Border>
+        <Border Grid.Column="3" BorderBrush="#C39BFF" BorderThickness="1,3,0,0" Padding="14,6,12,10"><StackPanel>
+          <TextBlock Classes="h6" Foreground="#C39BFF" Text="VRAM" />
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USADA" /><TextBlock Name="VramUsada" Grid.Column="1" Classes="v" Text="-" /></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="TOTAL" /><TextBlock Name="VramTotal" Grid.Column="1" Classes="v" Text="-" /></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USO" /><TextBlock Name="VramUso" Grid.Column="1" Classes="v" Text="-" /></Grid>
+          <l:TecBarra Name="BarraVram" Width="172" Height="7" Margin="0,5,0,0" Cor="#C39BFF" />
+        </StackPanel></Border>
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>

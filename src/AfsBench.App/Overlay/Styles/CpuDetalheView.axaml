@@ -1,11 +1,29 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.CpuDetalheView" x:DataType="vm:OverlayViewModel">
-  <!-- Processador em detalhe (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="PROCESSADOR EM DETALHE" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.CpuDetalheView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TB4. Processador em detalhe: temperatura, uso e clock, as 16 barras de uso por núcleo e a memória RAM. Geral, sem marca de processador. -->
+  <UserControl.Styles>
+    <Style Selector="Border.bx"><Setter Property="Background" Value="#21FF9F43" /><Setter Property="CornerRadius" Value="6" /><Setter Property="Padding" Value="10,5,8,6" /></Style>
+    <Style Selector="Border.bx TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1.6" /><Setter Property="Foreground" Value="#E0B37F" /></Style>
+    <Style Selector="Border.bx TextBlock.v"><Setter Property="FontSize" Value="30" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LineHeight" Value="34" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Border.bx Run.u"><Setter Property="FontSize" Value="14" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#E0B37F" /></Style>
+  </UserControl.Styles>
+  <Border Width="440" Background="#E6160E08" BorderBrush="#59FF9F43" BorderThickness="1" CornerRadius="8" Padding="16,12,16,14" BoxShadow="0 10 30 0 #73000000">
+    <StackPanel>
+      <l:TecCabecalho Margin="0,0,0,8" Foreground="#E0B37F" />
+      <Grid ColumnDefinitions="128,8,128,8,128">
+        <Border Classes="bx"><StackPanel><TextBlock Classes="k" Text="TEMP" /><TextBlock Classes="v"><Run Text="{Binding CpuTemp}" /><Run Classes="u" Text="{Binding CpuTemp, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' °C'}" /></TextBlock></StackPanel></Border>
+        <Border Grid.Column="2" Classes="bx"><StackPanel><TextBlock Classes="k" Text="USO" /><TextBlock Classes="v"><Run Text="{Binding CpuLoad}" /><Run Classes="u" Text="{Binding CpuLoad, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' %'}" /></TextBlock></StackPanel></Border>
+        <Border Grid.Column="4" Classes="bx"><StackPanel><TextBlock Classes="k" Text="CLOCK" /><TextBlock Classes="v"><Run Text="{Binding CpuClock}" /><Run Classes="u" Text="{Binding CpuClock, Converter={x:Static l:R2AUnidade.Instancia}, ConverterParameter=' GHz'}" /></TextBlock></StackPanel></Border>
+      </Grid>
+      <TextBlock Margin="0,10,0,4" FontSize="13" FontWeight="ExtraBold" LetterSpacing="1.6" Foreground="#E0B37F" Text="USO POR NÚCLEO" />
+      <l:TecNucleos Width="408" Height="112" Cor="#FF9F43" Valores="{Binding CoreLoads}" />
+      <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,4">
+        <TextBlock FontSize="15" FontWeight="Bold" LetterSpacing="1.4" Foreground="#E0B37F" VerticalAlignment="Center" Text="MEMÓRIA RAM" />
+        <TextBlock Name="RamTexto" Grid.Column="1" FontSize="22" FontWeight="Bold" Foreground="White" Text="-" />
+      </Grid>
+      <l:TecBarra Width="408" Height="7" Cor="#FF9F43" Value="{Binding RamFraction}" />
     </StackPanel>
   </Border>
 </UserControl>
