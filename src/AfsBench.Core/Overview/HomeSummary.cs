@@ -154,6 +154,9 @@ public static partial class HomeSummary
     /// <summary>"2 em uso", ou "sem leitura" quando nenhum hub de USB respondeu.</summary>
     public static string UsbText(int inUse, bool? speedKnown) => speedKnown is null ? NoReading : $"{inUse} em uso";
 
+    /// <summary>" (1 aguenta 3.0)" quando há aparelho 3.0 rodando em 2.0 (cabo ou porta limitando).</summary>
+    public static string SlowSuffix(int capable, bool? speedKnown) => speedKnown is null || capable <= 0 ? "" : $" ({capable} aguenta 3.0)";
+
     /// <summary>Velocidade do link: 1000000000 vira "1 Gbps", 866700000 vira "867 Mbps".</summary>
     public static string LinkSpeed(long? bps) => bps switch
     {
@@ -173,7 +176,7 @@ public static partial class HomeSummary
         return
         [
             new("usb3", "USB 3.0", UsbText(layout?.Usb3InUse ?? 0, known), known is null ? 0 : layout!.Usb3InUse),
-            new("usb2", "USB 2.0", UsbText(layout?.Usb2InUse ?? 0, known), known is null ? 0 : layout!.Usb2InUse),
+            new("usb2", "USB 2.0", UsbText(layout?.Usb2InUse ?? 0, known) + SlowSuffix(layout?.Usb2CapableOf3 ?? 0, known), known is null ? 0 : layout!.Usb2InUse),
             net is null
                 ? new("net", "Rede", NoReading, 0)
                 : new(net.Wired ? "cabo" : "wifi", net.Wired ? "Rede por cabo" : "Wi-Fi", LinkSpeed(net.SpeedBps), 1),

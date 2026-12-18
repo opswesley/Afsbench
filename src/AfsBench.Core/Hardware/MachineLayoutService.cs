@@ -127,7 +127,7 @@ public sealed class MachineLayoutService(
     }
 
     private static bool LiveChanged(MachineLayout a, MachineLayout b) =>
-        a.Usb3InUse != b.Usb3InUse || a.Usb2InUse != b.Usb2InUse || a.UsbSpeedKnown != b.UsbSpeedKnown || a.Network != b.Network;
+        a.Usb3InUse != b.Usb3InUse || a.Usb2InUse != b.Usb2InUse || a.Usb2CapableOf3 != b.Usb2CapableOf3 || a.UsbSpeedKnown != b.UsbSpeedKnown || a.Network != b.Network;
 
     public void Dispose()
     {

@@ -24,6 +24,8 @@ public sealed record MachineLayout
     public int SataUsed { get; init; }
     public int Usb3InUse { get; init; }
     public int Usb2InUse { get; init; }
+    /// <summary>Dos aparelhos em USB 2.0, quantos aguentam SuperSpeed (cabo ou porta limitando).</summary>
+    public int Usb2CapableOf3 { get; init; }
     /// <summary>
     /// True: contagem pela velocidade real que cada hub informa. Null: nenhum hub respondeu. False fica para uma
     /// contagem sem velocidade (hoje o leitor não faz essa contagem, então não aparece).

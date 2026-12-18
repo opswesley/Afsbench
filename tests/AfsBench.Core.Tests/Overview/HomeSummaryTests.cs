@@ -104,6 +104,8 @@ public sealed class HomeSummaryTests
         Assert.Equal(("2 em uso", 2), (rows[0].Value, rows[0].Lit));
         Assert.Equal(("3 em uso", 3), (rows[1].Value, rows[1].Lit));
         Assert.Equal(("Wi-Fi", "867 Mbps"), (rows[2].Name, rows[2].Value));
+        var lento = HomeSummary.ConnectedNow(new MachineLayout { UsbSpeedKnown = true, Usb2InUse = 6, Usb2CapableOf3 = 1 });
+        Assert.Equal(("6 em uso (1 aguenta 3.0)", 6), (lento[1].Value, lento[1].Lit));
         Assert.Equal("1 Gbps", HomeSummary.LinkSpeed(1_000_000_000));
         Assert.Equal("2,5 Gbps", HomeSummary.LinkSpeed(2_500_000_000));
     }
