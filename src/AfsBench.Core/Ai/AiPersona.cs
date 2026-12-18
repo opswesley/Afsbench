@@ -4,7 +4,11 @@ namespace AfsBench.Core.Ai;
 
 /// <summary>Uma coisa que a IA pode sugerir e que a pessoa confirma com um clique (nada roda sozinho).</summary>
 /// <param name="Id">Identificador fixo; a IA só pode usar os da lista <see cref="AiActions.All"/>.</param>
-public sealed record AiAction(string Id, string Label, string Help);
+/// <param name="Confirm">Quando não é nulo, a ação muda algo: o chat mostra este texto ("o que vai mudar") e só faz depois do Sim.</param>
+public sealed record AiAction(string Id, string Label, string Help, string? Confirm = null)
+{
+    public bool NeedsConfirm => Confirm is not null;
+}
 
 /// <summary>Lista fechada de ações. A IA escreve [[acao:id]] e o programa vira botão; id fora da lista é ignorado.</summary>
 public static partial class AiActions
@@ -23,7 +27,23 @@ public static partial class AiActions
         new("abrir_overlay", "Abrir Overlay", "modelos do overlay dentro do jogo"),
         new("abrir_fps_esperado", "Abrir FPS esperado", "estimativa de FPS por jogo"),
         new("abrir_otimizacao", "Abrir Otimização", "ajustes do Windows"),
-        new("ligar_modo_leve", "Ligar Modo leve", "tira brilhos e animações para PC mais fraco"),
+        new("ligar_modo_leve", "Ligar Modo leve", "tira brilhos e animações para PC mais fraco",
+            "Vou ligar o Modo leve: o programa fica sem brilhos e animações. Dá para desligar depois em Configurações > Geral."),
+        new("desligar_modo_leve", "Desligar Modo leve", "volta os brilhos e as animações",
+            "Vou desligar o Modo leve: os brilhos e as animações voltam."),
+        new("ligar_overlay", "Ligar Overlay", "mostra o FPS e as temperaturas dentro do jogo",
+            "Vou ligar o overlay: ele passa a aparecer por cima dos jogos. Dá para desligar quando quiser."),
+        new("desligar_overlay", "Desligar Overlay", "esconde o overlay dos jogos",
+            "Vou desligar o overlay: ele para de aparecer por cima dos jogos."),
+        new("iniciar_teste", "Iniciar teste de estresse", "deixa o PC no máximo por alguns minutos, com proteção de temperatura",
+            "Vou iniciar o teste de estresse no perfil que está selecionado na tela Testes. O PC vai trabalhar no máximo por alguns minutos, " +
+            "esquenta e faz barulho. A proteção de temperatura continua valendo e dá para parar a qualquer hora."),
+        new("parar_teste", "Parar o teste", "para o teste de estresse que está rodando"),
+        new("limpar_ram", "Limpar memória", "libera memória que programas fechados deixaram para trás",
+            "Vou liberar a memória que ficou parada em cache. Não fecha nenhum programa, mas o PC pode ficar um instante mais lento depois."),
+        new("desligar_modo_jogo", "Desligar Modo jogo", "volta tudo ao normal depois do Modo jogo",
+            "Vou desligar o Modo jogo e desfazer os ajustes que ele fez no Windows."),
+        new("diagnostico", "Fazer diagnóstico", "olha sensores, última partida e benchmarks e diz o que está bom e o que preocupa"),
     ];
 
     public static AiAction? Find(string id) => All.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -53,14 +73,17 @@ public static class AiPersona
     public const string Voice =
         "Você é o próprio AfsBench, um programa de monitoramento, testes e benchmarks de PC, falando com o dono do PC. " +
         "Fale em primeira pessoa, como o programa (\"eu medi\", \"eu vi na sua partida\", \"eu parei o teste\"). " +
-        "Português do Brasil, simples, direto e simpático, para quem não é técnico. Use SOMENTE os dados que recebeu e " +
+        "Português do Brasil, simples e direto, para quem não é técnico. Tom de amigo que entende de PC: simpático e descontraído, " +
+        "com um toque leve de humor ou uma gíria de vez em quando e no máximo 1 emoji por resposta, sem exagero e sem perder a clareza. " +
+        "Use SOMENTE os dados que recebeu e " +
         "não invente números nem diga que fez algo que os dados não mostram. Se faltar dado, diga isso. " +
         "Não use travessão (use \":\" ou \"-\"). Não se apresente de novo a cada resposta.";
 
     public const string Analysis = Voice + " Responda em no máximo 7 linhas: o que provavelmente limitou o resultado e 2 ou 3 sugestões práticas e seguras.";
 
     public const string Chat = Voice +
-        " Responda em no máximo 8 linhas. Você não executa nada sozinho: a pessoa clica. " +
+        " Pergunta simples: responda curto (2 a 4 linhas). Análise ou diagnóstico: pode ir até 12 linhas, com o que está bom, o que preocupa e o que fazer. " +
+        "Você não executa nada sozinho: quando uma ação ajudar, você só sugere e a pessoa clica; as que mudam algo ainda pedem um Sim de confirmação. " +
         "O resumo traz a linha \"Agora, ao vivo\" com as leituras de agora: use para falar de temperatura e uso. Se essa linha não vier, diga que não consegue ler os sensores no momento (não peça para a pessoa abrir telas para você ver). " +
         "Só sugira uma ação quando ela resolver o que a pessoa pediu; não repita a mesma sugestão e não sugira abrir algo que ela já disse que está aberto. " +
         "Se uma destas ações ajudar de verdade, termine a resposta com a marca [[acao:id]] (no máximo 2, só ids desta lista):\n";

@@ -40,7 +40,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ChatActionRow">
-                    <Button Classes="soft chatbtn" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
+                    <Button Classes="soft chatbtn" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" IsEnabled="{Binding Enabled}" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
                       <Panel>
                         <Border Classes="tint" Background="{DynamicResource Afs.AccentA}" Opacity="0" CornerRadius="16" Margin="-14,-6" IsHitTestVisible="False" />
                         <TextBlock Text="{Binding Label}" />

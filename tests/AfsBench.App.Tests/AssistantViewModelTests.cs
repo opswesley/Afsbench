@@ -43,6 +43,57 @@ public class AssistantViewModelTests
     }
 
     [Fact]
+    public async Task AcaoQueMudaAlgo_PedeConfirmacao_ESoFazDepoisDoSim()
+    {
+        var (vm, ran) = Make("Posso ligar. [[acao:ligar_overlay]]");
+        vm.Input = "liga o overlay";
+        await vm.SendCommand.ExecuteAsync(null);
+        vm.Messages[^1].Actions[0].RunCommand.Execute(null);
+        Assert.Empty(ran); // clicar na sugestão só mostra o cartão
+        var card = vm.Messages[^1];
+        Assert.Contains("Posso fazer?", card.Text);
+        Assert.Equal(["Sim, fazer", "Não"], card.Actions.Select(a => a.Label));
+        card.Actions[0].RunCommand.Execute(null);
+        Assert.Equal(["ligar_overlay"], ran);
+        Assert.All(card.Actions, a => Assert.False(a.Enabled)); // não dá para confirmar duas vezes
+    }
+
+    [Fact]
+    public async Task AcaoQueMudaAlgo_Nao_NaoFazNada()
+    {
+        var (vm, ran) = Make("[[acao:iniciar_teste]]");
+        vm.Input = "roda um teste";
+        await vm.SendCommand.ExecuteAsync(null);
+        vm.Messages[^1].Actions[0].RunCommand.Execute(null);
+        vm.Messages[^1].Actions[1].RunCommand.Execute(null);
+        Assert.Empty(ran);
+        Assert.Contains("não mudei nada", vm.Messages[^1].Text);
+    }
+
+    [Fact]
+    public async Task AcaoSemMudanca_RodaNaHora()
+    {
+        var (vm, ran) = Make("[[acao:abrir_sensores]]");
+        vm.Input = "mostra";
+        await vm.SendCommand.ExecuteAsync(null);
+        vm.Messages[^1].Actions[0].RunCommand.Execute(null);
+        Assert.Equal(["abrir_sensores"], ran);
+    }
+
+    [Fact]
+    public async Task Diagnostico_FazAPerguntaPronta_ESemBalaoDigitandoNoFim()
+    {
+        var (vm, ran) = Make("Tudo certo. [[acao:diagnostico]]");
+        vm.Input = "como está meu pc?";
+        await vm.SendCommand.ExecuteAsync(null);
+        vm.Messages[^1].Actions[0].RunCommand.Execute(null);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.Empty(ran);
+        Assert.Contains(vm.Messages, m => m.FromUser && m.Text == AssistantViewModel.DiagnosisQuestion);
+        Assert.DoesNotContain(vm.Messages, m => m.Text == "Digitando...");
+    }
+
+    [Fact]
     public void Desligada_NaoEnvia()
     {
         var (vm, _) = Make("x", enabled: false);

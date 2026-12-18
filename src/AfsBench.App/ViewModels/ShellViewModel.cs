@@ -8,6 +8,7 @@ public sealed partial class ShellViewModel : ObservableObject
 {
     private readonly IDriverInstaller? pawnIo;
     private readonly GamesViewModel? games;
+    private readonly OptimizationViewModel? optimization;
     private readonly OverviewViewModel? overview;
     // Última aba aberta em cada área: voltar para a área abre onde estava.
     private readonly Dictionary<NavArea, NavTab> lastTab = new(ReferenceEqualityComparer.Instance);
@@ -30,6 +31,7 @@ public sealed partial class ShellViewModel : ObservableObject
             };
         }
         this.games = games;
+        this.optimization = optimization;
         this.overview = overview;
         Hardware = hardware;
         Sensors = sensors;
@@ -341,6 +343,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
     /// <summary>Liga o Modo leve (montado no App). Devolve o texto para o chat.</summary>
     public Func<string>? EnableLightMode { get; init; }
+    public Func<string>? DisableLightMode { get; init; }
 
     private static readonly Dictionary<string, (string Area, string Tab)> AiGoTo = new()
     {
@@ -357,11 +360,50 @@ public sealed partial class ShellViewModel : ObservableObject
     /// </summary>
     public string? RunAiAction(AfsBench.Core.Ai.AiAction action)
     {
-        if (action.Id == "ligar_modo_leve")
-            return EnableLightMode?.Invoke() ?? "Não consegui ligar o Modo leve agora.";
+        switch (action.Id)
+        {
+            case "ligar_modo_leve":
+                return EnableLightMode?.Invoke() ?? "Não consegui ligar o Modo leve agora.";
+            case "desligar_modo_leve":
+                return DisableLightMode?.Invoke() ?? "Não consegui desligar o Modo leve agora.";
+            case "ligar_overlay" or "desligar_overlay":
+                if (games is null)
+                    return "O overlay não está disponível neste PC.";
+                games.OverlayEnabled = action.Id == "ligar_overlay";
+                return games.OverlayEnabled ? "Pronto, liguei o overlay. Ele aparece quando um jogo abrir." : "Pronto, desliguei o overlay.";
+            case "iniciar_teste":
+                if (Tests is null)
+                    return "O teste de estresse não está disponível neste PC.";
+                GoTo("Testes", "Ao vivo");
+                if (!Tests.StartCommand.CanExecute(null))
+                    return "Não deu para começar agora: já tem um teste ou outra medição rodando.";
+                Tests.StartCommand.Execute(null);
+                return "Comecei o teste de estresse. A proteção de temperatura segue valendo. Acompanhe na tela Testes e, se quiser parar, é só pedir ou usar o botão Parar.";
+            case "parar_teste":
+                if (Tests is null || !Tests.StopCommand.CanExecute(null))
+                    return "Não tem nenhum teste rodando agora.";
+                Tests.StopCommand.Execute(null);
+                return "Pedi para parar o teste.";
+            case "limpar_ram":
+                if (optimization is null || !optimization.CanPurgeMemory)
+                    return "Não consigo limpar a memória neste PC.";
+                optimization.PurgeMemoryCommand.Execute(null);
+                return "Pedi para limpar a memória. O resultado aparece na tela Otimização.";
+            case "desligar_modo_jogo":
+                if (optimization is null || !optimization.IsOn)
+                    return "O Modo jogo já está desligado.";
+                optimization.TurnOffCommand.Execute(null);
+                return "Pedi para desligar o Modo jogo. O resultado aparece na tela Otimização.";
+        }
+
         if (!AiGoTo.TryGetValue(action.Id, out var to))
             return null;
-        if (Areas.FirstOrDefault(a => a.Title == to.Area) is not { } area || area.Tabs.FirstOrDefault(t => t.Title == to.Tab) is not { } tab)
+        return GoTo(to.Area, to.Tab);
+    }
+
+    private string? GoTo(string areaTitle, string tabTitle)
+    {
+        if (Areas.FirstOrDefault(a => a.Title == areaTitle) is not { } area || area.Tabs.FirstOrDefault(t => t.Title == tabTitle) is not { } tab)
             return "Essa tela não está disponível neste PC.";
         SelectedArea = area;
         SelectedTab = tab;

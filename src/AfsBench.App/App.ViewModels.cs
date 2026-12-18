@@ -605,6 +605,7 @@ public partial class App
             assistantVm)
         {
             EnableLightMode = EnableLightModeFromAi,
+            DisableLightMode = DisableLightModeFromAi,
             BubbleX = settingsStore.Load().AiBubbleX,
             BubbleY = settingsStore.Load().AiBubbleY,
             SaveBubblePosition = (x, y) => settingsStore.Save(settingsStore.Load() with { AiBubbleX = x, AiBubbleY = y }),

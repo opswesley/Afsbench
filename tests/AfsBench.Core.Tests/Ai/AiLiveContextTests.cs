@@ -33,4 +33,22 @@ public class AiLiveContextTests
         Assert.Equal("", AiContext.Live(null));
         Assert.Equal("", AiContext.Live(new SensorSnapshot(DateTimeOffset.Now, [])));
     }
+
+    [Fact]
+    public void Acoes_QueMudamAlgo_TemTextoDeConfirmacao_EAsDeLeituraNao()
+    {
+        foreach (var id in new[] { "ligar_modo_leve", "desligar_modo_leve", "ligar_overlay", "desligar_overlay", "iniciar_teste", "limpar_ram", "desligar_modo_jogo" })
+            Assert.True(AiActions.Find(id)!.NeedsConfirm, id);
+        foreach (var id in new[] { "abrir_hardware", "abrir_sensores", "parar_teste", "diagnostico" })
+            Assert.False(AiActions.Find(id)!.NeedsConfirm, id);
+        Assert.Equal(AiActions.All.Count, AiActions.All.Select(a => a.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void Persona_TemPersonalidade_EPermiteRespostaMaiorQueAntes()
+    {
+        Assert.Contains("amigo", AiPersona.Voice);
+        Assert.Contains("12 linhas", AiPersona.Chat);
+        Assert.DoesNotContain("8 linhas", AiPersona.Chat);
+    }
 }

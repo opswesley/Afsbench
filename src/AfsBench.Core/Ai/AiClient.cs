@@ -22,7 +22,7 @@ public sealed record AiReply(bool Ok, string Text, string? Error = null)
 /// <summary>Faz uma pergunta de texto ao provedor escolhido. Só texto entra e sai; nada é executado.</summary>
 public sealed class AiClient(IAiHttp http)
 {
-    public const int MaxAnswerChars = 3000;
+    public const int MaxAnswerChars = 5000;
 
     public async Task<AiReply> AskAsync(AiProvider provider, string model, string? key, string system, string user, CancellationToken ct = default)
     {
@@ -52,7 +52,7 @@ public sealed class AiClient(IAiHttp http)
             {
                 systemInstruction = new { parts = new[] { new { text = system } } },
                 contents = new[] { new { role = "user", parts = new[] { new { text = user } } } },
-                generationConfig = new { maxOutputTokens = 1500, temperature = 0.4 },
+                generationConfig = new { maxOutputTokens = 2500, temperature = 0.4 },
             };
             return ($"{p.BaseUrl}/models/{Uri.EscapeDataString(model)}:generateContent", JsonSerializer.Serialize(body), headers);
         }
@@ -63,7 +63,7 @@ public sealed class AiClient(IAiHttp http)
         {
             model,
             messages = new object[] { new { role = "system", content = system }, new { role = "user", content = user } },
-            max_tokens = 1000,
+            max_tokens = 1600,
             temperature = 0.4,
         };
         return ($"{p.BaseUrl}/chat/completions", JsonSerializer.Serialize(chat), headers);

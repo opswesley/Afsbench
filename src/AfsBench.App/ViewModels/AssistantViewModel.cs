@@ -6,11 +6,23 @@ using CommunityToolkit.Mvvm.Input;
 namespace AfsBench.App.ViewModels;
 
 /// <summary>Botão de ação que a IA sugeriu. Só existe para ids da lista fechada; quem clica é a pessoa.</summary>
-public sealed class ChatActionRow(AiAction action, Action<AiAction> run)
+public sealed partial class ChatActionRow : ObservableObject
 {
-    public string Label => action.Label;
-    public string Help => action.Help;
-    public IRelayCommand RunCommand { get; } = new RelayCommand(() => run(action));
+    public ChatActionRow(AiAction action, Action<AiAction> run) : this(action.Label, action.Help, () => run(action)) { }
+
+    public ChatActionRow(string label, string help, Action run)
+    {
+        Label = label;
+        Help = help;
+        RunCommand = new RelayCommand(run);
+    }
+
+    public string Label { get; }
+    public string Help { get; }
+    public IRelayCommand RunCommand { get; }
+
+    /// <summary>Cartão de confirmação já respondido: os botões apagam (não dá para fazer duas vezes).</summary>
+    [ObservableProperty] public partial bool Enabled { get; set; } = true;
 }
 
 public sealed class ChatMessage(bool fromUser, string text, IReadOnlyList<ChatActionRow>? actions = null)
@@ -60,17 +72,26 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
     private bool CanSend() => Enabled && !Busy && !string.IsNullOrWhiteSpace(Input);
 
     [RelayCommand(CanExecute = nameof(CanSend))]
-    private async Task SendAsync()
+    private Task SendAsync()
     {
         var question = Input.Trim();
         Input = "";
+        return AskAsync(question);
+    }
+
+    private async Task AskAsync(string question)
+    {
         Notice = null;
         var history = Messages.Skip(1).Select(m => (m.FromUser, m.Text)).ToList();
         Messages.Add(new ChatMessage(true, question));
+        // Balãozinho de "digitando" enquanto a IA pensa: a espera parece menor e a conversa já desce até ele.
+        var typing = new ChatMessage(false, "Digitando...");
+        Messages.Add(typing);
         Busy = true;
         try
         {
             var reply = await ai.ChatAsync(history, question, context());
+            Messages.Remove(typing);
             if (reply.Ok)
             {
                 var (text, actions) = AiActions.Extract(reply.Text);
@@ -81,11 +102,42 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
         }
         finally
         {
+            Messages.Remove(typing);
             Busy = false;
         }
     }
 
+    public const string DiagnosisQuestion =
+        "Faça um diagnóstico completo do meu PC agora: temperaturas e uso ao vivo, a última partida e os benchmarks. " +
+        "Diga o que está bom, o que preocupa e o que fazer.";
+
     private void Run(AiAction a)
+    {
+        if (a.Id == "diagnostico")
+        {
+            if (Enabled && !Busy)
+                _ = AskAsync(DiagnosisQuestion);
+            return;
+        }
+
+        if (!a.NeedsConfirm)
+        {
+            Execute(a);
+            return;
+        }
+
+        // Ação que muda algo: o AfsBench diz o que vai mudar e só faz depois do Sim.
+        ChatActionRow[]? rows = null;
+        void Close() { foreach (var r in rows!) r.Enabled = false; }
+        rows =
+        [
+            new ChatActionRow("Sim, fazer", "confirma e executa", () => { Close(); Execute(a); }),
+            new ChatActionRow("Não", "cancela, nada muda", () => { Close(); Messages.Add(new ChatMessage(false, "Tudo bem, não mudei nada.")); }),
+        ];
+        Messages.Add(new ChatMessage(false, a.Confirm + " Posso fazer?", rows));
+    }
+
+    private void Execute(AiAction a)
     {
         var done = runAction(a);
         if (done is not null)

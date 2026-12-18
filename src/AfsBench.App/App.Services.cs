@@ -75,6 +75,13 @@ public partial class App
         return "Pronto, liguei o Modo leve. Para desligar: Configurações > Geral > Modo leve.";
     }
 
+    private string DisableLightModeFromAi()
+    {
+        settingsStore.Save(settingsStore.Load() with { LightMode = false });
+        AfsBench.App.Theme.LightMode.Apply(false);
+        return "Pronto, desliguei o Modo leve.";
+    }
+
     /// <summary>Abre só a página de pegar a chave de um dos provedores de IA da lista.</summary>
     private void OpenAiHelpUrl(Uri url)
     {
