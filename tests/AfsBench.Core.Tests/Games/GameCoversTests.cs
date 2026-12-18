@@ -72,12 +72,11 @@ public sealed class GameCoversTests
     [Fact]
     public void EveryCatalogGame_HasACoverId()
     {
-        Assert.Equal(32, FpsEstimator.Games.Count);
-        foreach (var g in FpsEstimator.Games)
+        foreach (var g in FpsEstimator.Games.Where(g => !g.Estimated))
             Assert.True(g.SteamAppId is > 0 || !string.IsNullOrWhiteSpace(g.MsStoreId), $"{g.Name} sem id de capa");
         Assert.Equal(730, FpsEstimator.Games.Single(g => g.Name == "Counter-Strike 2").SteamAppId);
         Assert.Equal("9PNZH065X7PV", FpsEstimator.Games.Single(g => g.Name == "Alan Wake 2").MsStoreId);
-        Assert.Equal(27, FpsEstimator.Games.Count(g => g.SteamAppId is not null));
+        Assert.Equal(FpsEstimator.Games.Count(g => g.Estimated) + FpsEstimator.Games.Count(g => g.SteamAppId is not null) + 5, FpsEstimator.Games.Count);
         Assert.Equal(5, FpsEstimator.Games.Count(g => g.MsStoreId is not null));
     }
 

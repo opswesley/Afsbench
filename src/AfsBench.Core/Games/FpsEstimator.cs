@@ -1,3 +1,11 @@
+// Catálogo de jogos (lido em 2026-12-18). Requisitos oficiais: página de cada jogo na Steam (store.steampowered.com/app/<SteamAppId>,
+// via store.steampowered.com/api/appdetails) e ea.com/games/ea-sports-fc/fc-27/system-requirements. Lançamento do FC 27: 24/09/2026.
+// GTA VI: lançado só em consoles (19/11/2026, fonte: Wikipédia "2026 in video games" e imprensa); a Rockstar não publicou requisitos
+// de PC, então a entrada é uma ESTIMATIVA marcada (Estimated) e a tela avisa.
+// Como calibrar (mesmo critério em todo jogo novo): GpuRef = 6000 / índice da placa "recomendada" na GpuTable (recomendada = 60 FPS
+// em 1080p/Alto; se a Steam diz 1440p, usa-se 8333 em vez de 6000; se diz 30 FPS ou usa upscaling, ajusta-se pelo fator do
+// upscaling; jogos competitivos de tiro miram em ~90 FPS). CpuCap = 9600 / índice do processador recomendado na CpuTable
+// (o mais fraco entre as opções). Séries anuais (CoD, EA FC) repetem o valor do irmão com a mesma exigência.
 // Adaptado de ResetExplode (MIT): GameCatalog.cs e BottleneckAnalyzer.Balance.
 // Mudanças: tabelas com Xeon, processadores antigos e placas antigas (RX 500, RX 5000, GTX 900/1000, GT 710...),
 // índice calibrado pelos benchmarks do próprio AfsBench quando a peça não está na tabela, sem a API da HowManyFPS.
@@ -14,6 +22,12 @@ public sealed record CatalogGame(string Name, string Genre, double GpuRef, doubl
 
     /// <summary>Id na Microsoft Store, para os jogos que não estão na Steam.</summary>
     public string? MsStoreId { get; init; }
+
+    /// <summary>Ano de lançamento no PC (mostrado ao lado do tipo do jogo).</summary>
+    public int Year { get; init; }
+
+    /// <summary>Jogo sem requisitos oficiais no PC: os números são uma estimativa e a tela avisa.</summary>
+    public bool Estimated { get; init; }
 }
 
 public enum FpsLimiter { Gpu, Cpu, Engine, UserCap }
@@ -33,38 +47,80 @@ public static class FpsEstimator
 
     public static IReadOnlyList<CatalogGame> Games { get; } =
     [
-        new("Counter-Strike 2", "FPS competitivo", 340, 420) { SteamAppId = 730 },
-        new("VALORANT", "FPS competitivo", 600, 650) { MsStoreId = "9N1NLJK9SKRN" },
-        new("Fortnite", "Battle royale", 160, 250) { MsStoreId = "BT5P2X999VH2" },
-        new("League of Legends", "MOBA", 420, 480) { MsStoreId = "9PB301R051CQ" },
-        new("Dota 2", "MOBA", 260, 280) { SteamAppId = 570 },
-        new("Apex Legends", "Battle royale", 220, 300) { SteamAppId = 1172470 },
-        new("PUBG: Battlegrounds", "Battle royale", 180, 220) { SteamAppId = 578080 },
-        new("Call of Duty: Black Ops 6", "FPS", 140, 220) { SteamAppId = 4384550 },
-        new("Call of Duty: Warzone", "Battle royale", 130, 200) { SteamAppId = 1962663 },
-        new("Battlefield 6", "FPS", 120, 170) { SteamAppId = 2807960 },
-        new("Rainbow Six Siege", "FPS tático", 350, 430) { SteamAppId = 359550 },
-        new("Overwatch 2", "FPS heroico", 280, 380) { SteamAppId = 2357570 },
-        new("Marvel Rivals", "FPS heroico", 110, 160) { SteamAppId = 2767030 },
-        new("Rocket League", "Esporte", 400, 450) { SteamAppId = 252950 },
-        new("EA Sports FC 25", "Esporte", 220, 260) { SteamAppId = 2669320 },
-        new("Minecraft", "Sandbox", 300, 340) { MsStoreId = "9NBLGGH2JHXJ" },
-        new("GTA V", "Mundo aberto", 160, 190) { SteamAppId = 271590 },
-        new("Red Dead Redemption 2", "Mundo aberto", 95, 160) { SteamAppId = 1174180 },
-        new("Cyberpunk 2077", "RPG mundo aberto", 95, 150) { SteamAppId = 1091500 },
-        new("The Witcher 3: Wild Hunt", "RPG", 120, 160) { SteamAppId = 292030 },
-        new("Elden Ring", "RPG de ação", 110, 140, 60) { SteamAppId = 1245620 },
-        new("Baldur's Gate 3", "RPG", 110, 120) { SteamAppId = 1086940 },
-        new("Hogwarts Legacy", "RPG de ação", 90, 120) { SteamAppId = 990080 },
-        new("Starfield", "RPG espacial", 65, 90) { SteamAppId = 1716740 },
-        new("Black Myth: Wukong", "Ação", 70, 140) { SteamAppId = 2358720 },
-        new("Alan Wake 2", "Terror / ação", 60, 140) { MsStoreId = "9PNZH065X7PV" },
-        new("God of War Ragnarök", "Ação", 110, 170) { SteamAppId = 2322010 },
-        new("Forza Horizon 5", "Corrida", 140, 200) { SteamAppId = 1551360 },
-        new("Helldivers 2", "Cooperativo", 90, 110) { SteamAppId = 553850 },
-        new("Monster Hunter Wilds", "Ação", 60, 85) { SteamAppId = 2246340 },
-        new("Assassin's Creed Shadows", "Ação mundo aberto", 65, 110) { SteamAppId = 3159330 },
-        new("Borderlands 4", "Looter shooter", 55, 110) { SteamAppId = 1285190 },
+        // 2027
+        new("Lords of the Fallen II", "RPG de ação", 54, 150) { SteamAppId = 4767480, Year = 2027 },
+        new("Tomb Raider: Legacy of Atlantis", "Aventura / ação", 43, 125) { SteamAppId = 3558670, Year = 2027 },
+        new("Fable", "RPG de ação", 77, 130) { SteamAppId = 2769570, Year = 2027 },
+        // 2026
+        new("Call of Duty: Modern Warfare 4", "FPS", 135, 210) { SteamAppId = 4435490, Year = 2026 },
+        new("EA SPORTS FC 27", "Esporte", 220, 260) { SteamAppId = 4080220, Year = 2026 },
+        new("CONTROL Resonant", "Ação", 77, 145) { SteamAppId = 3669870, Year = 2026 },
+        new("Gears of War: E-Day", "Ação / tiro", 77, 130) { SteamAppId = 3010850, Year = 2026 },
+        new("Phantom Blade Zero", "Ação", 77, 125) { SteamAppId = 4115450, Year = 2026 },
+        new("Halo: Campaign Evolved", "FPS", 49, 100) { SteamAppId = 2806050, Year = 2026 },
+        new("Assassin's Creed Black Flag Resynced", "Ação mundo aberto", 100, 150) { SteamAppId = 3751950, Year = 2026 },
+        new("The Blood of Dawnwalker", "RPG de ação", 86, 125) { SteamAppId = 3751260, Year = 2026 },
+        new("007 First Light", "Ação / furtivo", 77, 110) { SteamAppId = 3768760, Year = 2026 },
+        new("Forza Horizon 6", "Corrida", 77, 125) { SteamAppId = 2483190, Year = 2026 },
+        new("Crimson Desert", "RPG mundo aberto", 75, 130) { SteamAppId = 3321460, Year = 2026 },
+        new("Resident Evil Requiem", "Terror / ação", 67, 145) { SteamAppId = 3764200, Year = 2026 },
+        new("Death Stranding 2: On the Beach", "Ação", 70, 130) { SteamAppId = 3280350, Year = 2026 },
+        new("Marathon", "Extração PvP", 98, 240) { SteamAppId = 3065800, Year = 2026 },
+        new("GTA VI", "Mundo aberto", 55, 90) { Year = 2026, Estimated = true },
+        // 2025
+        new("EA SPORTS FC 26", "Esporte", 220, 260) { SteamAppId = 3405690, Year = 2025 },
+        new("Call of Duty: Black Ops 7", "FPS", 135, 210) { SteamAppId = 3606480, Year = 2025 },
+        new("ARC Raiders", "Extração PvPvE", 87, 220) { SteamAppId = 1808500, Year = 2025 },
+        new("The Outer Worlds 2", "RPG", 54, 126) { SteamAppId = 1449110, Year = 2025 },
+        new("Dying Light: The Beast", "Terror / ação", 70, 100) { SteamAppId = 3008130, Year = 2025 },
+        new("Mafia: The Old Country", "Ação mundo aberto", 68, 120) { SteamAppId = 1941540, Year = 2025 },
+        new("DOOM: The Dark Ages", "FPS", 85, 125) { SteamAppId = 3017860, Year = 2025 },
+        new("SILENT HILL f", "Terror", 75, 150) { SteamAppId = 2947440, Year = 2025 },
+        new("Clair Obscur: Expedition 33", "RPG", 77, 120) { SteamAppId = 1903340, Year = 2025 },
+        new("The Elder Scrolls IV: Oblivion Remastered", "RPG", 75, 145) { SteamAppId = 2623190, Year = 2025 },
+        new("Kingdom Come: Deliverance II", "RPG mundo aberto", 60, 89) { SteamAppId = 1771300, Year = 2025 },
+        new("Battlefield 6", "FPS", 120, 170) { SteamAppId = 2807960, Year = 2025 },
+        new("Monster Hunter Wilds", "Ação", 60, 85) { SteamAppId = 2246340, Year = 2025 },
+        new("Assassin's Creed Shadows", "Ação mundo aberto", 65, 110) { SteamAppId = 3159330, Year = 2025 },
+        new("Borderlands 4", "Looter shooter", 55, 110) { SteamAppId = 1285190, Year = 2025 },
+        // 2024
+        new("Call of Duty: Black Ops 6", "FPS", 140, 220) { SteamAppId = 4384550, Year = 2024 },
+        new("Marvel Rivals", "FPS heroico", 110, 160) { SteamAppId = 2767030, Year = 2024 },
+        new("Black Myth: Wukong", "Ação", 70, 140) { SteamAppId = 2358720, Year = 2024 },
+        new("God of War Ragnarök", "Ação", 110, 170) { SteamAppId = 2322010, Year = 2024 },
+        new("Helldivers 2", "Cooperativo", 90, 110) { SteamAppId = 553850, Year = 2024 },
+        // 2023
+        new("Counter-Strike 2", "FPS competitivo", 340, 420) { SteamAppId = 730, Year = 2023 },
+        new("Baldur's Gate 3", "RPG", 110, 120) { SteamAppId = 1086940, Year = 2023 },
+        new("Hogwarts Legacy", "RPG de ação", 90, 120) { SteamAppId = 990080, Year = 2023 },
+        new("Starfield", "RPG espacial", 65, 90) { SteamAppId = 1716740, Year = 2023 },
+        new("Alan Wake 2", "Terror / ação", 60, 140) { MsStoreId = "9PNZH065X7PV", Year = 2023 },
+        // 2022
+        new("Overwatch 2", "FPS heroico", 280, 380) { SteamAppId = 2357570, Year = 2022 },
+        new("Elden Ring", "RPG de ação", 110, 140, 60) { SteamAppId = 1245620, Year = 2022 },
+        // 2021
+        new("Forza Horizon 5", "Corrida", 140, 200) { SteamAppId = 1551360, Year = 2021 },
+        // 2020
+        new("VALORANT", "FPS competitivo", 600, 650) { MsStoreId = "9N1NLJK9SKRN", Year = 2020 },
+        new("Call of Duty: Warzone", "Battle royale", 130, 200) { SteamAppId = 1962663, Year = 2020 },
+        new("Cyberpunk 2077", "RPG mundo aberto", 95, 150) { SteamAppId = 1091500, Year = 2020 },
+        // 2019
+        new("Apex Legends", "Battle royale", 220, 300) { SteamAppId = 1172470, Year = 2019 },
+        new("Red Dead Redemption 2", "Mundo aberto", 95, 160) { SteamAppId = 1174180, Year = 2019 },
+        // 2017
+        new("Fortnite", "Battle royale", 160, 250) { MsStoreId = "BT5P2X999VH2", Year = 2017 },
+        new("PUBG: Battlegrounds", "Battle royale", 180, 220) { SteamAppId = 578080, Year = 2017 },
+        // 2015
+        new("Rainbow Six Siege", "FPS tático", 350, 430) { SteamAppId = 359550, Year = 2015 },
+        new("Rocket League", "Esporte", 400, 450) { SteamAppId = 252950, Year = 2015 },
+        new("GTA V", "Mundo aberto", 160, 190) { SteamAppId = 271590, Year = 2015 },
+        new("The Witcher 3: Wild Hunt", "RPG", 120, 160) { SteamAppId = 292030, Year = 2015 },
+        // 2013
+        new("Dota 2", "MOBA", 260, 280) { SteamAppId = 570, Year = 2013 },
+        // 2011
+        new("Minecraft", "Sandbox", 300, 340) { MsStoreId = "9NBLGGH2JHXJ", Year = 2011 },
+        // 2009
+        new("League of Legends", "MOBA", 420, 480) { MsStoreId = "9PB301R051CQ", Year = 2009 },
     ];
 
     /// <summary>Desempenho relativo em jogos (raster, 1080p), RTX 4070 = 100. Aproximado.</summary>
@@ -121,8 +177,22 @@ public static class FpsEstimator
 
     /// <summary>Jogo do catálogo pelo nome jogado ("Minecraft* 1.21.11 - Singleplayer" acha "Minecraft"; "Valorant" acha "VALORANT").</summary>
     public static CatalogGame? Find(string played) =>
-        Games.FirstOrDefault(g => played.StartsWith(g.Name, StringComparison.OrdinalIgnoreCase)
-                                  && (played.Length == g.Name.Length || !char.IsLetterOrDigit(played[g.Name.Length])));
+        Games.FirstOrDefault(g => NameMatches(played, g.Name))
+        ?? LegacyNames.Where(a => NameMatches(played, a.Old)).Select(a => Games.FirstOrDefault(g => g.Name == a.Current)).FirstOrDefault();
+
+    private static bool NameMatches(string played, string name) =>
+        played.StartsWith(name, StringComparison.OrdinalIgnoreCase)
+        && (played.Length == name.Length || !char.IsLetterOrDigit(played[name.Length]));
+
+    /// <summary>
+    /// Nomes antigos que saíram do catálogo mas continuam no histórico de quem jogou: a série da EA chama EA SPORTS FC
+    /// desde 2023 (FIFA 25 nunca existiu) e as edições antigas têm a mesma exigência da atual.
+    /// </summary>
+    public static IReadOnlyList<(string Old, string Current)> LegacyNames { get; } =
+    [
+        ("EA Sports FC 25", "EA SPORTS FC 26"), ("EA Sports FC 24", "EA SPORTS FC 26"), ("FIFA 25", "EA SPORTS FC 26"),
+        ("FIFA 24", "EA SPORTS FC 26"), ("FIFA 23", "EA SPORTS FC 26"),
+    ];
 
     /// <summary>A peça da tabela que o nome é (para saber se duas partidas foram no mesmo processador ou placa).</summary>
     public static string? GpuKey(string? name) => name is null ? null : KeyOf(GpuTable, name) ?? KeyOf(GpuTable, ShortGpuName(name));

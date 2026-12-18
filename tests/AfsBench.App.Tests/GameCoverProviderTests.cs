@@ -179,7 +179,7 @@ public sealed class GameCoverProviderTests : IDisposable
             },
         };
         vm.Refresh();
-        Assert.Equal(32, pedidos.Count);
+        Assert.Equal(FpsEstimator.Games.Count, pedidos.Count);
         Assert.True(vm.Rows.Single(r => r.Name == "Starfield").NoArt);
 
         // Refazer a tela enquanto baixa não pede o mesmo jogo de novo (quem não repete os que falharam é o GameCoverProvider).
