@@ -168,8 +168,33 @@ public sealed record ReportGameChoice(string? Exe, string Label)
     public override string ToString() => Label;
 }
 
-public sealed class SessionRow : ArtRow
+public sealed partial class SessionRow : ArtRow
 {
+    /// <summary>A partida guardada (para a análise com IA).</summary>
+    public GameSessionRecord? Record { get; init; }
+
+    /// <summary>Quem faz a análise (a tela de jogos); null = sem IA.</summary>
+    public Func<SessionRow, Task>? AnalyzeFunc { get; init; }
+
+    /// <summary>A IA está ligada nos Ajustes (o botão só aparece assim).</summary>
+    [ObservableProperty] public partial bool AiEnabled { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAiText))]
+    public partial string? AiText { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAiError))]
+    public partial string? AiError { get; set; }
+
+    [ObservableProperty] public partial bool AiBusy { get; set; }
+
+    public bool HasAiText => !string.IsNullOrEmpty(AiText);
+    public bool HasAiError => !string.IsNullOrEmpty(AiError);
+
+    [RelayCommand]
+    private Task Analyze() => AnalyzeFunc?.Invoke(this) ?? Task.CompletedTask;
+
     public SessionRow(string date, string game, string duration, string resolution, string min, string average,
         string max, string low, string hardware, string bottlenecks = "", GameInfo? info = null)
     {
@@ -239,7 +264,45 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     public RamModeViewModel? RamMode { get; init; }
 
     [RelayCommand]
-    private void ShowTab(string tab) => Tab = tab;
+    private void ShowTab(string tab)
+    {
+        Tab = tab;
+        RefreshAi();
+    }
+
+    /// <summary>Assistente de IA (opcional); null = sem IA (testes).</summary>
+    public AfsBench.Core.Ai.AiService? Ai { get; init; }
+
+    /// <summary>Liga ou desliga o botão de IA nas partidas conforme os Ajustes de agora.</summary>
+    private void RefreshAi()
+    {
+        // Nos testes a tela é criada sem construtor e a lista ainda não existe.
+        if (Sessions is null)
+            return;
+        var on = Ai?.Enabled ?? false;
+        foreach (var s in Sessions)
+            s.AiEnabled = on;
+    }
+
+    private async Task AnalyzeSessionAsync(SessionRow row)
+    {
+        if (Ai is null || row.Record is null || row.AiBusy)
+            return;
+        row.AiBusy = true;
+        row.AiError = null;
+        try
+        {
+            var reply = await Ai.AnalyzeAsync(row.Record, row.Game);
+            if (reply.Ok)
+                row.AiText = reply.Text;
+            else
+                row.AiError = reply.Error;
+        }
+        finally
+        {
+            row.AiBusy = false;
+        }
+    }
 
     [ObservableProperty] public partial string? FullscreenWarning { get; private set; }
     [ObservableProperty] public partial string? BottleneckLine { get; private set; }
@@ -923,7 +986,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         return (SessionRow)Wire(new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), NameOf(r.Game),
             d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
             Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
-            string.Join(" · ", r.Bottlenecks ?? []), r.Game));
+            string.Join(" · ", r.Bottlenecks ?? []), r.Game) { Record = r, AnalyzeFunc = AnalyzeSessionAsync, AiEnabled = Ai?.Enabled ?? false });
     }
 
     private CaptureRow ToRow(CaptureRecord r)

@@ -442,6 +442,9 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     [ObservableProperty] public partial bool LightMode { get; set; }
 
     /// <summary>Proteção de temperatura dos testes (ligada de fábrica). Desligada, o teste só avisa e vai até o fim.</summary>
+    /// <summary>Ajustes do assistente de IA (valem na hora, sem passar pelo Aplicar). Null nos testes.</summary>
+    public AiSettingsViewModel? Ai { get; init; }
+
     [ObservableProperty] public partial bool ThermalProtection { get; set; } = true;
 
     /// <summary>Liga ou desliga o modo leve na tela, sem salvar.</summary>

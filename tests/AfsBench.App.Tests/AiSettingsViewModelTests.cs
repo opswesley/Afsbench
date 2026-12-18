@@ -1,0 +1,81 @@
+using AfsBench.App.ViewModels;
+using AfsBench.Core.Ai;
+using AfsBench.Core.Settings;
+
+namespace AfsBench.App.Tests;
+
+public class AiSettingsViewModelTests
+{
+    private sealed class Prot : IKeyProtector
+    {
+        public string Protect(string plain) => "dpapi:" + new string(plain.Reverse().ToArray());
+        public string? Unprotect(string stored) => stored.StartsWith("dpapi:") ? new string(stored[6..].Reverse().ToArray()) : null;
+    }
+
+    private sealed class Http(int status, string body) : IAiHttp
+    {
+        public int Calls;
+        public Task<AiHttpReply> PostJsonAsync(string url, string json, IReadOnlyDictionary<string, string> headers, CancellationToken ct = default)
+        {
+            Calls++;
+            return Task.FromResult(new AiHttpReply(status, body));
+        }
+    }
+
+    private static (AiSettingsViewModel Vm, Func<AppSettings> Current, Http Http) Make(AppSettings? start = null)
+    {
+        var settings = start ?? new AppSettings();
+        var http = new Http(200, """{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}""");
+        var prot = new Prot();
+        var svc = new AiService(new AiClient(http), () => settings, prot);
+        var vm = new AiSettingsViewModel(() => settings, s => settings = s, prot, svc, _ => { });
+        return (vm, () => settings, http);
+    }
+
+    [Fact]
+    public void VemDesligada()
+    {
+        var (vm, _, _) = Make();
+        Assert.False(vm.Enabled);
+        Assert.Equal("gemini", vm.SelectedProvider.Id);
+    }
+
+    [Fact]
+    public void Ligar_ETrocarProvedor_Grava_ETrocaOModeloPeloPadrao()
+    {
+        var (vm, cur, _) = Make();
+        vm.Enabled = true;
+        vm.Model = "meu-modelo";
+        vm.SelectedProvider = AiProviders.Find("groq");
+        Assert.True(cur().Ai.Enabled);
+        Assert.Equal("groq", cur().Ai.ProviderId);
+        Assert.Equal("", cur().Ai.Model);
+    }
+
+    [Fact]
+    public void SalvarChave_GravaProtegida_ELimpaACaixa()
+    {
+        var (vm, cur, _) = Make();
+        vm.KeyText = "  CHAVE-123 ";
+        vm.SaveKeyCommand.Execute(null);
+        Assert.Equal("", vm.KeyText);
+        Assert.True(vm.HasSavedKey);
+        Assert.DoesNotContain("CHAVE-123", cur().Ai.ProtectedKey);
+        Assert.True(cur().Ai.ProtectedKey.Length > 0);
+        vm.RemoveKeyCommand.Execute(null);
+        Assert.Equal("", cur().Ai.ProtectedKey);
+    }
+
+    [Fact]
+    public async Task Testar_SemChave_NaoChamaARede_ECom_Chave_Funciona()
+    {
+        var (vm, _, http) = Make();
+        await vm.TestCommand.ExecuteAsync(null);
+        Assert.Equal(0, http.Calls);
+        Assert.Contains("chave", vm.Status, StringComparison.OrdinalIgnoreCase);
+        vm.KeyText = "K";
+        await vm.TestCommand.ExecuteAsync(null);
+        Assert.Equal(1, http.Calls);
+        Assert.StartsWith("Funcionando", vm.Status);
+    }
+}

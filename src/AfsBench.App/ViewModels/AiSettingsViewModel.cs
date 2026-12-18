@@ -1,0 +1,143 @@
+using AfsBench.Core.Ai;
+using AfsBench.Core.Settings;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace AfsBench.App.ViewModels;
+
+/// <summary>
+/// Ajustes do assistente de IA (opcional, desligado de fábrica). Liga/desliga, provedor e modelo valem na hora;
+/// a chave só é gravada pelo botão (protegida pelo Windows) e nunca volta para a tela.
+/// </summary>
+public sealed partial class AiSettingsViewModel : ObservableObject
+{
+    private readonly Func<AppSettings> load;
+    private readonly Action<AppSettings> save;
+    private readonly IKeyProtector protector;
+    private readonly AiService service;
+    private readonly Action<Uri> openUrl;
+    private readonly bool loading = true;
+
+    public AiSettingsViewModel(Func<AppSettings> load, Action<AppSettings> save, IKeyProtector protector, AiService service, Action<Uri> openUrl)
+    {
+        this.load = load;
+        this.save = save;
+        this.protector = protector;
+        this.service = service;
+        this.openUrl = openUrl;
+        var ai = load().Ai;
+        Enabled = ai.Enabled;
+        selectedProvider = ai.Provider;
+        Model = ai.Model;
+        HasSavedKey = ai.ProtectedKey.Length > 0;
+        loading = false;
+    }
+
+    public IReadOnlyList<AiProvider> Providers => AiProviders.All;
+
+    [ObservableProperty] public partial bool Enabled { get; set; }
+
+    private AiProvider selectedProvider;
+
+    public AiProvider SelectedProvider
+    {
+        get => selectedProvider;
+        set
+        {
+            if (value is null || ReferenceEquals(value, selectedProvider))
+                return;
+            SetProperty(ref selectedProvider, value);
+            OnPropertyChanged(nameof(NeedsKey));
+            OnPropertyChanged(nameof(ProviderNote));
+            OnPropertyChanged(nameof(ModelPlaceholder));
+            Status = null;
+            if (!loading)
+            {
+                // O nome do modelo é de cada provedor: ao trocar, volta ao padrão dele.
+                Model = "";
+                Persist();
+            }
+        }
+    }
+
+    [ObservableProperty] public partial string Model { get; set; } = "";
+    [ObservableProperty] public partial string KeyText { get; set; } = "";
+    [ObservableProperty] public partial bool HasSavedKey { get; set; }
+    [ObservableProperty] public partial string? Status { get; set; }
+    [ObservableProperty] public partial bool Busy { get; set; }
+
+    public bool NeedsKey => SelectedProvider.NeedsKey;
+    public string ProviderNote => SelectedProvider.Note;
+    public string ModelPlaceholder => "Padrão: " + SelectedProvider.DefaultModel;
+
+    partial void OnEnabledChanged(bool value)
+    {
+        if (!loading)
+            Persist();
+    }
+
+    partial void OnModelChanged(string value)
+    {
+        if (!loading)
+            Persist();
+    }
+
+    private void Persist()
+    {
+        var s = load();
+        save(s with { Ai = s.Ai with { Enabled = Enabled, ProviderId = SelectedProvider.Id, Model = Model ?? "" } });
+    }
+
+    [RelayCommand]
+    private void SaveKey()
+    {
+        if (string.IsNullOrWhiteSpace(KeyText))
+        {
+            Status = "Cole a chave primeiro.";
+            return;
+        }
+
+        var s = load();
+        save(s with { Ai = s.Ai with { ProtectedKey = protector.Protect(KeyText.Trim()) } });
+        KeyText = "";
+        HasSavedKey = true;
+        Status = "Chave salva neste PC, protegida pelo Windows.";
+    }
+
+    [RelayCommand]
+    private void RemoveKey()
+    {
+        var s = load();
+        save(s with { Ai = s.Ai with { ProtectedKey = "" } });
+        HasSavedKey = false;
+        Status = "Chave apagada deste PC.";
+    }
+
+    [RelayCommand]
+    private void OpenKeyHelp()
+    {
+        if (Uri.TryCreate(SelectedProvider.KeyHelpUrl, UriKind.Absolute, out var u))
+            openUrl(u);
+    }
+
+    [RelayCommand]
+    private async Task TestAsync()
+    {
+        if (Busy)
+            return;
+        if (!string.IsNullOrWhiteSpace(KeyText))
+            SaveKey();
+        Persist();
+        Busy = true;
+        Status = "Testando...";
+        try
+        {
+            var reply = await service.TestAsync();
+            Status = reply.Ok ? "Funcionando. A IA respondeu: " + reply.Text : reply.Error;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

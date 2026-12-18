@@ -121,8 +121,11 @@ public partial class App
             LogRamMode("Modo RAM desfeito na abertura (ficou ligado da última vez)", ramMode.TurnOff());
             ramStart = "Da última vez o AfsBench fechou com o Modo RAM ligado. Tudo foi voltado ao normal agora.";
         }
+        aiProtector = new AfsBench.Windows.Security.DpapiKeyProtector();
+        aiService = new AfsBench.Core.Ai.AiService(new AfsBench.Core.Ai.AiClient(new AfsBench.Core.Ai.AiHttp()), settingsStore.Load, aiProtector);
         games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview)
         {
+            Ai = aiService,
             RamMode = new RamModeViewModel(ramMode, settingsStore, ramMemory, Post, ramStart, LogRamMode),
             // Relatório só de jogos (um ou todos), salvo junto com os outros relatórios.
             MakeGamesReport = exe => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
@@ -628,6 +631,7 @@ public partial class App
                     games.RefreshKeys();
                 })
             {
+                Ai = new AiSettingsViewModel(settingsStore.Load, settingsStore.Save, aiProtector, aiService, OpenAiHelpUrl),
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,
                 SkinPreview = AfsBench.App.Theme.SkinManager.Apply,

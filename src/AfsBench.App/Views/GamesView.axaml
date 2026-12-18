@@ -693,6 +693,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:SessionRow">
                     <Border Classes="tr" Margin="0,0,12,6">
+                      <StackPanel Spacing="8">
                       <Grid ColumnDefinitions="96,170,80,90,56,56,56,80,*" ColumnSpacing="14">
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
@@ -755,6 +756,22 @@
                                      ToolTip.Tip="{Binding MonitorHint}" IsVisible="{Binding MonitorHint, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         </StackPanel>
                       </Grid>
+                      <!-- Assistente de IA (opcional, ligado nos Ajustes): explica a partida em texto simples -->
+                      <StackPanel Spacing="6" IsVisible="{Binding AiEnabled}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <Button Classes="ghost" Command="{Binding AnalyzeCommand}" IsEnabled="{Binding !AiBusy}"
+                                  ToolTip.Tip="Manda só os números desta partida (FPS, temperaturas, gargalos) para a IA que você escolheu nos Ajustes">
+                            <TextBlock Text="Explicar esta partida com IA" />
+                          </Button>
+                          <TextBlock Classes="small" Text="Analisando..." VerticalAlignment="Center" IsVisible="{Binding AiBusy}" />
+                        </StackPanel>
+                        <TextBlock Classes="small" Text="{Binding AiError}" TextWrapping="Wrap" IsVisible="{Binding HasAiError}" />
+                        <StackPanel Spacing="3" IsVisible="{Binding HasAiText}">
+                          <TextBlock Text="{Binding AiText}" TextWrapping="Wrap" />
+                          <TextBlock Classes="small" Text="Feito por IA, pode errar. Confira antes de mexer em algo." />
+                        </StackPanel>
+                      </StackPanel>
+                      </StackPanel>
                     </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>

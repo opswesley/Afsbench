@@ -79,6 +79,8 @@ public partial class App : Application
     private ILogger testLog = null!;
     private MemoryCheckStore memoryChecks = null!;
     private SettingsStore settingsStore = null!;
+    private AfsBench.Core.Ai.IKeyProtector aiProtector = null!;
+    private AfsBench.Core.Ai.AiService aiService = null!;
     private GameStore gameStore = null!;
     private GameWindowInfo gameWindows = null!;
     private ILogger gameLog = null!;

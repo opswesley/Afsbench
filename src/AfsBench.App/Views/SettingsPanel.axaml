@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
              x:Class="AfsBench.App.Views.SettingsPanel"
+             xmlns:ai="using:AfsBench.Core.Ai"
              x:DataType="vm:SettingsPanelViewModel">
   <!-- Conteúdo da gaveta de Configurações (docs/design-salvo/aparencia/painel-configuracoes.html): abas, corpo com
        rolagem e Cancelar / Aplicar embaixo. O título e o X são da gaveta (Controls/Drawer). -->
@@ -306,6 +307,43 @@
             <ToggleSwitch Name="ThermalProtectionSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding ThermalProtection}" OnContent="" OffContent=""
                           VerticalAlignment="Center" />
           </Grid>
+
+          <!-- Assistente de IA: opcional, desligado de fábrica; cada pessoa usa a própria chave -->
+          <StackPanel Spacing="10" IsVisible="{Binding Ai, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Classes="h4" Text="Assistente de IA (opcional)" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Explicar partidas com IA" TextWrapping="Wrap" />
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="Só vai para a IA o resumo da partida (FPS, temperaturas, gargalos e o nome das peças). Nada pessoal. A resposta pode errar. O limite e as regras de privacidade são do provedor que você escolher." />
+              </StackPanel>
+              <ToggleSwitch Grid.Column="1" Classes="rtoggle" IsChecked="{Binding Ai.Enabled}" OnContent="" OffContent="" VerticalAlignment="Center" />
+            </Grid>
+            <StackPanel Spacing="10" IsVisible="{Binding Ai.Enabled}">
+              <ComboBox ItemsSource="{Binding Ai.Providers}" SelectedItem="{Binding Ai.SelectedProvider}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="ai:AiProvider">
+                    <TextBlock Text="{Binding Name}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <TextBlock Classes="small" Text="{Binding Ai.ProviderNote}" TextWrapping="Wrap" />
+              <StackPanel Spacing="8" IsVisible="{Binding Ai.NeedsKey}">
+                <TextBox Text="{Binding Ai.KeyText}" PasswordChar="•" PlaceholderText="Cole a chave aqui" MaxLength="400" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="ghost" Command="{Binding Ai.SaveKeyCommand}"><TextBlock Text="Salvar chave" /></Button>
+                  <Button Classes="ghost" Command="{Binding Ai.RemoveKeyCommand}" IsVisible="{Binding Ai.HasSavedKey}"><TextBlock Text="Apagar chave" /></Button>
+                  <Button Classes="ghost" Command="{Binding Ai.OpenKeyHelpCommand}"><TextBlock Text="Como pegar a chave" /></Button>
+                </StackPanel>
+                <TextBlock Classes="small" Text="A chave fica só neste PC, protegida pelo Windows." TextWrapping="Wrap" />
+              </StackPanel>
+              <TextBox Text="{Binding Ai.Model}" PlaceholderText="{Binding Ai.ModelPlaceholder}" MaxLength="100" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="ghost" Command="{Binding Ai.TestCommand}" IsEnabled="{Binding !Ai.Busy}"><TextBlock Text="Testar conexão" /></Button>
+                <TextBlock Classes="small" Text="{Binding Ai.Status}" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="320" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
 
           <!-- O mesmo seletor de tema da aba Aparência (mesmos comandos e estado), para achar sem abrir o pincel de novo -->
           <TextBlock Classes="h4" Text="Tema" />

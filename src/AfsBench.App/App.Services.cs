@@ -59,6 +59,23 @@ public partial class App
 
     // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os
     // endereços fixos do SocialLinks passam; o endereço vai como um argumento só, sem montar linha de comando.
+    /// <summary>Abre só a página de pegar a chave de um dos provedores de IA da lista.</summary>
+    private void OpenAiHelpUrl(Uri url)
+    {
+        if (url.Scheme != Uri.UriSchemeHttps || !AfsBench.Core.Ai.AiProviders.All.Any(p => Uri.TryCreate(p.KeyHelpUrl, UriKind.Absolute, out var u) && u.Host == url.Host))
+            return;
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(explorerPath) { UseShellExecute = false };
+            psi.ArgumentList.Add(url.AbsoluteUri);
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            log.LogWarning(ex, "Não consegui abrir a página da chave de IA");
+        }
+    }
+
     private void OpenSocialUrl(Uri url)
     {
         if (!AfsBench.Core.Social.SocialLinks.IsAllowed(url))
