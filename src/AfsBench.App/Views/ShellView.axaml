@@ -287,7 +287,7 @@
                     StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
                     HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
             </Border>
-            <Border Name="BubblePanel" Width="380" Height="460" CornerRadius="18" Background="{DynamicResource Afs.CardSolid}" BorderThickness="1"
+            <Border Name="BubblePanel" Width="400" Height="620" CornerRadius="18" Background="{DynamicResource Afs.CardSolid}" BorderThickness="1"
                     BorderBrush="{DynamicResource Afs.Field}" BoxShadow="0 8 28 0 #55000000" IsVisible="{Binding BubbleOpen}">
               <Grid RowDefinitions="Auto,*">
                 <!-- Barra de cima: segurar e arrastar move o balão -->

@@ -40,8 +40,8 @@ public partial class ShellView : Window
         // O painel nunca fica maior que a janela (senão a barra de cima escapa para fora).
         if (BubbleLayer.Bounds.Width > 0 && BubbleLayer.Bounds.Height > 0)
         {
-            BubblePanel.Width = Math.Min(380, Math.Max(240, BubbleLayer.Bounds.Width - 2 * BubbleMargin));
-            BubblePanel.Height = Math.Min(460, Math.Max(240, BubbleLayer.Bounds.Height - 2 * BubbleMargin));
+            BubblePanel.Width = Math.Min(400, Math.Max(240, BubbleLayer.Bounds.Width - 2 * BubbleMargin));
+            BubblePanel.Height = Math.Min(620, Math.Max(240, BubbleLayer.Bounds.Height - 2 * BubbleMargin));
         }
         if (Bubble.Bounds.Width <= 0)
             return;

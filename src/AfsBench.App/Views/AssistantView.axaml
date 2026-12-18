@@ -4,6 +4,15 @@
              x:Class="AfsBench.App.Views.AssistantView"
              x:DataType="vm:AssistantViewModel"
              FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <UserControl.Styles>
+    <!-- Passar o mouse pinta o botão inteiro com a cor de destaque (a borda não some) -->
+    <Style Selector="Button.chatbtn:pointerover /template/ ContentPresenter, Button.chatbtn:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Afs.AccentA}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.chatbtn:pointerover"><Setter Property="Opacity" Value="1" /></Style>
+  </UserControl.Styles>
   <!-- Conversa simples com o AfsBench (IA opcional). Só texto; as ações sugeridas viram botões que a pessoa clica. -->
   <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10" Margin="14,10,14,14" HorizontalAlignment="Stretch">
     <TextBlock Classes="small" TextWrapping="Wrap" VerticalAlignment="Center"
@@ -13,7 +22,7 @@
       <TextBlock TextWrapping="Wrap" Text="A IA está desligada. Ligue em Configurações > Geral > Assistente de IA e cole a chave grátis do provedor que escolher." />
     </Border>
 
-    <ScrollViewer Grid.Row="1" IsVisible="{Binding Enabled}" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Name="Rolagem" Grid.Row="1" IsVisible="{Binding Enabled}" HorizontalScrollBarVisibility="Disabled">
       <ItemsControl ItemsSource="{Binding Messages}" Margin="0,0,16,0">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:ChatMessage">
@@ -30,7 +39,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ChatActionRow">
-                    <Button Classes="soft" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
+                    <Button Classes="soft chatbtn" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
                       <TextBlock Text="{Binding Label}" />
                     </Button>
                   </DataTemplate>
@@ -51,7 +60,7 @@
           <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
-      <Button Grid.Column="1" Classes="soft" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="16,9" CornerRadius="18" Cursor="Hand" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
+      <Button Grid.Column="1" Classes="soft chatbtn" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="16,9" CornerRadius="18" Cursor="Hand" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
     </Grid>
   </Grid>
 </UserControl>
