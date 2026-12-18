@@ -279,23 +279,31 @@
       <Canvas Name="BubbleLayer">
         <Border Name="Bubble" IsVisible="{Binding ShowBubble}">
           <Panel>
-            <Border Name="BubbleIcon" Width="56" Height="56" CornerRadius="28" Cursor="Hand" IsVisible="{Binding !BubbleOpen}"
-                    Background="{DynamicResource Afs.AccentA}" BoxShadow="0 6 18 0 #55000000"
+            <Border Name="BubbleIcon" Width="52" Height="52" CornerRadius="26" Cursor="Hand" IsVisible="{Binding !BubbleOpen}"
+                    Background="{DynamicResource Afs.CardSolid}" BorderThickness="2" BorderBrush="{DynamicResource Afs.AccentA}"
+                    BoxShadow="0 6 18 0 #66000000"
                     ToolTip.Tip="Assistente de IA (experimental). Clique para abrir, arraste para mover.">
-              <Path Classes="ic" Data="{StaticResource Icon.assistente}" Width="26" Height="26" Stroke="{DynamicResource Afs.Bg}"
+              <Path Data="{StaticResource Icon.assistente}" Width="26" Height="26" Stretch="Uniform" Stroke="{DynamicResource Afs.AccentA}"
+                    StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
                     HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
             </Border>
-            <Border Width="380" Height="460" CornerRadius="18" Background="{DynamicResource Afs.CardSolid}" BorderThickness="1"
+            <Border Name="BubblePanel" Width="380" Height="460" CornerRadius="18" Background="{DynamicResource Afs.CardSolid}" BorderThickness="1"
                     BorderBrush="{DynamicResource Afs.Field}" BoxShadow="0 8 28 0 #55000000" IsVisible="{Binding BubbleOpen}">
               <Grid RowDefinitions="Auto,*">
                 <!-- Barra de cima: segurar e arrastar move o balão -->
                 <Border Name="BubbleHandle" Background="{DynamicResource Afs.Field}" CornerRadius="18,18,0,0" Padding="14,6,8,6" Cursor="SizeAll">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                    <Path Classes="ic" Data="{StaticResource Icon.assistente}" Width="16" Height="16" Stroke="{DynamicResource Afs.Text}"
-                          VerticalAlignment="Center" IsHitTestVisible="False" />
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                    <Path Data="{StaticResource Icon.assistente}" Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource Afs.AccentA}"
+                          StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" IsHitTestVisible="False" />
                     <TextBlock Grid.Column="1" Text="Assistente (experimental)" FontWeight="SemiBold" VerticalAlignment="Center" IsHitTestVisible="False" />
-                    <Button Grid.Column="2" Classes="ghost" Padding="8,2" Command="{Binding ToggleBubbleCommand}" ToolTip.Tip="Minimizar">
-                      <Path Classes="ic" Data="M5 12h14" Width="14" Height="14" Stroke="{DynamicResource Afs.Text}" />
+                    <Button Grid.Column="2" Classes="ghost" Padding="8,6" Command="{Binding ToggleBubbleCommand}" ToolTip.Tip="Minimizar para o ícone">
+                      <Path Data="M5 12h14" Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource Afs.Text}"
+                            StrokeThickness="2" StrokeLineCap="Round" />
+                    </Button>
+                    <Button Grid.Column="3" Classes="ghost" Padding="8,6" Command="{Binding CloseBubbleCommand}"
+                            ToolTip.Tip="Fechar o assistente (volta ao desligar e ligar a IA em Configurações, ou ao abrir o programa)">
+                      <Path Data="{StaticResource Icon.x}" Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource Afs.Text}"
+                            StrokeThickness="2" StrokeLineCap="Round" />
                     </Button>
                   </Grid>
                 </Border>

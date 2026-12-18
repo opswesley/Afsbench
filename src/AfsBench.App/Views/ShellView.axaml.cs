@@ -35,7 +35,15 @@ public partial class ShellView : Window
     /// <summary>Leva o balão para onde a posição guardada (0 a 1) aponta, sempre dentro da janela.</summary>
     private void PosicionarBalao()
     {
-        if (DataContext is not ShellViewModel vm || Bubble.Bounds.Width <= 0)
+        if (DataContext is not ShellViewModel vm)
+            return;
+        // O painel nunca fica maior que a janela (senão a barra de cima escapa para fora).
+        if (BubbleLayer.Bounds.Width > 0 && BubbleLayer.Bounds.Height > 0)
+        {
+            BubblePanel.Width = Math.Min(380, Math.Max(240, BubbleLayer.Bounds.Width - 2 * BubbleMargin));
+            BubblePanel.Height = Math.Min(460, Math.Max(240, BubbleLayer.Bounds.Height - 2 * BubbleMargin));
+        }
+        if (Bubble.Bounds.Width <= 0)
             return;
         var livreW = Math.Max(0, BubbleLayer.Bounds.Width - Bubble.Bounds.Width - 2 * BubbleMargin);
         var livreH = Math.Max(0, BubbleLayer.Bounds.Height - Bubble.Bounds.Height - 2 * BubbleMargin);

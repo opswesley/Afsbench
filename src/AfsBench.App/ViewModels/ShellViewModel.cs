@@ -26,7 +26,11 @@ public sealed partial class ShellViewModel : ObservableObject
             assistant.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(AssistantViewModel.Enabled))
+                {
+                    // Ligar a IA de novo traz o balão de volta, mesmo depois do X.
+                    bubbleClosed = false;
                     OnPropertyChanged(nameof(ShowBubble));
+                }
             };
         }
         this.games = games;
@@ -310,7 +314,18 @@ public sealed partial class ShellViewModel : ObservableObject
     public AssistantViewModel? Assistant { get; }
 
     /// <summary>O botão só existe com a IA ligada nos Ajustes.</summary>
-    public bool ShowBubble => Assistant is { Enabled: true };
+    public bool ShowBubble => Assistant is { Enabled: true } && !bubbleClosed;
+
+    private bool bubbleClosed;
+
+    /// <summary>O X do painel: esconde o balão até a IA ser religada ou o programa reaberto.</summary>
+    [RelayCommand]
+    private void CloseBubble()
+    {
+        BubbleOpen = false;
+        bubbleClosed = true;
+        OnPropertyChanged(nameof(ShowBubble));
+    }
 
     /// <summary>Painel aberto (true) ou só o ícone (false).</summary>
     [ObservableProperty] public partial bool BubbleOpen { get; set; }
