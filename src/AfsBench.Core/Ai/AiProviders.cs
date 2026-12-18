@@ -19,8 +19,8 @@ public static class AiProviders
             "llama-3.3-70b-versatile", true, "https://console.groq.com/keys", "Plano grátis, bem rápido, com limite de uso."),
         new("openrouter", "OpenRouter", AiApiKind.OpenAiCompatible, "https://openrouter.ai/api/v1",
             "meta-llama/llama-3.3-70b-instruct:free", true, "https://openrouter.ai/keys", "Tem modelos grátis (os que terminam em :free)."),
-        new("ollama", "Ollama (no seu PC)", AiApiKind.OpenAiCompatible, "http://localhost:11434/v1",
-            "llama3.2", false, "https://ollama.com/download", "Roda no seu PC, sem chave e sem internet. Pede um PC forte."),
+        new("ollama", "Ollama (local)", AiApiKind.OpenAiCompatible, "http://localhost:11434/v1",
+            "llama3.2", false, "https://ollama.com/download", "Modo local: roda neste PC, sem chave e sem internet. Pede um PC forte."),
     ];
 
     public static AiProvider Find(string? id) =>

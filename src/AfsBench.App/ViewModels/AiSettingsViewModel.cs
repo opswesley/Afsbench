@@ -35,6 +35,18 @@ public sealed partial class AiSettingsViewModel : ObservableObject
 
     public IReadOnlyList<AiProvider> Providers => AiProviders.All;
 
+    /// <summary>Avisa quando liga, desliga ou troca o provedor (o balão do assistente aparece ou some).</summary>
+    public event Action? Changed;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ModeText))]
+    public partial bool TestedOk { get; set; }
+
+    /// <summary>Como está ligado: API na nuvem ou local, e se a conexão já foi testada.</summary>
+    public string ModeText =>
+        (NeedsKey ? "Modo: API na nuvem (" + SelectedProvider.Name.Replace(" (recomendado)", "") + ")" : "Modo: local (roda neste PC)")
+        + (TestedOk ? " · conexão testada" : " · ainda não testado");
+
     [ObservableProperty] public partial bool Enabled { get; set; }
 
     private AiProvider selectedProvider;
@@ -48,6 +60,8 @@ public sealed partial class AiSettingsViewModel : ObservableObject
                 return;
             SetProperty(ref selectedProvider, value);
             OnPropertyChanged(nameof(NeedsKey));
+            TestedOk = false;
+            OnPropertyChanged(nameof(ModeText));
             OnPropertyChanged(nameof(ShowKeyBox));
             OnPropertyChanged(nameof(ShowKeyMask));
             OnPropertyChanged(nameof(ProviderNote));
@@ -101,6 +115,7 @@ public sealed partial class AiSettingsViewModel : ObservableObject
     {
         var s = load();
         save(s with { Ai = s.Ai with { Enabled = Enabled, ProviderId = SelectedProvider.Id, Model = Model ?? "" } });
+        Changed?.Invoke();
     }
 
     [RelayCommand]
@@ -153,6 +168,7 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         try
         {
             var reply = await service.TestAsync();
+            TestedOk = reply.Ok;
             Status = reply.Ok ? "Funcionando. A IA respondeu: " + reply.Text : reply.Error;
         }
         finally

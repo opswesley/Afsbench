@@ -20,6 +20,16 @@ public sealed partial class ShellViewModel : ObservableObject
         OcGuideViewModel? ocGuide = null, AssistantViewModel? assistant = null)
     {
         this.pawnIo = pawnIo;
+        Assistant = assistant;
+        if (assistant is not null)
+        {
+            assistant.OnMove = MoveBubble;
+            assistant.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(AssistantViewModel.Enabled))
+                    OnPropertyChanged(nameof(ShowBubble));
+            };
+        }
         this.games = games;
         this.overview = overview;
         Hardware = hardware;
@@ -42,7 +52,6 @@ public sealed partial class ShellViewModel : ObservableObject
             // Agora, Overlay e Histórico são partes da mesma tela de jogos.
             new("Jogos", "gamepad", Tabs(("Agora", games, "agora"), ("Overlay", games, "overlay"), ("Histórico", games, "historico"),
                 ("Biblioteca", library, null), ("FPS esperado", estimate, null), ("Modo RAM", games?.RamMode is null ? null : games, "ram"))),
-            new("Assistente", "bolt", Tabs(("Assistente", assistant, null))),
             new("Ferramentas", "wrench", Tabs(("Otimização", optimization, null), ("Rede", network, null), ("Programas", apps, null),
                 ("Drivers", drivers, null), ("Overclock na BIOS", ocGuide, null))),
         };
@@ -295,6 +304,43 @@ public sealed partial class ShellViewModel : ObservableObject
         (value.Page as AssistantViewModel)?.Refresh();
         if (value.Page is DriversViewModel d)
             _ = d.LoadAsync();
+    }
+
+    // ---- Balão do assistente (IA opcional): botão num canto da janela que abre a conversa ----
+
+    public AssistantViewModel? Assistant { get; }
+
+    /// <summary>O botão só existe com a IA ligada nos Ajustes.</summary>
+    public bool ShowBubble => Assistant is { Enabled: true };
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(BubbleH), nameof(BubbleV), nameof(BubbleMargin))]
+    public partial int BubbleCorner { get; set; } = 2;
+
+    [ObservableProperty] public partial bool BubbleOpen { get; set; }
+
+    public Avalonia.Layout.HorizontalAlignment BubbleH => BubbleCorner is 0 or 3 ? Avalonia.Layout.HorizontalAlignment.Left : Avalonia.Layout.HorizontalAlignment.Right;
+    public Avalonia.Layout.VerticalAlignment BubbleV => BubbleCorner is 0 or 1 ? Avalonia.Layout.VerticalAlignment.Top : Avalonia.Layout.VerticalAlignment.Bottom;
+
+    /// <summary>Margem: nos cantos de cima fica abaixo da barra do título; nos de baixo, longe do dock.</summary>
+    public Avalonia.Thickness BubbleMargin => BubbleCorner is 0 or 1 ? new(20, 56, 20, 20) : new(20, 20, 20, 24);
+
+    /// <summary>Grava o canto escolhido (montado no App).</summary>
+    public Action<int>? SaveBubbleCorner { get; init; }
+
+    [RelayCommand]
+    private void ToggleBubble()
+    {
+        BubbleOpen = !BubbleOpen;
+        if (BubbleOpen)
+            Assistant?.Refresh();
+    }
+
+    /// <summary>Anda para o próximo canto: cima-esquerda, cima-direita, baixo-direita, baixo-esquerda.</summary>
+    private void MoveBubble()
+    {
+        BubbleCorner = (BubbleCorner + 1) % 4;
+        SaveBubbleCorner?.Invoke(BubbleCorner);
     }
 
     /// <summary>Liga o Modo leve (montado no App). Devolve o texto para o chat.</summary>

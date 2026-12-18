@@ -98,3 +98,33 @@ public class AiExtrasTests
         }
     }
 }
+
+/// <summary>Mensagens de erro certas (o Gemini usa 400 para chave inválida).</summary>
+public class AiErrorMessageTests
+{
+    private sealed class H(int status, string body) : IAiHttp
+    {
+        public Task<AiHttpReply> PostJsonAsync(string url, string json, IReadOnlyDictionary<string, string> headers, CancellationToken ct = default) =>
+            Task.FromResult(new AiHttpReply(status, body));
+    }
+
+    [Fact]
+    public async Task Gemini400_ChaveInvalida_DizQueAChaveNaoFoiAceita()
+    {
+        var r = await new AiClient(new H(400, """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","details":[{"reason":"API_KEY_INVALID"}]}}"""))
+            .AskAsync(AiProviders.Find("gemini"), "m", "k", "s", "u");
+        Assert.Contains("chave", r.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("nome do modelo", r.Error);
+    }
+
+    [Fact]
+    public async Task Gemini400_PlanoGratisIndisponivel_AvisaAoUsuario()
+    {
+        var r = await new AiClient(new H(400, """{"error":{"status":"FAILED_PRECONDITION","message":"Gemini API free tier is not available in your country."}}"""))
+            .AskAsync(AiProviders.Find("gemini"), "m", "k", "s", "u");
+        Assert.Contains("país", r.Error);
+    }
+
+    [Fact]
+    public void Ollama_ChamaLocal() => Assert.Contains("local", AiProviders.Find("ollama").Name);
+}

@@ -204,6 +204,19 @@
         <ContentControl Content="{Binding CurrentPage}" Margin="28,0,22,92" />
       </DockPanel>
 
+      <!-- Balão do assistente de IA (opcional): botão redondo num canto; abre um painel de conversa pequeno -->
+      <StackPanel IsVisible="{Binding ShowBubble}" Spacing="10" HorizontalAlignment="{Binding BubbleH}" VerticalAlignment="{Binding BubbleV}"
+                  Margin="{Binding BubbleMargin}" Orientation="Vertical">
+        <Border Width="380" Height="460" CornerRadius="18" Background="{DynamicResource Afs.CardSolid}" BorderThickness="1"
+                BorderBrush="{DynamicResource Afs.Field}" IsVisible="{Binding BubbleOpen}" BoxShadow="0 8 28 0 #55000000">
+          <ContentControl Content="{Binding Assistant}" />
+        </Border>
+        <Button Width="52" Height="52" CornerRadius="26" Padding="0" HorizontalAlignment="{Binding BubbleH}" Command="{Binding ToggleBubbleCommand}"
+                Background="{DynamicResource Afs.AccentA}" ToolTip.Tip="Assistente de IA (experimental)">
+          <Path Classes="ic" Data="{StaticResource Icon.bolt}" Width="22" Height="22" Stroke="{DynamicResource Afs.Bg}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Button>
+      </StackPanel>
+
       <!-- Faixa de baixo (os 92 que o conteúdo deixa livres): dock no centro e o aviso do relatório ao lado dele,
            sem cobrir a página -->
       <Grid VerticalAlignment="Bottom" ColumnDefinitions="*,Auto,*" Margin="0,0,0,18">

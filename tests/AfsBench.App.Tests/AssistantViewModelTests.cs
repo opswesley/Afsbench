@@ -75,3 +75,40 @@ public class AssistantViewModelTests
         Assert.Equal(24, AiSettingsViewModel.KeyMask.Length);
     }
 }
+
+public sealed class AssistantBubbleTests : IDisposable
+{
+    private readonly TempPaths temp = new();
+    public void Dispose() => temp.Dispose();
+
+    private sealed class NoProt : IKeyProtector
+    {
+        public string Protect(string plain) => plain;
+        public string? Unprotect(string stored) => stored;
+    }
+
+    private sealed class Http : IAiHttp
+    {
+        public Task<AiHttpReply> PostJsonAsync(string url, string json, IReadOnlyDictionary<string, string> headers, CancellationToken ct = default) =>
+            Task.FromResult(new AiHttpReply(200, "{}"));
+    }
+
+    [Fact]
+    public void Balao_SoApareceComIaLigada_EAndaDeCanto_Gravando()
+    {
+        var s = new AppSettings { Ai = new AiSettings(false, "ollama") };
+        var vm = new AssistantViewModel(new AiService(new AiClient(new Http()), () => s, new NoProt()), () => "", _ => null);
+        var saved = new List<int>();
+        var shell = new ShellViewModel(() => true, new HardwareViewModel(new FakeCollector(), new AfsBench.Core.Hardware.InventoryStore(temp.Paths), Microsoft.Extensions.Logging.Abstractions.NullLogger<HardwareViewModel>.Instance), new SensorsViewModel(a => a()), assistant: vm) { SaveBubbleCorner = saved.Add };
+        Assert.False(shell.ShowBubble);
+        s = new AppSettings { Ai = new AiSettings(true, "ollama") };
+        vm.Refresh();
+        Assert.True(shell.ShowBubble);
+        Assert.Equal(2, shell.BubbleCorner);
+        vm.MoveCommand.Execute(null);
+        vm.MoveCommand.Execute(null);
+        Assert.Equal(0, shell.BubbleCorner);
+        Assert.Equal([3, 0], saved);
+        Assert.Equal(Avalonia.Layout.VerticalAlignment.Top, shell.BubbleV);
+    }
+}

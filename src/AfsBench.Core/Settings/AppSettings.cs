@@ -117,6 +117,9 @@ public sealed record AppSettings
     public IReadOnlyDictionary<string, AfsBench.Core.Games.LaunchProfile> LaunchProfiles { get; init; } =
         new Dictionary<string, AfsBench.Core.Games.LaunchProfile>();
 
+    /// <summary>Canto do balão do assistente: 0 cima-esquerda, 1 cima-direita, 2 baixo-direita, 3 baixo-esquerda.</summary>
+    public int AiBubbleCorner { get; init; } = 2;
+
     /// <summary>Assistente de IA (opcional, desligado de fábrica). Cada pessoa usa a própria chave.</summary>
     public AfsBench.Core.Ai.AiSettings Ai { get; init; } = new();
 
@@ -173,6 +176,7 @@ public sealed record AppSettings
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
         Ai = (Ai ?? new()).Normalize(),
+        AiBubbleCorner = AiBubbleCorner is >= 0 and <= 3 ? AiBubbleCorner : 2,
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),
         Theme = Themes.Contains(Theme) ? Theme : "escuro",
         Ambiente = Ambientes.Contains(Ambiente) ? Ambiente : "noite",

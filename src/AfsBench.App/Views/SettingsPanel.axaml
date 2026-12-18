@@ -310,7 +310,11 @@
 
           <!-- Assistente de IA: opcional, desligado de fábrica; cada pessoa usa a própria chave -->
           <StackPanel Spacing="10" IsVisible="{Binding Ai, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Classes="h4" Text="Assistente de IA (opcional)" />
+            <TextBlock Classes="h4" Text="Assistente de IA (experimental)" />
+            <Border Classes="tag warn" Padding="10,8">
+              <TextBlock TextWrapping="Wrap" FontSize="12.5"
+                         Text="Recurso experimental: ainda não está 100% funcional. Pode errar, falhar ou mudar nas próximas versões. Se der problema, o resto do AfsBench continua normal." />
+            </Border>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel VerticalAlignment="Center" Spacing="2">
                 <TextBlock Text="Explicar partidas com IA" TextWrapping="Wrap" />
@@ -328,6 +332,7 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <TextBlock Classes="small" Text="{Binding Ai.ProviderNote}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding Ai.ModeText}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" />
               <StackPanel Spacing="8" IsVisible="{Binding Ai.NeedsKey}">
                 <!-- Chave já salva: só uma faixa borrada com pontinhos fixos (não mostra a chave nem o tamanho dela) -->
                 <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="14,12" IsVisible="{Binding Ai.ShowKeyMask}">
@@ -347,7 +352,12 @@
                 </StackPanel>
                 <TextBlock Classes="small" Text="A chave fica só neste PC, protegida pelo Windows." TextWrapping="Wrap" />
               </StackPanel>
-              <TextBox Text="{Binding Ai.Model}" PlaceholderText="{Binding Ai.ModelPlaceholder}" MaxLength="100" />
+              <Expander Header="Avançado (não precisa mexer)">
+                <StackPanel Spacing="6" Margin="0,6,0,0">
+                  <TextBlock Classes="small" TextWrapping="Wrap" Text="O AfsBench já escolhe o modelo certo sozinho. Só preencha se souber o que está fazendo; vazio = automático." />
+                  <TextBox Text="{Binding Ai.Model}" PlaceholderText="{Binding Ai.ModelPlaceholder}" MaxLength="100" />
+                </StackPanel>
+              </Expander>
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Classes="ghost" Command="{Binding Ai.TestCommand}" IsEnabled="{Binding !Ai.Busy}"><TextBlock Text="Testar conexão" /></Button>
                 <TextBlock Classes="small" Text="{Binding Ai.Status}" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="320" />

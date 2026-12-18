@@ -598,12 +598,15 @@ public partial class App
         assistantVm = new AssistantViewModel(aiService, () => AfsBench.Core.Ai.AiContext.Build(
             hardware.Inventory ?? new InventoryStore(paths).Load(), gameStore.LoadSessions().OrderByDescending(s => s.EndedAt).FirstOrDefault(), null,
             new BenchmarkStore(paths).LoadAll()), a => shell.RunAiAction(a));
+        assistantVm.Refresh();
         shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarks, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
             estimate, new DriversViewModel(),
             new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery),
             assistantVm)
         {
             EnableLightMode = EnableLightModeFromAi,
+            BubbleCorner = settingsStore.Load().AiBubbleCorner,
+            SaveBubbleCorner = c => settingsStore.Save(settingsStore.Load() with { AiBubbleCorner = c }),
             MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                 hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                 [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
@@ -637,7 +640,7 @@ public partial class App
                     games.RefreshKeys();
                 })
             {
-                Ai = new AiSettingsViewModel(settingsStore.Load, settingsStore.Save, aiProtector, aiService, OpenAiHelpUrl),
+                Ai = MakeAiSettings(),
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,
                 SkinPreview = AfsBench.App.Theme.SkinManager.Apply,

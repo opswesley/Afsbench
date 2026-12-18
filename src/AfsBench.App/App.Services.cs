@@ -59,6 +59,14 @@ public partial class App
 
     // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os
     // endereços fixos do SocialLinks passam; o endereço vai como um argumento só, sem montar linha de comando.
+    /// <summary>Ajustes da IA; ligar ou desligar mostra ou esconde o balão do assistente na hora.</summary>
+    private AiSettingsViewModel MakeAiSettings()
+    {
+        var vm = new AiSettingsViewModel(settingsStore.Load, settingsStore.Save, aiProtector, aiService, OpenAiHelpUrl);
+        vm.Changed += () => assistantVm.Refresh();
+        return vm;
+    }
+
     /// <summary>"Ligar Modo leve" pedido pela IA e clicado pela pessoa: grava e aplica na hora.</summary>
     private string EnableLightModeFromAi()
     {

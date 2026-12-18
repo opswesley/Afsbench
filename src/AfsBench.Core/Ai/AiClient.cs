@@ -32,7 +32,7 @@ public sealed class AiClient(IAiHttp http)
         var (url, json, headers) = BuildRequest(provider, model, key?.Trim(), system, user);
         var reply = await http.PostJsonAsync(url, json, headers, ct).ConfigureAwait(false);
         if (reply.Status is < 200 or >= 300)
-            return AiReply.Fail(ErrorFor(provider, reply.Status));
+            return AiReply.Fail(ErrorFor(provider, reply.Status, reply.Body));
         var text = Parse(provider.Kind, reply.Body);
         if (string.IsNullOrWhiteSpace(text))
             return AiReply.Fail("A IA respondeu vazio. Tente de novo ou troque o modelo.");
@@ -102,11 +102,25 @@ public sealed class AiClient(IAiHttp http)
         }
     }
 
-    internal static string ErrorFor(AiProvider p, int status) => status switch
+    internal static string ErrorFor(AiProvider p, int status, string? body = null)
+    {
+        // O Gemini devolve 400 (e não 401) quando a chave é inválida, e 400 também quando o plano grátis não vale no país.
+        if (status == 400 && body is not null)
+        {
+            if (body.Contains("API_KEY_INVALID", StringComparison.Ordinal) || body.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))
+                return "A chave não foi aceita. Confira se copiou inteira, sem espaço sobrando, e se ainda vale.";
+            if (body.Contains("FAILED_PRECONDITION", StringComparison.Ordinal) || body.Contains("free tier is not available", StringComparison.OrdinalIgnoreCase))
+                return "O plano grátis deste provedor não está disponível para a sua conta ou país. Escolha outro provedor.";
+        }
+
+        return Message(p, status);
+    }
+
+    private static string Message(AiProvider p, int status) => status switch
     {
         0 when p.Id == "ollama" => "Não consegui falar com o Ollama. Ele está aberto neste PC?",
         0 => "Sem resposta do provedor. Confira a internet e tente de novo.",
-        400 => "O provedor recusou o pedido. Confira o nome do modelo nos Ajustes.",
+        400 => "O provedor recusou o pedido. Se você mudou o modelo em Avançado, volte para o padrão (campo vazio).",
         401 or 403 => "A chave não foi aceita. Confira se copiou inteira e se ainda vale.",
         404 => "Modelo não encontrado. Confira o nome do modelo nos Ajustes.",
         408 => "O provedor demorou demais. Tente de novo.",
