@@ -6,6 +6,20 @@
 // em 1080p/Alto; se a Steam diz 1440p, usa-se 8333 em vez de 6000; se diz 30 FPS ou usa upscaling, ajusta-se pelo fator do
 // upscaling; jogos competitivos de tiro miram em ~90 FPS). CpuCap = 9600 / índice do processador recomendado na CpuTable
 // (o mais fraco entre as opções). Séries anuais (CoD, EA FC) repetem o valor do irmão com a mesma exigência.
+// Lote de 2026-12-18 (requisitos "recomendados" lidos de store.steampowered.com/api/appdetails?appids=<id>&cc=br em 2026-12-18):
+// S.T.A.L.K.E.R. 2 (1643320), Indiana Jones (2677660), Space Marine 2 (2183900), Palworld (1623730), Elden Ring Nightreign (2622380),
+// Delta Force (2507950), Ghost of Tsushima (2215430), The Last of Us Part I (1888930), Spider-Man 2 (2651280), Armored Core VI (1888160),
+// Battlefield 2042 (1517290), Resident Evil 4 (2050650), Dragon's Dogma 2 (2054970), FF VII Rebirth (2909400), Star Wars Outlaws (2842040),
+// Avowed (2457220), Path of Exile 2 (2694490), Dying Light 2 (534380), Atomic Heart (668580). Mesmo critério acima; quando a Steam não
+// diz a resolução ou os FPS, vale 1080p/60 FPS/Alto; Delta Force (tiro competitivo) mira ~90 FPS. Processadores fora da tabela
+// (i7-11700, i5-8400, i5-10700 e parecidos) entram com o índice do vizinho mais próximo. Lies of P ficou de fora: a Steam só
+// lista uma máquina fraca como "recomendada", sem meta de FPS.
+// GTA VI (ports da comunidade): sem requisito oficial; os números vêm das PRÓPRIAS partidas do dono do AfsBench (Ryzen 7 5700X,
+// índice 77, e RTX 5060, índice 85, em 1920x1080): média ponderada pelo tempo jogado das sessões longas (5 min ou mais, placa
+// trabalhando, sem trava de 60 FPS, janela de 1080p) dos ports "larp" (~32 h, ~70 FPS médio, 1% baixo ~21) e "vodka" (~15 h, ~68 FPS,
+// 1% baixo ~12); conjunto ~69 FPS médio, com os ajustes misturados (o ajuste do port variou, inclusive DLSS Qualidade em 2K). Em 1080p/Alto:
+// GpuRef = 69 / 0,85 = 81 e CpuCap = 95 (a CPU limita só um pouco acima, ~73 FPS, pois a placa ficou em ~75% de uso). O estimador
+// devolve 1% baixo = 75% da média (~52), bem acima do medido (~12 a 21): vale só a média. Guia grosseiro, não requisito.
 // Adaptado de ResetExplode (MIT): GameCatalog.cs e BottleneckAnalyzer.Balance.
 // Mudanças: tabelas com Xeon, processadores antigos e placas antigas (RX 500, RX 5000, GTX 900/1000, GT 710...),
 // índice calibrado pelos benchmarks do próprio AfsBench quando a peça não está na tabela, sem a API da HowManyFPS.
@@ -28,6 +42,12 @@ public sealed record CatalogGame(string Name, string Genre, double GpuRef, doubl
 
     /// <summary>Jogo sem requisitos oficiais no PC: os números são uma estimativa e a tela avisa.</summary>
     public bool Estimated { get; init; }
+
+    /// <summary>De onde saem os números de um jogo Estimated sem requisito oficial ("estimado pelas suas partidas"); null = só chute.</summary>
+    public string? EstimateBasis { get; init; }
+
+    /// <summary>Jogo que o usuário adicionou à mão (veja <see cref="AfsBench.Core.Settings.CustomEstimateGame"/>).</summary>
+    public bool Custom { get; init; }
 }
 
 public enum FpsLimiter { Gpu, Cpu, Engine, UserCap }
@@ -66,9 +86,15 @@ public static class FpsEstimator
         new("Resident Evil Requiem", "Terror / ação", 67, 145) { SteamAppId = 3764200, Year = 2026 },
         new("Death Stranding 2: On the Beach", "Ação", 70, 130) { SteamAppId = 3280350, Year = 2026 },
         new("Marathon", "Extração PvP", 98, 240) { SteamAppId = 3065800, Year = 2026 },
+        // Antes do "GTA VI": o nome jogado "GTA VI (ports ...)" acha este primeiro.
+        new("GTA VI (ports da comunidade)", "Mundo aberto", 81, 95) { Year = 2026, Estimated = true, EstimateBasis = "estimado pelas suas partidas" },
         new("GTA VI", "Mundo aberto", 55, 90) { Year = 2026, Estimated = true },
         // 2025
-        new("EA SPORTS FC 26", "Esporte", 220, 260) { SteamAppId = 3405690, Year = 2025 },
+
+        new("Elden Ring Nightreign", "Ação cooperativa", 143, 145) { SteamAppId = 2622380, Year = 2025 },
+        new("Marvel's Spider-Man 2", "Ação mundo aberto", 109, 185) { SteamAppId = 2651280, Year = 2025 },
+        new("Final Fantasy VII Rebirth", "RPG de ação", 68, 152) { SteamAppId = 2909400, Year = 2025 },
+        new("Avowed", "RPG de ação", 54, 137) { SteamAppId = 2457220, Year = 2025 },        new("EA SPORTS FC 26", "Esporte", 220, 260) { SteamAppId = 3405690, Year = 2025 },
         new("Call of Duty: Black Ops 7", "FPS", 135, 210) { SteamAppId = 3606480, Year = 2025 },
         new("ARC Raiders", "Extração PvPvE", 87, 220) { SteamAppId = 1808500, Year = 2025 },
         new("The Outer Worlds 2", "RPG", 54, 126) { SteamAppId = 1449110, Year = 2025 },
@@ -84,22 +110,37 @@ public static class FpsEstimator
         new("Assassin's Creed Shadows", "Ação mundo aberto", 65, 110) { SteamAppId = 3159330, Year = 2025 },
         new("Borderlands 4", "Looter shooter", 55, 110) { SteamAppId = 1285190, Year = 2025 },
         // 2024
-        new("Call of Duty: Black Ops 6", "FPS", 140, 220) { SteamAppId = 4384550, Year = 2024 },
+
+        new("S.T.A.L.K.E.R. 2: Heart of Chornobyl", "Tiro / sobrevivência", 72, 126) { SteamAppId = 1643320, Year = 2024 },
+        new("Indiana Jones and the Great Circle", "Aventura / ação", 85, 101) { SteamAppId = 2677660, Year = 2024 },
+        new("Warhammer 40,000: Space Marine 2", "Ação / tiro", 85, 120) { SteamAppId = 2183900, Year = 2024 },
+        new("Palworld", "Sobrevivência / mundo aberto", 77, 126) { SteamAppId = 1623730, Year = 2024 },
+        new("Delta Force", "FPS tático", 281, 240) { SteamAppId = 2507950, Year = 2024 },
+        new("Ghost of Tsushima", "Ação mundo aberto", 125, 175) { SteamAppId = 2215430, Year = 2024 },
+        new("Dragon's Dogma 2", "RPG de ação", 74, 143) { SteamAppId = 2054970, Year = 2024 },
+        new("Star Wars Outlaws", "Ação mundo aberto", 62, 152) { SteamAppId = 2842040, Year = 2024 },
+        new("Path of Exile 2", "RPG de ação", 125, 148) { SteamAppId = 2694490, Year = 2024 },        new("Call of Duty: Black Ops 6", "FPS", 140, 220) { SteamAppId = 4384550, Year = 2024 },
         new("Marvel Rivals", "FPS heroico", 110, 160) { SteamAppId = 2767030, Year = 2024 },
         new("Black Myth: Wukong", "Ação", 70, 140) { SteamAppId = 2358720, Year = 2024 },
         new("God of War Ragnarök", "Ação", 110, 170) { SteamAppId = 2322010, Year = 2024 },
         new("Helldivers 2", "Cooperativo", 90, 110) { SteamAppId = 553850, Year = 2024 },
         // 2023
-        new("Counter-Strike 2", "FPS competitivo", 340, 420) { SteamAppId = 730, Year = 2023 },
+
+        new("The Last of Us Part I", "Ação / aventura", 100, 152) { SteamAppId = 1888930, Year = 2023 },
+        new("Armored Core VI", "Ação", 182, 185) { SteamAppId = 1888160, Year = 2023 },
+        new("Resident Evil 4", "Terror / ação", 130, 152) { SteamAppId = 2050650, Year = 2023 },
+        new("Atomic Heart", "Ação / tiro", 108, 175) { SteamAppId = 668580, Year = 2023 },        new("Counter-Strike 2", "FPS competitivo", 340, 420) { SteamAppId = 730, Year = 2023 },
         new("Baldur's Gate 3", "RPG", 110, 120) { SteamAppId = 1086940, Year = 2023 },
         new("Hogwarts Legacy", "RPG de ação", 90, 120) { SteamAppId = 990080, Year = 2023 },
         new("Starfield", "RPG espacial", 65, 90) { SteamAppId = 1716740, Year = 2023 },
         new("Alan Wake 2", "Terror / ação", 60, 140) { MsStoreId = "9PNZH065X7PV", Year = 2023 },
         // 2022
-        new("Overwatch 2", "FPS heroico", 280, 380) { SteamAppId = 2357570, Year = 2022 },
+
+        new("Dying Light 2", "Terror / ação", 143, 160) { SteamAppId = 534380, Year = 2022 },        new("Overwatch 2", "FPS heroico", 280, 380) { SteamAppId = 2357570, Year = 2022 },
         new("Elden Ring", "RPG de ação", 110, 140, 60) { SteamAppId = 1245620, Year = 2022 },
         // 2021
-        new("Forza Horizon 5", "Corrida", 140, 200) { SteamAppId = 1551360, Year = 2021 },
+
+        new("Battlefield 2042", "FPS", 100, 185) { SteamAppId = 1517290, Year = 2021 },        new("Forza Horizon 5", "Corrida", 140, 200) { SteamAppId = 1551360, Year = 2021 },
         // 2020
         new("VALORANT", "FPS competitivo", 600, 650) { MsStoreId = "9N1NLJK9SKRN", Year = 2020 },
         new("Call of Duty: Warzone", "Battle royale", 130, 200) { SteamAppId = 1962663, Year = 2020 },
@@ -121,6 +162,18 @@ public static class FpsEstimator
         new("Minecraft", "Sandbox", 300, 340) { MsStoreId = "9NBLGGH2JHXJ", Year = 2011 },
         // 2009
         new("League of Legends", "MOBA", 420, 480) { MsStoreId = "9PB301R051CQ", Year = 2009 },
+    ];
+
+    /// <summary>
+    /// Os jogos do usuário como jogos do catálogo: a exigência do "parecido com" dividida pelo peso (1,6x = pede 60% a
+    /// mais, então roda menos). Jogo cujo "parecido com" saiu do catálogo é ignorado.
+    /// </summary>
+    public static IReadOnlyList<CatalogGame> CustomGames(IEnumerable<AfsBench.Core.Settings.CustomEstimateGame> custom) =>
+    [
+        .. custom.Select(c => c.Normalized()).OfType<AfsBench.Core.Settings.CustomEstimateGame>()
+            .Select(c => (Custom: c, Base: Games.First(g => g.Name == c.SimilarTo)))
+            .Select(x => new CatalogGame(x.Custom.Name, "parecido com " + x.Base.Name, x.Base.GpuRef / x.Custom.Heaviness,
+                x.Base.CpuCap / x.Custom.Heaviness, x.Base.EngineCap) { Custom = true }),
     ];
 
     /// <summary>Desempenho relativo em jogos (raster, 1080p), RTX 4070 = 100. Aproximado.</summary>

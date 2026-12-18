@@ -4,6 +4,7 @@ using AfsBench.App.Views;
 using AfsBench.Core.Games;
 using AfsBench.Core.Hardware;
 using AfsBench.Core.Sensors;
+using AfsBench.Core.Settings;
 using AfsBench.Core.Storage;
 using Avalonia;
 using Avalonia.Controls;
@@ -418,5 +419,183 @@ public sealed class EstimateViewTests
         Tela(1920, 1040, "jogos-fps-esperado-1920", 6);
         Tela(1920, 985, "jogos-fps-esperado-985", 6);
         Tela(1366, 768, "jogos-fps-esperado-1366", 3);
+    }), TestContext.Current.CancellationToken);
+
+    // ---------- jogos do usuário ("Adicionar jogo") ----------
+
+    private static EstimateViewModel VmComJogos(List<IReadOnlyList<CustomEstimateGame>> salvos, params CustomEstimateGame[] jogos)
+    {
+        var inv = Inv();
+        var vm = new EstimateViewModel(() => inv, () => [], () => [.. Jogadas])
+        {
+            LoadCustomGames = () => jogos,
+            SaveCustomGames = salvos.Add,
+            LoadArt = null,
+        };
+        vm.Refresh();
+        return vm;
+    }
+
+    [Fact]
+    public void JogoDoUsuario_Adicionar_EntraNaListaComEtiquetaSeuJogo_EGuarda()
+    {
+        var salvos = new List<IReadOnlyList<CustomEstimateGame>>();
+        var vm = VmComJogos(salvos);
+        var antes = vm.Rows.Count;
+        Assert.False(vm.HasCustom);
+
+        vm.NewName = "  Meu Jogo  ";
+        vm.NewSimilar = "Baldur's Gate 3";
+        vm.NewHeaviness = 1.3;
+        vm.AddCustomCommand.Execute(null);
+
+        Assert.Equal(antes + 1, vm.Rows.Count);
+        var linha = vm.Rows.Single(r => r.Name == "Meu Jogo");
+        Assert.True(linha.IsCustom);
+        Assert.Equal("seu jogo", linha.SourceTag);
+        Assert.Contains("parecido com Baldur's Gate 3", linha.Genre);
+        Assert.Contains("mais pesado (1,30x)", linha.Source);
+        Assert.Contains(vm.Shown, r => r.Name == "Meu Jogo");
+        Assert.Equal("", vm.NewName);
+        Assert.True(vm.HasCustom);
+        var guardado = Assert.Single(Assert.Single(salvos));
+        Assert.Equal(new CustomEstimateGame("Meu Jogo", "Baldur's Gate 3", 1.3), guardado);
+
+        // Mais pesado roda menos que o jogo parecido (mesma placa e mesmo processador).
+        var parecido = vm.Rows.Single(r => r.Name == "Baldur's Gate 3");
+        Assert.True(linha.AvgValue < parecido.AvgValue);
+    }
+
+    [Fact]
+    public void JogoDoUsuario_Invalido_MostraAvisoENaoGuarda()
+    {
+        var salvos = new List<IReadOnlyList<CustomEstimateGame>>();
+        var vm = VmComJogos(salvos, new CustomEstimateGame("Meu Jogo", "Dota 2", 1));
+        vm.NewName = "   ";
+        vm.AddCustomCommand.Execute(null);
+        Assert.Equal("Escreva o nome do jogo.", vm.AddError);
+        vm.NewName = "fortnite";
+        vm.AddCustomCommand.Execute(null);
+        Assert.Equal("Esse jogo já está na lista.", vm.AddError);
+        vm.NewName = "MEU JOGO";
+        vm.AddCustomCommand.Execute(null);
+        Assert.Equal("Você já adicionou esse jogo.", vm.AddError);
+        vm.NewName = "Outro";
+        Assert.Null(vm.AddError);
+        Assert.Empty(salvos);
+        Assert.Single(vm.CustomItems);
+    }
+
+    [Fact]
+    public void JogoDoUsuario_Remover_PedeConfirmacaoEmDoisPassos()
+    {
+        var salvos = new List<IReadOnlyList<CustomEstimateGame>>();
+        var vm = VmComJogos(salvos, new CustomEstimateGame("Um", "Dota 2", 1), new CustomEstimateGame("Dois", "Dota 2", 0.8));
+        var um = vm.CustomItems[0];
+        var dois = vm.CustomItems[1];
+        Assert.Contains(vm.Rows, r => r.Name == "Um" && r.IsCustom);
+
+        // Confirmar sem pedir antes não remove nada.
+        vm.ConfirmRemoveCustomCommand.Execute(um);
+        Assert.Equal(2, vm.CustomItems.Count);
+        Assert.Empty(salvos);
+
+        vm.AskRemoveCustomCommand.Execute(um);
+        Assert.True(um.Confirming);
+        vm.AskRemoveCustomCommand.Execute(dois);
+        Assert.False(um.Confirming);
+        Assert.True(dois.Confirming);
+        vm.CancelRemoveCustomCommand.Execute(dois);
+        Assert.False(dois.Confirming);
+        Assert.Equal(2, vm.CustomItems.Count);
+
+        vm.AskRemoveCustomCommand.Execute(um);
+        vm.ConfirmRemoveCustomCommand.Execute(um);
+        Assert.Equal(["Dois"], vm.CustomItems.Select(i => i.Name));
+        Assert.DoesNotContain(vm.Rows, r => r.Name == "Um");
+        Assert.Equal("Dois", Assert.Single(Assert.Single(salvos)).Name);
+    }
+
+    [Fact]
+    public void JogoDoUsuario_JogadoDeVerdade_MostraOMedido()
+    {
+        var vm = VmComJogos([], new CustomEstimateGame("Hollow Knight", "Dota 2", 1));
+        var linha = Assert.Single(vm.Rows, r => r.Name == "Hollow Knight");
+        Assert.True(linha.IsMeasured);
+        Assert.Equal("medido", linha.SourceTag);
+    }
+
+    [Fact]
+    public void JogoDoUsuario_IdaEVoltaPelasConfiguracoes()
+    {
+        using var temp = new TempPaths();
+        var store = new SettingsStore(temp.Paths);
+        store.Save(new AppSettings { CustomEstimateGames = [new("Meu Jogo", "Dota 2", 1.25)] });
+        Assert.Equal(new CustomEstimateGame("Meu Jogo", "Dota 2", 1.25), Assert.Single(store.Load().CustomEstimateGames));
+        var vm = new EstimateViewModel(() => Inv(), () => [], () => []) { LoadCustomGames = () => store.Load().CustomEstimateGames, SaveCustomGames = l => store.Save(store.Load() with { CustomEstimateGames = l }) };
+        vm.Refresh();
+        Assert.Contains(vm.Rows, r => r.Name == "Meu Jogo");
+        vm.AskRemoveCustomCommand.Execute(vm.CustomItems[0]);
+        vm.ConfirmRemoveCustomCommand.Execute(vm.CustomItems[0]);
+        Assert.Empty(store.Load().CustomEstimateGames);
+    }
+
+    [Fact]
+    public Task JogoDoUsuario_NomesLongos_NaoEstouramNemNasCapasNemNaTabelaNemNoMenu() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        var longo = new string('W', 60);
+        var comEspacos = string.Join(' ', Enumerable.Repeat("Palavra", 8));
+        foreach (var (w, h) in new[] { (1920, 1040), (1366, 768) })
+        {
+            using var temp = new TempPaths();
+            var vm = VmComJogos([], new CustomEstimateGame(longo, "Cyberpunk 2077", 1.6), new CustomEstimateGame(comEspacos, "Baldur's Gate 3", 0.6));
+            var (janela, view, _) = Shell(vm, w, h, temp);
+            var limite = view.Bounds.Width;
+
+            // A barra do alto cabe: nenhum botão passa da borda direita.
+            foreach (var nome in new[] { "AddGameButton", "DbButton" })
+            {
+                var b = view.FindControl<Button>(nome)!;
+                var direita = b.TranslatePoint(new Point(b.Bounds.Width, 0), view)!.Value.X;
+                Assert.True(direita <= limite + 0.5, $"{w}: {nome} termina em {direita}, a tela em {limite}");
+            }
+
+            // Capas e tabela: os nomes dos jogos do usuário ficam dentro do cartão (cortados com reticências).
+            foreach (var modo in new[] { "Capas", "Tabela" })
+            {
+                view.FindControl<ListBox>("ViewPick")!.SelectedItem = modo;
+                Dispatcher.UIThread.RunJobs();
+                janela.UpdateLayout();
+                var textos = view.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible && (t.Text == longo || t.Text == comEspacos)).ToList();
+                Assert.NotEmpty(textos);
+                foreach (var t in textos)
+                {
+                    var pai = t.GetVisualAncestors().OfType<Border>().First(a => a.Bounds.Width > t.Bounds.Width + 0.5 || a.Classes.Contains("cv") || a.Classes.Contains("field"));
+                    var local = t.TranslatePoint(new Point(t.Bounds.Width, 0), pai)!.Value.X;
+                    Assert.True(local <= pai.Bounds.Width + 0.5, $"{w} {modo}: nome estoura ({local} > {pai.Bounds.Width})");
+                }
+            }
+
+            // O menu: cada nome fica dentro da faixa de 400 e a lista aparece.
+            var botao = view.FindControl<Button>("AddGameButton")!;
+            var flyout = Assert.IsType<Flyout>(botao.Flyout);
+            flyout.ShowAt(botao);
+            Dispatcher.UIThread.RunJobs();
+            var painel = Assert.IsAssignableFrom<Control>(flyout.Content);
+            Assert.Contains(painel.GetVisualDescendants().OfType<Button>(), b => b.Name == "AddGameConfirm");
+            var lista = painel.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Name == "CustomList");
+            Assert.True(lista.IsEffectivelyVisible);
+            foreach (var t in lista.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Text is { Length: > 40 }))
+                Assert.True(t.TranslatePoint(new Point(t.Bounds.Width, 0), painel)!.Value.X <= painel.Bounds.Width + 0.5, $"{w}: texto do menu passa da borda");
+            // Os dois botões do remover em dois passos cabem na mesma linha.
+            vm.AskRemoveCustomCommand.Execute(vm.CustomItems[0]);
+            Dispatcher.UIThread.RunJobs();
+            foreach (var b in lista.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible))
+                Assert.True(b.TranslatePoint(new Point(b.Bounds.Width, 0), painel)!.Value.X <= painel.Bounds.Width + 0.5, $"{w}: botão passa da borda");
+            flyout.Hide();
+            Dispatcher.UIThread.RunJobs();
+            janela.Close();
+            Dispatcher.UIThread.RunJobs();
+        }
     }), TestContext.Current.CancellationToken);
 }

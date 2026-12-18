@@ -449,6 +449,9 @@ public partial class App
                 // Capas ou tabela: a escolha fica nas configurações.
                 LoadView = () => settingsStore.Load().EstimateView,
                 SaveView = v => settingsStore.Save(settingsStore.Load() with { EstimateView = v }),
+                // Jogos que o usuário somou ao FPS esperado.
+                LoadCustomGames = () => settingsStore.Load().CustomEstimateGames,
+                SaveCustomGames = list => settingsStore.Save(settingsStore.Load() with { CustomEstimateGames = list }),
                 LoadArt = covers.Find,
                 // Espera a Biblioteca terminar de carregar: o que ela já tem não precisa ser baixado.
                 FetchArt = async name =>

@@ -59,7 +59,7 @@
 
   <Grid Name="Root" RowDefinitions="Auto,Auto,*" Margin="0,0,12,8" TextElement.FontFamily="{DynamicResource Afs.Font}">
     <!-- Busca, quantos jogos, Capas / Tabela e o banco de FPS -->
-    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12" Margin="0,0,0,12">
       <Border Classes="field" Width="300" Height="40" VerticalAlignment="Center">
         <Grid ColumnDefinitions="Auto,*" Margin="14,0,8,0">
           <Path Classes="ic" Data="{DynamicResource Icon.search}" Stroke="{DynamicResource Afs.Muted}" />
@@ -73,8 +73,71 @@
           <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" /></DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      <!-- Adicionar jogo: o que falta no catálogo entra "parecido com" um jogo que já está, mais leve ou mais pesado -->
+      <Button Grid.Column="3" Name="AddGameButton" Classes="soft" Height="40" Padding="14,0" VerticalAlignment="Center"
+              ToolTip.Tip="Coloque um jogo que falta na lista: ele copia a exigência de um jogo parecido.">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Classes="ic" Data="{DynamicResource Icon.gamepad}" Stroke="{DynamicResource Afs.Text}" />
+          <TextBlock Text="Adicionar jogo" VerticalAlignment="Center" />
+        </StackPanel>
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedRight">
+            <StackPanel Name="AddGamePanel" Spacing="10" Width="400">
+              <TextBlock Classes="small" TextWrapping="Wrap"
+                         Text="Não achou o seu jogo? Diga qual jogo da lista ele lembra e se pesa mais ou menos: a estimativa usa a mesma conta." />
+              <Border Classes="field" Padding="12,6">
+                <StackPanel><TextBlock Classes="small" Text="Nome do jogo" />
+                  <TextBox Name="NewNameBox" Text="{Binding NewName}" MaxLength="60" Background="Transparent" BorderThickness="0" Padding="0,2" Foreground="{DynamicResource Afs.Text}" /></StackPanel>
+              </Border>
+              <Border Classes="field" Padding="12,6">
+                <StackPanel><TextBlock Classes="small" Text="Parecido com" />
+                  <ComboBox Name="SimilarPick" Classes="flat small" ItemsSource="{Binding SimilarChoices}" SelectedItem="{Binding NewSimilar}" /></StackPanel>
+              </Border>
+              <Border Classes="field" Padding="12,6">
+                <StackPanel Spacing="2">
+                  <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="small" Text="Peso" />
+                    <TextBlock Grid.Column="1" Name="HeavinessLabel" Classes="small" Text="{Binding NewHeavinessText}" FontWeight="Bold" Foreground="{DynamicResource Afs.Text}" /></Grid>
+                  <Slider Name="HeavinessSlider" Minimum="0.6" Maximum="1.6" SmallChange="0.05" LargeChange="0.1" TickFrequency="0.05" IsSnapToTickEnabled="True" Value="{Binding NewHeaviness}" />
+                  <Grid ColumnDefinitions="*,*,*">
+                    <TextBlock Classes="small" Text="Mais leve" />
+                    <TextBlock Grid.Column="1" Classes="small" Text="igual" HorizontalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Classes="small" Text="Mais pesado" HorizontalAlignment="Right" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+              <TextBlock Name="AddError" Text="{Binding AddError}" IsVisible="{Binding AddError, Converter={x:Static ObjectConverters.IsNotNull}}" Foreground="{DynamicResource Afs.Bad}" TextWrapping="Wrap" />
+              <Button Name="AddGameConfirm" Classes="rprimary" Command="{Binding AddCustomCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="Adicionar" />
+              <StackPanel Name="CustomList" Spacing="6" IsVisible="{Binding HasCustom}">
+                <TextBlock Classes="small" Text="Seus jogos" />
+                <ItemsControl ItemsSource="{Binding CustomItems}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CustomGameItem">
+                      <Border Classes="field" Padding="12,6" Margin="0,0,0,5">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                          <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource Afs.Text}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                            <TextBlock Classes="small" Text="{Binding Detail}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Detail}" />
+                          </StackPanel>
+                          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <Button Classes="soft" Padding="10,4" Content="Remover" IsVisible="{Binding !Confirming}"
+                                    Command="{Binding $parent[UserControl].((vm:EstimateViewModel)DataContext).AskRemoveCustomCommand}" CommandParameter="{Binding}" />
+                            <Button Classes="rprimary" Padding="10,4" Content="Confirmar" IsVisible="{Binding Confirming}"
+                                    Command="{Binding $parent[UserControl].((vm:EstimateViewModel)DataContext).ConfirmRemoveCustomCommand}" CommandParameter="{Binding}" />
+                            <Button Classes="soft" Padding="10,4" Content="Não" IsVisible="{Binding Confirming}"
+                                    Command="{Binding $parent[UserControl].((vm:EstimateViewModel)DataContext).CancelRemoveCustomCommand}" CommandParameter="{Binding}" />
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
       <!-- Banco de FPS: o que o AfsBench mediu nos jogos (este PC e os importados) -->
-      <Button Grid.Column="3" Name="DbButton" Classes="soft" Height="40" Padding="14,0" VerticalAlignment="Center"
+      <Button Grid.Column="4" Name="DbButton" Classes="soft" Height="40" Padding="14,0" VerticalAlignment="Center"
               ToolTip.Tip="Exportar ou importar as partidas medidas (PC de teste pelo pendrive, banco principal no HD externo).">
         <StackPanel Orientation="Horizontal" Spacing="8">
           <Path Classes="ic" Data="{DynamicResource Icon.disk}" Stroke="{DynamicResource Afs.Text}" />
