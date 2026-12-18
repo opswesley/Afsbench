@@ -34,7 +34,15 @@ public static class SensorPicker
     public static double? GpuMemoryTemp(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Temperature && r.Name.Contains("Memory", StringComparison.Ordinal));
     public static double? CpuLoad(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Load && r.Name == "CPU Total");
     public static double? GpuLoad(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Load && r.Name == "GPU Core");
-    public static double? CpuClock(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Clock && r.Name.StartsWith("CPU Core", StringComparison.Ordinal));
+    /// <summary>Clock da CPU: o maior entre os núcleos. Intel chama de "CPU Core #n"; a AMD (Ryzen) de "Core #n", "Core #n (Effective)" e "Cores (Average Effective)".</summary>
+    public static double? CpuClock(SensorSnapshot s) =>
+        Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Clock && IsCoreClock(r.Name))
+        // Qualquer outro sensor de clock da CPU (menos o do barramento), para nomes que ainda não conhecemos.
+        ?? Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Clock && !r.Name.Contains("Bus", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsCoreClock(string name) =>
+        name.StartsWith("CPU Core", StringComparison.Ordinal) || name.StartsWith("Core #", StringComparison.Ordinal)
+        || name.StartsWith("Cores (", StringComparison.Ordinal);
     public static double? GpuClock(SensorSnapshot s) => Max(s, r => r.ComponentType == "GPU" && r.Kind == SensorKind.Clock && r.Name == "GPU Core");
     public static double? CpuPower(SensorSnapshot s) => Max(s, r => r.ComponentType == "CPU" && r.Kind == SensorKind.Power && r.Name.Contains("Package", StringComparison.Ordinal));
     /// <summary>TDP informado pelo próprio processador (só Intel, lido do registro do chip).</summary>
