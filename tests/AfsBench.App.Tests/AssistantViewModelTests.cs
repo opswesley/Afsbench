@@ -52,16 +52,6 @@ public class AssistantViewModelTests
     }
 
     [Fact]
-    public async Task NovaConversa_LimpaEFicaSoABoasVindas()
-    {
-        var (vm, _) = Make("ok");
-        vm.Input = "oi";
-        await vm.SendCommand.ExecuteAsync(null);
-        vm.NewChatCommand.Execute(null);
-        Assert.Single(vm.Messages);
-    }
-
-    [Fact]
     public void ChaveSalva_MostraMascaraFixa_ETrocaChaveReabreACaixa()
     {
         var s = new AppSettings { Ai = new AiSettings(true, "gemini", "", "dpapi:x") };

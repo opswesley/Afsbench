@@ -88,12 +88,4 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
         if (done is not null)
             Messages.Add(new ChatMessage(false, done));
     }
-
-    [RelayCommand]
-    private void NewChat()
-    {
-        Messages.Clear();
-        Messages.Add(new ChatMessage(false, Welcome));
-        Notice = null;
-    }
 }
