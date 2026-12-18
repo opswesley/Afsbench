@@ -19,18 +19,18 @@
           <DataTemplate x:DataType="vm:ChatMessage">
             <Grid HorizontalAlignment="{Binding Side}" Margin="0,0,0,10" MaxWidth="290">
               <!-- Fundo: neutro para o AfsBench, cor de destaque suave para o que eu mando -->
-              <Border CornerRadius="14" Background="{DynamicResource Afs.Field}" IsVisible="{Binding !FromUser}" />
-              <Border CornerRadius="14" Background="{DynamicResource Afs.AccentA}" Opacity="0.3" IsVisible="{Binding FromUser}" />
+              <Border CornerRadius="14" Background="{DynamicResource Afs.Field}" BorderThickness="1" BorderBrush="{DynamicResource Afs.Muted}" IsVisible="{Binding !FromUser}" />
+              <Border CornerRadius="14" Background="{DynamicResource Afs.AccentA}" Opacity="0.38" IsVisible="{Binding FromUser}" />
               <StackPanel Spacing="4" Margin="12,8">
-              <TextBlock Classes="small" Text="{Binding Who}" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+              <TextBlock Classes="small" Text="{Binding Who}" FontWeight="Bold" Foreground="{DynamicResource Afs.Text}" />
+              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource Afs.Text}" />
               <ItemsControl ItemsSource="{Binding Actions}" IsVisible="{Binding HasActions}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ChatActionRow">
-                    <Button Classes="rprimary" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
+                    <Button Classes="soft" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
                       <TextBlock Text="{Binding Label}" />
                     </Button>
                   </DataTemplate>
@@ -51,7 +51,7 @@
           <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
-      <Button Grid.Column="1" Classes="rprimary" Padding="16,9" CornerRadius="18" Cursor="Hand" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
+      <Button Grid.Column="1" Classes="soft" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="16,9" CornerRadius="18" Cursor="Hand" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
     </Grid>
   </Grid>
 </UserControl>
