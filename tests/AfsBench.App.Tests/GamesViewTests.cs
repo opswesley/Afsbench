@@ -249,8 +249,8 @@ public sealed class GamesViewTests
         // O monitor das posições cabe inteiro na tela, com os 8 pontos.
         var seletor = Assert.Single(view.GetVisualDescendants().OfType<MonitorPositionPicker>());
         Assert.Equal(8, seletor.Spots.Count);
-        // A galeria inteira (60 modelos), um só escolhido.
-        Assert.Equal(60, view.GetVisualDescendants().OfType<AfsBench.App.Overlay.OverlayThumb>().Count());
+        // A galeria inteira (76 modelos), um só escolhido.
+        Assert.Equal(76, view.GetVisualDescendants().OfType<AfsBench.App.Overlay.OverlayThumb>().Count());
         Assert.Single(view.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("mc") && b.Classes.Contains("sel"));
         Assert.All(view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("mc")), b => Assert.True(b.Bounds.Width > 200, $"{nome}: cartao {b.Bounds.Width} em {b.Bounds.X} item {view.GetVisualDescendants().OfType<WrapPanel>().First().ItemWidth} todos {string.Join(',', view.GetVisualDescendants().OfType<Border>().Where(q => q.Classes.Contains("mc")).Select(q => (int)q.Bounds.Width))}"));
         // Nada de texto cortado nos cartões de cima.
