@@ -158,12 +158,28 @@
               <Panel>
                 <Image Name="Cover" Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
                 <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="12" IsVisible="{Binding HasIcon}" />
+                <!-- Jogo aberto sem imagem: quadro colorido com a letra; sem jogo aberto: o controle de sempre -->
+                <Border Name="NowTile" Background="{Binding NowTileBrush}" IsVisible="{Binding ShowNowTile}">
+                  <TextBlock Text="{Binding NowInitial}" FontSize="38" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
                 <Path Classes="ic" Data="{StaticResource Icon.gamepad}" Width="34" Height="34" Stroke="{DynamicResource Afs.Muted}"
-                      HorizontalAlignment="Center" IsVisible="{Binding NoArt}" />
+                      HorizontalAlignment="Center" IsVisible="{Binding ShowPlaceholder}" />
               </Panel>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MaxWidth="560">
-              <TextBlock Name="GameTitle" Text="{Binding GameName}" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+              <!-- Nome do jogo aberto, com o lápis para trocar (vale em todo o histórico dele) -->
+              <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="2" IsVisible="{Binding !IsNowRenaming}">
+                <TextBlock Name="GameTitle" Text="{Binding GameName}" FontSize="20" FontWeight="Bold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <Button Name="NowRenameButton" Grid.Column="1" Classes="ghost" Padding="3" MinWidth="0" MinHeight="0" VerticalAlignment="Center" IsVisible="{Binding HasGame}"
+                        Command="{Binding StartNowRenameCommand}" ToolTip.Tip="Trocar o nome deste jogo (vale em todo o histórico dele)">
+                  <Path Classes="ic" Data="{StaticResource Icon.pencil}" Width="12" Height="12" Stroke="{DynamicResource Afs.Muted}" />
+                </Button>
+              </Grid>
+              <Grid Name="NowRenameBox" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6" IsVisible="{Binding IsNowRenaming}">
+                <TextBox Classes="rin" Text="{Binding NowRenameText}" MaxLength="80" Width="260" />
+                <Button Grid.Column="1" Classes="soft" Content="Salvar" Command="{Binding ConfirmNowRenameCommand}" />
+                <Button Grid.Column="2" Classes="ghost" Content="Cancelar" Command="{Binding CancelNowRenameCommand}" />
+              </Grid>
               <TextBlock Classes="small" FontSize="13" Text="{Binding GameDetail}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="6,0,0,0"
@@ -172,7 +188,7 @@
               <TextBlock Classes="live num" Classes.rec="{Binding IsRecording}" Text="{Binding PlayingText}" />
             </StackPanel>
             <!-- Última partida em uma linha e os avisos do momento ("Gravação salva" só logo depois de gravar de verdade) -->
-            <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4" Margin="12,0,0,0">
+            <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4" Margin="4,0,0,0">
               <!-- Momentos de gargalo desta partida e resumo da última: uma linha cada (o texto inteiro aparece ao passar o mouse) -->
               <TextBlock Name="Moments" Classes="small" FontSize="13" TextTrimming="CharacterEllipsis"
                          Text="{Binding BottleneckMoments}" ToolTip.Tip="{Binding BottleneckMoments}"
@@ -327,7 +343,7 @@
                     </StackPanel>
                   </Button>
                 </Grid>
-                <TextBlock Classes="small" TextWrapping="Wrap" TextTrimming="None" MaxLines="0" Text="O nome aparece no Histórico e no overlay a partir da próxima vez que o jogo abrir." />
+                <TextBlock Classes="small" TextWrapping="Wrap" TextTrimming="None" MaxLines="0" Text="O nome vale em todo o Histórico deste jogo (também dá para trocar pelo lápis ao lado do nome) e no overlay da próxima vez que ele abrir." />
               </StackPanel>
             </StackPanel>
           </Border>
@@ -512,11 +528,24 @@
             TextElement.FontFamily="{DynamicResource Afs.Font}">
         <Border Classes="pc" Padding="20,16">
           <StackPanel Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,4">
-              <Path Classes="rec" Data="{StaticResource Icon.record}" Fill="{DynamicResource Afs.BadInk}" Width="16" Height="16" />
-              <TextBlock Text="Gravações" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
-              <TextBlock Classes="small" Text="trechos que você mediu com a tecla, com a anotação da configuração" VerticalAlignment="Center" />
-            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Path Classes="rec" Data="{StaticResource Icon.record}" Fill="{DynamicResource Afs.BadInk}" Width="16" Height="16" />
+                <TextBlock Text="Gravações" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock Classes="small" Text="trechos que você mediu com a tecla, com a anotação da configuração" VerticalAlignment="Center" />
+              </StackPanel>
+              <!-- Limpar histórico: pede confirmação aqui mesmo (dois passos); nada some sem o segundo clique -->
+              <StackPanel Name="ClearCapturesBox" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="small" Text="Apagar todas as gravações? Não dá para desfazer." VerticalAlignment="Center" IsVisible="{Binding ConfirmingCaptures}" />
+                <Button Name="ConfirmClearCapturesButton" Classes="soft" Content="Sim, apagar" Foreground="{DynamicResource Afs.BadInk}"
+                        IsVisible="{Binding ConfirmingCaptures}" Command="{Binding ConfirmClearCommand}" />
+                <Button Name="CancelClearCapturesButton" Classes="ghost" Content="Cancelar" IsVisible="{Binding ConfirmingCaptures}" Command="{Binding CancelClearCommand}" />
+                <Button Name="ClearCapturesButton" Classes="ghost" Content="Limpar histórico" IsVisible="{Binding NotConfirmingCaptures}"
+                        Command="{Binding AskClearCapturesCommand}" ToolTip.Tip="Apaga todas as gravações (pede confirmação antes)" />
+              </StackPanel>
+            </Grid>
+            <TextBlock Name="HistoryNoticeText" Classes="small" FontSize="13" Margin="14,0,0,4" Text="{Binding HistoryNotice}" TextWrapping="Wrap"
+                       IsVisible="{Binding HistoryNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <Grid ColumnDefinitions="96,190,90,*,60,60,60,84,48" ColumnSpacing="14" Margin="14,0,26,0">
               <TextBlock Classes="small" FontSize="12" Text="Data" />
               <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
@@ -548,13 +577,32 @@
                             <Panel>
                               <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
                               <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" />
-                              <Path Classes="ic" Data="{StaticResource Icon.gamepad}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" IsVisible="{Binding NoArt}" />
+                              <!-- Sem imagem: quadradinho colorido com a letra do jogo -->
+                              <Border Background="{Binding TileBrush}" IsVisible="{Binding NoArt}">
+                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              </Border>
                             </Panel>
                           </Border>
-                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="small" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" />
-                          </StackPanel>
+                          <!-- Nome do jogo com o lápis: trocar vale para todo o histórico deste jogo (o arquivo guardado não muda) -->
+                          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}">
+                            <StackPanel VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Game}" />
+                              <TextBlock Classes="small" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Hardware}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="ghost" Padding="4" Margin="2,0,0,0" VerticalAlignment="Center" Command="{Binding StartRenameCommand}"
+                                    ToolTip.Tip="Trocar o nome deste jogo (vale para todas as gravações e partidas dele)">
+                              <Path Classes="ic" Data="{StaticResource Icon.pencil}" Width="13" Height="13" Stroke="{DynamicResource Afs.Muted}" />
+                            </Button>
+                          </Grid>
+                          <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2" VerticalAlignment="Center" IsVisible="{Binding IsRenaming}">
+                            <TextBox Classes="rin" Text="{Binding RenameText}" MaxLength="80" MinHeight="30" Padding="8,4" />
+                            <Button Grid.Column="1" Classes="ghost" Padding="4" Command="{Binding ConfirmRenameCommand}" ToolTip.Tip="Salvar o nome">
+                              <Path Classes="ic" Data="{StaticResource Icon.check}" Width="14" Height="14" Stroke="{DynamicResource Afs.AccentA}" />
+                            </Button>
+                            <Button Grid.Column="2" Classes="ghost" Padding="4" Command="{Binding CancelRenameCommand}" ToolTip.Tip="Cancelar">
+                              <Path Classes="ic" Data="{StaticResource Icon.x}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" />
+                            </Button>
+                          </Grid>
                         </Grid>
                         <TextBlock Grid.Column="2" Classes="num" Text="{Binding Resolution}" VerticalAlignment="Center" />
                         <TextBox Grid.Column="3" Classes="rin note" Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"
@@ -578,11 +626,21 @@
 
         <Border Grid.Row="1" Name="SessionsCard" Classes="pc" Padding="20,16">
           <Grid RowDefinitions="Auto,Auto,*" RowSpacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,0,0,4">
-              <Path Classes="ic" Data="{StaticResource Icon.clock}" Stroke="{DynamicResource Afs.AccentA}" />
-              <TextBlock Text="Partidas" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
-              <TextBlock Classes="small" Text="resumo automático quando o jogo fecha (a partir de 1 minuto)" VerticalAlignment="Center" />
-            </StackPanel>
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Path Classes="ic" Data="{StaticResource Icon.clock}" Stroke="{DynamicResource Afs.AccentA}" />
+                <TextBlock Text="Partidas" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" />
+                <TextBlock Classes="small" Text="resumo automático quando o jogo fecha (a partir de 1 minuto)" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Name="ClearSessionsBox" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <TextBlock Classes="small" Text="Apagar todas as partidas? Não dá para desfazer." VerticalAlignment="Center" IsVisible="{Binding ConfirmingSessions}" />
+                <Button Name="ConfirmClearSessionsButton" Classes="soft" Content="Sim, apagar" Foreground="{DynamicResource Afs.BadInk}"
+                        IsVisible="{Binding ConfirmingSessions}" Command="{Binding ConfirmClearCommand}" />
+                <Button Name="CancelClearSessionsButton" Classes="ghost" Content="Cancelar" IsVisible="{Binding ConfirmingSessions}" Command="{Binding CancelClearCommand}" />
+                <Button Name="ClearSessionsButton" Classes="ghost" Content="Limpar histórico" IsVisible="{Binding NotConfirmingSessions}"
+                        Command="{Binding AskClearSessionsCommand}" ToolTip.Tip="Apaga todas as partidas (pede confirmação antes)" />
+              </StackPanel>
+            </Grid>
             <Grid Grid.Row="1" ColumnDefinitions="96,170,80,90,56,56,56,80,*" ColumnSpacing="14" Margin="14,0,26,0">
               <TextBlock Classes="small" FontSize="12" Text="Data" />
               <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
@@ -616,13 +674,32 @@
                             <Panel>
                               <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
                               <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" />
-                              <Path Classes="ic" Data="{StaticResource Icon.gamepad}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" IsVisible="{Binding NoArt}" />
+                              <!-- Sem imagem: quadradinho colorido com a letra do jogo -->
+                              <Border Background="{Binding TileBrush}" IsVisible="{Binding NoArt}">
+                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                              </Border>
                             </Panel>
                           </Border>
-                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Classes="small" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" />
-                          </StackPanel>
+                          <!-- Nome do jogo com o lápis: trocar vale para todo o histórico deste jogo (o arquivo guardado não muda) -->
+                          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}">
+                            <StackPanel VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Game}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Game}" />
+                              <TextBlock Classes="small" Text="{Binding Hardware}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Hardware}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="ghost" Padding="4" Margin="2,0,0,0" VerticalAlignment="Center" Command="{Binding StartRenameCommand}"
+                                    ToolTip.Tip="Trocar o nome deste jogo (vale para todas as gravações e partidas dele)">
+                              <Path Classes="ic" Data="{StaticResource Icon.pencil}" Width="13" Height="13" Stroke="{DynamicResource Afs.Muted}" />
+                            </Button>
+                          </Grid>
+                          <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="2" VerticalAlignment="Center" IsVisible="{Binding IsRenaming}">
+                            <TextBox Classes="rin" Text="{Binding RenameText}" MaxLength="80" MinHeight="30" Padding="8,4" />
+                            <Button Grid.Column="1" Classes="ghost" Padding="4" Command="{Binding ConfirmRenameCommand}" ToolTip.Tip="Salvar o nome">
+                              <Path Classes="ic" Data="{StaticResource Icon.check}" Width="14" Height="14" Stroke="{DynamicResource Afs.AccentA}" />
+                            </Button>
+                            <Button Grid.Column="2" Classes="ghost" Padding="4" Command="{Binding CancelRenameCommand}" ToolTip.Tip="Cancelar">
+                              <Path Classes="ic" Data="{StaticResource Icon.x}" Width="14" Height="14" Stroke="{DynamicResource Afs.Muted}" />
+                            </Button>
+                          </Grid>
                         </Grid>
                         <TextBlock Grid.Column="2" Text="{Binding Duration}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="3" Classes="num" Text="{Binding Resolution}" VerticalAlignment="Center" />

@@ -19,26 +19,108 @@ public abstract partial class ArtRow : ObservableObject
     public bool HasCover => Art is { IsCover: true };
     public bool HasIcon => Art is { IsCover: false };
     public bool NoArt => Art is null;
+
+    /// <summary>Processo do jogo: a identidade dele (o nome mostrado muda, o executável não).</summary>
+    public abstract string ExeName { get; }
+
+    /// <summary>Nome para mostrar: o escolhido pelo usuário para o executável ou o do registro já sem medições. O arquivo guardado não muda.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Initial), nameof(TileBrush))]
+    public partial string Game { get; set; } = "";
+
+    /// <summary>Letra no quadradinho colorido, para o jogo sem imagem nenhuma.</summary>
+    public string Initial => Game.FirstOrDefault(char.IsLetterOrDigit) is var c && c != default ? char.ToUpperInvariant(c).ToString() : "?";
+
+    /// <summary>Cor fixa pelo nome (o mesmo jogo tem sempre a mesma cor).</summary>
+    public Avalonia.Media.IBrush TileBrush => CoverBrushes.Solid(CoverColors.FromName(Game));
+
+    /// <summary>Chamado ao confirmar o novo nome: (processo, nome). Montado pela tela de Jogos.</summary>
+    public Action<string, string>? RenameRequested { get; set; }
+
+    [ObservableProperty] public partial bool IsRenaming { get; set; }
+    [ObservableProperty] public partial string? RenameText { get; set; }
+
+    [RelayCommand]
+    private void StartRename()
+    {
+        RenameText = Game;
+        IsRenaming = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmRename()
+    {
+        IsRenaming = false;
+        RenameRequested?.Invoke(ExeName, RenameText ?? "");
+    }
+
+    [RelayCommand]
+    private void CancelRename() => IsRenaming = false;
+}
+
+/// <summary>Pincéis das capas geradas.</summary>
+public static class CoverBrushes
+{
+    public static Avalonia.Media.IBrush Solid(Rgb c) => new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromRgb(c.R, c.G, c.B));
+
+    /// <summary>Fundo da capa gerada: a cor em cima e uma versão mais escura embaixo, para o nome branco ler bem.</summary>
+    public static Avalonia.Media.IBrush Gradient(Rgb c)
+    {
+        var top = CoverColors.ForBackground(c);
+        var brush = new Avalonia.Media.LinearGradientBrush
+        {
+            StartPoint = new Avalonia.RelativePoint(0, 0, Avalonia.RelativeUnit.Relative),
+            EndPoint = new Avalonia.RelativePoint(1, 1, Avalonia.RelativeUnit.Relative),
+        };
+        brush.GradientStops.Add(new Avalonia.Media.GradientStop(Avalonia.Media.Color.FromRgb(top.R, top.G, top.B), 0));
+        var bottom = top.Scale(0.45);
+        brush.GradientStops.Add(new Avalonia.Media.GradientStop(Avalonia.Media.Color.FromRgb(bottom.R, bottom.G, bottom.B), 1));
+        return brush;
+    }
 }
 
 /// <summary>Uma linha da tabela de gravações. Mudar a anotação grava na hora.</summary>
-public sealed partial class CaptureRow(CaptureRecord r, Action<CaptureRow> noteChanged) : ArtRow
+public sealed partial class CaptureRow : ArtRow
 {
-    public GameInfo Info { get; } = r.Game;
-    public string Id { get; } = r.Id;
-    public string ExeName { get; } = r.Game.ExeName;
-    public string Date { get; } = r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
-    public string Game { get; } = r.Game.Name;
-    public string Resolution { get; } = GamesViewModel.ResolutionText(r.Game);
-    public string Min { get; } = GamesViewModel.Whole(r.Fps.Min);
-    public string Average { get; } = GamesViewModel.Whole(r.Fps.Average);
-    public string Max { get; } = GamesViewModel.Whole(r.Fps.Max);
-    public string Low { get; } = GamesViewModel.Whole(r.Fps.OnePercentLow);
-    public string Hardware { get; } = GamesViewModel.HardwareText(r.Gpu, r.Cpu);
+    private readonly Action<CaptureRow> noteChanged;
 
-    [ObservableProperty] public partial string? Note { get; set; } = r.Note;
+    public CaptureRow(CaptureRecord r, Action<CaptureRow> noteChanged)
+    {
+        this.noteChanged = noteChanged;
+        Info = r.Game;
+        Id = r.Id;
+        Date = r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture);
+        Game = GameNaming.Display(r.Game.ExeName, r.Game.Name, null);
+        Resolution = GamesViewModel.ResolutionText(r.Game);
+        Min = GamesViewModel.Whole(r.Fps.Min);
+        Average = GamesViewModel.Whole(r.Fps.Average);
+        Max = GamesViewModel.Whole(r.Fps.Max);
+        Low = GamesViewModel.Whole(r.Fps.OnePercentLow);
+        Hardware = GamesViewModel.HardwareText(r.Gpu, r.Cpu);
+        Note = r.Note;
+        ready = true; // só a partir daqui mudar a anotação grava
+    }
 
-    partial void OnNoteChanged(string? value) => noteChanged(this);
+    private bool ready;
+
+    public GameInfo Info { get; }
+    public string Id { get; }
+    public override string ExeName => Info.ExeName;
+    public string Date { get; }
+    public string Resolution { get; }
+    public string Min { get; }
+    public string Average { get; }
+    public string Max { get; }
+    public string Low { get; }
+    public string Hardware { get; }
+
+    [ObservableProperty] public partial string? Note { get; set; }
+
+    partial void OnNoteChanged(string? value)
+    {
+        if (ready)
+            noteChanged(this);
+    }
 }
 
 public sealed record Choice(object Value, string Name);
@@ -72,20 +154,35 @@ public sealed record ReportGameChoice(string? Exe, string Label)
     public override string ToString() => Label;
 }
 
-public sealed class SessionRow(string date, string game, string duration, string resolution, string min, string average,
-    string max, string low, string hardware, string bottlenecks = "", GameInfo? info = null) : ArtRow
+public sealed class SessionRow : ArtRow
 {
-    public string Date { get; } = date;
-    public string Game { get; } = game;
-    public string Duration { get; } = duration;
-    public string Resolution { get; } = resolution;
-    public string Min { get; } = min;
-    public string Average { get; } = average;
-    public string Max { get; } = max;
-    public string Low { get; } = low;
-    public string Hardware { get; } = hardware;
-    public string Bottlenecks { get; } = bottlenecks;
-    public GameInfo? Info { get; } = info;
+    public SessionRow(string date, string game, string duration, string resolution, string min, string average,
+        string max, string low, string hardware, string bottlenecks = "", GameInfo? info = null)
+    {
+        Date = date;
+        Game = game;
+        Duration = duration;
+        Resolution = resolution;
+        Min = min;
+        Average = average;
+        Max = max;
+        Low = low;
+        Hardware = hardware;
+        Bottlenecks = bottlenecks;
+        Info = info;
+    }
+
+    public override string ExeName => Info?.ExeName ?? "";
+    public string Date { get; }
+    public string Duration { get; }
+    public string Resolution { get; }
+    public string Min { get; }
+    public string Average { get; }
+    public string Max { get; }
+    public string Low { get; }
+    public string Hardware { get; }
+    public string Bottlenecks { get; }
+    public GameInfo? Info { get; }
 
     public bool HasBottlenecks => Bottlenecks.Length > 0;
 
@@ -398,7 +495,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             .GroupBy(x => x.Game.ExeName, StringComparer.OrdinalIgnoreCase)
             .Select(g => g.MaxBy(x => x.StartedAt))
             .OrderByDescending(x => x.StartedAt)
-            .Select(x => new ReportGameChoice(x.Game.ExeName, x.Game.Name.Replace("*", "").Trim()))
+            .Select(x => new ReportGameChoice(x.Game.ExeName, NameOf(x.Game).Replace("*", "").Trim()))
             .ToList();
         ReportGames.Clear();
         ReportGames.Add(new(null, "Todos os jogos"));
@@ -429,12 +526,148 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         }
     }
 
+    // ---- Nomes: o executável é a identidade; o nome mostrado vem do mapa de nomes escolhidos (nada guardado é reescrito) ----
+
+    private IReadOnlyDictionary<string, string> customNames = new Dictionary<string, string>();
+
+    /// <summary>Relê os nomes escolhidos (a Biblioteca também grava nesse mapa) e atualiza o que está na tela.</summary>
+    public void RefreshNames()
+    {
+        if (settings is null)
+            return; // modelo montado sem construtor (alguns testes do Shell)
+        customNames = settings.Load().GameNames;
+        ApplyNamesToRows();
+    }
+
+    /// <summary>Nome para mostrar de um jogo: o escolhido para o executável ou o do registro já limpo de medições.</summary>
+    public string NameOf(GameInfo g) => GameNaming.Display(g.ExeName, g.Name, customNames);
+
+    private void ApplyNamesToRows()
+    {
+        foreach (var c in Captures)
+            c.Game = NameOf(c.Info);
+        foreach (var s in Sessions)
+            if (s.Info is { } g)
+                s.Game = NameOf(g);
+        UpdateLastSession();
+        OnPropertyChanged(nameof(GameName));
+        OnPropertyChanged(nameof(GameDetail));
+    }
+
+    /// <summary>
+    /// Dá novo nome a um jogo (pelo executável): vale para todas as gravações e partidas dele, as de antes e as de
+    /// depois. Nome vazio volta ao nome do registro. Os arquivos do histórico não são mexidos.
+    /// </summary>
+    public void RenameExe(string exe, string? newName)
+    {
+        if (string.IsNullOrWhiteSpace(exe))
+            return;
+        var s = settings.Load();
+        var names = AppSettings.Editable(s.GameNames);
+        if (string.IsNullOrWhiteSpace(newName))
+            names.Remove(exe);
+        else
+            names[exe] = newName.Trim();
+        if (!TrySave(s with { GameNames = names }))
+            return;
+        customNames = names;
+        ApplyNamesToRows();
+        RefreshReportGames();
+        Hint = string.IsNullOrWhiteSpace(newName) ? "Nome original de volta" : "Nome salvo: vale em todo o histórico deste jogo";
+    }
+
+    private ArtRow Wire(ArtRow row)
+    {
+        row.RenameRequested = RenameExe;
+        return row;
+    }
+
+    // ---- Agora: o nome do jogo aberto, editável ----
+
+    [ObservableProperty] public partial bool IsNowRenaming { get; private set; }
+    [ObservableProperty] public partial string? NowRenameText { get; set; }
+
+    [RelayCommand]
+    private void StartNowRename()
+    {
+        if (nowGame is null)
+            return;
+        NowRenameText = GameName;
+        IsNowRenaming = true;
+    }
+
+    [RelayCommand]
+    private void ConfirmNowRename()
+    {
+        IsNowRenaming = false;
+        if (nowGame is { } g)
+            RenameExe(g.ExeName, NowRenameText);
+    }
+
+    [RelayCommand]
+    private void CancelNowRename() => IsNowRenaming = false;
+
+    // ---- Limpar histórico: confirmação na própria tela, em dois passos; nada some sem o segundo clique ----
+
+    /// <summary>"capturas" ou "partidas" enquanto espera a confirmação de apagar; null = nada pedido.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConfirmingCaptures), nameof(ConfirmingSessions), nameof(NotConfirmingCaptures), nameof(NotConfirmingSessions))]
+    public partial string? ClearAsked { get; private set; }
+
+    public bool ConfirmingCaptures => ClearAsked == "capturas";
+    public bool ConfirmingSessions => ClearAsked == "partidas";
+    public bool NotConfirmingCaptures => !ConfirmingCaptures;
+    public bool NotConfirmingSessions => !ConfirmingSessions;
+
+    /// <summary>Resultado da última limpeza (ou do erro), mostrado no topo do Histórico.</summary>
+    [ObservableProperty] public partial string? HistoryNotice { get; private set; }
+
+    [RelayCommand]
+    private void AskClearCaptures() => ClearAsked = Captures.Count == 0 ? null : "capturas";
+
+    [RelayCommand]
+    private void AskClearSessions() => ClearAsked = Sessions.Count == 0 ? null : "partidas";
+
+    [RelayCommand]
+    private void CancelClear() => ClearAsked = null;
+
+    [RelayCommand]
+    private void ConfirmClear()
+    {
+        var what = ClearAsked;
+        ClearAsked = null;
+        if (what is null)
+            return;
+        try
+        {
+            if (what == "capturas")
+            {
+                var n = store.ClearCaptures();
+                Captures.Clear();
+                HistoryNotice = $"{n} gravações apagadas.";
+            }
+            else
+            {
+                var n = store.ClearSessions();
+                Sessions.Clear();
+                UpdateLastSession();
+                RefreshReportGames();
+                HistoryNotice = $"{n} partidas apagadas.";
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            HistoryNotice = "Não deu para apagar tudo agora (algum arquivo está em uso). Tente de novo.";
+        }
+    }
+
     public void Start()
     {
         tracker.SetIgnored(settings.Load().IgnoredGames);
+        customNames = settings.Load().GameNames;
         RefreshReportGames();
         foreach (var c in store.LoadCaptures())
-            Captures.Add(new CaptureRow(c, NoteChanged));
+            Captures.Add(ToRow(c));
         foreach (var s in store.LoadSessions())
             Sessions.Add(ToRow(s));
         UpdateLastSession();
@@ -572,7 +805,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         Status = live switch
         {
             { CaptureElapsed: { } t } => $"Gravando {(int)t.TotalMinutes:00}:{t.Seconds:00}",
-            { Game: { } g } => string.Join(", ", new[] { $"Jogando: {g.Name}", ResolutionText(g), g.RefreshHz is { } hz ? $"{hz} Hz" : "" }
+            { Game: { } g } => string.Join(", ", new[] { $"Jogando: {NameOf(g)}", ResolutionText(g), g.RefreshHz is { } hz ? $"{hz} Hz" : "" }
                 .Where(p => p.Length > 0)),
             _ => "Nenhum jogo detectado",
         };
@@ -581,7 +814,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     public void OnCaptureSaved(CaptureRecord r)
     {
-        Captures.Insert(0, new CaptureRow(r, NoteChanged));
+        Captures.Insert(0, ToRow(r));
         RefreshRowArt();
         captureSavedAt = Now();
         CaptureJustSaved = true;
@@ -647,11 +880,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     {
         if (CurrentGameExe is not { } exe || string.IsNullOrWhiteSpace(RenameText))
             return;
-        var s = settings.Load();
-        var names = AppSettings.Editable(s.GameNames);
-        names[exe] = RenameText.Trim();
-        TrySave(s with { GameNames = names });
-        Hint = "Nome salvo: vale a partir da próxima vez que o jogo abrir";
+        RenameExe(exe, RenameText);
         RenameText = null;
     }
 
@@ -672,13 +901,20 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         ? $"Última partida: {r.Game}, {r.Duration}, média {r.Average} fps, 1% baixo {r.Low}" + (r.HasBottleneckTag ? $". Gargalo: {r.BottleneckTag}" : "")
         : null;
 
-    private static SessionRow ToRow(GameSessionRecord r)
+    private SessionRow ToRow(GameSessionRecord r)
     {
         var d = r.EndedAt - r.StartedAt;
-        return new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), r.Game.Name,
+        return (SessionRow)Wire(new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), NameOf(r.Game),
             d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
             Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
-            string.Join(" · ", r.Bottlenecks ?? []), r.Game);
+            string.Join(" · ", r.Bottlenecks ?? []), r.Game));
+    }
+
+    private CaptureRow ToRow(CaptureRecord r)
+    {
+        var row = new CaptureRow(r, NoteChanged) { Game = NameOf(r.Game) };
+        Wire(row);
+        return row;
     }
 
     internal static string Whole(double v) => Math.Round(v).ToString("0", CultureInfo.InvariantCulture);

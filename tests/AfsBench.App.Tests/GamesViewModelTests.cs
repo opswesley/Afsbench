@@ -594,6 +594,148 @@ public sealed class GamesViewModelTests : IDisposable
         public void Draw(Avalonia.Media.DrawingContext context, Avalonia.Rect sourceRect, Avalonia.Rect destRect) { }
     }
 
+    // ---- Nomes: o executável é a identidade; o título dinâmico nunca aparece e dá para trocar o nome no histórico ----
+
+    private static readonly GameInfo Port = new("gta6port", "Americas | larp 857 fps 1.2 ms/frame 1 draws/frame", 1920, 1081, 75);
+    private static readonly GameInfo OtherPort = new("gta6port", "Americas | LarpCity v0.5", 1920, 1080, 75);
+
+    private void SavePortHistory()
+    {
+        store.Save(new CaptureRecord("c1", OtherPort, "Port GTA VI", "RTX 5060", "Xeon", T0, T0.AddSeconds(42), Fps));
+        store.Save(new GameSessionRecord("s1", Port, "RTX 5060", "Xeon", T0, T0.AddMinutes(42), Fps, []));
+        store.Save(new GameSessionRecord("s2", Cyberpunk, "RTX 5060", "Xeon", T0.AddHours(2), T0.AddHours(2).AddMinutes(30), Fps, []));
+    }
+
+    [Fact]
+    public void History_ShowsCleanNames_WithoutTouchingStoredRecords()
+    {
+        SavePortHistory();
+        var vm = Vm();
+        Assert.Equal("Americas", vm.Sessions.Single(s => s.ExeName == "gta6port").Game);
+        Assert.Equal("Americas | LarpCity v0.5", vm.Captures.Single().Game);
+        Assert.Equal("Americas | larp 857 fps 1.2 ms/frame 1 draws/frame", store.LoadSessions().Single(s => s.Id == "s1").Game.Name);
+    }
+
+    [Fact]
+    public void RenameExe_AppliesToAllRecordsOfThatExe_PastAndFuture_AndPersistsOnlyTheNameMap()
+    {
+        SavePortHistory();
+        var vm = Vm();
+        var sessao = vm.Sessions.Single(s => s.ExeName == "gta6port");
+        sessao.StartRenameCommand.Execute(null);
+        Assert.True(sessao.IsRenaming);
+        sessao.RenameText = "  GTA VI  ";
+        sessao.ConfirmRenameCommand.Execute(null);
+
+        Assert.False(sessao.IsRenaming);
+        Assert.Equal("GTA VI", sessao.Game);
+        Assert.Equal("GTA VI", vm.Captures.Single().Game);   // a gravação do mesmo executável também
+        Assert.Equal("Cyberpunk 2077", vm.Sessions.Single(s => s.ExeName == "Cyberpunk2077").Game); // os outros jogos não
+        Assert.Equal("GTA VI", settings.Load().GameNames["gta6port"]);
+        Assert.Equal("GTA VI", Assert.Single(vm.ReportGames, r => r.Exe == "gta6port").Label);
+        // Os arquivos guardados continuam como foram gravados.
+        Assert.Equal("Americas | LarpCity v0.5", store.LoadCaptures().Single().Game.Name);
+        Assert.Equal(2, store.LoadSessions().Count(s => s.Id is "s1" or "s2"));
+
+        // Uma partida nova do mesmo executável entra com o nome escolhido (a regra do tracker, com o mapa salvo).
+        var tracker = NewTracker();
+        Assert.Equal("GTA VI", GameNaming.Display("gta6port", Port.Name, settings.Load().GameNames));
+        _ = tracker;
+    }
+
+    [Fact]
+    public void RenameExe_BlankGoesBackToOriginalName()
+    {
+        SavePortHistory();
+        var vm = Vm();
+        vm.RenameExe("gta6port", "GTA VI");
+        vm.RenameExe("gta6port", "  ");
+        Assert.False(settings.Load().GameNames.ContainsKey("gta6port"));
+        Assert.Equal("Americas", vm.Sessions.Single(s => s.ExeName == "gta6port").Game);
+    }
+
+    [Fact]
+    public void RenameCancel_ChangesNothing()
+    {
+        SavePortHistory();
+        var vm = Vm();
+        var linha = vm.Captures.Single();
+        linha.StartRenameCommand.Execute(null);
+        linha.RenameText = "Outro";
+        linha.CancelRenameCommand.Execute(null);
+        Assert.False(linha.IsRenaming);
+        Assert.Equal("Americas | LarpCity v0.5", linha.Game);
+        Assert.Empty(settings.Load().GameNames);
+    }
+
+    [Fact]
+    public void NowCard_ShowsEditableNameOfOpenGame()
+    {
+        var vm = Vm();
+        vm.Apply(new LiveGameState(Port, 142, 7, null, null, null));
+        Assert.Equal("Americas", vm.GameName); // o título com FPS nunca aparece
+        Assert.True(vm.ShowNowTile); // aberto e ainda sem imagem: quadro colorido com a letra
+        Assert.False(vm.ShowPlaceholder);
+        vm.StartNowRenameCommand.Execute(null);
+        vm.NowRenameText = "GTA VI";
+        vm.ConfirmNowRenameCommand.Execute(null);
+        Assert.Equal("GTA VI", vm.GameName);
+        Assert.Equal("G", vm.NowInitial);
+        vm.Apply(LiveGameState.Idle);
+        Assert.True(vm.ShowPlaceholder); // sem jogo aberto: o controle de sempre
+    }
+
+    // ---- Limpar histórico: só depois do segundo passo ----
+
+    [Fact]
+    public void ClearHistory_AsksFirst_NothingDeletedUntilConfirmed_AndEachListAlone()
+    {
+        SavePortHistory();
+        var vm = Vm();
+        vm.AskClearCapturesCommand.Execute(null);
+        Assert.True(vm.ConfirmingCaptures);
+        Assert.False(vm.ConfirmingSessions);
+        Assert.Single(store.LoadCaptures()); // perguntar não apaga
+
+        vm.CancelClearCommand.Execute(null);
+        Assert.Null(vm.ClearAsked);
+        Assert.Single(vm.Captures);
+        Assert.Single(store.LoadCaptures());
+
+        vm.AskClearSessionsCommand.Execute(null);
+        vm.ConfirmClearCommand.Execute(null);
+        Assert.Empty(vm.Sessions);
+        Assert.Empty(store.LoadSessions());
+        Assert.Single(vm.Captures);   // a outra lista fica
+        Assert.Single(store.LoadCaptures());
+        Assert.Null(vm.LastSessionLine);
+        Assert.Equal("2 partidas apagadas.", vm.HistoryNotice);
+
+        vm.AskClearCapturesCommand.Execute(null);
+        vm.ConfirmClearCommand.Execute(null);
+        Assert.Empty(vm.Captures);
+        Assert.Empty(store.LoadCaptures());
+    }
+
+    [Fact]
+    public void ConfirmClear_WithoutAsking_DeletesNothing()
+    {
+        SavePortHistory();
+        var vm = Vm();
+        vm.ConfirmClearCommand.Execute(null);
+        Assert.Equal(2, vm.Sessions.Count);
+        Assert.Single(vm.Captures);
+        Assert.Equal(2, store.LoadSessions().Count);
+    }
+
+    [Fact]
+    public void AskClear_OnEmptyList_DoesNotOpenConfirmation()
+    {
+        var vm = Vm();
+        vm.AskClearSessionsCommand.Execute(null);
+        Assert.Null(vm.ClearAsked);
+    }
+
     private sealed class Frames(string? error) : IFrameSource
     {
         public event Action<int, double>? Present { add { } remove { } }

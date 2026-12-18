@@ -34,10 +34,17 @@ public sealed partial class GamesViewModel
     [ObservableProperty] public partial double FpsSparkMax { get; private set; } = FpsScaleMax;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(GameName), nameof(GameDetail))]
+    [NotifyPropertyChangedFor(nameof(GameName), nameof(GameDetail), nameof(ShowNowTile), nameof(ShowPlaceholder), nameof(NowInitial), nameof(NowTileBrush))]
     public partial bool HasGame { get; private set; }
 
-    public string GameName => nowGame?.Name ?? "Nenhum jogo aberto";
+    /// <summary>Nome do jogo aberto: o escolhido pelo usuário (pelo executável) ou o do jogo sem as medições do título da janela.</summary>
+    public string GameName => nowGame is { } g ? NameOf(g) : "Nenhum jogo aberto";
+
+    /// <summary>Quadradinho colorido com a letra, para o jogo aberto que ainda não tem imagem; sem jogo fica o ícone de controle.</summary>
+    public bool ShowNowTile => HasGame && NoArt;
+    public bool ShowPlaceholder => !HasGame && NoArt;
+    public string NowInitial => GameName.FirstOrDefault(char.IsLetterOrDigit) is var c && c != default ? char.ToUpperInvariant(c).ToString() : "?";
+    public Avalonia.Media.IBrush NowTileBrush => CoverBrushes.Solid(CoverColors.FromName(GameName));
 
     /// <summary>Processo, resolução e Hz do jogo; sem jogo, a situação (inclusive a medição indisponível).</summary>
     public string GameDetail => nowGame is { } g
@@ -65,7 +72,7 @@ public sealed partial class GamesViewModel
     public Func<GameInfo, GameArtImage?>? FindArt { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasIcon), nameof(NoArt))]
+    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasIcon), nameof(NoArt), nameof(ShowNowTile), nameof(ShowPlaceholder))]
     public partial GameArtImage? Art { get; private set; }
 
     public Avalonia.Media.IImage? CoverImage => Art is { IsCover: true } a ? a.Image : null;
@@ -77,6 +84,8 @@ public sealed partial class GamesViewModel
     /// <summary>Ao abrir o Histórico, cada linha pega a capa do jogo (a Biblioteca carrega as imagens depois da tela).</summary>
     partial void OnTabChanged(string value)
     {
+        if (value is "historico" or "agora")
+            RefreshNames(); // a Biblioteca também grava nomes (ao adicionar um jogo)
         if (value == "historico")
             RefreshRowArt();
         else if (value == "ram")
@@ -89,12 +98,14 @@ public sealed partial class GamesViewModel
         if (FindArt is null)
             return;
         var cache = new Dictionary<string, GameArtImage?>(StringComparer.CurrentCultureIgnoreCase);
-        GameArtImage? Of(GameInfo g) => cache.TryGetValue(g.Name, out var a) ? a : cache[g.Name] = FindArt(g);
+        GameArtImage? Of(GameInfo g) => cache.TryGetValue(g.ExeName + "|" + g.Name, out var a) ? a : cache[g.ExeName + "|" + g.Name] = FindArt(g);
+        // Linha só com ícone (ou sem nada) pega a capa quando ela chega.
         foreach (var c in Captures)
-            c.Art ??= Of(c.Info);
+            if (c.Art is not { IsCover: true } && Of(c.Info) is { } a)
+                c.Art = a;
         foreach (var r in Sessions)
-            if (r.Info is { } g)
-                r.Art ??= Of(g);
+            if (r.Info is { } g && r.Art is not { IsCover: true } && Of(g) is { } a)
+                r.Art = a;
     }
 
     // ---- Momentos de gargalo da partida: "processador segurou de 05:12 a 06:40" (o analisador só guarda o total) ----
@@ -199,6 +210,8 @@ public sealed partial class GamesViewModel
         nowGame = live.Game;
         HasGame = live.Game is not null;
         OnPropertyChanged(nameof(GameName));
+        OnPropertyChanged(nameof(NowInitial));
+        OnPropertyChanged(nameof(NowTileBrush));
         OnPropertyChanged(nameof(GameDetail));
         PlayingText = live switch
         {
@@ -227,8 +240,8 @@ public sealed partial class GamesViewModel
             Art = null;
         }
         // Até achar (a Biblioteca pode carregar depois), procura de novo; achou, não procura mais.
-        if (Art is null && FindArt is not null)
-            Art = FindArt(game);
+        if (Art is not { IsCover: true } && FindArt is not null && FindArt(game) is { } found)
+            Art = found;
     }
 
     private static string Clock(TimeSpan t)

@@ -33,6 +33,13 @@
       <Setter Property="Background" Value="{DynamicResource Afs.Text}" />
       <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
     </Style>
+    <!-- O texto do chip é um TextBlock com cor própria do tema: a cor do ContentPresenter não chega nele. Sem estas regras o
+         chip escolhido ficava com texto da mesma cor do fundo (preto sobre preto) em alguns temas e skins. -->
+    <Style Selector="ListBox.chips ListBoxItem TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Muted}" /></Style>
+    <Style Selector="ListBox.chips ListBoxItem:pointerover TextBlock"><Setter Property="Foreground" Value="{DynamicResource Afs.Text}" /></Style>
+    <Style Selector="ListBox.chips ListBoxItem:selected TextBlock, ListBox.chips ListBoxItem:selected:pointerover TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Bg}" />
+    </Style>
     <Style Selector="Path.ic">
       <Setter Property="Width" Value="16" /><Setter Property="Height" Value="16" /><Setter Property="Stretch" Value="Uniform" />
       <Setter Property="StrokeThickness" Value="1.8" /><Setter Property="StrokeLineCap" Value="Round" /><Setter Property="StrokeJoin" Value="Round" />
@@ -65,7 +72,7 @@
   <Grid Name="Root" RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,12,8"
         TextElement.FontFamily="{DynamicResource Afs.Font}">
     <!-- Busca, filtros por loja, chaves e atualizar -->
-    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="0,0,0,12">
+    <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" Margin="0,0,0,12">
       <Border Classes="field" Width="300" Height="40" VerticalAlignment="Top">
         <Grid ColumnDefinitions="Auto,*" Margin="14,0,8,0">
           <Path Classes="ic" Data="{DynamicResource Icon.search}" Stroke="{DynamicResource Afs.Muted}" />
@@ -100,6 +107,8 @@
           </StackPanel>
         </Button>
       </StackPanel>
+      <TextBlock Name="CoverNote" Grid.Row="1" Grid.ColumnSpan="3" Classes="small" Margin="2,8,0,0" TextWrapping="Wrap"
+                 Text="{x:Static vm:LibraryViewModel.CoverNote}" />
     </Grid>
 
     <!-- Adicionar jogo: depois de arrastar ou escolher o .exe, conferir nome e loja -->
@@ -135,13 +144,17 @@
               <Panel>
                 <Image Source="{Binding Cover}" IsVisible="{Binding HasCover}" Stretch="UniformToFill"
                        RenderOptions.BitmapInterpolationMode="HighQuality" />
-                <Image Source="{Binding Icon}" IsVisible="{Binding HasIcon}" Width="72" Height="72" Stretch="Uniform"
-                       Margin="0,0,0,40" RenderOptions.BitmapInterpolationMode="HighQuality" />
-                <!-- Sem capa nem ícone: cartão neutro com o nome do jogo no meio (o nome de baixo continua) -->
-                <Border Name="NoArtCard" IsVisible="{Binding NoArt}" Background="{DynamicResource Afs.Card}">
-                  <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Muted}" TextAlignment="Center"
-                             TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" VerticalAlignment="Center"
-                             Margin="16,0,16,60" />
+                <!-- Sem capa de verdade: capa gerada, grande como as outras (degradê da cor do ícone ou do nome, ícone no meio e o nome grande) -->
+                <Border Name="GeneratedCover" IsVisible="{Binding ShowGenerated}" Background="{Binding Backdrop}">
+                  <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Margin="14,0,14,104">
+                    <Border Width="112" Height="112" CornerRadius="24" HorizontalAlignment="Center" ClipToBounds="True" Background="#26FFFFFF"
+                            IsVisible="{Binding HasIcon}">
+                      <Image Source="{Binding Icon}" Width="84" Height="84" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                             RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Border>
+                    <TextBlock Name="GeneratedName" Text="{Binding Name}" FontSize="22" FontWeight="ExtraBold" Foreground="White" TextAlignment="Center"
+                               TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
+                  </StackPanel>
                 </Border>
                 <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="8,3" CornerRadius="8" Background="#D9050810"
                         IsVisible="{Binding HasFps}">
@@ -180,6 +193,26 @@
                           <TextBlock Text="Perfil" />
                         </StackPanel>
                       </Button>
+                    </Grid>
+                    <!-- Capa: escolher uma imagem, procurar de novo na loja, e tirar a escolhida -->
+                    <Grid Classes="acts" RowDefinitions="Auto,Auto" RowSpacing="6">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CanCover}">
+                      <Button Classes="soft" Padding="0,6" FontSize="11.5" HorizontalAlignment="Stretch"
+                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ChangeCoverCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="Escolher uma imagem sua (PNG, JPG ou WebP) para a capa deste jogo">
+                        <TextBlock Text="Trocar capa" TextTrimming="CharacterEllipsis" />
+                      </Button>
+                      <Button Grid.Column="1" Classes="soft" Padding="0,6" FontSize="11.5" HorizontalAlignment="Stretch"
+                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RefreshCoverCommand}" CommandParameter="{Binding}"
+                              ToolTip.Tip="Procura de novo a capa deste jogo na loja Steam (só o nome do jogo é consultado)">
+                        <TextBlock Text="Atualizar capa" TextTrimming="CharacterEllipsis" />
+                      </Button>
+                    </Grid>
+                    <Button Grid.Row="1" Classes="soft" Padding="0,5" FontSize="11.5" HorizontalAlignment="Stretch" IsVisible="{Binding HasCustomCover}"
+                            Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveCoverCommand}" CommandParameter="{Binding}"
+                            ToolTip.Tip="Tira a imagem que você escolheu e volta à capa da loja ou à gerada">
+                      <TextBlock Text="Remover capa" />
+                    </Button>
                     </Grid>
                   </StackPanel>
                 </Border>

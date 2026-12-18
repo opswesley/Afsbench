@@ -63,6 +63,35 @@ public sealed class GameStore(AppPaths paths)
         capturesCache.Invalidate();
     }
 
+    /// <summary>Apaga todas as gravações (só quando o usuário confirma na tela); devolve quantas foram.</summary>
+    public int ClearCaptures()
+    {
+        var n = DeleteAll(CapturesDir);
+        capturesCache.Invalidate();
+        return n;
+    }
+
+    /// <summary>Apaga todas as partidas (só quando o usuário confirma na tela); devolve quantas foram.</summary>
+    public int ClearSessions()
+    {
+        var n = DeleteAll(SessionsDir);
+        sessionsCache.Invalidate();
+        return n;
+    }
+
+    private static int DeleteAll(string dir)
+    {
+        if (!Directory.Exists(dir))
+            return 0;
+        var n = 0;
+        foreach (var f in Directory.GetFiles(dir, "*.json"))
+        {
+            System.IO.File.Delete(f);
+            n++;
+        }
+        return n;
+    }
+
     /// <summary>Hora de alteração da pasta: muda quando um arquivo entra, sai ou é trocado.</summary>
     private static string? Stamp(string dir) =>
         Directory.Exists(dir) ? Directory.GetLastWriteTimeUtc(dir).Ticks.ToString() : null;

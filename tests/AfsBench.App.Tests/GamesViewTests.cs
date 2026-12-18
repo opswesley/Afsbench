@@ -40,7 +40,8 @@ public sealed class GamesViewTests
     }
 
     private static readonly GameInfo Fortnite = new("fn.exe", "Fortnite", 1920, 1080, 75);
-    private static readonly GameInfo Gta = new("gta5.exe", "GTA V", 1920, 1080, 75);
+    // Como o port de GTA VI do Lucas: o título da janela traz o FPS (o nome mostrado vem limpo, e dá para trocar).
+    private static readonly GameInfo Gta = new("gta5.exe", "Americas | larp 857 fps 1.2 ms/frame 1 draws/frame", 1920, 1080, 75);
 
     /// <summary>Capa de mentira (um degradê) no tamanho de uma capa pequena.</summary>
     private static Avalonia.Media.Imaging.WriteableBitmap Capa(Color cor)
@@ -338,6 +339,79 @@ public sealed class GamesViewTests
         TelaHistorico(vm, "jogos-historico-1920", 1920, 1040, cabe: true, temp);
         TelaHistorico(vm, "jogos-historico-985", 1920, 985, cabe: true, temp);
         TelaHistorico(vm, "jogos-historico-1366", 1366, 768, cabe: false, temp);
+    }), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task Historico_NomeNuncaTemFps_LapisTrocaOnome_ELimparPedeConfirmacao() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        using var temp = new TempPaths();
+        var vm = Vm(temp);
+        vm.Tab = "historico";
+        var (janela, view, _) = Shell(vm, 1600, 900, temp, "Histórico");
+        // O título dinâmico não chega à tela.
+        var nomes = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text ?? "").ToList();
+        Assert.DoesNotContain(nomes, n => n.Contains("fps 1.2 ms", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("Americas", nomes);
+        // Cada linha tem o lápis; a sem imagem tem o quadradinho colorido.
+        Assert.Equal(vm.Captures.Count + vm.Sessions.Count, view.GetVisualDescendants().OfType<Button>().Count(b => b.Command is { } && b.Command == (b.DataContext as ArtRow)?.StartRenameCommand));
+
+        // "Limpar histórico" só pede; os botões de confirmar aparecem e nada some.
+        var antes = vm.Captures.Count;
+        var limpar = view.FindControl<Button>("ClearCapturesButton")!;
+        Assert.True(limpar.IsEffectivelyVisible);
+        Assert.False(view.FindControl<Button>("ConfirmClearCapturesButton")!.IsEffectivelyVisible);
+        limpar.Command!.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        Assert.True(view.FindControl<Button>("ConfirmClearCapturesButton")!.IsEffectivelyVisible);
+        Assert.False(limpar.IsEffectivelyVisible);
+        Assert.Equal(antes, vm.Captures.Count);
+        // Editando o nome de uma linha de partida.
+        var linha = vm.Sessions.First(s => s.ExeName == "gta5.exe");
+        linha.StartRenameCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        var (bmp, _) = MachineArtTests.Renderizar(janela, 1600, 900);
+        MachineArtTests.Salvar(bmp, "jogos-historico-editando-confirmando");
+        bmp.Dispose();
+        linha.RenameText = "GTA VI";
+        linha.ConfirmRenameCommand.Execute(null);
+        Assert.All(vm.Captures.Concat<ArtRow>(vm.Sessions).Where(r => r.ExeName == "gta5.exe"), r => Assert.Equal("GTA VI", r.Game));
+        janela.Close();
+        Dispatcher.UIThread.RunJobs();
+    }), TestContext.Current.CancellationToken);
+
+    [Fact]
+    public Task Agora_JogoSemImagem_MostraQuadroColorido_ELapisTrocaONome() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        using var temp = new TempPaths();
+        var vm = Vm(temp);
+        vm.Apply(new LiveGameState(Gta, 80, 3.5, Resumo, null, null));
+        var (janela, view, _) = Shell(vm, 1600, 900, temp, "Agora");
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        Assert.Equal("Americas", view.FindControl<TextBlock>("GameTitle")!.Text);
+        Assert.True(view.FindControl<Border>("NowTile")!.IsEffectivelyVisible);
+        Assert.True(view.FindControl<Button>("NowRenameButton")!.IsEffectivelyVisible);
+        var (a, _) = MachineArtTests.Renderizar(janela, 1600, 900);
+        MachineArtTests.Salvar(a, "jogos-agora-port-sem-imagem");
+        a.Dispose();
+        vm.StartNowRenameCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        Assert.True(view.FindControl<Grid>("NowRenameBox")!.IsEffectivelyVisible);
+        var (b, _) = MachineArtTests.Renderizar(janela, 1600, 900);
+        MachineArtTests.Salvar(b, "jogos-agora-port-editando-nome");
+        b.Dispose();
+        // Sem jogo aberto o controle de sempre volta e o lápis some.
+        vm.CancelNowRenameCommand.Execute(null);
+        vm.Apply(LiveGameState.Idle);
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        Assert.False(view.FindControl<Border>("NowTile")!.IsEffectivelyVisible);
+        Assert.False(view.FindControl<Button>("NowRenameButton")!.IsEffectivelyVisible);
+        janela.Close();
+        Dispatcher.UIThread.RunJobs();
     }), TestContext.Current.CancellationToken);
 
     [Fact]

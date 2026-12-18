@@ -270,6 +270,8 @@ public partial class App
             machineLayout.Changed += _ => Dispatcher.UIThread.Post(memoryVm.RefreshSummary);
         }
         launcher = new GameLauncher(paths.Root);
+        // Capas: a escolhida pelo usuário; a da Steam (pelo id ou pela busca do nome); senão a capa gerada. Tudo guardado em capas\jogos.
+        var coverService = new StoreCoverService(new WebCoverHttp(), new DiskCoverFiles(), Path.Combine(paths.CoversDir, "jogos"));
         library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
             () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null))
         {
@@ -319,22 +321,85 @@ public partial class App
             PickHelperFile = () => PickExe("Programa que abre junto com o jogo"),
             LoadArt = g =>
             {
-                // Capa da Steam (do cache dela, nada baixado); senão o ícone do .exe em 256 px, ampliado com suavização na tela.
+                // Ordem: imagem escolhida pelo usuário; capa da Steam já no PC (cache dela); capa baixada da loja; ícone do .exe
+                // (a capa gerada usa a cor dele).
+                var key = LaunchProfile.KeyOf(g);
+                if (coverService.FindLocal(key) is { } mine && DecodeCover(mine) is { } chosen)
+                    return chosen;
                 if (GameArt.SteamCover(g.LaunchUri, steamDir.Value) is { } cover)
                 {
                     using var fs = File.OpenRead(cover);
-                    return new GameArtImage(Avalonia.Media.Imaging.Bitmap.DecodeToWidth(fs, 240, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality), true);
+                    return new GameArtImage(Avalonia.Media.Imaging.Bitmap.DecodeToWidth(fs, 360, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality), true);
                 }
+                if (coverService.FindDownloaded(key) is { } got && DecodeCover(got) is { } fromStore)
+                    return fromStore;
                 var source = GameLauncher.MainExe(g) ?? (g.LaunchUri is { } u && !u.Contains("://") ? u : null);
-                return source is not null && GameArt.Icon(source) is { } px ? new GameArtImage(ToBitmap(px), false) : null;
+                return source is not null && GameArt.Icon(source) is { } px
+                    ? new GameArtImage(ToBitmap(px), false, CoverColors.Dominant(px.Bgra, px.Width, px.Height)) : null;
             },
+            FetchCover = async (g, force) =>
+            {
+                var key = LaunchProfile.KeyOf(g);
+                var file = await coverService.ResolveAsync(new CoverRequest(key, g.Name, StoreCoverService.SteamAppIdOf(g)), force);
+                return file is not null && coverService.FindLocal(key) is null;
+            },
+            PickCoverFile = async () =>
+            {
+                if (desktop.MainWindow?.StorageProvider is not { } sp)
+                    return null;
+                var picked = await sp.OpenFilePickerAsync(new Avalonia.Platform.Storage.FilePickerOpenOptions
+                {
+                    Title = "Escolha a imagem da capa",
+                    AllowMultiple = false,
+                    FileTypeFilter = [new Avalonia.Platform.Storage.FilePickerFileType("Imagem") { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp"] }],
+                });
+                return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+            },
+            SetCover = (g, file) => coverService.SetLocal(LaunchProfile.KeyOf(g), file),
+            ClearCover = g => coverService.RemoveLocal(LaunchProfile.KeyOf(g)),
+            HasUserCover = g => coverService.FindLocal(LaunchProfile.KeyOf(g)) is not null,
         };
         // A varredura das lojas e das capas começa num passo da abertura escalonada (ou quando a aba é aberta antes).
         libraryReady = new TaskCompletionSource();
         libraryLoaded = libraryReady.Task;
         _ = libraryLoaded.ContinueWith(_ => Dispatcher.UIThread.Post(games.RefreshRowArt), TaskScheduler.Default);
         // Jogos > Agora: a capa do jogo aberto é a mesma da Biblioteca (já carregada, nada é lido de novo).
-        games.FindArt = g => library.ArtFor(g.Name);
+        // (jogo da Biblioteca: a mesma imagem dela, pelo executável ou pelo nome; outro jogo: capa da loja pelo nome mostrado).
+        var outside = new Dictionary<string, (string File, GameArtImage? Image)>(StringComparer.OrdinalIgnoreCase);
+        var outsideAsked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        games.FindArt = g =>
+        {
+            var shownName = games.NameOf(g);
+            if (library.RowFor(g.ExeName, g.Name, shownName) is { } row)
+                return library.ArtOf(row);
+            var key = "exe:" + g.ExeName + ":" + StoreCoverService.NormalizeName(shownName);
+            if (coverService.Find(key) is { } file)
+            {
+                if (!outside.TryGetValue(key, out var hit) || hit.File != file)
+                    outside[key] = hit = (file, DecodeCover(file));
+                return hit.Image;
+            }
+            if (outsideAsked.Add(key))
+                _ = Task.Run(async () =>
+                {
+                    var got = await coverService.ResolveAsync(new CoverRequest(key, shownName, null));
+                    if (got is not null)
+                        Dispatcher.UIThread.Post(games.RefreshRowArt);
+                });
+            return null;
+        };
+        library.CoverChanged += games.RefreshRowArt;
+    }
+
+    /// <summary>Abre uma imagem de capa do disco (null se estragada).</summary>
+    private static GameArtImage? DecodeCover(string file)
+    {
+        try
+        {
+            using var fs = File.OpenRead(file);
+            return new GameArtImage(Avalonia.Media.Imaging.Bitmap.DecodeToWidth(fs, 360, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality), true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return null; }
     }
 
     /// <summary>FPS esperado, Resultados e a tela da Placa de vídeo.</summary>

@@ -6,8 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
-/// <summary>Imagem do jogo: a capa da loja (vertical) ou o ícone do .exe ampliado.</summary>
-public sealed record GameArtImage(Avalonia.Media.IImage Image, bool IsCover);
+/// <summary>Imagem do jogo: a capa (da loja ou escolhida pelo usuário) ou o ícone do .exe, com a cor dominante dele para a capa gerada.</summary>
+public sealed record GameArtImage(Avalonia.Media.IImage Image, bool IsCover, Rgb? Accent = null);
 
 /// <summary>
 /// Uma capa da grade. A imagem (<see cref="Art"/>) só existe enquanto o cartão está na tela: a grade virtualizada a
@@ -39,8 +39,23 @@ public sealed class LibraryRow(LibraryGame Game, string Measured, bool HasProfil
     public bool HasCover => Art is { IsCover: true };
     public bool HasIcon => Art is { IsCover: false };
     public bool NoArt => Art is null;
+    /// <summary>Sem capa de verdade: o cartão mostra a capa gerada (cor do ícone ou do nome, o nome grande e o ícone no meio).</summary>
+    public bool ShowGenerated => Art is not { IsCover: true };
+    /// <summary>Fundo da capa gerada: degradê da cor dominante do ícone (ou, sem ícone, uma cor fixa pelo nome).</summary>
+    public Avalonia.Media.IBrush Backdrop => CoverBrushes.Gradient(Art?.Accent ?? CoverColors.FromName(Name));
     /// <summary>Letra grande quando não tem imagem nenhuma.</summary>
     public string Initial => Name.FirstOrDefault(char.IsLetterOrDigit) is var c && c != default ? char.ToUpperInvariant(c).ToString() : "?";
+
+    /// <summary>O usuário escolheu uma imagem para este jogo (aparece "Remover capa").</summary>
+    public bool HasCustomCover
+    {
+        get;
+        set
+        {
+            if (SetProperty(ref field, value))
+                OnPropertyChanged(nameof(HasCustomCover));
+        }
+    }
 
     public string Name => Game.Name;
     public string Store => Game.Store;
@@ -103,6 +118,27 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     /// <summary>Carrega a imagem do jogo (roda fora da tela); null = sem imagem. Montado no App.</summary>
     public Func<LibraryGame, GameArtImage?>? LoadArt { get; init; }
+    /// <summary>
+    /// Procura a capa na loja em segundo plano (jogo, forçar): true = tem capa nova para mostrar. Sem internet ou sem
+    /// resultado devolve false sem barulho. Montado no App.
+    /// </summary>
+    public Func<LibraryGame, bool, Task<bool>>? FetchCover { get; init; }
+    /// <summary>Abre a janela para escolher a imagem da capa (png, jpg, webp); null se cancelou.</summary>
+    public Func<Task<string?>>? PickCoverFile { get; init; }
+    /// <summary>Guarda a imagem escolhida como capa do jogo; false se não é uma imagem aceita.</summary>
+    public Func<LibraryGame, string, bool>? SetCover { get; init; }
+    /// <summary>Tira a imagem escolhida pelo usuário.</summary>
+    public Action<LibraryGame>? ClearCover { get; init; }
+    /// <summary>O jogo tem uma imagem escolhida pelo usuário?</summary>
+    public Func<LibraryGame, bool>? HasUserCover { get; init; }
+
+    public bool CanCover => PickCoverFile is not null && SetCover is not null;
+
+    /// <summary>Nota de privacidade mostrada na Biblioteca.</summary>
+    public const string CoverNote = "As capas vêm da loja Steam; só o nome do jogo é consultado.";
+
+    private readonly HashSet<string> coverTried = new(StringComparer.OrdinalIgnoreCase);
+
     private readonly Dictionary<string, GameArtImage> art = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTime> artFailedAt = new(StringComparer.OrdinalIgnoreCase);
     private static readonly TimeSpan ArtRetryAfter = TimeSpan.FromMinutes(2);
@@ -378,21 +414,40 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// Imagem do jogo com este nome da Biblioteca (para a faixa de Jogos > Agora e as capas do FPS esperado); null se
     /// o jogo não está na Biblioteca ou não tem imagem. Abre na hora se ainda não estava na memória (poucos jogos).
     /// </summary>
-    public GameArtImage? ArtFor(string gameName)
+    public GameArtImage? ArtFor(string gameName) =>
+        ArtOf(all.FirstOrDefault(r => string.Equals(r.Name, gameName, StringComparison.CurrentCultureIgnoreCase)));
+
+    /// <summary>
+    /// Jogo da Biblioteca que é este jogo do histórico ou do Agora: pelo executável (jogos adicionados à mão) ou pelo nome
+    /// (o guardado no registro ou o mostrado). Null = não está na Biblioteca.
+    /// </summary>
+    public LibraryRow? RowFor(string exeName, params string[] names) =>
+        all.FirstOrDefault(r => r.Game.Manual && r.Game.LaunchUri is { } f && exeName.Length > 0
+                                && string.Equals(Path.GetFileNameWithoutExtension(f), exeName, StringComparison.OrdinalIgnoreCase))
+        ?? all.FirstOrDefault(r => names.Any(n => string.Equals(r.Name, n, StringComparison.CurrentCultureIgnoreCase)));
+
+    /// <summary>A imagem (capa ou ícone) de um jogo da Biblioteca, abrindo na hora se ainda não estava na memória.</summary>
+    public GameArtImage? ArtOf(LibraryRow? row)
     {
-        var row = all.FirstOrDefault(r => string.Equals(r.Name, gameName, StringComparison.CurrentCultureIgnoreCase));
         if (row is null || LoadArt is null)
             return row?.Art;
         var key = LaunchProfile.KeyOf(row.Game);
+        GameArtImage? img;
         if (art.TryGetValue(key, out var cached))
         {
             Touch(key);
-            return cached;
+            img = cached;
         }
-        if (artFailedAt.TryGetValue(key, out var failed) && DateTime.UtcNow - failed < ArtRetryAfter)
-            return null;
-        var img = SafeArt(row.Game);
-        Remember(key, img);
+        else if (artFailedAt.TryGetValue(key, out var failed) && DateTime.UtcNow - failed < ArtRetryAfter)
+            img = null;
+        else
+        {
+            img = SafeArt(row.Game);
+            Remember(key, img);
+        }
+        // Só o ícone (ou nada): procura a capa na loja em segundo plano, uma vez por abertura do app.
+        if (img is not { IsCover: true } && FetchCover is not null && coverTried.Add(key))
+            _ = FetchAndReloadAsync(row, force: false);
         return img;
     }
 
@@ -437,8 +492,84 @@ public sealed partial class LibraryViewModel : ObservableObject
             cached = await Task.Run(() => SafeArt(row.Game));
             Remember(key, cached);
         }
+        row.HasCustomCover = HasUserCover?.Invoke(row.Game) == true;
         if (cached is not null && shown.Contains(row))
             row.Art = cached;
+        // Sem capa de verdade (só o ícone): procura na loja uma vez por abertura do app; o resultado fica guardado no disco.
+        if (cached is not { IsCover: true } && FetchCover is not null && coverTried.Add(key))
+            _ = FetchAndReloadAsync(row, force: false);
+    }
+
+    /// <summary>Procura a capa na loja e, achando, recarrega a imagem do cartão (se ele ainda estiver na tela).</summary>
+    private async Task<bool> FetchAndReloadAsync(LibraryRow row, bool force)
+    {
+        if (FetchCover is null)
+            return false;
+        bool got;
+        try { got = await FetchCover(row.Game, force); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException) { return false; }
+        if (got)
+            await ReloadArtAsync(row);
+        return got;
+    }
+
+    /// <summary>Esquece a imagem guardada na memória e lê de novo (depois de trocar, tirar ou baixar a capa).</summary>
+    private async Task ReloadArtAsync(LibraryRow row)
+    {
+        var key = LaunchProfile.KeyOf(row.Game);
+        art.Remove(key);
+        artOrder.Remove(key);
+        artFailedAt.Remove(key);
+        row.HasCustomCover = HasUserCover?.Invoke(row.Game) == true;
+        if (LoadArt is null)
+            return;
+        var img = await Task.Run(() => SafeArt(row.Game));
+        Remember(key, img);
+        if (img is not null && shown.Contains(row))
+            row.Art = img;
+        CoverChanged?.Invoke();
+    }
+
+    /// <summary>Uma capa mudou (baixada, trocada ou tirada): o Histórico e o Agora pegam a imagem de novo.</summary>
+    public event Action? CoverChanged;
+
+    [RelayCommand]
+    private async Task ChangeCoverAsync(LibraryRow row)
+    {
+        if (PickCoverFile is null || SetCover is null || await PickCoverFile() is not { } file)
+            return;
+        bool ok;
+        try { ok = SetCover(row.Game, file); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ok = false; }
+        if (!ok)
+        {
+            Message = "Esse arquivo não serve como capa. Escolha uma imagem PNG, JPG ou WebP de até 8 MB.";
+            return;
+        }
+        await ReloadArtAsync(row);
+        Message = $"Capa de {row.Name} trocada.";
+    }
+
+    [RelayCommand]
+    private async Task RemoveCoverAsync(LibraryRow row)
+    {
+        if (ClearCover is null)
+            return;
+        ClearCover(row.Game);
+        await ReloadArtAsync(row);
+        Message = $"A imagem escolhida para {row.Name} foi tirada.";
+    }
+
+    [RelayCommand]
+    private async Task RefreshCoverAsync(LibraryRow row)
+    {
+        if (FetchCover is null)
+            return;
+        Message = $"Procurando a capa de {row.Name} na loja Steam...";
+        var got = await FetchAndReloadAsync(row, force: true);
+        Message = got ? $"Capa de {row.Name} atualizada."
+            : row.HasCustomCover ? $"{row.Name} usa a imagem que você escolheu. Use \"Remover capa\" para voltar à da loja."
+            : $"Não achei a capa de {row.Name} na loja Steam (ou está sem internet). Use \"Trocar capa\" para escolher uma imagem sua.";
     }
 
     private void Touch(string key)
