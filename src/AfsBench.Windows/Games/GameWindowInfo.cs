@@ -111,7 +111,8 @@ public sealed partial class GameWindowInfo(Func<IReadOnlyList<LibraryGame>>? sca
             hwnd = fg;
 
         // Ordem: nome da loja (Steam, Epic, GOG, Ubisoft) > nome do produto > título da janela > executável limpo.
-        var name = Pick(StoreName(exePath)) ?? Pick(product) ?? Pick(title) ?? ExeNameCleaner.Clean(processName);
+        // O título da janela muda (alguns jogos e ports escrevem o FPS nele): só entra limpo das medições.
+        var name = Pick(StoreName(exePath)) ?? Pick(product) ?? Pick(GameNaming.CleanTitle(title)) ?? ExeNameCleaner.Clean(processName);
         int? width = null, height = null, hz = null, maxHz = null, desktopHz = null;
         if (hwnd != 0 && GetClientRect(hwnd, out var rc) && rc.Right > 0 && rc.Bottom > 0)
         {
