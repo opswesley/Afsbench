@@ -6,8 +6,17 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
-/// <summary>Imagem do jogo: a capa (da loja ou escolhida pelo usuário) ou o ícone do .exe, com a cor dominante dele para a capa gerada.</summary>
-public sealed record GameArtImage(Avalonia.Media.IImage Image, bool IsCover, Rgb? Accent = null);
+/// <summary>
+/// Imagem do jogo: a capa (da loja ou escolhida pelo usuário) ou o ícone do .exe, com a cor dominante dele para a capa gerada.
+/// <paramref name="Transparent"/>: PNG com fundo transparente (logo): aparece inteiro, centralizado sobre o degradê, sem cortar.
+/// </summary>
+public sealed record GameArtImage(Avalonia.Media.IImage Image, bool IsCover, Rgb? Accent = null, bool Transparent = false);
+
+/// <summary>Pasta de jogos da lista da Biblioteca (padrão de cada unidade ou posta pelo usuário).</summary>
+public sealed record FolderRow(string Path, bool IsDefault)
+{
+    public string Kind => IsDefault ? "padrão" : "sua";
+}
 
 /// <summary>
 /// Uma capa da grade. A imagem (<see cref="Art"/>) só existe enquanto o cartão está na tela: a grade virtualizada a
@@ -36,11 +45,15 @@ public sealed class LibraryRow(LibraryGame Game, string Measured, bool HasProfil
     public bool HasFps => Fps is not null;
     public Avalonia.Media.IImage? Cover => Art is { IsCover: true } a ? a.Image : null;
     public Avalonia.Media.IImage? Icon => Art is { IsCover: false } a ? a.Image : null;
-    public bool HasCover => Art is { IsCover: true };
+    public bool HasCover => Art is { IsCover: true, Transparent: false };
+    /// <summary>Capa com transparência (logo): mostrada inteira sobre a capa gerada.</summary>
+    public bool HasLogo => Art is { IsCover: true, Transparent: true };
     public bool HasIcon => Art is { IsCover: false };
     public bool NoArt => Art is null;
     /// <summary>Sem capa de verdade: o cartão mostra a capa gerada (cor do ícone ou do nome, o nome grande e o ícone no meio).</summary>
-    public bool ShowGenerated => Art is not { IsCover: true };
+    public bool ShowGenerated => Art is not { IsCover: true, Transparent: false };
+    /// <summary>O nome grande da capa gerada (o logo já diz o nome).</summary>
+    public bool ShowGeneratedName => !HasLogo;
     /// <summary>Fundo da capa gerada: degradê da cor dominante do ícone (ou, sem ícone, uma cor fixa pelo nome).</summary>
     public Avalonia.Media.IBrush Backdrop => CoverBrushes.Gradient(Art?.Accent ?? CoverColors.FromName(Name));
     /// <summary>Letra grande quando não tem imagem nenhuma.</summary>
@@ -114,6 +127,9 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Escolhe o .exe de um programa auxiliar; null se cancelou.</summary>
     public Func<Task<string?>>? PickHelperFile { get; init; }
 
+    /// <summary>Engine pela pasta do jogo ("generic" = nenhuma reconhecida). Montado no App.</summary>
+    public Func<LibraryGame, string>? DetectStyle { get; init; }
+
     public bool CanProfile => GetProfile is not null && SaveProfile is not null;
 
     /// <summary>Carrega a imagem do jogo (roda fora da tela); null = sem imagem. Montado no App.</summary>
@@ -134,8 +150,166 @@ public sealed partial class LibraryViewModel : ObservableObject
 
     public bool CanCover => PickCoverFile is not null && SetCover is not null;
 
-    /// <summary>Nota de privacidade mostrada na Biblioteca.</summary>
+    /// <summary>Nota de privacidade mostrada na Biblioteca (sem a chave do SteamGridDB).</summary>
     public const string CoverNote = "As capas vêm da loja Steam; só o nome do jogo é consultado.";
+
+    /// <summary>Nota com a chave do SteamGridDB posta: ele também é consultado, só com o nome do jogo.</summary>
+    public const string CoverNoteGrid = "As capas vêm da loja Steam e, com a sua chave, do SteamGridDB; só o nome do jogo é consultado.";
+
+    public string CoverNoteText => HasGridKey ? CoverNoteGrid : CoverNote;
+
+    // ---- Configurações da Biblioteca: pastas de jogos, chave do SteamGridDB, atualizar capas ----
+
+    /// <summary>Chave do SteamGridDB guardada (vazia = desligado). Montado no App.</summary>
+    public Func<string>? LoadGridKey { get; init; }
+    public Action<string>? SaveGridKey { get; init; }
+
+    /// <summary>Texto da chave na tela; salva sozinho ao mudar (só neste PC).</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasGridKey), nameof(CoverNoteText))] public partial string GridKey { get; set; } = "";
+
+    public bool HasGridKey => !string.IsNullOrWhiteSpace(GridKey);
+
+    partial void OnGridKeyChanged(string value)
+    {
+        if (loadingSettings)
+            return;
+        try { SaveGridKey?.Invoke(value.Trim()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para salvar a chave agora."; }
+    }
+
+    private bool loadingSettings;
+
+    /// <summary>Pastas de jogos na lista: (caminho, é padrão). Montado no App.</summary>
+    public Func<IReadOnlyList<FolderRow>>? LoadFolders { get; init; }
+    public Action<string>? AddFolderSetting { get; init; }
+    public Action<FolderRow>? RemoveFolderSetting { get; init; }
+    public Func<Task<string?>>? PickFolder { get; init; }
+
+    public ObservableCollection<FolderRow> Folders { get; } = [];
+    public bool CanFolders => LoadFolders is not null && AddFolderSetting is not null;
+
+    /// <summary>Procura jogos nas pastas, em segundo plano e cancelável (acha o que as lojas não listam). Montado no App.</summary>
+    public Func<CancellationToken, IReadOnlyList<LibraryGame>>? DeepScan { get; init; }
+
+    /// <summary>Quais jogos ainda não têm capa de verdade (nem a escolhida, nem a da Steam, nem a baixada). Montado no App.</summary>
+    public Func<LibraryGame, bool>? NeedsCover { get; init; }
+
+    [ObservableProperty] public partial bool IsScanning { get; private set; }
+
+    private CancellationTokenSource? scanCts;
+
+    /// <summary>Carrega a chave e as pastas guardadas na tela (ao abrir o app e depois de mudar).</summary>
+    public void LoadSettings()
+    {
+        loadingSettings = true;
+        try { GridKey = LoadGridKey?.Invoke() ?? ""; }
+        finally { loadingSettings = false; }
+        ReloadFolders();
+    }
+
+    private void ReloadFolders()
+    {
+        if (LoadFolders is null)
+            return;
+        Folders.Clear();
+        foreach (var f in LoadFolders())
+            Folders.Add(f);
+    }
+
+    /// <summary>
+    /// Procura jogos nas pastas de jogos e junta os achados à lista. Uma nova procura cancela a anterior. Nunca trava a
+    /// tela: a leitura dos arquivos roda fora dela.
+    /// </summary>
+    public async Task DeepScanAsync()
+    {
+        if (DeepScan is null)
+            return;
+        scanCts?.Cancel();
+        var cts = scanCts = new CancellationTokenSource();
+        IsScanning = true;
+        try
+        {
+            var found = await Task.Run(() => DeepScan(cts.Token), CancellationToken.None);
+            if (cts.IsCancellationRequested)
+                return;
+            await RefreshAsync();
+            if (found.Count > 0)
+                Message = $"Achei {found.Count} {(found.Count == 1 ? "jogo" : "jogos")} nas pastas de jogos.";
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Message = "Não deu para olhar as pastas agora. Tente de novo.";
+        }
+        finally
+        {
+            if (ReferenceEquals(scanCts, cts))
+            {
+                IsScanning = false;
+                scanCts = null;
+            }
+        }
+    }
+
+    /// <summary>Botão "Procurar jogos de novo": lojas primeiro (rápido) e depois as pastas.</summary>
+    [RelayCommand]
+    public async Task RescanAsync()
+    {
+        await RefreshAsync();
+        await DeepScanAsync();
+    }
+
+    [RelayCommand]
+    private async Task AddFolderAsync()
+    {
+        if (AddFolderSetting is null || PickFolder is null || await PickFolder() is not { } dir)
+            return;
+        try { AddFolderSetting(dir); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para salvar a pasta agora."; return; }
+        ReloadFolders();
+        await DeepScanAsync();
+    }
+
+    [RelayCommand]
+    private async Task RemoveFolderAsync(FolderRow folder)
+    {
+        if (RemoveFolderSetting is null)
+            return;
+        try { RemoveFolderSetting(folder); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para salvar agora."; return; }
+        ReloadFolders();
+        await DeepScanAsync();
+    }
+
+    /// <summary>
+    /// Procura em segundo plano a capa dos jogos que ainda não têm (jogo novo, ou "sem resultado" vencido). Sem
+    /// <paramref name="force"/> o serviço já pula o que está baixado ou foi tentado há pouco; com ele (botão "Atualizar todas
+    /// as capas") tenta de novo os "sem resultado" lembrados. Nunca mexe nas imagens escolhidas pelo usuário.
+    /// </summary>
+    public async Task FetchMissingCoversAsync(bool force = false)
+    {
+        if (FetchCover is null)
+            return;
+        var todo = all.Where(r => NeedsCover?.Invoke(r.Game) ?? true).ToList();
+        var done = 0;
+        var got = 0;
+        foreach (var row in todo)
+        {
+            done++;
+            if (force)
+                Message = $"Atualizando capas: {done} de {todo.Count}...";
+            coverTried.Add(LaunchProfile.KeyOf(row.Game));
+            if (await FetchAndReloadAsync(row, force))
+                got++;
+        }
+        if (force)
+            Message = todo.Count == 0 ? "Todos os jogos já têm capa."
+                : got == 0 ? $"Não achei capas novas ({todo.Count} jogos sem capa). Sem internet ou a loja não conhece esses jogos."
+                : $"{got} {(got == 1 ? "capa nova" : "capas novas")} de {todo.Count} jogos sem capa.";
+    }
+
+    [RelayCommand]
+    private Task RefreshAllCoversAsync() => FetchMissingCoversAsync(force: true);
 
     private readonly HashSet<string> coverTried = new(StringComparer.OrdinalIgnoreCase);
 
@@ -253,13 +427,14 @@ public sealed partial class LibraryViewModel : ObservableObject
             {
                 refreshAgain = false;
                 var (games, played) = await Task.Run(() => (scan(), sessions()));
+                matchEntries = null;
                 all = [.. games
                     .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                     .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }, Fps: AverageFps(g, played)))];
                 RefreshStoreOptions();
                 Filter();
-                Message = all.Count == 0 ? "Nenhum jogo encontrado na Steam, Epic, GOG, Ubisoft Connect ou Riot." : null;
+                Message = all.Count == 0 ? "Nenhum jogo encontrado nas lojas nem nas pastas de jogos. Use \"Adicionar pasta\" nas configurações abaixo, ou arraste o .exe do jogo." : null;
             } while (refreshAgain);
         }, m => Message = m, "atualizar a biblioteca", b => IsBusy = b);
     }
@@ -316,7 +491,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     {
         if (GetProfile is null)
             return;
-        Editor = new LaunchProfileEditor(row, GetProfile(row.Game));
+        Editor = new LaunchProfileEditor(row, GetProfile(row.Game), DetectStyle?.Invoke(row.Game) ?? "generic");
     }
 
     [RelayCommand]
@@ -421,10 +596,51 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// Jogo da Biblioteca que é este jogo do histórico ou do Agora: pelo executável (jogos adicionados à mão) ou pelo nome
     /// (o guardado no registro ou o mostrado). Null = não está na Biblioteca.
     /// </summary>
-    public LibraryRow? RowFor(string exeName, params string[] names) =>
-        all.FirstOrDefault(r => r.Game.Manual && r.Game.LaunchUri is { } f && exeName.Length > 0
-                                && string.Equals(Path.GetFileNameWithoutExtension(f), exeName, StringComparison.OrdinalIgnoreCase))
-        ?? all.FirstOrDefault(r => names.Any(n => string.Equals(r.Name, n, StringComparison.CurrentCultureIgnoreCase)));
+    public LibraryRow? RowFor(string exeName, params string[] names) => RowForPath(exeName, null, names);
+
+    /// <summary>Nomes dos .exe de cada jogo da Biblioteca (para ligar o executável do Histórico ao jogo). Montado no App.</summary>
+    public Func<LibraryGame, IReadOnlyCollection<string>>? ExeNames { get; init; }
+
+    private List<GameMatchEntry>? matchEntries;
+
+    /// <summary>
+    /// Igual a <see cref="RowFor"/> e, quando o caminho do .exe é conhecido, também pela pasta de instalação. Ordem: nome do
+    /// executável (jogos adicionados à mão e os que têm esse .exe na pasta); caminho; nome parecido (sem "Client", ™ e
+    /// afins: "League of Legends (TM) Client" é o "League of Legends").
+    /// </summary>
+    public LibraryRow? RowForPath(string exeName, string? exePath, params string[] names)
+    {
+        var manual = all.FirstOrDefault(r => r.Game.Manual && r.Game.LaunchUri is { } f && exeName.Length > 0
+                                             && string.Equals(Path.GetFileNameWithoutExtension(f), exeName, StringComparison.OrdinalIgnoreCase));
+        if (manual is not null)
+            return manual;
+        var exact = all.FirstOrDefault(r => names.Any(n => string.Equals(r.Name, n, StringComparison.CurrentCultureIgnoreCase)));
+        if (exact is not null)
+            return exact;
+        var entries = matchEntries;
+        if (entries is null || entries.Count != all.Count)
+        {
+            // A lista dos .exe vem do disco: monta uma vez por leitura da Biblioteca.
+            entries = matchEntries = [.. all.Select(r => new GameMatchEntry(r.Name, r.Game.InstallDir, ExeNamesOf(r.Game)))];
+        }
+        var i = GameMatcher.Find(entries, exeName, exePath, names);
+        return i >= 0 && i < all.Count ? all[i] : null;
+    }
+
+    private IReadOnlyCollection<string> ExeNamesOf(LibraryGame g)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (g.LaunchUri is { } u && !u.Contains("://") && u.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            names.Add(Path.GetFileNameWithoutExtension(u));
+        try
+        {
+            if (ExeNames?.Invoke(g) is { } more)
+                foreach (var n in more)
+                    names.Add(n);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return names;
+    }
 
     /// <summary>A imagem (capa ou ícone) de um jogo da Biblioteca, abrindo na hora se ainda não estava na memória.</summary>
     public GameArtImage? ArtOf(LibraryRow? row)
@@ -514,6 +730,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     /// <summary>Esquece a imagem guardada na memória e lê de novo (depois de trocar, tirar ou baixar a capa).</summary>
+    public Task ReloadCoverAsync(LibraryRow row) => ReloadArtAsync(row);
+
     private async Task ReloadArtAsync(LibraryRow row)
     {
         var key = LaunchProfile.KeyOf(row.Game);

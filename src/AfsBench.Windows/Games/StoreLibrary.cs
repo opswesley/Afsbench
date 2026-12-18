@@ -27,6 +27,8 @@ public static class StoreLibrary
         Try(Ubisoft);
         Try(Minecraft);
         Try(Riot);
+        Try(EaRegistry);
+        Try(UninstallList);
         return all;
     }
 
@@ -199,6 +201,48 @@ public static class StoreLibrary
             if (Directory.Exists(dir))
                 yield return new LibraryGame(dir, name, "Microsoft Store", $@"shell:AppsFolder\{folder}!{app}");
         }
+    }
+
+    /// <summary>EA app e Origin: cada jogo anota "Install Dir" no registro (EA Games / Electronic Arts).</summary>
+    private static IEnumerable<LibraryGame> EaRegistry()
+    {
+        foreach (var path in new[] { @"SOFTWARE\WOW6432Node\EA Games", @"SOFTWARE\WOW6432Node\Electronic Arts" })
+        {
+            using var root = Registry.LocalMachine.OpenSubKey(path);
+            if (root is null)
+                continue;
+            foreach (var sub in root.GetSubKeyNames())
+            {
+                using var k = root.OpenSubKey(sub);
+                var dir = (k?.GetValue("Install Dir") as string ?? k?.GetValue("InstallDir") as string)?.Replace('/', '\\').TrimEnd('\\');
+                if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                    continue;
+                var name = k?.GetValue("DisplayName") as string;
+                yield return new LibraryGame(dir, string.IsNullOrWhiteSpace(name) ? sub : name.Trim(), "EA");
+            }
+        }
+    }
+
+    /// <summary>Battle.net, EA e GOG pela lista "Programas e recursos" do Windows (o editor do jogo identifica a loja).</summary>
+    private static IEnumerable<LibraryGame> UninstallList()
+    {
+        var entries = new List<UninstallEntry>();
+        foreach (var (hive, view) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32), (RegistryHive.CurrentUser, RegistryView.Default) })
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(hive, view);
+            using var root = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+            if (root is null)
+                continue;
+            foreach (var sub in root.GetSubKeyNames())
+            {
+                using var k = root.OpenSubKey(sub);
+                if (k?.GetValue("DisplayName") is string name)
+                    entries.Add(new UninstallEntry(name, k.GetValue("Publisher") as string, k.GetValue("InstallLocation") as string));
+            }
+        }
+        foreach (var (name, dir, store) in UninstallGames.Pick(entries))
+            if (Directory.Exists(dir))
+                yield return new LibraryGame(dir, name, store);
     }
 
     private static IEnumerable<LibraryGame> Ubisoft()

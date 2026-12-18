@@ -76,6 +76,18 @@ public sealed record AppSettings
     /// <summary>Jogos que o usuário adicionou à Biblioteca à mão (portáteis, outros launchers).</summary>
     public IReadOnlyList<ManualGame> ManualGames { get; init; } = [];
 
+    /// <summary>Pastas de jogos que o usuário pôs (a Biblioteca procura jogos dentro delas, além das padrão de cada unidade).</summary>
+    public IReadOnlyList<string> GameFolders { get; init; } = [];
+
+    /// <summary>Pastas de jogos padrão que o usuário tirou da procura.</summary>
+    public IReadOnlyList<string> GameFoldersIgnored { get; init; } = [];
+
+    /// <summary>Chave do SteamGridDB (opcional). Vazia = desligado. Fica só neste PC e nunca vai para o registro de erros.</summary>
+    public string SteamGridDbKey { get; init; } = "";
+
+    /// <summary>Nome do processo do jogo -> onde o .exe estava na última vez que o AfsBench o viu aberto (para achar o ícone dele).</summary>
+    public IReadOnlyDictionary<string, string> GameExePaths { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Jeito de abrir cada jogo da Biblioteca (chave: <see cref="AfsBench.Core.Games.LaunchProfile.KeyOf"/>).</summary>
     public IReadOnlyDictionary<string, AfsBench.Core.Games.LaunchProfile> LaunchProfiles { get; init; } =
         new Dictionary<string, AfsBench.Core.Games.LaunchProfile>();
@@ -96,6 +108,10 @@ public sealed record AppSettings
     private static int FirstFree(int preferred, params int[] taken) =>
         new[] { preferred, DefaultCaptureKey, DefaultOverlayKey, DefaultResetStatsKey }.First(k => !taken.Contains(k));
 
+    private static List<string> CleanPaths(IReadOnlyList<string>? paths) =>
+        [.. (paths ?? []).Where(p => !string.IsNullOrWhiteSpace(p) && p.Length <= 400).Select(p => p.Trim() is var q && q.Length > 3 ? q.TrimEnd('\\', '/') : p.Trim())
+            .Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Take(60)];
+
     /// <summary>Corrige valores vindos de arquivo editado à mão ou de versão antiga.</summary>
     public AppSettings Normalize() => this with
     {
@@ -115,6 +131,10 @@ public sealed record AppSettings
             .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null && !kv.Value.IsDefault)
             .GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Last().Value.Normalize(), StringComparer.OrdinalIgnoreCase),
+        GameFolders = CleanPaths(GameFolders),
+        GameFoldersIgnored = CleanPaths(GameFoldersIgnored),
+        SteamGridDbKey = (SteamGridDbKey ?? "").Trim() is var sg && sg.Length > 200 ? "" : (SteamGridDbKey ?? "").Trim(),
+        GameExePaths = Clean(GameExePaths, 400),
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),

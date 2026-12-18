@@ -14,7 +14,8 @@ public sealed record CoverHttpReply(int Status, byte[]? Body)
 /// <summary>Rede das capas (trocada por um falso nos testes). Nunca lança exceção.</summary>
 public interface ICoverHttp
 {
-    Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default);
+    /// <param name="bearer">Chave para o cabeçalho Authorization (só o SteamGridDB usa; nunca vai para outro endereço).</param>
+    Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default, string? bearer = null);
 }
 
 /// <summary>Arquivos das capas (trocado por um falso nos testes).</summary>
@@ -35,11 +36,20 @@ public sealed record CoverRequest(string Key, string Name, int? SteamAppId);
 /// <summary>
 /// Capa de cada jogo, nesta ordem: a imagem que o usuário escolheu; a arte da Steam pelo id; a arte do jogo de mesmo
 /// nome achado na busca pública da loja Steam (só se o nome bater de verdade). Tudo vai para o disco uma vez e nunca
-/// é baixado de novo; "sem resultado" também é lembrado (só "Atualizar capa" tenta de novo). Só o nome do jogo ou o id
-/// saem do PC, e só para store.steampowered.com e o CDN da Steam.
+/// é baixado de novo; "sem resultado" também é lembrado por 14 dias (ou até "Atualizar capa"). Com a chave opcional do
+/// SteamGridDB (jogos que a Steam não tem: League of Legends, ports), ela é a última fonte antes da capa gerada. Só o nome
+/// do jogo ou o id saem do PC, e só para store.steampowered.com, o CDN da Steam e (com chave) steamgriddb.com.
 /// </summary>
-public sealed partial class StoreCoverService(ICoverHttp http, ICoverFiles files, string dir)
+public sealed partial class StoreCoverService(ICoverHttp http, ICoverFiles files, string dir, Func<string?>? steamGridKey = null, Func<DateTime>? utcNow = null)
 {
+    /// <summary>De quanto em quanto tempo um "sem resultado" é tentado de novo sozinho.</summary>
+    public static readonly TimeSpan NoMatchRetry = TimeSpan.FromDays(14);
+
+    private DateTime Now() => (utcNow ?? (() => DateTime.UtcNow))();
+    private string? GridKey() => steamGridKey?.Invoke() is { } k && !string.IsNullOrWhiteSpace(k) ? k.Trim() : null;
+    private void MarkNoMatch(string key) =>
+        files.WriteAllBytes(PathOf(key, ".sem-capa"), Encoding.UTF8.GetBytes(Now().ToString("o", CultureInfo.InvariantCulture)));
+
     public const string SteamCdn = "https://cdn.cloudflare.steamstatic.com/steam/apps/";
     private const string Search = "https://store.steampowered.com/api/storesearch/";
 
@@ -85,8 +95,20 @@ public sealed partial class StoreCoverService(ICoverHttp http, ICoverFiles files
     /// <summary>O que já dá para mostrar agora, sem rede: a do usuário primeiro, depois a baixada.</summary>
     public string? Find(string key) => FindLocal(key) ?? FindDownloaded(key);
 
-    /// <summary>Já tentamos e a loja não tem este jogo (não procura de novo sozinho).</summary>
-    public bool IsNoMatch(string key) => files.Exists(PathOf(key, ".sem-capa"));
+    /// <summary>Já tentamos há menos de 14 dias e a loja não tem este jogo (não procura de novo ainda).</summary>
+    public bool IsNoMatch(string key)
+    {
+        var p = PathOf(key, ".sem-capa");
+        if (!files.Exists(p))
+            return false;
+        // Arquivo antigo (sem data) ou ilegível: vale como vencido, tenta uma vez de novo.
+        var text = files.ReadAllBytes(p) is { Length: > 0 } b ? Encoding.UTF8.GetString(b) : "";
+        return DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at)
+               && Now().ToUniversalTime() - at.ToUniversalTime() < NoMatchRetry;
+    }
+
+    /// <summary>Tem "sem resultado" guardado (vencido ou não): o botão "Atualizar todas" refaz estes.</summary>
+    public bool HasNoMatchMark(string key) => files.Exists(PathOf(key, ".sem-capa"));
 
     // ---- Imagem do usuário ----
 
@@ -176,9 +198,18 @@ public sealed partial class StoreCoverService(ICoverHttp http, ICoverFiles files
             appId = reply.Ok ? BestMatch(req.Name, Encoding.UTF8.GetString(reply.Body!)) : null;
             if (appId is null)
             {
-                // Resposta de verdade sem jogo de mesmo nome: lembra para não perguntar a cada abertura.
+                // A Steam não conhece o jogo: o SteamGridDB (se o usuário pôs a chave) tenta antes da capa gerada.
+                if (GridKey() is { } key)
+                {
+                    var grid = await FromGridAsync(req, key, ct).ConfigureAwait(false);
+                    if (grid.Offline)
+                        return FindDownloaded(req.Key);
+                    if (grid.File is not null)
+                        return grid.File;
+                }
+                // Resposta de verdade sem jogo de mesmo nome: lembra (com a data) para não perguntar a cada abertura.
                 if (reply.Status is >= 200 and < 300)
-                    files.WriteAllBytes(PathOf(req.Key, ".sem-capa"), [1]);
+                    MarkNoMatch(req.Key);
                 return FindDownloaded(req.Key);
             }
         }
@@ -205,9 +236,107 @@ public sealed partial class StoreCoverService(ICoverHttp http, ICoverFiles files
             return target;
         }
         // O jogo existe na Steam mas as duas artes deram erro do servidor (não de rede): não insiste sozinho.
+        if (!offline && GridKey() is { } k2)
+        {
+            var grid = await FromGridAsync(req, k2, ct).ConfigureAwait(false);
+            if (grid.File is not null)
+                return grid.File;
+            offline |= grid.Offline;
+        }
         if (!offline && req.SteamAppId is null)
-            files.WriteAllBytes(PathOf(req.Key, ".sem-capa"), [1]);
+            MarkNoMatch(req.Key);
         return FindDownloaded(req.Key);
+    }
+
+    // ---- SteamGridDB (opcional, com a chave do usuário) ----
+
+    public const string GridApi = "https://www.steamgriddb.com/api/v2/";
+
+    public static string GridSearchUrl(string name) => GridApi + "search/autocomplete/" + Uri.EscapeDataString(name.Trim());
+
+    public static string GridImagesUrl(int gameId) =>
+        GridApi + "grids/game/" + gameId.ToString(CultureInfo.InvariantCulture) + "?dimensions=600x900,342x482&types=static&nsfw=false";
+
+    private async Task<(string? File, bool Offline)> FromGridAsync(CoverRequest req, string key, CancellationToken ct)
+    {
+        var search = await http.GetAsync(GridSearchUrl(req.Name), ct, key).ConfigureAwait(false);
+        if (search.Status == 0)
+            return (null, true);
+        if (!search.Ok || GridBestMatch(req.Name, Encoding.UTF8.GetString(search.Body!)) is not { } id)
+            return (null, false);
+        var grids = await http.GetAsync(GridImagesUrl(id), ct, key).ConfigureAwait(false);
+        if (grids.Status == 0)
+            return (null, true);
+        if (!grids.Ok)
+            return (null, false);
+        foreach (var url in GridImageUrls(Encoding.UTF8.GetString(grids.Body!)).Take(3))
+        {
+            var img = await http.GetAsync(url, ct).ConfigureAwait(false);
+            if (img.Status == 0)
+                return (null, true);
+            if (!img.Ok || img.Body!.Length > GameCovers.MaxBytes || !GameCovers.IsImage(img.Body))
+                continue;
+            var target = PathOf(req.Key, GameCovers.Extension(img.Body));
+            if (!files.WriteAllBytes(target, img.Body))
+                return (null, false);
+            foreach (var ext in Extensions)
+            {
+                var old = PathOf(req.Key, ext);
+                if (old != target)
+                    files.Delete(old);
+            }
+            return (target, false);
+        }
+        return (null, false);
+    }
+
+    /// <summary>Id do jogo na resposta de autocomplete do SteamGridDB: nome igual (ou quase) ao pedido; senão null.</summary>
+    public static int? GridBestMatch(string name, string json)
+    {
+        var wanted = NormalizeName(name);
+        if (wanted.Length == 0)
+            return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+                return null;
+            int? best = null;
+            var bestScore = 0.0;
+            foreach (var item in data.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("id", out var idEl) || !idEl.TryGetInt32(out var id) || id <= 0
+                    || !item.TryGetProperty("name", out var n) || n.ValueKind != JsonValueKind.String)
+                    continue;
+                var candidate = NormalizeName(n.GetString());
+                if (candidate.Length == 0 || IsExtra(candidate))
+                    continue;
+                double score = candidate == wanted ? 2
+                    : (candidate.StartsWith(wanted + " ", StringComparison.Ordinal) || wanted.StartsWith(candidate + " ", StringComparison.Ordinal))
+                      && (double)Math.Min(candidate.Length, wanted.Length) / Math.Max(candidate.Length, wanted.Length) is var r && r > 0.6 ? r : 0;
+                if (score > bestScore)
+                    (best, bestScore) = (id, score);
+            }
+            return best;
+        }
+        catch (JsonException) { return null; }
+    }
+
+    /// <summary>Endereços das imagens da resposta do SteamGridDB (só https), na ordem que vieram.</summary>
+    public static IEnumerable<string> GridImageUrls(string json)
+    {
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(json); }
+        catch (JsonException) { yield break; }
+        using (doc)
+        {
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Array)
+                yield break;
+            foreach (var item in data.EnumerateArray())
+                if (item.ValueKind == JsonValueKind.Object && item.TryGetProperty("url", out var u) && u.ValueKind == JsonValueKind.String
+                    && u.GetString() is { } s && s.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                    yield return s;
+        }
     }
 
     public static string PortraitUrl(int appId) => SteamCdn + appId.ToString(CultureInfo.InvariantCulture) + "/library_600x900.jpg";
@@ -341,7 +470,7 @@ public sealed class DiskCoverFiles : ICoverFiles
     }
 }
 
-/// <summary>Rede de verdade: só fala com a loja Steam e o CDN dela, com tempo curto e limite de tamanho.</summary>
+/// <summary>Rede de verdade: só fala com a loja Steam, o CDN dela e (com chave do usuário) o SteamGridDB, com tempo curto e limite de tamanho.</summary>
 public sealed class WebCoverHttp : ICoverHttp
 {
     private static readonly HttpClient Http = Create();
@@ -355,9 +484,10 @@ public sealed class WebCoverHttp : ICoverHttp
 
     private static bool Allowed(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
-        && (u.Host == "store.steampowered.com" || u.Host == "cdn.cloudflare.steamstatic.com");
+        && (u.Host == "store.steampowered.com" || u.Host == "cdn.cloudflare.steamstatic.com"
+            || u.Host == "steamgriddb.com" || u.Host.EndsWith(".steamgriddb.com", StringComparison.Ordinal));
 
-    public async Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default)
+    public async Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default, string? bearer = null)
     {
         if (!Allowed(url))
             return new CoverHttpReply(0, null);
@@ -365,7 +495,11 @@ public sealed class WebCoverHttp : ICoverHttp
         cts.CancelAfter(TimeSpan.FromSeconds(20));
         try
         {
-            using var resp = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            // A chave só vai para o SteamGridDB, nunca para outro endereço.
+            if (!string.IsNullOrWhiteSpace(bearer) && new Uri(url).Host.EndsWith("steamgriddb.com", StringComparison.Ordinal))
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearer);
+            using var resp = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
             var status = (int)resp.StatusCode;
             if (!resp.IsSuccessStatusCode)
                 return new CoverHttpReply(status, null);

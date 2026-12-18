@@ -99,16 +99,51 @@
           <TextBlock Name="PlayOptionsHelp" FontSize="11.5" Foreground="{DynamicResource Afs.Muted}" TextWrapping="Wrap" MaxWidth="330"
                      Text="Vale para todos os jogos. Overlay ao jogar: liga o overlay sozinho quando você abrir um jogo pelo JOGAR." />
         </StackPanel>
-        <Button Classes="soft" Command="{Binding RefreshCommand}" IsEnabled="{Binding !IsBusy}" Height="40" Padding="14,0" VerticalAlignment="Top"
-                ToolTip.Tip="Procura de novo os jogos da Steam, Epic, GOG, Ubisoft Connect, Riot e Minecraft.">
+        <Button Name="RescanButton" Classes="soft" Command="{Binding RescanCommand}" IsEnabled="{Binding !IsBusy}" Height="40" Padding="14,0" VerticalAlignment="Top"
+                ToolTip.Tip="Procura de novo os jogos das lojas (Steam, Epic, GOG, EA, Ubisoft Connect, Battle.net, Riot...) e das pastas de jogos, só lendo arquivos.">
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Path Classes="ic" Data="{DynamicResource Icon.refresh}" Stroke="{DynamicResource Afs.Text}" />
             <TextBlock Text="Procurar jogos de novo" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
       </StackPanel>
-      <TextBlock Name="CoverNote" Grid.Row="1" Grid.ColumnSpan="3" Classes="small" Margin="2,8,0,0" TextWrapping="Wrap"
-                 Text="{x:Static vm:LibraryViewModel.CoverNote}" />
+      <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="2,8,0,0">
+      <TextBlock Name="CoverNote" Classes="small" TextWrapping="Wrap" Text="{Binding CoverNoteText}" />
+      <Expander Name="LibrarySettings" Header="Pastas de jogos e capas" Margin="0,6,0,0" HorizontalAlignment="Stretch">
+        <StackPanel Spacing="10" Margin="0,8,0,4">
+          <TextBlock Classes="sec" Text="Pastas de jogos" />
+          <TextBlock Classes="small" TextWrapping="Wrap"
+                     Text="O AfsBench procura jogos nestas pastas, original, portátil ou de outra fonte, só lendo os arquivos. Não entra em conta nenhuma." />
+          <ItemsControl ItemsSource="{Binding Folders}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FolderRow">
+                <Border Classes="opt" Margin="0,0,0,6" Padding="12,6">
+                  <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                    <TextBlock Text="{Binding Path}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Path}"
+                               Foreground="{DynamicResource Afs.Text}" />
+                    <TextBlock Grid.Column="1" Classes="small" Text="{Binding Kind}" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Classes="soft" Content="Tirar" FontSize="12" Padding="10,4"
+                            Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveFolderCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <Button Name="AddFolderButton" Classes="soft" Content="Adicionar pasta" IsVisible="{Binding CanFolders}" Command="{Binding AddFolderCommand}" />
+            <TextBlock Text="Procurando jogos nas pastas..." Classes="small" VerticalAlignment="Center" IsVisible="{Binding IsScanning}" />
+          </StackPanel>
+          <TextBlock Classes="sec" Text="Capas" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <TextBox Name="GridKeyBox" Text="{Binding GridKey}" PasswordChar="•" PlaceholderText="Chave do SteamGridDB (opcional)" MaxLength="200" />
+            <Button Name="RefreshAllCoversButton" Grid.Column="1" Classes="soft" Content="Atualizar todas as capas" Command="{Binding RefreshAllCoversCommand}"
+                    ToolTip.Tip="Tenta de novo a capa dos jogos que ainda estão sem (inclusive os que já deram sem resultado)." />
+          </Grid>
+          <TextBlock Classes="small" TextWrapping="Wrap"
+                     Text="A chave fica só neste PC e só é usada para pedir capas ao SteamGridDB, de jogos que a Steam não tem (como League of Legends). Vazia, o SteamGridDB não é usado." />
+        </StackPanel>
+      </Expander>
+      </StackPanel>
     </Grid>
 
     <!-- Adicionar jogo: depois de arrastar ou escolher o .exe, conferir nome e loja -->
@@ -147,12 +182,15 @@
                 <!-- Sem capa de verdade: capa gerada, grande como as outras (degradê da cor do ícone ou do nome, ícone no meio e o nome grande) -->
                 <Border Name="GeneratedCover" IsVisible="{Binding ShowGenerated}" Background="{Binding Backdrop}">
                   <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14" Margin="14,0,14,104">
+                    <!-- PNG com fundo transparente (logo): inteiro, centralizado sobre o degradê, sem cortar -->
+                    <Image Name="LogoCover" Source="{Binding Cover}" IsVisible="{Binding HasLogo}" MaxWidth="170" MaxHeight="190" Stretch="Uniform"
+                           RenderOptions.BitmapInterpolationMode="HighQuality" />
                     <Border Width="112" Height="112" CornerRadius="24" HorizontalAlignment="Center" ClipToBounds="True" Background="#26FFFFFF"
                             IsVisible="{Binding HasIcon}">
                       <Image Source="{Binding Icon}" Width="84" Height="84" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
                              RenderOptions.BitmapInterpolationMode="HighQuality" />
                     </Border>
-                    <TextBlock Name="GeneratedName" Text="{Binding Name}" FontSize="22" FontWeight="ExtraBold" Foreground="White" TextAlignment="Center"
+                    <TextBlock Name="GeneratedName" IsVisible="{Binding ShowGeneratedName}" Text="{Binding Name}" FontSize="22" FontWeight="ExtraBold" Foreground="White" TextAlignment="Center"
                                TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center" />
                   </StackPanel>
                 </Border>
@@ -252,6 +290,7 @@
         </StackPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="8" Margin="18,0,18,8">
+            <TextBlock Name="ProfileNote" Classes="small" TextWrapping="Wrap" Text="{Binding NoteText}" />
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="0,0,0,4">
               <Border Width="62" Height="93" CornerRadius="10" ClipToBounds="True" Background="{DynamicResource Afs.Field}">
                 <Panel>
@@ -308,6 +347,7 @@
             </Border>
 
             <TextBlock Classes="sec" Text="Gráficos (argumentos de abertura)" />
+            <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding EngineNote}" />
             <TextBlock Classes="small" TextWrapping="Wrap"
                        Text="Funciona na Steam (ela pergunta uma vez se aceita abrir com esses argumentos) e nos jogos abertos pelo .exe. Epic e Ubisoft não aceitam: aí use o menu do jogo." />
             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">

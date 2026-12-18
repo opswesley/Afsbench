@@ -119,6 +119,9 @@ public static partial class LaunchArgs
     /// <summary>Atalhos para a engine escolhida ("auto" = todos), com os de vários jogos no fim.</summary>
     public static IReadOnlyList<PresetGroup> GroupsFor(string style)
     {
+        // Engine não reconhecida ("generic"): nenhum grupo; só Tela, Resolução, Hz e o campo livre de Extras.
+        if (style is "generic" or "")
+            return [];
         (string Key, string Title)[] all = [("source", "Valve (CS2, Dota 2)"), ("unreal", "Unreal"), ("unity", "Unity"), ("geral", "Vários jogos")];
         return [.. all.Where(g => style is "auto" || g.Key == style || g.Key == "geral")
             .Select(g => new PresetGroup(g.Title, [.. Presets.Where(p => p.Group == g.Key)]))];
@@ -176,7 +179,8 @@ public static partial class LaunchArgs
 
     /// <summary>
     /// Engine pela pasta do jogo: Unity tem UnityPlayer.dll ou a pasta "*_Data"; Unreal tem "Engine\Binaries" ou um
-    /// .exe dentro de "Binaries\Win64". O resto usa o jeito Source (o mais comum).
+    /// .exe dentro de "Binaries\Win64"; Valve (Source) tem gameinfo.txt, .vpk ou "game\bin\win64". Sem nenhum sinal
+    /// devolve "generic": o AfsBench não chuta a engine nem mostra atalhos de uma engine que o jogo pode não ter.
     /// </summary>
     public static string GuessStyle(IEnumerable<string> relativeFiles)
     {
@@ -187,7 +191,12 @@ public static partial class LaunchArgs
         if (files.Any(f => f.StartsWith("Engine\\Binaries\\", StringComparison.OrdinalIgnoreCase)
                            || f.Contains("\\Binaries\\Win64\\", StringComparison.OrdinalIgnoreCase)))
             return "unreal";
-        return "source";
+        if (files.Any(f => f.EndsWith("gameinfo.txt", StringComparison.OrdinalIgnoreCase)
+                           || f.EndsWith(".vpk", StringComparison.OrdinalIgnoreCase)
+                           || f.Contains("game\\bin\\win64\\", StringComparison.OrdinalIgnoreCase)
+                           || f.EndsWith("steam.inf", StringComparison.OrdinalIgnoreCase)))
+            return "source";
+        return "generic";
     }
 
     /// <summary>
