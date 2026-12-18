@@ -65,6 +65,10 @@ public sealed class LaunchProfileTests
         Assert.Equal("unity", LaunchArgs.GuessStyle(["Hollow Knight.exe", "UnityPlayer.dll"]));
         Assert.Equal("unreal", LaunchArgs.GuessStyle(["Fortnite.exe", @"FortniteGame\Binaries\Win64\FortniteClient.exe"]));
         Assert.Equal("source", LaunchArgs.GuessStyle([@"game\bin\win64\cs2.exe"]));
+        Assert.Equal("generic", LaunchArgs.GuessStyle(["Game.exe", "data.bin"]));
+        Assert.Empty(LaunchArgs.GroupsFor("generic"));
+        Assert.Contains(LaunchArgs.GroupsFor("unity"), g => g.Title == "Unity");
+        Assert.DoesNotContain(LaunchArgs.GroupsFor("unity"), g => g.Title.StartsWith("Valve"));
     }
 
     [Fact]

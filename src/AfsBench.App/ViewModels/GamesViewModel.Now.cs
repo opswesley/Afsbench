@@ -4,6 +4,7 @@ using AfsBench.Core.Games;
 using AfsBench.Core.Sensors;
 using AfsBench.Core.Testing;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace AfsBench.App.ViewModels;
 
@@ -72,12 +73,52 @@ public sealed partial class GamesViewModel
     public Func<GameInfo, GameArtImage?>? FindArt { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasIcon), nameof(NoArt), nameof(ShowNowTile), nameof(ShowPlaceholder))]
+    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasLogo), nameof(NowLogoBackdrop), nameof(HasIcon), nameof(NoArt), nameof(ShowNowTile), nameof(ShowPlaceholder))]
     public partial GameArtImage? Art { get; private set; }
 
     public Avalonia.Media.IImage? CoverImage => Art is { IsCover: true } a ? a.Image : null;
     public Avalonia.Media.IImage? IconImage => Art is { IsCover: false } a ? a.Image : null;
-    public bool HasCover => Art is { IsCover: true };
+    public bool HasCover => Art is { IsCover: true, Transparent: false };
+    /// <summary>Capa com fundo transparente (logo): inteira, centralizada sobre o degradê.</summary>
+    public bool HasLogo => Art is { IsCover: true, Transparent: true };
+    public Avalonia.Media.IBrush NowLogoBackdrop => CoverBrushes.Gradient(Art?.Accent ?? CoverColors.FromName(GameName));
+
+    /// <summary>Escolher a imagem do jogo (por executável e nome mostrado). Montado no App.</summary>
+    public Func<string, string, Task>? ChangeGameCover { get; set; }
+    public Action<string, string>? RemoveGameCover { get; set; }
+
+    [RelayCommand]
+    private Task ChangeNowCover() => nowGame is { } g ? ChangeGameCover?.Invoke(g.ExeName, NameOf(g)) ?? Task.CompletedTask : Task.CompletedTask;
+
+    [RelayCommand]
+    private void RemoveNowCover()
+    {
+        if (nowGame is { } g)
+            RemoveGameCover?.Invoke(g.ExeName, NameOf(g));
+    }
+
+    /// <summary>Mostra um aviso curto na tela de Jogos.</summary>
+    public void ShowHint(string text) => Hint = text;
+
+    /// <summary>Depois de trocar ou tirar a imagem de um jogo: as linhas dele e o Agora pegam a imagem de novo.</summary>
+    public void ReloadArt(string exe)
+    {
+        foreach (var c in Captures.Where(c => string.Equals(c.ExeName, exe, StringComparison.OrdinalIgnoreCase)))
+            c.Art = null;
+        foreach (var s in Sessions.Where(s => string.Equals(s.ExeName, exe, StringComparison.OrdinalIgnoreCase)))
+            s.Art = null;
+        if (string.Equals(artExe, exe, StringComparison.OrdinalIgnoreCase))
+        {
+            artExe = null;
+            Art = null;
+        }
+        RefreshRowArt();
+        if (nowGame is { } g && string.Equals(g.ExeName, exe, StringComparison.OrdinalIgnoreCase) && FindArt?.Invoke(g) is { } found)
+        {
+            artExe = g.ExeName;
+            Art = found;
+        }
+    }
     public bool HasIcon => Art is { IsCover: false };
     public bool NoArt => Art is null;
 

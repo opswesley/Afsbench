@@ -156,14 +156,27 @@
           <Grid ColumnDefinitions="180,Auto,Auto,*,Auto,Auto" ColumnSpacing="18">
             <Border Width="180" Height="84" CornerRadius="12" ClipToBounds="True" Background="{DynamicResource Afs.Field}">
               <Panel>
-                <Image Name="Cover" Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
-                <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="12" IsVisible="{Binding HasIcon}" />
+                <Image Name="Cover" Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                <Border Name="NowLogo" Background="{Binding NowLogoBackdrop}" IsVisible="{Binding HasLogo}">
+                  <Image Source="{Binding CoverImage}" Stretch="Uniform" Margin="8" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                </Border>
+                <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="12" IsVisible="{Binding HasIcon}" RenderOptions.BitmapInterpolationMode="HighQuality" />
                 <!-- Jogo aberto sem imagem: quadro colorido com a letra; sem jogo aberto: o controle de sempre -->
                 <Border Name="NowTile" Background="{Binding NowTileBrush}" IsVisible="{Binding ShowNowTile}">
                   <TextBlock Text="{Binding NowInitial}" FontSize="38" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <Path Classes="ic" Data="{StaticResource Icon.gamepad}" Width="34" Height="34" Stroke="{DynamicResource Afs.Muted}"
                       HorizontalAlignment="Center" IsVisible="{Binding ShowPlaceholder}" />
+                <!-- Clicar na capa abre "Trocar capa" / "Remover capa" (serve para jogo fora da Biblioteca; PNG transparente vira logo) -->
+                <Button Name="NowCoverButton" Classes="ghost" Padding="0" MinWidth="0" MinHeight="0" Opacity="0.02" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        IsVisible="{Binding HasGame}" ToolTip.Tip="Trocar a capa deste jogo">
+                  <Button.Flyout>
+                    <MenuFlyout>
+                      <MenuItem Header="Trocar capa" Command="{Binding ChangeNowCoverCommand}" />
+                      <MenuItem Header="Remover capa" Command="{Binding RemoveNowCoverCommand}" />
+                    </MenuFlyout>
+                  </Button.Flyout>
+                </Button>
               </Panel>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" MaxWidth="560">
@@ -574,14 +587,27 @@
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                           <Border Classes="cov" Width="30" Height="40">
-                            <Panel>
-                              <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
-                              <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" />
-                              <!-- Sem imagem: quadradinho colorido com a letra do jogo -->
-                              <Border Background="{Binding TileBrush}" IsVisible="{Binding NoArt}">
-                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                              </Border>
-                            </Panel>
+                            <!-- Clicar na capa abre "Trocar capa" / "Remover capa" (jogo fora da Biblioteca também pode ter imagem) -->
+                            <Button Classes="ghost coverbtn" Padding="0" MinWidth="0" MinHeight="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ToolTip.Tip="Trocar a capa deste jogo">
+                              <Panel>
+                                <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                <Border Background="{Binding LogoBackdrop}" IsVisible="{Binding HasLogo}">
+                                  <Image Source="{Binding CoverImage}" Stretch="Uniform" Margin="2" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                </Border>
+                                <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                <!-- Sem imagem: quadradinho colorido com a letra do jogo -->
+                                <Border Background="{Binding TileBrush}" IsVisible="{Binding NoArt}">
+                                  <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                              </Panel>
+                              <Button.Flyout>
+                                <MenuFlyout>
+                                  <MenuItem Header="Trocar capa" Command="{Binding ChangeCoverCommand}" />
+                                  <MenuItem Header="Remover capa" Command="{Binding RemoveCoverCommand}" />
+                                </MenuFlyout>
+                              </Button.Flyout>
+                            </Button>
                           </Border>
                           <!-- Nome do jogo com o lápis: trocar vale para todo o histórico deste jogo (o arquivo guardado não muda) -->
                           <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}">
@@ -671,14 +697,27 @@
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                           <Border Classes="cov" Width="30" Height="40">
-                            <Panel>
-                              <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" />
-                              <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" />
-                              <!-- Sem imagem: quadradinho colorido com a letra do jogo -->
-                              <Border Background="{Binding TileBrush}" IsVisible="{Binding NoArt}">
-                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                              </Border>
-                            </Panel>
+                            <!-- Clicar na capa abre "Trocar capa" / "Remover capa" (jogo fora da Biblioteca também pode ter imagem) -->
+                            <Button Classes="ghost coverbtn" Padding="0" MinWidth="0" MinHeight="0" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" ToolTip.Tip="Trocar a capa deste jogo">
+                              <Panel>
+                                <Image Source="{Binding CoverImage}" Stretch="UniformToFill" IsVisible="{Binding HasCover}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                <Border Background="{Binding LogoBackdrop}" IsVisible="{Binding HasLogo}">
+                                  <Image Source="{Binding CoverImage}" Stretch="Uniform" Margin="2" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                </Border>
+                                <Image Source="{Binding IconImage}" Stretch="Uniform" Margin="3" IsVisible="{Binding HasIcon}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                                <!-- Sem imagem: quadradinho colorido com a letra do jogo -->
+                                <Border Background="{Binding TileBrush}" IsVisible="{Binding NoArt}">
+                                  <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="ExtraBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                              </Panel>
+                              <Button.Flyout>
+                                <MenuFlyout>
+                                  <MenuItem Header="Trocar capa" Command="{Binding ChangeCoverCommand}" />
+                                  <MenuItem Header="Remover capa" Command="{Binding RemoveCoverCommand}" />
+                                </MenuFlyout>
+                              </Button.Flyout>
+                            </Button>
                           </Border>
                           <!-- Nome do jogo com o lápis: trocar vale para todo o histórico deste jogo (o arquivo guardado não muda) -->
                           <Grid Grid.Column="1" ColumnDefinitions="*,Auto" VerticalAlignment="Center" IsVisible="{Binding !IsRenaming}">

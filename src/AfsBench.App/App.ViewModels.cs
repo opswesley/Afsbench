@@ -271,7 +271,8 @@ public partial class App
         }
         launcher = new GameLauncher(paths.Root);
         // Capas: a escolhida pelo usuário; a da Steam (pelo id ou pela busca do nome); senão a capa gerada. Tudo guardado em capas\jogos.
-        var coverService = new StoreCoverService(new WebCoverHttp(), new DiskCoverFiles(), Path.Combine(paths.CoversDir, "jogos"));
+        var coverService = new StoreCoverService(new WebCoverHttp(), new DiskCoverFiles(), Path.Combine(paths.CoversDir, "jogos"),
+            () => settingsStore.Load().SteamGridDbKey);
         library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
             () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null))
         {
@@ -319,6 +320,47 @@ public partial class App
             LaunchWithProfile = (g, lp) => launcher!.Launch(g, lp) is var o ? (o.Error, o.Notes) : default,
             Watch = (g, lp, status) => Task.Run(() => launcher!.WatchAsync(g, lp, s => Dispatcher.UIThread.Post(() => status(s)), CancellationToken.None)),
             PickHelperFile = () => PickExe("Programa que abre junto com o jogo"),
+            DetectStyle = g => GameLauncher.GuessStyle(g.InstallDir),
+            ExeNames = g => GameExeIndex.Names(g.InstallDir),
+            DeepScan = ct =>
+            {
+                var s = settingsStore.Load();
+                var known = new List<LibraryGame>(StoreLibrary.Scan());
+                known.AddRange(s.ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name, "", m.Path, Manual: true)));
+                var found = GameFolders.Scan(GameFolders.Effective(s.GameFolders, s.GameFoldersIgnored), known, ct);
+                ct.ThrowIfCancellationRequested();
+                FoundGamesCache.Save(FoundGamesFile, found);
+                return found;
+            },
+            LoadFolders = () =>
+            {
+                var s = settingsStore.Load();
+                var ignored = new HashSet<string>(s.GameFoldersIgnored, StringComparer.OrdinalIgnoreCase);
+                return [.. GameFolders.Defaults().Where(d => !ignored.Contains(d)).Select(d => new FolderRow(d, true)),
+                    .. s.GameFolders.Select(d => new FolderRow(d, false))];
+            },
+            AddFolderSetting = dir =>
+            {
+                var s = settingsStore.Load();
+                settingsStore.Save(s with { GameFolders = [.. s.GameFolders, dir], GameFoldersIgnored = [.. s.GameFoldersIgnored.Where(x => !x.Equals(dir, StringComparison.OrdinalIgnoreCase))] });
+            },
+            RemoveFolderSetting = f =>
+            {
+                var s = settingsStore.Load();
+                settingsStore.Save(f.IsDefault
+                    ? s with { GameFoldersIgnored = [.. s.GameFoldersIgnored, f.Path] }
+                    : s with { GameFolders = [.. s.GameFolders.Where(x => !x.Equals(f.Path, StringComparison.OrdinalIgnoreCase))] });
+            },
+            PickFolder = async () =>
+            {
+                if (desktop.MainWindow?.StorageProvider is not { } sp)
+                    return null;
+                var picked = await sp.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Escolha a pasta onde ficam seus jogos", AllowMultiple = false });
+                return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
+            },
+            LoadGridKey = () => settingsStore.Load().SteamGridDbKey,
+            SaveGridKey = k => settingsStore.Save(settingsStore.Load() with { SteamGridDbKey = k }),
+            NeedsCover = g => coverService.Find(LaunchProfile.KeyOf(g)) is null && GameArt.SteamCover(g.LaunchUri, steamDir.Value) is null,
             LoadArt = g =>
             {
                 // Ordem: imagem escolhida pelo usuário; capa da Steam já no PC (cache dela); capa baixada da loja; ícone do .exe
@@ -370,10 +412,20 @@ public partial class App
         games.FindArt = g =>
         {
             var shownName = games.NameOf(g);
-            if (library.RowFor(g.ExeName, g.Name, shownName) is { } row)
+            var exePath = ExePathOf(g.ExeName);
+            if (library.RowForPath(g.ExeName, exePath, g.Name, shownName) is { } row)
                 return library.ArtOf(row);
+            // Jogo fora da Biblioteca: imagem escolhida pelo usuário para este executável vale primeiro.
+            var custom = CustomCoverKey(g.ExeName);
+            if (coverService.FindLocal(custom) is { } chosen)
+            {
+                if (!outside.TryGetValue(custom, out var mine) || mine.File != chosen)
+                    outside[custom] = mine = (chosen, DecodeCover(chosen));
+                if (mine.Image is not null)
+                    return mine.Image;
+            }
             var key = "exe:" + g.ExeName + ":" + StoreCoverService.NormalizeName(shownName);
-            if (coverService.Find(key) is { } file)
+            if (coverService.FindDownloaded(key) is { } file)
             {
                 if (!outside.TryGetValue(key, out var hit) || hit.File != file)
                     outside[key] = hit = (file, DecodeCover(file));
@@ -386,9 +438,65 @@ public partial class App
                     if (got is not null)
                         Dispatcher.UIThread.Post(games.RefreshRowArt);
                 });
+            // Enquanto não há capa: o ícone real do .exe (o maior que ele tem, ampliado com suavização).
+            if (exePath is not null)
+            {
+                var iconKey = "icon:" + exePath;
+                if (!outside.TryGetValue(iconKey, out var ic))
+                    outside[iconKey] = ic = ("", GameArt.Icon(exePath) is { } px
+                        ? new GameArtImage(ToBitmap(px), false, CoverColors.Dominant(px.Bgra, px.Width, px.Height)) : null);
+                return ic.Image;
+            }
             return null;
         };
+        games.ChangeGameCover = async (exe, name) =>
+        {
+            if (library.PickCoverFile is null || await library.PickCoverFile() is not { } file)
+                return;
+            var row = library.RowForPath(exe, ExePathOf(exe), name);
+            var ok = row is not null ? coverService.SetLocal(LaunchProfile.KeyOf(row.Game), file) : coverService.SetLocal(CustomCoverKey(exe), file);
+            outside.Remove(CustomCoverKey(exe));
+            if (row is not null)
+                await library.ReloadCoverAsync(row);
+            games.ReloadArt(exe);
+            games.ShowHint(ok ? "Capa trocada." : "Esse arquivo não serve como capa. Escolha PNG, JPG ou WebP de até 8 MB.");
+        };
+        games.RemoveGameCover = async (exe, name) =>
+        {
+            var row = library.RowForPath(exe, ExePathOf(exe), name);
+            if (row is not null)
+            {
+                coverService.RemoveLocal(LaunchProfile.KeyOf(row.Game));
+                await library.ReloadCoverAsync(row);
+            }
+            coverService.RemoveLocal(CustomCoverKey(exe));
+            outside.Remove(CustomCoverKey(exe));
+            games.ReloadArt(exe);
+        };
         library.CoverChanged += games.RefreshRowArt;
+    }
+
+    private static string CustomCoverKey(string exe) => "exe-custom:" + exe.ToLowerInvariant();
+
+    /// <summary>PNG com mais de 2% de pixels transparentes (logo): a tela mostra inteiro sobre o degradê.</summary>
+    private static bool HasTransparency(string file)
+    {
+        try
+        {
+            using var bmp = SkiaSharp.SKBitmap.Decode(file);
+            if (bmp is null || bmp.AlphaType == SkiaSharp.SKAlphaType.Opaque)
+                return false;
+            int sx = Math.Max(1, bmp.Width / 48), sy = Math.Max(1, bmp.Height / 48), total = 0, clear = 0;
+            for (var y = 0; y < bmp.Height; y += sy)
+                for (var x = 0; x < bmp.Width; x += sx)
+                {
+                    total++;
+                    if (bmp.GetPixel(x, y).Alpha < 250)
+                        clear++;
+                }
+            return total > 0 && clear * 50 > total;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return false; }
     }
 
     /// <summary>Abre uma imagem de capa do disco (null se estragada).</summary>
@@ -396,8 +504,9 @@ public partial class App
     {
         try
         {
+            var transparent = HasTransparency(file);
             using var fs = File.OpenRead(file);
-            return new GameArtImage(Avalonia.Media.Imaging.Bitmap.DecodeToWidth(fs, 360, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality), true);
+            return new GameArtImage(Avalonia.Media.Imaging.Bitmap.DecodeToWidth(fs, 360, Avalonia.Media.Imaging.BitmapInterpolationMode.HighQuality), true, null, transparent);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException) { return null; }
     }

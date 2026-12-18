@@ -33,11 +33,29 @@ public sealed partial class LaunchProfileEditor : ObservableObject
     public static IReadOnlyList<Choice<string>> StyleChoices { get; } =
         [new("auto", "Automático (pela pasta)"), new("source", "Source / Valve (CS2, Dota 2)"), new("unity", "Unity"), new("unreal", "Unreal")];
     /// <summary>Atalhos da engine escolhida (no automático, todos), em grupos.</summary>
-    public IReadOnlyList<PresetGroup> PresetGroups => LaunchArgs.GroupsFor(Style.Value);
+    public IReadOnlyList<PresetGroup> PresetGroups => LaunchArgs.GroupsFor(EffectiveStyle);
 
-    public LaunchProfileEditor(LibraryRow row, LaunchProfile profile)
+    /// <summary>Engine em uso: a escolhida ou, no automático, a que a pasta do jogo mostrou ("generic" = nenhuma).</summary>
+    public string EffectiveStyle => Style.Value == "auto" ? Detected : Style.Value;
+
+    /// <summary>Engine achada na pasta ("generic" quando nenhuma).</summary>
+    public string Detected { get; }
+
+    public bool HasPresets => PresetGroups.Count > 0;
+
+    /// <summary>Aviso no topo: o perfil é opcional e cada jogo entende argumentos diferentes.</summary>
+    public const string Note = "Opcional. Só mexa se souber o que o jogo aceita; cada jogo entende argumentos diferentes.";
+
+    public string NoteText => Note;
+
+    public string EngineNote => EffectiveStyle == "generic"
+        ? "Não reconheci a engine deste jogo: só os itens de tela e o campo Extras valem."
+        : "Engine: " + StyleChoices.First(c => c.Value == EffectiveStyle).Label + ".";
+
+    public LaunchProfileEditor(LibraryRow row, LaunchProfile profile, string detected = "generic")
     {
         Row = row;
+        Detected = string.IsNullOrWhiteSpace(detected) ? "generic" : detected;
         var p = profile.Normalize();
         Priority = PriorityChoices.First(c => c.Value == p.Priority);
         HighPerfPlan = p.HighPerfPlan;
@@ -62,7 +80,7 @@ public sealed partial class LaunchProfileEditor : ObservableObject
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview))] public partial Choice<string> WinMode { get; set; }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview))] public partial Choice<string> Res { get; set; }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview))] public partial Choice<int> Hz { get; set; }
-    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview), nameof(PresetGroups))] public partial Choice<string> Style { get; set; }
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview), nameof(PresetGroups), nameof(EffectiveStyle), nameof(HasPresets), nameof(EngineNote))] public partial Choice<string> Style { get; set; }
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(ArgsPreview), nameof(ExtraError))] public partial string Extra { get; set; }
 
     public ObservableCollection<HelperRow> Helpers { get; } = [];
@@ -73,7 +91,7 @@ public sealed partial class LaunchProfileEditor : ObservableObject
         : null;
 
     /// <summary>Como os argumentos vão ficar (no automático, mostra no jeito Source).</summary>
-    public string ArgsPreview => LaunchArgs.Build(ToProfile(), Style.Value == "auto" ? "source" : Style.Value) is { Length: > 0 } a
+    public string ArgsPreview => LaunchArgs.Build(ToProfile(), EffectiveStyle) is { Length: > 0 } a
         ? a : "(sem argumentos: abre como sempre)";
 
     [RelayCommand]

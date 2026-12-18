@@ -76,10 +76,16 @@ public sealed class LibraryViewTests
             PickHelperFile = () => Task.FromResult<string?>(null),
             PickCoverFile = () => Task.FromResult<string?>(null),
             SetCover = (_, _) => false,
+            LoadFolders = () => [new FolderRow(@"D:\Jogos", true), new FolderRow(@"E:\Meus Jogos", false)],
+            AddFolderSetting = _ => { },
+            PickFolder = () => Task.FromResult<string?>(null),
+            LoadGridKey = () => "", SaveGridKey = _ => { },
+            DetectStyle = g => g.Name == "Counter-Strike 2" ? "source" : "generic",
             // Valorant, Minecraft e Hollow Knight ficam com o ícone do jogo; os outros com capa.
             LoadArt = g => g.Name switch
             {
-                "Valorant" or "Minecraft" => new GameArtImage(Capa(Color.Parse("#ff4655")), false),
+                "Valorant" => new GameArtImage(Capa(Color.Parse("#ff4655")), false),
+                "Minecraft" => new GameArtImage(Capa(Color.Parse("#3fae4a")), true, new Rgb(63, 174, 74), true), // PNG transparente (logo)
                 "Hollow Knight" => null,
                 _ => new GameArtImage(Capa(Color.Parse(cores[Math.Abs(g.Name.GetHashCode()) % cores.Length])), true),
             },
@@ -136,6 +142,7 @@ public sealed class LibraryViewTests
         Assert.True(carga.IsCompleted);
         carga.GetAwaiter().GetResult();
         Dispatcher.UIThread.RunJobs();
+        vm.LoadSettings();
         var (janela, view) = Shell(vm, w, h, temp);
 
         var capas = view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("cv")).ToList();
@@ -158,6 +165,16 @@ public sealed class LibraryViewTests
         Assert.True(pintados > w * h / 2, $"{nome}: só {pintados} pixels pintados");
         MachineArtTests.Salvar(bmp, nome);
         bmp.Dispose();
+
+        // Configurações da Biblioteca abertas (pastas de jogos, chave do SteamGridDB, atualizar capas).
+        view.FindControl<Expander>("LibrarySettings")!.IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        var (cbmp, _) = MachineArtTests.Renderizar(janela, w, h);
+        MachineArtTests.Salvar(cbmp, nome + "-config");
+        cbmp.Dispose();
+        view.FindControl<Expander>("LibrarySettings")!.IsExpanded = false;
+        Dispatcher.UIThread.RunJobs();
 
         // A gaveta do perfil abre pelo botão Perfil (o Counter-Strike 2 já tem perfil) e fecha como Cancelar.
         vm.EditProfileCommand.Execute(vm.Games.First(g => g.Name == "Counter-Strike 2"));

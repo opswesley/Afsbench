@@ -135,9 +135,13 @@ public partial class App
     }
 
     // Jogos das lojas mais os adicionados à mão (abrem pelo Explorer, como os outros).
+    private string FoundGamesFile => Path.Combine(paths.Root, "biblioteca-pastas.txt");
+
+    // Jogos das lojas, os achados nas pastas na última procura (arquivo guardado) e os adicionados à mão.
     private IReadOnlyList<LibraryGame> LibraryScan() =>
     [
         .. StoreLibrary.Scan(),
+        .. FoundGamesCache.Load(FoundGamesFile),
         .. settingsStore.Load().ManualGames.Select(m => new LibraryGame(Path.GetDirectoryName(m.Path) ?? m.Path, m.Name,
             m.Store ?? LibraryRow.ManualStore, m.Path, Manual: true)),
     ];
@@ -184,7 +188,59 @@ public partial class App
 
     private void RefreshBattery() => _ = batteryVm?.RefreshAsync();
 
-    private void LoadLibrary() => _ = library.RefreshAsync().ContinueWith(_ => libraryReady.TrySetResult(), TaskScheduler.Default);
+    private void LoadLibrary() => _ = LoadLibraryAsync();
+
+    // Primeiro a lista rápida (lojas e o que a última procura achou); depois, sem pressa e em segundo plano, a procura nas
+    // pastas de jogos e as capas que faltam. Nada disso segura a abertura do programa.
+    private async Task LoadLibraryAsync()
+    {
+        try
+        {
+            library.LoadSettings();
+            await library.RefreshAsync();
+        }
+        finally { libraryReady.TrySetResult(); }
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            await library.DeepScanAsync();
+            await library.FetchMissingCoversAsync();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException)
+        {
+            log.LogWarning(ex, "Procura de jogos e capas em segundo plano parou");
+        }
+    }
+
+    /// <summary>Onde o .exe do jogo mora: o último caminho visto (guardado) ou o do processo aberto agora; null se não se sabe.</summary>
+    private string? ExePathOf(string exe)
+    {
+        if (string.IsNullOrWhiteSpace(exe))
+            return null;
+        var cur = settingsStore.Load();
+        var known = cur.GameExePaths.TryGetValue(exe, out var p) && File.Exists(p) ? p : null;
+        string? live = null;
+        try
+        {
+            foreach (var pr in System.Diagnostics.Process.GetProcessesByName(exe))
+            {
+                using (pr)
+                    live ??= pr.MainModule?.FileName;
+            }
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException) { }
+        if (live is not null && !string.Equals(live, known, StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var map = AppSettings.Editable(cur.GameExePaths);
+                map[exe] = live;
+                settingsStore.Save(cur with { GameExePaths = map });
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        return live ?? known;
+    }
 
     private (DateTime At, HashSet<string> Set) ignoredSnap = (DateTime.MinValue, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
     private readonly object ignoredLock = new();
@@ -214,11 +270,13 @@ public partial class App
     /// <summary>Pixels BGRA do ícone viram uma imagem da tela.</summary>
     private static Avalonia.Media.Imaging.WriteableBitmap ToBitmap(IconPixels px)
     {
-        var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(px.Width, px.Height), new Vector(96, 96),
+        // Ícone pequeno (o .exe só tem 32 px): amplia com suavização para não aparecer em quadradinhos.
+        var (w, h, bytes) = IconScaler.Upscale(px.Width, px.Height, px.Bgra, 256);
+        var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(w, h), new Vector(96, 96),
             Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Premul);
         using var fb = bmp.Lock();
-        for (var y = 0; y < px.Height; y++)
-            System.Runtime.InteropServices.Marshal.Copy(px.Bgra, y * px.Width * 4, fb.Address + y * fb.RowBytes, px.Width * 4);
+        for (var y = 0; y < h; y++)
+            System.Runtime.InteropServices.Marshal.Copy(bytes, y * w * 4, fb.Address + y * fb.RowBytes, w * 4);
         return bmp;
     }
 }

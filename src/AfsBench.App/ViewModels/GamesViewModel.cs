@@ -11,21 +11,35 @@ namespace AfsBench.App.ViewModels;
 public abstract partial class ArtRow : ObservableObject
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasIcon), nameof(NoArt))]
+    [NotifyPropertyChangedFor(nameof(CoverImage), nameof(IconImage), nameof(HasCover), nameof(HasLogo), nameof(LogoBackdrop), nameof(HasIcon), nameof(NoArt))]
     public partial GameArtImage? Art { get; set; }
 
     public Avalonia.Media.IImage? CoverImage => Art is { IsCover: true } a ? a.Image : null;
     public Avalonia.Media.IImage? IconImage => Art is { IsCover: false } a ? a.Image : null;
-    public bool HasCover => Art is { IsCover: true };
+    /// <summary>Capa de verdade (imagem cheia, cortada para caber).</summary>
+    public bool HasCover => Art is { IsCover: true, Transparent: false };
+    /// <summary>Capa com fundo transparente (logo): aparece inteira, centralizada sobre um degradê.</summary>
+    public bool HasLogo => Art is { IsCover: true, Transparent: true };
+    public Avalonia.Media.IBrush LogoBackdrop => CoverBrushes.Gradient(Art?.Accent ?? CoverColors.FromName(Game));
     public bool HasIcon => Art is { IsCover: false };
     public bool NoArt => Art is null;
+
+    /// <summary>Trocar a imagem do jogo (escolhe o arquivo). Montado pela tela de Jogos.</summary>
+    public Func<ArtRow, Task>? ChangeCoverRequested { get; set; }
+    public Action<ArtRow>? RemoveCoverRequested { get; set; }
+
+    [RelayCommand]
+    private Task ChangeCover() => ChangeCoverRequested?.Invoke(this) ?? Task.CompletedTask;
+
+    [RelayCommand]
+    private void RemoveCover() => RemoveCoverRequested?.Invoke(this);
 
     /// <summary>Processo do jogo: a identidade dele (o nome mostrado muda, o executável não).</summary>
     public abstract string ExeName { get; }
 
     /// <summary>Nome para mostrar: o escolhido pelo usuário para o executável ou o do registro já sem medições. O arquivo guardado não muda.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Initial), nameof(TileBrush))]
+    [NotifyPropertyChangedFor(nameof(Initial), nameof(TileBrush), nameof(LogoBackdrop))]
     public partial string Game { get; set; } = "";
 
     /// <summary>Letra no quadradinho colorido, para o jogo sem imagem nenhuma.</summary>
@@ -579,6 +593,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     private ArtRow Wire(ArtRow row)
     {
         row.RenameRequested = RenameExe;
+        row.ChangeCoverRequested = r => ChangeGameCover?.Invoke(r.ExeName, r.Game) ?? Task.CompletedTask;
+        row.RemoveCoverRequested = r => RemoveGameCover?.Invoke(r.ExeName, r.Game);
         return row;
     }
 

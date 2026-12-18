@@ -400,14 +400,14 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
         try
         {
             if (!Directory.Exists(dir))
-                return "source";
+                return "generic";
             var files = new DirectoryInfo(dir)
                 .EnumerateFiles("*", new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 3, IgnoreInaccessible = true })
                 .Take(3000)
                 .Select(f => Path.GetRelativePath(dir, f.FullName));
             return LaunchArgs.GuessStyle(files);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "source"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "generic"; }
     }
 
     /// <summary>O .exe principal na pasta do jogo: nome parecido com o do jogo; senão, o maior. Pode errar.</summary>

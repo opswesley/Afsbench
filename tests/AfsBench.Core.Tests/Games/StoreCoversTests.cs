@@ -23,9 +23,11 @@ public sealed class StoreCoversTests
         public List<string> Urls { get; } = [];
         public Dictionary<string, CoverHttpReply> Replies { get; } = [];
         public bool Offline { get; set; }
-        public Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default)
+        public List<string?> Bearers { get; } = [];
+        public Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default, string? bearer = null)
         {
             Urls.Add(url);
+            Bearers.Add(bearer);
             if (Offline)
                 return Task.FromResult(new CoverHttpReply(0, null));
             return Task.FromResult(Replies.GetValueOrDefault(url) ?? new CoverHttpReply(404, null));
