@@ -191,4 +191,165 @@ public sealed class LibraryViewModelTests
         await running;
         Assert.Single(vm.Games);
     }
+
+    // ---- Capas: busca na loja em segundo plano, trocar, tirar e atualizar (rede e arquivos são falsos) ----
+
+    private sealed class FakeImage(double w = 10, double h = 15) : Avalonia.Media.IImage
+    {
+        public Avalonia.Size Size => new(w, h);
+        public void Draw(Avalonia.Media.DrawingContext context, Avalonia.Rect sourceRect, Avalonia.Rect destRect) { }
+    }
+
+    private static async Task Until(Func<bool> condition)
+    {
+        for (var i = 0; i < 400 && !condition(); i++)
+            await Task.Delay(5, TestContext.Current.CancellationToken);
+        Assert.True(condition(), "a condição não chegou a tempo");
+    }
+
+    private static readonly LibraryGame Cyber = new(@"D:\Jogos\Cyberpunk", "Cyberpunk 2077", "Adicionado por você", @"D:\Jogos\Cyberpunk\Cyberpunk2077.exe", true);
+
+    private sealed class CoverWorld
+    {
+        public bool HasStoreCover, HasUserCover, StoreFinds;
+        public int Fetches, ForcedFetches;
+        public bool OfflineOrNoMatch => !StoreFinds;
+
+        public LibraryViewModel Vm(string? picked = null, bool setOk = true) => new(() => [Cyber], () => [], _ => null, () => { }, null)
+        {
+            LoadArt = _ => HasUserCover || HasStoreCover ? new GameArtImage(new FakeImage(), true)
+                : new GameArtImage(new FakeImage(), false, new Rgb(200, 40, 40)),
+            FetchCover = (_, force) =>
+            {
+                Fetches++;
+                if (force) ForcedFetches++;
+                if (StoreFinds)
+                    HasStoreCover = true;
+                return Task.FromResult(StoreFinds && !HasUserCover);
+            },
+            PickCoverFile = () => Task.FromResult(picked),
+            SetCover = (_, _) => { if (setOk) HasUserCover = true; return setOk; },
+            ClearCover = _ => HasUserCover = false,
+            HasUserCover = _ => HasUserCover,
+        };
+    }
+
+    [Fact]
+    public async Task IconOnlyCard_SearchesStoreOnce_AndSwapsToTheCover()
+    {
+        var world = new CoverWorld { StoreFinds = true };
+        var vm = world.Vm();
+        await vm.RefreshAsync();
+        var row = vm.Games.Single();
+        vm.CardShown(row);
+        await Until(() => row.Art is { IsCover: true });
+        Assert.Equal(1, world.Fetches);
+        Assert.False(row.ShowGenerated);
+        vm.CardHidden(row);
+        vm.CardShown(row);
+        await Task.Delay(30, TestContext.Current.CancellationToken);
+        Assert.Equal(1, world.Fetches); // não pergunta de novo na mesma abertura
+    }
+
+    [Fact]
+    public async Task NoMatchOrOffline_KeepsGeneratedCover_WithIconColor_AndDoesNotRetryOnScroll()
+    {
+        var world = new CoverWorld { StoreFinds = false };
+        var vm = world.Vm();
+        await vm.RefreshAsync();
+        var row = vm.Games.Single();
+        vm.CardShown(row);
+        await Until(() => row.Art is not null);
+        await Until(() => world.Fetches == 1);
+        Assert.True(row.ShowGenerated);
+        Assert.True(row.HasIcon);
+        Assert.NotNull(row.Backdrop);
+        vm.CardHidden(row);
+        vm.CardShown(row);
+        await Task.Delay(30, TestContext.Current.CancellationToken);
+        Assert.Equal(1, world.Fetches);
+    }
+
+    [Fact]
+    public async Task CoverCard_NeverAsksTheStore()
+    {
+        var world = new CoverWorld { HasStoreCover = true };
+        var vm = world.Vm();
+        await vm.RefreshAsync();
+        var row = vm.Games.Single();
+        vm.CardShown(row);
+        await Until(() => row.Art is { IsCover: true });
+        await Task.Delay(30, TestContext.Current.CancellationToken);
+        Assert.Equal(0, world.Fetches);
+    }
+
+    [Fact]
+    public async Task ChangeCover_UsesChosenImage_RemoveGoesBack_AndBadFileOnlyWarns()
+    {
+        var world = new CoverWorld { StoreFinds = false };
+        var vm = world.Vm(picked: @"C:\fotos\capa.png");
+        await vm.RefreshAsync();
+        var row = vm.Games.Single();
+        vm.CardShown(row);
+        await Until(() => row.Art is not null);
+        Assert.False(row.HasCustomCover);
+
+        await vm.ChangeCoverCommand.ExecuteAsync(row);
+        Assert.True(row.HasCustomCover);
+        Assert.True(row.Art is { IsCover: true });
+        Assert.Contains("trocada", vm.Message);
+
+        await vm.RemoveCoverCommand.ExecuteAsync(row);
+        Assert.False(row.HasCustomCover);
+        Assert.True(row.ShowGenerated);
+
+        var bad = new CoverWorld().Vm(picked: @"C:\x\nota.txt", setOk: false);
+        await bad.RefreshAsync();
+        await bad.ChangeCoverCommand.ExecuteAsync(bad.Games.Single());
+        Assert.Contains("não serve como capa", bad.Message);
+    }
+
+    [Fact]
+    public async Task ChangeCover_Cancelled_DoesNothing()
+    {
+        var world = new CoverWorld();
+        var vm = world.Vm(picked: null);
+        await vm.RefreshAsync();
+        await vm.ChangeCoverCommand.ExecuteAsync(vm.Games.Single());
+        Assert.False(world.HasUserCover);
+        Assert.Null(vm.Message);
+    }
+
+    [Fact]
+    public async Task RefreshCover_ForcesTheSearch_AndExplainsWhenNothingFound()
+    {
+        var world = new CoverWorld { StoreFinds = false };
+        var vm = world.Vm();
+        await vm.RefreshAsync();
+        var row = vm.Games.Single();
+        await vm.RefreshCoverCommand.ExecuteAsync(row);
+        Assert.Equal(1, world.ForcedFetches);
+        Assert.Contains("Não achei a capa", vm.Message);
+        Assert.Contains("Trocar capa", vm.Message);
+
+        world.StoreFinds = true;
+        await vm.RefreshCoverCommand.ExecuteAsync(row);
+        Assert.Equal(2, world.ForcedFetches);
+        Assert.Contains("atualizada", vm.Message);
+    }
+
+    [Fact]
+    public async Task RowFor_FindsManualGameByExe_AndStoreGameByName()
+    {
+        var steam = new LibraryGame(@"C:\Steam\rdr2", "Red Dead Redemption 2", "Steam", "steam://rungameid/1174180");
+        var vm = new LibraryViewModel(() => [Cyber, steam], () => [], _ => null, () => { }, null);
+        await vm.RefreshAsync();
+        Assert.Equal("Cyberpunk 2077", vm.RowFor("cyberpunk2077", "Janela qualquer")!.Name);
+        Assert.Equal("Red Dead Redemption 2", vm.RowFor("rdr2", "x", "red dead redemption 2")!.Name);
+        Assert.Null(vm.RowFor("gta6port", "Americas"));
+    }
+
+    [Fact]
+    public void PrivacyNote_SaysOnlyTheGameNameIsSent() =>
+        Assert.Equal("As capas vêm da loja Steam; só o nome do jogo é consultado.", LibraryViewModel.CoverNote);
 }

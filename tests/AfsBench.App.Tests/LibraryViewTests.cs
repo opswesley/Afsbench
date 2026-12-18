@@ -74,6 +74,8 @@ public sealed class LibraryViewTests
             AddManual = (_, _, _) => { },
             RemoveManual = _ => { },
             PickHelperFile = () => Task.FromResult<string?>(null),
+            PickCoverFile = () => Task.FromResult<string?>(null),
+            SetCover = (_, _) => false,
             // Valorant, Minecraft e Hollow Knight ficam com o ícone do jogo; os outros com capa.
             LoadArt = g => g.Name switch
             {
@@ -183,5 +185,121 @@ public sealed class LibraryViewTests
     {
         Tela(1920, 1040, "jogos-biblioteca-1920", 8);
         Tela(1366, 768, "jogos-biblioteca-1366", 6);
+    }), TestContext.Current.CancellationToken);
+
+    private static double Luminancia(Color c)
+    {
+        static double F(byte v) { var x = v / 255.0; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        return 0.2126 * F(c.R) + 0.7152 * F(c.G) + 0.0722 * F(c.B);
+    }
+
+    private static Color Sobre(Color frente, Color fundo)
+    {
+        var a = frente.A / 255.0;
+        return Color.FromRgb((byte)(frente.R * a + fundo.R * (1 - a)), (byte)(frente.G * a + fundo.G * (1 - a)), (byte)(frente.B * a + fundo.B * (1 - a)));
+    }
+
+    // Bug do Lucas: o chip escolhido ("Todas") aparecia preto e sem texto. O texto do chip é um TextBlock e a cor dele
+    // precisa contrastar com o fundo do chip em todos os ambientes, skins e nos modos claro e escuro.
+    [Fact]
+    public Task ChipEscolhido_TemTextoLegivel_EmTodosAmbientesSkinsEModos() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        var falhas = new List<string>();
+        var testados = 0;
+        try
+        {
+            foreach (var skin in AfsBench.App.Theme.Skins.All)
+                foreach (var (ambiente, _) in AfsBench.App.Theme.Ambientes.All)
+                    foreach (var modo in new[] { "escuro", "claro" })
+                    {
+                        AfsBench.App.Theme.SkinManager.Apply(skin.Id);
+                        AfsBench.App.Theme.ThemeManager.Apply(ambiente, modo, systemIsLight: false);
+                        // A regra global do App.axaml (todo TextBlock usa Afs.Text) é a causa do bug: ela passa por cima da cor
+                        // herdada do chip. O teste a reproduz, senão o chip escolhido parece bom aqui e quebra no programa.
+                        var app = Application.Current!;
+                        var regraGlobal = new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType(x, typeof(TextBlock)));
+                        regraGlobal.Setters.Add(new Avalonia.Styling.Setter(TextBlock.ForegroundProperty, app.FindResource("Afs.Text")));
+                        app.Styles.Add(regraGlobal);
+                        var vm = new LibraryViewModel(() => [new LibraryGame(@"C:\a", "Jogo A", "Steam"), new LibraryGame(@"C:\b", "Jogo B", "Riot")], () => [], _ => null, () => { }, null);
+                        var carga = vm.RefreshAsync();
+                        for (var i = 0; !carga.IsCompleted && i < 2000; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(2); }
+                        carga.GetAwaiter().GetResult();
+                        var view = new LibraryView { DataContext = vm, Width = 1200, Height = 600 };
+                        var janela = new Window { Width = 1200, Height = 600, Content = view };
+                        janela.Resources["Afs.Font"] = new FontFamily("avares://AfsBench/Assets/Fonts#Onest");
+                        janela.Show();
+                        Dispatcher.UIThread.RunJobs();
+                        janela.UpdateLayout();
+                        Dispatcher.UIThread.RunJobs();
+                        var chip = view.FindControl<ListBox>("Stores")!.GetVisualDescendants().OfType<ListBoxItem>().First(c => c.IsSelected);
+                        var texto = chip.GetVisualDescendants().OfType<TextBlock>().First();
+                        var fundoBrush = chip.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().First(p => p.Background is not null).Background as ISolidColorBrush;
+                        var textoBrush = texto.Foreground as ISolidColorBrush;
+                        var onde = $"{skin.Id}/{ambiente}/{modo}";
+                        if (fundoBrush is null || textoBrush is null)
+                            falhas.Add($"{onde}: pincel inesperado ({fundoBrush?.GetType().Name} / {textoBrush?.GetType().Name})");
+                        else
+                        {
+                            // Fundo translúcido (vidro): conta sobre a cor da janela.
+                            var janelaCor = (view.TryFindResource("Afs.Bg", janela.ActualThemeVariant, out var bg) && bg is ISolidColorBrush bgb) ? bgb.Color : Colors.Black;
+                            var fundo = Sobre(fundoBrush.Color, janelaCor);
+                            var frente = Sobre(textoBrush.Color, fundo);
+                            double x = Luminancia(fundo), y = Luminancia(frente);
+                            var contraste = (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+                            if (contraste < 4.5)
+                                falhas.Add($"{onde}: contraste do chip escolhido {contraste:0.0}");
+                        }
+                        testados++;
+                        janela.Close();
+                        app.Styles.Remove(regraGlobal);
+                        Dispatcher.UIThread.RunJobs();
+                    }
+        }
+        finally
+        {
+            AfsBench.App.Theme.SkinManager.Apply("padrao");
+            AfsBench.App.Theme.ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+        }
+        Assert.True(testados >= 2 * AfsBench.App.Theme.Ambientes.All.Count, $"só {testados} combinações testadas");
+        Assert.True(falhas.Count == 0, string.Join(Environment.NewLine, falhas));
+    }), TestContext.Current.CancellationToken);
+
+    // As ações da capa aparecem no cartão (ao passar o mouse); o aviso de privacidade fica sempre à vista.
+    [Fact]
+    public Task Cartao_TemAcoesDeCapa_AvisoDePrivacidade_ECapaGeradaGrande() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        using var temp = new TempPaths();
+        var vm = Vm(out _);
+        var carga = vm.RefreshAsync();
+        for (var i = 0; !carga.IsCompleted && i < 2000; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(5); }
+        carga.GetAwaiter().GetResult();
+        Dispatcher.UIThread.RunJobs();
+        var (janela, view) = Shell(vm, 1920, 1040, temp);
+        Assert.Equal(LibraryViewModel.CoverNote, view.FindControl<TextBlock>("CoverNote")!.Text);
+        Assert.True(view.FindControl<TextBlock>("CoverNote")!.IsEffectivelyVisible);
+        // Jogos só com ícone (Valorant, Minecraft) e sem imagem nenhuma (Hollow Knight) ganham a capa gerada grande, com o nome.
+        var geradas = view.GetVisualDescendants().OfType<Border>().Where(b => b.Name == "GeneratedCover" && b.IsEffectivelyVisible).ToList();
+        Assert.Equal(3, geradas.Count);
+        Assert.All(geradas, g => Assert.True(g.Bounds.Width > 150 && g.Bounds.Height > 220, $"capa gerada {g.Bounds}"));
+        Assert.All(geradas, g => Assert.NotNull(g.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GeneratedName").Text));
+        // Texto grande do nome: 22 px.
+        Assert.All(geradas, g => Assert.Equal(22, g.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GeneratedName").FontSize));
+        // Os botões de capa existem em todo cartão (só os mostra o passar do mouse).
+        var botoes = view.GetVisualDescendants().OfType<Button>().ToList();
+        Assert.Equal(14, botoes.Count(b => b.Command == vm.ChangeCoverCommand));
+        Assert.Equal(14, botoes.Count(b => b.Command == vm.RefreshCoverCommand));
+        // Deixa as ações à mostra só para o PNG de conferência.
+        foreach (var g in view.GetVisualDescendants().OfType<Grid>().Where(g => g.Classes.Contains("acts")).ToList())
+            g.Classes.Remove("acts");
+        Dispatcher.UIThread.RunJobs();
+        janela.UpdateLayout();
+        var textos = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+        Assert.Contains("Trocar capa", textos);
+        Assert.Contains("Atualizar capa", textos);
+        var (bmp, _) = MachineArtTests.Renderizar(janela, 1920, 1040);
+        MachineArtTests.Salvar(bmp, "jogos-biblioteca-capas-geradas");
+        bmp.Dispose();
+        janela.Close();
+        Dispatcher.UIThread.RunJobs();
     }), TestContext.Current.CancellationToken);
 }
