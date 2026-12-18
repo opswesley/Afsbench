@@ -14,7 +14,7 @@ public static class AiProviders
     public static readonly IReadOnlyList<AiProvider> All =
     [
         new("gemini", "Google Gemini (recomendado)", AiApiKind.Gemini, "https://generativelanguage.googleapis.com/v1beta",
-            "gemini-2.5-flash", true, "https://aistudio.google.com/apikey", "Plano grátis com limite por dia."),
+            "gemini-3.5-flash-lite", true, "https://aistudio.google.com/apikey", "Plano grátis com limite por dia."),
         new("groq", "Groq", AiApiKind.OpenAiCompatible, "https://api.groq.com/openai/v1",
             "llama-3.3-70b-versatile", true, "https://console.groq.com/keys", "Plano grátis, bem rápido, com limite de uso."),
         new("openrouter", "OpenRouter", AiApiKind.OpenAiCompatible, "https://openrouter.ai/api/v1",
