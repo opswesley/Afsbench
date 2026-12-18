@@ -168,32 +168,10 @@ public sealed record ReportGameChoice(string? Exe, string Label)
     public override string ToString() => Label;
 }
 
-public sealed partial class SessionRow : ArtRow
+public sealed class SessionRow : ArtRow
 {
-    /// <summary>A partida guardada (para a análise com IA).</summary>
-    public GameSessionRecord? Record { get; init; }
-
-    /// <summary>Quem faz a análise (a tela de jogos); null = sem IA.</summary>
-    public Func<SessionRow, Task>? AnalyzeFunc { get; init; }
-
-    /// <summary>A IA está ligada nos Ajustes (o botão só aparece assim).</summary>
-    [ObservableProperty] public partial bool AiEnabled { get; set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAiText))]
-    public partial string? AiText { get; set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasAiError))]
-    public partial string? AiError { get; set; }
-
-    [ObservableProperty] public partial bool AiBusy { get; set; }
-
-    public bool HasAiText => !string.IsNullOrEmpty(AiText);
-    public bool HasAiError => !string.IsNullOrEmpty(AiError);
-
-    [RelayCommand]
-    private Task Analyze() => AnalyzeFunc?.Invoke(this) ?? Task.CompletedTask;
+    /// <summary>Botão e resposta da IA desta partida (null = sem IA, nos testes).</summary>
+    public AiExplainState? Ai { get; init; }
 
     public SessionRow(string date, string game, string duration, string resolution, string min, string average,
         string max, string low, string hardware, string bottlenecks = "", GameInfo? info = null)
@@ -281,27 +259,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             return;
         var on = Ai?.Enabled ?? false;
         foreach (var s in Sessions)
-            s.AiEnabled = on;
-    }
-
-    private async Task AnalyzeSessionAsync(SessionRow row)
-    {
-        if (Ai is null || row.Record is null || row.AiBusy)
-            return;
-        row.AiBusy = true;
-        row.AiError = null;
-        try
-        {
-            var reply = await Ai.AnalyzeAsync(row.Record, row.Game);
-            if (reply.Ok)
-                row.AiText = reply.Text;
-            else
-                row.AiError = reply.Error;
-        }
-        finally
-        {
-            row.AiBusy = false;
-        }
+            if (s.Ai is { } ai)
+                ai.Enabled = on;
     }
 
     [ObservableProperty] public partial string? FullscreenWarning { get; private set; }
@@ -986,7 +945,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         return (SessionRow)Wire(new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), NameOf(r.Game),
             d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
             Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
-            string.Join(" · ", r.Bottlenecks ?? []), r.Game) { Record = r, AnalyzeFunc = AnalyzeSessionAsync, AiEnabled = Ai?.Enabled ?? false });
+            string.Join(" · ", r.Bottlenecks ?? []), r.Game) { Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeAsync(r, NameOf(r.Game)), "Explicar esta partida com IA") { Enabled = svc.Enabled } : null });
     }
 
     private CaptureRow ToRow(CaptureRecord r)

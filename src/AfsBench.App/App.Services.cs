@@ -59,6 +59,14 @@ public partial class App
 
     // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os
     // endereços fixos do SocialLinks passam; o endereço vai como um argumento só, sem montar linha de comando.
+    /// <summary>"Ligar Modo leve" pedido pela IA e clicado pela pessoa: grava e aplica na hora.</summary>
+    private string EnableLightModeFromAi()
+    {
+        settingsStore.Save(settingsStore.Load() with { LightMode = true });
+        AfsBench.App.Theme.LightMode.Apply(true);
+        return "Pronto, liguei o Modo leve. Para desligar: Configurações > Geral > Modo leve.";
+    }
+
     /// <summary>Abre só a página de pegar a chave de um dos provedores de IA da lista.</summary>
     private void OpenAiHelpUrl(Uri url)
     {

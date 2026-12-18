@@ -17,7 +17,7 @@ public sealed partial class ShellViewModel : ObservableObject
         BenchmarksViewModel? benchmarks = null, OptimizationViewModel? optimization = null, OverviewViewModel? overview = null,
         GpuViewModel? gpu = null, NetworkViewModel? network = null, BatteryViewModel? battery = null, AppsViewModel? apps = null,
         LibraryViewModel? library = null, CompareViewModel? compare = null, EstimateViewModel? estimate = null, DriversViewModel? drivers = null,
-        OcGuideViewModel? ocGuide = null)
+        OcGuideViewModel? ocGuide = null, AssistantViewModel? assistant = null)
     {
         this.pawnIo = pawnIo;
         this.games = games;
@@ -42,6 +42,7 @@ public sealed partial class ShellViewModel : ObservableObject
             // Agora, Overlay e Histórico são partes da mesma tela de jogos.
             new("Jogos", "gamepad", Tabs(("Agora", games, "agora"), ("Overlay", games, "overlay"), ("Histórico", games, "historico"),
                 ("Biblioteca", library, null), ("FPS esperado", estimate, null), ("Modo RAM", games?.RamMode is null ? null : games, "ram"))),
+            new("Assistente", "bolt", Tabs(("Assistente", assistant, null))),
             new("Ferramentas", "wrench", Tabs(("Otimização", optimization, null), ("Rede", network, null), ("Programas", apps, null),
                 ("Drivers", drivers, null), ("Overclock na BIOS", ocGuide, null))),
         };
@@ -290,8 +291,39 @@ public sealed partial class ShellViewModel : ObservableObject
         (value.Page as GpuViewModel)?.Tuning?.Refresh();
         (value.Page as OcGuideViewModel)?.Refresh();
         (value.Page as BenchmarksViewModel)?.RefreshParts();
+        (value.Page as BenchmarksViewModel)?.RefreshAi();
+        (value.Page as AssistantViewModel)?.Refresh();
         if (value.Page is DriversViewModel d)
             _ = d.LoadAsync();
+    }
+
+    /// <summary>Liga o Modo leve (montado no App). Devolve o texto para o chat.</summary>
+    public Func<string>? EnableLightMode { get; init; }
+
+    private static readonly Dictionary<string, (string Area, string Tab)> AiGoTo = new()
+    {
+        ["abrir_hardware"] = ("Hardware", "Peças"), ["abrir_sensores"] = ("Hardware", "Sensores"),
+        ["abrir_testes"] = ("Testes", "Ao vivo"), ["abrir_benchmarks"] = ("Benchmarks", "Benchmarks"),
+        ["abrir_resultados"] = ("Benchmarks", "Resultados"), ["abrir_jogos"] = ("Jogos", "Agora"),
+        ["abrir_historico_jogos"] = ("Jogos", "Histórico"), ["abrir_overlay"] = ("Jogos", "Overlay"),
+        ["abrir_fps_esperado"] = ("Jogos", "FPS esperado"), ["abrir_otimizacao"] = ("Ferramentas", "Otimização"),
+    };
+
+    /// <summary>
+    /// Faz uma ação que a IA sugeriu e a pessoa clicou. Só abre telas (e liga o Modo leve): nada que mexa no Windows.
+    /// Devolve um texto curto para o chat, ou null quando só abriu a tela.
+    /// </summary>
+    public string? RunAiAction(AfsBench.Core.Ai.AiAction action)
+    {
+        if (action.Id == "ligar_modo_leve")
+            return EnableLightMode?.Invoke() ?? "Não consegui ligar o Modo leve agora.";
+        if (!AiGoTo.TryGetValue(action.Id, out var to))
+            return null;
+        if (Areas.FirstOrDefault(a => a.Title == to.Area) is not { } area || area.Tabs.FirstOrDefault(t => t.Title == to.Tab) is not { } tab)
+            return "Essa tela não está disponível neste PC.";
+        SelectedArea = area;
+        SelectedTab = tab;
+        return null;
     }
 
     /// <summary>Abre a área e a aba de uma página (arrastar um arquivo para a janela, por exemplo).</summary>

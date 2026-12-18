@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.AiExplainBlock"
+             x:DataType="vm:AiExplainState">
+  <!-- Botão "Explicar com IA" de uma linha (partida ou benchmark). Só aparece com a IA ligada nos Ajustes. -->
+  <StackPanel Spacing="6" IsVisible="{Binding Enabled, FallbackValue=False}">
+    <StackPanel Orientation="Horizontal" Spacing="10">
+      <Button Classes="ghost" Command="{Binding AnalyzeCommand}" IsEnabled="{Binding NotBusy}"
+              ToolTip.Tip="Manda só os números desta linha (sem nada pessoal) para a IA que você escolheu nos Ajustes">
+        <TextBlock Text="{Binding ButtonText}" />
+      </Button>
+      <TextBlock Classes="small" Text="Analisando..." VerticalAlignment="Center" IsVisible="{Binding Busy}" />
+    </StackPanel>
+    <TextBlock Classes="small" Text="{Binding Error}" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
+    <StackPanel Spacing="3" IsVisible="{Binding HasText}">
+      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+      <TextBlock Classes="small" Text="Feito por IA, pode errar. Confira antes de mexer em algo." />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

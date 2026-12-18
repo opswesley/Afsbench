@@ -221,6 +221,18 @@ public sealed partial class BenchmarksViewModel : ObservableObject
 
     public ObservableCollection<BenchmarkHistoryRow> History { get; } = [];
 
+    /// <summary>Assistente de IA (opcional); null = sem IA (testes).</summary>
+    public AfsBench.Core.Ai.AiService? Ai { get; init; }
+
+    /// <summary>Liga ou desliga o botão de IA nos resultados conforme os Ajustes de agora.</summary>
+    public void RefreshAi()
+    {
+        var on = Ai?.Enabled ?? false;
+        foreach (var row in History)
+            if (row.Ai is { } ai)
+                ai.Enabled = on;
+    }
+
     [ObservableProperty] public partial BenchmarkRow Selected { get; private set; }
     [ObservableProperty] public partial bool IsRunning { get; private set; }
 

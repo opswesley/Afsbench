@@ -224,6 +224,15 @@ public sealed partial class BenchmarkHistoryRow(BenchmarkResult result, Benchmar
             Result.CpuMaxC is { } cpu ? $"CPU até {Units.Format(cpu, "°C")}" : null,
             Result.GpuMaxC is { } gpu && Result.Gpu is not null ? $"GPU até {Units.Format(gpu, "°C")}" : null,
         }.Where(x => x is not null));
+    /// <summary>Avisos por regra: o que pode ter atrapalhado a nota (calor, variação, parada por segurança).</summary>
+    public IReadOnlyList<string> Hints { get; init; } = [];
+    public bool HasHints => Hints.Count > 0;
+    public string HintsLine => "Atenção: " + string.Join(" ", Hints);
+    public string HintsText => string.Join("\n", Hints.Select(h => "• " + h));
+
+    /// <summary>Botão e resposta da IA deste resultado (null = sem IA).</summary>
+    public AiExplainState? Ai { get; init; }
+
     public string? ChangeText => comparison?.Text;
     public string? ChangeKind => comparison?.Change.ToString();
 

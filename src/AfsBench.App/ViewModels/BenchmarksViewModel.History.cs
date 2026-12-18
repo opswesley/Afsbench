@@ -123,7 +123,15 @@ public sealed partial class BenchmarksViewModel
         History.Clear();
         var mine = history.Where(h => h.TestId == Selected.Test.Id && OnShownDrive(h)).OrderByDescending(h => h.StartedAt).ToList();
         foreach (var r in mine)
-            History.Add(new BenchmarkHistoryRow(r, BenchmarkComparison.Of(r, mine), SaveNote));
+        {
+            var hints = BenchmarkHints.For(r, mine);
+            var test = Selected.Test.Name;
+            History.Add(new BenchmarkHistoryRow(r, BenchmarkComparison.Of(r, mine), SaveNote)
+            {
+                Hints = hints,
+                Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeBenchmarkAsync(r, hints, test)) { Enabled = svc.Enabled } : null,
+            });
+        }
 
         var scored = mine.Where(h => h.Score is not null).OrderBy(h => h.StartedAt).Select(h => h.Score!.Value).ToList();
         ChartLowerIsBetter = Selected.Test.LowerIsBetter;

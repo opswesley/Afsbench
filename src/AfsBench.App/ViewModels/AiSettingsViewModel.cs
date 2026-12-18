@@ -48,6 +48,8 @@ public sealed partial class AiSettingsViewModel : ObservableObject
                 return;
             SetProperty(ref selectedProvider, value);
             OnPropertyChanged(nameof(NeedsKey));
+            OnPropertyChanged(nameof(ShowKeyBox));
+            OnPropertyChanged(nameof(ShowKeyMask));
             OnPropertyChanged(nameof(ProviderNote));
             OnPropertyChanged(nameof(ModelPlaceholder));
             Status = null;
@@ -62,7 +64,20 @@ public sealed partial class AiSettingsViewModel : ObservableObject
 
     [ObservableProperty] public partial string Model { get; set; } = "";
     [ObservableProperty] public partial string KeyText { get; set; } = "";
-    [ObservableProperty] public partial bool HasSavedKey { get; set; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowKeyBox), nameof(ShowKeyMask))]
+    public partial bool HasSavedKey { get; set; }
+
+    /// <summary>Trocando a chave salva: a caixa de colar volta.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowKeyBox), nameof(ShowKeyMask))]
+    public partial bool EditingKey { get; set; }
+
+    /// <summary>Só visual: sempre os mesmos pontinhos, para não mostrar nem o tamanho da chave.</summary>
+    public const string KeyMask = "••••••••••••••••••••••••";
+
+    public bool ShowKeyBox => NeedsKey && (!HasSavedKey || EditingKey);
+    public bool ShowKeyMask => NeedsKey && HasSavedKey && !EditingKey;
     [ObservableProperty] public partial string? Status { get; set; }
     [ObservableProperty] public partial bool Busy { get; set; }
 
@@ -101,8 +116,12 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         save(s with { Ai = s.Ai with { ProtectedKey = protector.Protect(KeyText.Trim()) } });
         KeyText = "";
         HasSavedKey = true;
+        EditingKey = false;
         Status = "Chave salva neste PC, protegida pelo Windows.";
     }
+
+    [RelayCommand]
+    private void ChangeKey() => EditingKey = true;
 
     [RelayCommand]
     private void RemoveKey()
@@ -110,6 +129,7 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         var s = load();
         save(s with { Ai = s.Ai with { ProtectedKey = "" } });
         HasSavedKey = false;
+        EditingKey = false;
         Status = "Chave apagada deste PC.";
     }
 

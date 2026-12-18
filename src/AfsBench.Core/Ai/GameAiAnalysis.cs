@@ -8,11 +8,7 @@ namespace AfsBench.Core.Ai;
 /// <summary>Monta o texto que vai para a IA a partir de uma partida. Só números e nomes de peças: nada do usuário.</summary>
 public static class GameAiAnalysis
 {
-    public const string System =
-        "Você é o assistente de um programa de monitoramento de PC para jogos. Responda em português do Brasil, simples, " +
-        "para quem não é técnico, em no máximo 7 linhas. Use SOMENTE os dados enviados e não invente números. " +
-        "Diga o que provavelmente limitou o desempenho e dê 2 ou 3 sugestões práticas e seguras (configurações do jogo, " +
-        "limpeza, temperatura). Se os dados forem insuficientes, diga isso. Não use travessão e não se apresente.";
+    public const string System = AiPersona.Analysis;
 
     /// <summary>Resumo da partida em texto. Fica fora o caminho do .exe, o id e qualquer dado pessoal.</summary>
     public static string BuildPrompt(GameSessionRecord r, string displayName)
@@ -56,11 +52,28 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
     public Task<AiReply> AnalyzeAsync(GameSessionRecord r, string displayName, CancellationToken ct = default) =>
         AskAsync(GameAiAnalysis.System, GameAiAnalysis.BuildPrompt(r, displayName), ct);
 
+    public Task<AiReply> AnalyzeBenchmarkAsync(AfsBench.Core.Benchmarks.BenchmarkResult r, IReadOnlyList<string> hints, string testName, CancellationToken ct = default) =>
+        AskAsync(AiPersona.Analysis, AfsBench.Core.Benchmarks.BenchmarkHints.BuildPrompt(r, hints, testName), ct);
+
+    /// <summary>Conversa: contexto do PC + últimas falas + a pergunta. Só texto; a resposta pode trazer [[acao:id]] (ver <see cref="AiActions"/>).</summary>
+    public Task<AiReply> ChatAsync(IReadOnlyList<(bool FromUser, string Text)> history, string question, string context, CancellationToken ct = default)
+    {
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Dados do PC e do uso (use só isto):");
+        sb.AppendLine(context);
+        sb.AppendLine();
+        sb.AppendLine("Conversa até agora:");
+        foreach (var (fromUser, text) in history.TakeLast(6))
+            sb.AppendLine((fromUser ? "Pessoa: " : "AfsBench: ") + (text.Length > 600 ? text[..600] : text));
+        sb.AppendLine("Pessoa: " + (question.Length > 600 ? question[..600] : question));
+        return AskAsync(AiPersona.Chat + AiActions.Catalog, sb.ToString(), ct);
+    }
+
     /// <summary>Botão "Testar conexão": uma pergunta curta e barata.</summary>
     public Task<AiReply> TestAsync(CancellationToken ct = default) =>
         AskAsync("Responda em português, em uma frase curta.", "Diga apenas: conexão funcionando.", ct);
 
-    private Task<AiReply> AskAsync(string system, string user, CancellationToken ct)
+    public Task<AiReply> AskAsync(string system, string user, CancellationToken ct)
     {
         var ai = load().Ai;
         var provider = ai.Provider;

@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Views.AssistantView"
+             x:DataType="vm:AssistantViewModel"
+             FontFamily="{DynamicResource Afs.Font}" FontSize="13">
+  <!-- Conversa simples com o AfsBench (IA opcional). Só texto; as ações sugeridas viram botões que a pessoa clica. -->
+  <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="10" Margin="0,4,0,0" MaxWidth="900" HorizontalAlignment="Stretch">
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="h4" Text="Assistente" />
+        <TextBlock Classes="small" TextWrapping="Wrap"
+                   Text="Eu respondo com o que medi neste PC. Vai só o resumo das peças e dos resultados, nada pessoal. Posso errar." />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding NewChatCommand}" VerticalAlignment="Top"><TextBlock Text="Nova conversa" /></Button>
+    </Grid>
+
+    <Border Grid.Row="1" Classes="card" Padding="14" IsVisible="{Binding Disabled}">
+      <TextBlock TextWrapping="Wrap" Text="A IA está desligada. Ligue em Configurações > Geral > Assistente de IA e cole a chave grátis do provedor que escolher." />
+    </Border>
+
+    <ScrollViewer Grid.Row="1" IsVisible="{Binding Enabled}" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl ItemsSource="{Binding Messages}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ChatMessage">
+            <StackPanel Spacing="4" Margin="0,0,12,12">
+              <TextBlock Classes="small" Text="{Binding Who}" FontWeight="SemiBold" />
+              <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Actions}" IsVisible="{Binding HasActions}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ChatActionRow">
+                    <Button Classes="ghost" Margin="0,0,8,0" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
+                      <TextBlock Text="{Binding Label}" />
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <TextBlock Grid.Row="2" Classes="small" Text="{Binding Notice}" TextWrapping="Wrap" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding Enabled}">
+      <TextBox Text="{Binding Input, Mode=TwoWay}" PlaceholderText="Pergunte algo, ex.: por que meu FPS caiu?" MaxLength="500" AcceptsReturn="False">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <Button Grid.Column="1" Classes="ghost" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
+    </Grid>
+  </Grid>
+</UserControl>

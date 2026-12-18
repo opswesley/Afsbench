@@ -171,6 +171,7 @@ public partial class App
             () => tests.GpuProtected, () => runner.IsRunning || memory?.IsChecking == true || memory?.IsMeasuring == true, Post)
         {
             Stability = stabilityRunner,
+            Ai = aiService,
             StabilityOptions = () => new RunOptions(GpuProtected: tests.GpuProtected, GpuAdapterName: GpuTarget.Pick(hardware.Inventory)?.Name, ThermalProtection: settingsStore.Load().ThermalProtection),
             MemoryCheck = (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct),
             SaveMemoryCheck = memoryChecks.Save,
@@ -594,10 +595,15 @@ public partial class App
     /// <summary>A tela principal (shell) com tudo o que foi criado antes.</summary>
     private void CreateShell()
     {
+        assistantVm = new AssistantViewModel(aiService, () => AfsBench.Core.Ai.AiContext.Build(
+            hardware.Inventory ?? new InventoryStore(paths).Load(), gameStore.LoadSessions().OrderByDescending(s => s.EndedAt).FirstOrDefault(), null,
+            new BenchmarkStore(paths).LoadAll()), a => shell.RunAiAction(a));
         shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarks, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
             estimate, new DriversViewModel(),
-            new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery))
+            new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery),
+            assistantVm)
         {
+            EnableLightMode = EnableLightModeFromAi,
             MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                 hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                 [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
