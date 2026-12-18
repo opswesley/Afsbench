@@ -1,11 +1,42 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.CartaoResultadoView" x:DataType="vm:OverlayViewModel">
-  <!-- Cartão de resultado (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="CARTÃO DE RESULTADO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             x:Class="AfsBench.App.Overlay.Styles.CartaoResultadoView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TC3. Cartão de resultado: cartão claro, FPS enorme no centro, quatro números, etiqueta de configuração e hardware em linhas -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="0.6" /><Setter Property="Foreground" Value="#5D6B7A" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="Grid.Column" Value="1" /><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#1D2A38" /><Setter Property="Margin" Value="8,0,0,0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.lk"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="0.6" /><Setter Property="Foreground" Value="#6B7886" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.lv"><Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#1D2A38" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.ln"><Setter Property="BorderBrush" Value="#1F1D2A38" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Padding" Value="0,2" /></Style>
+  </UserControl.Styles>
+  <Border Width="400" Background="#EBF8F6F0" CornerRadius="16" Padding="16,10,16,12" BoxShadow="0 12 34 0 #73000000">
+    <StackPanel>
+      <Grid Name="Cabecalho" ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Name="GameName" Classes="k" FontWeight="ExtraBold" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" />
+        <TextBlock Name="Rec" Grid.Column="1" Margin="12,0,0,0" Classes="k" Foreground="#D9480F" />
+        <TextBlock Name="Logo" Grid.Column="2" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="#E8590C" VerticalAlignment="Center" Text="AFS BENCH" />
+      </Grid>
+      <Border Margin="0,4,0,8" Padding="0,0,0,6" BorderBrush="#1D2A38" BorderThickness="0,0,0,3">
+        <StackPanel>
+          <TextBlock FontSize="92" FontWeight="Black" LetterSpacing="-2" Foreground="#E8590C" HorizontalAlignment="Center" Text="{Binding Fps}" />
+          <TextBlock Classes="k" FontSize="14" LetterSpacing="4" HorizontalAlignment="Center" Margin="0,-14,0,0" Text="FPS" />
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="*,*,*,*" Margin="0,0,0,8">
+        <StackPanel><TextBlock Classes="lk" Text="MÍN" /><TextBlock Classes="lv" Text="{Binding Min}" /></StackPanel>
+        <StackPanel Grid.Column="1"><TextBlock Classes="lk" Text="MÁX" /><TextBlock Classes="lv" Text="{Binding Max}" /></StackPanel>
+        <StackPanel Grid.Column="2"><TextBlock Classes="lk" Text="1% LOW" /><TextBlock Classes="lv" Text="{Binding Low}" /></StackPanel>
+        <StackPanel Grid.Column="3"><TextBlock Classes="lk" Text="0,1%" /><TextBlock Classes="lv" Text="{Binding PointOneLow}" /></StackPanel>
+      </Grid>
+      <Border Name="Rodape" Background="#1D2A38" CornerRadius="6" Padding="8,5" Margin="0,0,0,8">
+        <TextBlock Name="RodapeTxt" FontSize="14" FontWeight="Bold" Foreground="#FFFFFF" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      </Border>
+      <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="QUADRO" /><TextBlock Classes="v" Text="{Binding FrameTime}" /></Grid></Border>
+      <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="GPU" /><TextBlock Name="GpuTxt" Classes="v" /></Grid></Border>
+      <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="VRAM" /><TextBlock Name="VramTxt" Classes="v" /></Grid></Border>
+      <Border Classes="ln"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CPU" /><TextBlock Name="CpuTxt" Classes="v" /></Grid></Border>
+      <Border Classes="ln" BorderThickness="0"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="RAM" /><TextBlock Name="RamTxt" Classes="v" /></Grid></Border>
     </StackPanel>
   </Border>
 </UserControl>

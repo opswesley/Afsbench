@@ -1,11 +1,48 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.FichaTecnicaView" x:DataType="vm:OverlayViewModel">
-  <!-- Ficha técnica (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="FICHA TÉCNICA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             x:Class="AfsBench.App.Overlay.Styles.FichaTecnicaView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TC1. Ficha técnica: identificação em cima (resolução, Hz, configuração), FPS com tempo de quadro e fileira de cinco números -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="1.2" /><Setter Property="Foreground" Value="#A9A6D6" /></Style>
+    <Style Selector="TextBlock.id"><Setter Property="FontSize" Value="17" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /></Style>
+    <Style Selector="TextBlock.lk"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="0.8" /><Setter Property="Foreground" Value="#A9A6D6" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.lv"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="HorizontalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border Width="420" Background="#E0121026" BorderBrush="#2EFFFFFF" BorderThickness="1" CornerRadius="10" ClipToBounds="True" BoxShadow="0 10 28 0 #66000000">
+    <StackPanel>
+      <Grid Name="Cabecalho" ColumnDefinitions="*,Auto,Auto" Margin="12,9,12,0">
+        <TextBlock Name="GameName" Classes="k" Foreground="#C9C6F0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" />
+        <TextBlock Name="Rec" Grid.Column="1" Margin="12,0,0,0" Classes="k" Foreground="#FF6B6B" VerticalAlignment="Center" />
+        <TextBlock Name="Logo" Grid.Column="2" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" Text="AFS BENCH" />
+      </Grid>
+      <!-- Identificação: cada linha some sozinha quando não há dado -->
+      <StackPanel Name="Ident" Margin="12,8,12,8" Spacing="3">
+        <Grid Name="LinhaRes" ColumnDefinitions="120,*"><TextBlock Classes="k" VerticalAlignment="Center" Text="RESOLUÇÃO" /><TextBlock Name="ResTxt" Grid.Column="1" Classes="id" /></Grid>
+        <Grid Name="LinhaHz" ColumnDefinitions="120,*"><TextBlock Classes="k" VerticalAlignment="Center" Text="TAXA" /><TextBlock Name="HzTxt" Grid.Column="1" Classes="id" /></Grid>
+        <Border Name="LinhaConfig" Margin="0,3,0,0" Padding="9,4" Background="#29FFC14D" BorderBrush="#FFC14D" BorderThickness="3,0,0,0">
+          <TextBlock Name="Config" FontSize="15" FontWeight="Bold" Foreground="#FFE2A6" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="{Binding GraphicsNote}" />
+        </Border>
+      </StackPanel>
+      <Border BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0" Padding="12,6,12,6">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Spacing="6">
+            <TextBlock FontSize="52" FontWeight="ExtraBold" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+            <TextBlock Classes="k" VerticalAlignment="Bottom" Margin="0,0,0,10" Text="FPS" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Classes="k" HorizontalAlignment="Right" FontSize="12" Text="TEMPO DE QUADRO" />
+            <TextBlock FontSize="24" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Right" Text="{Binding FrameTime}" />
+          </StackPanel>
+        </Grid>
+      </Border>
+      <Grid ColumnDefinitions="*,*,*,*,*" Background="#47000000" Margin="0" Height="62">
+        <StackPanel VerticalAlignment="Center"><TextBlock Classes="lk" Text="MÍN" /><TextBlock Classes="lv" Text="{Binding Min}" /></StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="lk" Text="MÉD" /><TextBlock Classes="lv" Text="{Binding Average}" /></StackPanel>
+        <StackPanel Grid.Column="2" VerticalAlignment="Center"><TextBlock Classes="lk" Text="MÁX" /><TextBlock Classes="lv" Text="{Binding Max}" /></StackPanel>
+        <StackPanel Grid.Column="3" VerticalAlignment="Center"><TextBlock Classes="lk" Text="1% LOW" /><TextBlock Classes="lv" Text="{Binding Low}" /></StackPanel>
+        <StackPanel Grid.Column="4" VerticalAlignment="Center"><TextBlock Classes="lk" Text="0,1% LOW" /><TextBlock Classes="lv" Text="{Binding PointOneLow}" /></StackPanel>
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>

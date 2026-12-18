@@ -1,11 +1,53 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.GraficoNumerosView" x:DataType="vm:OverlayViewModel">
-  <!-- Gráfico e números (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="GRÁFICO E NÚMEROS" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.GraficoNumerosView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TC5. Gráfico e números: gráfico do tempo de quadro à esquerda, duas colunas de números à direita, configuração embaixo -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="0.5" /><Setter Property="Foreground" Value="#C9A9BD" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="Grid.Column" Value="1" /><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="Margin" Value="8,0,0,0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.r"><Setter Property="BorderBrush" Value="#12FFFFFF" /><Setter Property="BorderThickness" Value="0,0,0,1" /><Setter Property="Padding" Value="0,2" /></Style>
+  </UserControl.Styles>
+  <Border Width="580" Background="#E60E0C18" BorderBrush="#4DFF8CC8" BorderThickness="1" CornerRadius="10" Padding="14,9,14,10" BoxShadow="0 10 28 0 #66000000">
+    <StackPanel>
+      <Grid Name="Cabecalho" ColumnDefinitions="*,Auto,Auto">
+        <TextBlock Name="GameName" Classes="k" Foreground="#FFD0EA" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" />
+        <TextBlock Name="Rec" Grid.Column="1" Margin="12,0,0,0" Classes="k" Foreground="#FF6B6B" />
+        <TextBlock Name="Logo" Grid.Column="2" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" Text="AFS BENCH" />
+      </Grid>
+      <Grid ColumnDefinitions="232,*" ColumnSpacing="14" Margin="0,6,0,0">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Foreground="#FFB3DC" LetterSpacing="1" Text="TEMPO DE QUADRO" /><TextBlock Grid.Column="1" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" Text="{Binding FrameTime}" /></Grid>
+          <Border Width="232" Height="102" Margin="0,3,0,0" Background="#59000000" CornerRadius="5" ClipToBounds="True">
+            <l:TecBGrafico Width="232" Height="102" Cor="#FF8CC8" Valores="{Binding FrameTimes}" />
+          </Border>
+        </StackPanel>
+        <Grid Grid.Column="1" ColumnDefinitions="*,*" ColumnSpacing="14">
+          <StackPanel>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="FPS" /><TextBlock Classes="v" FontSize="19" Foreground="{Binding Accent}" Text="{Binding Fps}" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÍN" /><TextBlock Classes="v" Text="{Binding Min}" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÉD" /><TextBlock Classes="v" Text="{Binding Average}" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÁX" /><TextBlock Classes="v" Text="{Binding Max}" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Classes="v" Text="{Binding Low}" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Classes="v" Text="{Binding PointOneLow}" /></Grid></Border>
+          </StackPanel>
+          <StackPanel Grid.Column="1">
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="GPU °C" /><TextBlock Name="GpuTempTxt" Classes="v" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="GPU USO" /><TextBlock Name="GpuLoadTxt" Classes="v" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="GPU W" /><TextBlock Name="PowerTxt" Classes="v" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="GPU MHz" /><TextBlock Name="GpuClockTxt" Classes="v" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="VRAM GB" /><TextBlock Name="VramTxt" Classes="v" /></Grid></Border>
+            <Border Classes="r"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CPU °C · %" /><TextBlock Name="CpuTxt" Classes="v" /></Grid></Border>
+          </StackPanel>
+        </Grid>
+      </Grid>
+      <!-- Rodapé: resolução à esquerda e configuração à direita, cada um some sozinho -->
+      <Border Name="Rodape" Margin="0,7,0,0" Padding="0,5,0,0" BorderBrush="#4DFF8CC8" BorderThickness="0,1,0,0">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+          <TextBlock Name="RodapeTxt" FontSize="14" FontWeight="Bold" Foreground="#FFD0EA" />
+          <TextBlock Name="Config" Grid.Column="1" FontSize="14" FontWeight="Bold" Foreground="#FFD0EA" TextAlignment="Right" TextTrimming="CharacterEllipsis" Text="{Binding GraphicsNote}" />
+        </Grid>
+      </Border>
     </StackPanel>
   </Border>
 </UserControl>
