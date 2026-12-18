@@ -292,16 +292,12 @@
               <Grid RowDefinitions="Auto,*">
                 <!-- Barra de cima: segurar e arrastar move o balão -->
                 <Border Name="BubbleHandle" Background="{DynamicResource Afs.Field}" CornerRadius="18,18,0,0" Padding="14,6,8,6" Cursor="SizeAll">
-                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                     <Path Data="{StaticResource Icon.assistente}" Width="18" Height="18" Stretch="Uniform" Stroke="{DynamicResource Afs.AccentA}"
                           StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" IsHitTestVisible="False" />
                     <TextBlock Grid.Column="1" Text="Assistente (experimental)" FontWeight="SemiBold" VerticalAlignment="Center" IsHitTestVisible="False" />
-                    <Button Grid.Column="2" Classes="ghost" Padding="8,6" Command="{Binding ToggleBubbleCommand}" ToolTip.Tip="Minimizar para o ícone">
-                      <Path Data="M5 12h14" Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource Afs.Text}"
-                            StrokeThickness="2" StrokeLineCap="Round" />
-                    </Button>
-                    <Button Grid.Column="3" Classes="ghost" Padding="8,6" Command="{Binding CloseBubbleCommand}"
-                            ToolTip.Tip="Fechar o assistente (volta ao desligar e ligar a IA em Configurações, ou ao abrir o programa)">
+                    <Button Grid.Column="2" Classes="ghost" Padding="8,6" Command="{Binding ToggleBubbleCommand}"
+                            ToolTip.Tip="Minimizar (vira só o ícone)">
                       <Path Data="{StaticResource Icon.x}" Width="14" Height="14" Stretch="Uniform" Stroke="{DynamicResource Afs.Text}"
                             StrokeThickness="2" StrokeLineCap="Round" />
                     </Button>
