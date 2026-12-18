@@ -14,7 +14,7 @@
     </Border>
 
     <ScrollViewer Grid.Row="1" IsVisible="{Binding Enabled}" HorizontalScrollBarVisibility="Disabled">
-      <ItemsControl ItemsSource="{Binding Messages}">
+      <ItemsControl ItemsSource="{Binding Messages}" Margin="0,0,16,0">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:ChatMessage">
             <Grid HorizontalAlignment="{Binding Side}" Margin="0,0,0,10" MaxWidth="290">
@@ -30,7 +30,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ChatActionRow">
-                    <Button Classes="ghost" Margin="0,0,8,0" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
+                    <Button Classes="rprimary" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
                       <TextBlock Text="{Binding Label}" />
                     </Button>
                   </DataTemplate>
@@ -51,7 +51,7 @@
           <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
-      <Button Grid.Column="1" Classes="ghost" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
+      <Button Grid.Column="1" Classes="rprimary" Padding="16,9" CornerRadius="18" Cursor="Hand" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
     </Grid>
   </Grid>
 </UserControl>
