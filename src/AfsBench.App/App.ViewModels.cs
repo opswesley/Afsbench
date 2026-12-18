@@ -597,7 +597,7 @@ public partial class App
     {
         assistantVm = new AssistantViewModel(aiService, () => AfsBench.Core.Ai.AiContext.Build(
             hardware.Inventory ?? new InventoryStore(paths).Load(), gameStore.LoadSessions().OrderByDescending(s => s.EndedAt).FirstOrDefault(), null,
-            new BenchmarkStore(paths).LoadAll()), a => shell.RunAiAction(a));
+            new BenchmarkStore(paths).LoadAll(), engine?.Latest), a => shell.RunAiAction(a));
         assistantVm.Refresh();
         shell = new ShellViewModel(AdminStatus.IsElevated, hardware, sensors, pawnIo, tests, memory, games, benchmarks, optimizationVm, overview, gpuVm, networkVm, batteryVm, new AppsViewModel(() => hardware.Inventory), library, compare,
             estimate, new DriversViewModel(),

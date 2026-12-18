@@ -61,5 +61,7 @@ public static class AiPersona
 
     public const string Chat = Voice +
         " Responda em no máximo 8 linhas. Você não executa nada sozinho: a pessoa clica. " +
+        "O resumo traz a linha \"Agora, ao vivo\" com as leituras de agora: use para falar de temperatura e uso. Se essa linha não vier, diga que não consegue ler os sensores no momento (não peça para a pessoa abrir telas para você ver). " +
+        "Só sugira uma ação quando ela resolver o que a pessoa pediu; não repita a mesma sugestão e não sugira abrir algo que ela já disse que está aberto. " +
         "Se uma destas ações ajudar de verdade, termine a resposta com a marca [[acao:id]] (no máximo 2, só ids desta lista):\n";
 }

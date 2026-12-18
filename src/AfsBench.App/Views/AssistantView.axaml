@@ -7,10 +7,11 @@
   <UserControl.Styles>
     <!-- Passar o mouse pinta o botão inteiro com a cor de destaque (a borda não some) -->
     <Style Selector="Button.chatbtn:pointerover /template/ ContentPresenter, Button.chatbtn:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource Afs.AccentA}" />
+      <Setter Property="Background" Value="{DynamicResource Afs.Field}" />
       <Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" />
-      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Foreground" Value="{DynamicResource Afs.Text}" />
     </Style>
+    <Style Selector="Button.chatbtn:pointerover Border.tint, Button.chatbtn:pressed Border.tint"><Setter Property="Opacity" Value="0.3" /></Style>
     <Style Selector="Button.chatbtn:pointerover"><Setter Property="Opacity" Value="1" /></Style>
   </UserControl.Styles>
   <!-- Conversa simples com o AfsBench (IA opcional). Só texto; as ações sugeridas viram botões que a pessoa clica. -->
@@ -40,7 +41,10 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:ChatActionRow">
                     <Button Classes="soft chatbtn" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="14,6" CornerRadius="16" FontSize="12" Margin="0,4,8,0" Cursor="Hand" Command="{Binding RunCommand}" ToolTip.Tip="{Binding Help}">
-                      <TextBlock Text="{Binding Label}" />
+                      <Panel>
+                        <Border Classes="tint" Background="{DynamicResource Afs.AccentA}" Opacity="0" CornerRadius="16" Margin="-14,-6" IsHitTestVisible="False" />
+                        <TextBlock Text="{Binding Label}" />
+                      </Panel>
                     </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -60,7 +64,7 @@
           <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
         </TextBox.KeyBindings>
       </TextBox>
-      <Button Grid.Column="1" Classes="soft chatbtn" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="16,9" CornerRadius="18" Cursor="Hand" Command="{Binding SendCommand}"><TextBlock Text="{Binding SendText}" /></Button>
+      <Button Grid.Column="1" Classes="soft chatbtn" BorderThickness="1.5" BorderBrush="{DynamicResource Afs.AccentA}" Padding="16,9" CornerRadius="18" Cursor="Hand" Command="{Binding SendCommand}"><Panel><Border Classes="tint" Background="{DynamicResource Afs.AccentA}" Opacity="0" CornerRadius="18" Margin="-16,-9" IsHitTestVisible="False" /><TextBlock Text="{Binding SendText}" /></Panel></Button>
     </Grid>
   </Grid>
 </UserControl>
