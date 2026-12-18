@@ -16,7 +16,13 @@ public static partial class AiActions
 {
     public const int MaxPerAnswer = 2;
 
-    public static readonly IReadOnlyList<AiAction> All =
+    /// <summary>Uma ação "Instalar X" para cada programa da lista fechada: a pessoa confirma que é aquele programa mesmo.</summary>
+    private static IEnumerable<AiAction> InstallActions() => AfsBench.Core.Programs.Installables.All.Select(p => new AiAction(
+        AfsBench.Core.Programs.Installables.IdPrefix + p.Key, "Instalar " + p.Name, p.About,
+        $"Você quer instalar o {p.Name}, {p.About} (do editor {p.Publisher})? Vou baixar e instalar pelo winget, o instalador oficial do Windows, que confere o arquivo antes. " +
+        "Se não for esse o programa, diga Não e me peça de novo com mais detalhes.", ChangesPc: true));
+
+    private static readonly IReadOnlyList<AiAction> Base =
     [
         new("abrir_hardware", "Abrir Hardware", "tela com as peças do PC"),
         new("abrir_sensores", "Abrir Sensores", "temperaturas, clocks e uso ao vivo"),
@@ -49,6 +55,8 @@ public static partial class AiActions
             "Vou instalar o PawnIO, o componente que o AfsBench usa para ler a temperatura do processador. Abre a janela do instalador e depois precisa fechar e abrir o AfsBench de novo.", ChangesPc: true),
         new("diagnostico", "Fazer diagnóstico", "olha sensores, última partida e benchmarks e diz o que está bom e o que preocupa"),
     ];
+
+    public static readonly IReadOnlyList<AiAction> All = [.. Base, .. InstallActions()];
 
     public static AiAction? Find(string id) => All.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
 
@@ -88,6 +96,7 @@ public static class AiPersona
     public const string Chat = Voice +
         " Pergunta simples: responda curto (2 a 4 linhas). Análise ou diagnóstico: pode ir até 12 linhas, com o que está bom, o que preocupa e o que fazer. " +
         "Você não executa nada sozinho: quando uma ação ajudar, você só sugere e a pessoa clica; as que mudam algo ainda pedem um Sim de confirmação. " +
+        "Para instalar programas use só as ações instalar_... da lista; se pedirem um programa que não está nela, diga que não está na lista e sugira o site oficial, sem inventar. Se o nome for ambíguo (por exemplo \"chorme\"), ofereça o programa mais provável e a pessoa confirma. " +
         "Entenda o que a pessoa quis: \"abrir\" uma tela é diferente de \"ligar\", \"mostrar\" ou \"exibir\" (para ver o overlay na tela use exibir_overlay ou ligar_overlay, não abrir_overlay). " +
         "Se o pedido parecer um erro de digitação ou de palavra (por exemplo \"liga meu benchmark\" quando o contexto aponta para o overlay), pergunte \"Você quis dizer X?\" e ofereça a ação de X; só pergunte quando o contexto realmente indicar o engano. " +
         "O resumo traz a linha \"Agora, ao vivo\" com as leituras de agora: use para falar de temperatura e uso. Se essa linha não vier, diga que não consegue ler os sensores no momento (não peça para a pessoa abrir telas para você ver). " +

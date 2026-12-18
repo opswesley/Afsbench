@@ -51,4 +51,24 @@ public class AiLiveContextTests
         Assert.Contains("12 linhas", AiPersona.Chat);
         Assert.DoesNotContain("8 linhas", AiPersona.Chat);
     }
+
+    [Fact]
+    public void ListaDeProgramas_TemIdsValidosSemRepeticao_ECadaUmVirouAcaoComConfirmacaoDupla()
+    {
+        var all = AfsBench.Core.Programs.Installables.All;
+        Assert.Equal(all.Count, all.Select(p => p.Key).Distinct().Count());
+        Assert.Equal(all.Count, all.Select(p => p.WingetId).Distinct().Count());
+        foreach (var p in all)
+        {
+            Assert.Matches(@"^[A-Za-z0-9+.\-]+\.[A-Za-z0-9+.\-]+$", p.WingetId);
+            var a = AiActions.Find("instalar_" + p.Key)!;
+            Assert.True(a.NeedsConfirm && a.ChangesPc);
+            Assert.Contains(p.Name, a.Confirm);
+            Assert.Contains(p.Publisher, a.Confirm);
+        }
+
+        Assert.Null(AfsBench.Core.Programs.Installables.FromActionId("instalar_sensores"));
+        Assert.Null(AfsBench.Core.Programs.Installables.FromActionId("instalar_virus"));
+        Assert.Equal("Google.Chrome", AfsBench.Core.Programs.Installables.FromActionId("instalar_chrome")!.WingetId);
+    }
 }

@@ -153,6 +153,9 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
         Messages.Add(new ChatMessage(false, text, rows));
     }
 
+    /// <summary>Uma mensagem do AfsBench que chega depois (por exemplo "terminei de instalar").</summary>
+    public void Post(string text) => Messages.Add(new ChatMessage(false, text));
+
     private void Execute(AiAction a)
     {
         var done = runAction(a);

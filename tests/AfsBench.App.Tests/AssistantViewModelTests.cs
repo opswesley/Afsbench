@@ -172,6 +172,46 @@ public sealed class AssistantBubbleTests : IDisposable
         Assert.Equal(0.25, shell.BubbleX);
     }
 
+    private sealed class FakeInstaller(bool available, AfsBench.Core.Programs.ProgramInstallResult result) : AfsBench.Core.Programs.IProgramInstaller
+    {
+        public List<string> Installed { get; } = [];
+        public bool IsAvailable() => available;
+        public Task<AfsBench.Core.Programs.ProgramInstallResult> InstallAsync(string wingetId, CancellationToken ct)
+        {
+            Installed.Add(wingetId);
+            return Task.FromResult(result);
+        }
+    }
+
+    private ShellViewModel ShellWith(AssistantViewModel vm, AfsBench.Core.Programs.IProgramInstaller installer) =>
+        new(() => true, new HardwareViewModel(new FakeCollector(), new AfsBench.Core.Storage.InventoryStore(temp.Paths), Microsoft.Extensions.Logging.Abstractions.NullLogger<HardwareViewModel>.Instance), new SensorsViewModel(a => a()), assistant: vm)
+        { ProgramInstaller = installer };
+
+    [Fact]
+    public async Task Instalar_Chrome_UsaOIdOficialDaLista_EAvisaNoChatQuandoTermina()
+    {
+        var s = new AppSettings { Ai = new AiSettings(true, "ollama") };
+        var vm = new AssistantViewModel(new AiService(new AiClient(new Http()), () => s, new NoProt()), () => "", _ => null);
+        var fake = new FakeInstaller(true, AfsBench.Core.Programs.ProgramInstallResult.Installed);
+        var shell = ShellWith(vm, fake);
+        var msg = shell.RunAiAction(AiActions.Find("instalar_chrome")!);
+        Assert.Contains("Google Chrome", msg);
+        await Task.Delay(200, TestContext.Current.CancellationToken);
+        Assert.Equal(["Google.Chrome"], fake.Installed);
+        Assert.Contains(vm.Messages, m => m.Text.Contains("foi instalado"));
+    }
+
+    [Fact]
+    public void Instalar_SemWinget_ExplicaEnaoTentaInstalar()
+    {
+        var s = new AppSettings { Ai = new AiSettings(true, "ollama") };
+        var vm = new AssistantViewModel(new AiService(new AiClient(new Http()), () => s, new NoProt()), () => "", _ => null);
+        var fake = new FakeInstaller(false, AfsBench.Core.Programs.ProgramInstallResult.Installed);
+        var msg = ShellWith(vm, fake).RunAiAction(AiActions.Find("instalar_vlc")!);
+        Assert.Contains("winget", msg);
+        Assert.Empty(fake.Installed);
+    }
+
     [Theory]
     [InlineData(double.NaN, 1.0)]
     [InlineData(-3.0, 0.0)]

@@ -345,6 +345,9 @@ public sealed partial class ShellViewModel : ObservableObject
     public Func<string>? EnableLightMode { get; init; }
     public Func<string>? DisableLightMode { get; init; }
 
+    /// <summary>Instala programas da lista fechada (winget). Montado no App; nulo nos testes.</summary>
+    public AfsBench.Core.Programs.IProgramInstaller? ProgramInstaller { get; init; }
+
     private static readonly Dictionary<string, (string Area, string Tab)> AiGoTo = new()
     {
         ["abrir_hardware"] = ("Hardware", "Peças"), ["abrir_sensores"] = ("Hardware", "Sensores"),
@@ -408,9 +411,35 @@ public sealed partial class ShellViewModel : ObservableObject
                 return "Pedi para desligar o Modo jogo. O resultado aparece na tela Otimização.";
         }
 
+        if (AfsBench.Core.Programs.Installables.FromActionId(action.Id) is { } program)
+            return StartInstall(program);
         if (!AiGoTo.TryGetValue(action.Id, out var to))
             return null;
         return GoTo(to.Area, to.Tab);
+    }
+
+    private string StartInstall(AfsBench.Core.Programs.Installable program)
+    {
+        if (ProgramInstaller is not { } installer)
+            return "Não consigo instalar programas neste PC.";
+        if (!installer.IsAvailable())
+            return "Este Windows não tem o winget (o \"Instalador de Aplicativos\" da Microsoft). Instale ele pela Microsoft Store, ou baixe o " +
+                program.Name + " direto do site oficial, e me peça de novo.";
+        _ = InstallAsync(installer, program);
+        return $"Certo, estou baixando e instalando o {program.Name}. Pode demorar alguns minutos, e o Windows pode pedir permissão. Eu aviso aqui quando terminar.";
+    }
+
+    private async Task InstallAsync(AfsBench.Core.Programs.IProgramInstaller installer, AfsBench.Core.Programs.Installable program)
+    {
+        var result = await installer.InstallAsync(program.WingetId, CancellationToken.None);
+        Assistant?.Post(result switch
+        {
+            AfsBench.Core.Programs.ProgramInstallResult.Installed => $"Pronto, o {program.Name} foi instalado.",
+            AfsBench.Core.Programs.ProgramInstallResult.AlreadyInstalled => $"O {program.Name} já estava instalado neste PC.",
+            AfsBench.Core.Programs.ProgramInstallResult.WingetMissing => "O winget sumiu no meio do caminho. Nada foi instalado.",
+            AfsBench.Core.Programs.ProgramInstallResult.Cancelled => $"A instalação do {program.Name} foi cancelada.",
+            _ => $"Não consegui instalar o {program.Name}. Pode ter sido a conexão ou o Windows recusou. Tente de novo ou baixe do site oficial.",
+        });
     }
 
     private string? GoTo(string areaTitle, string tabTitle)
