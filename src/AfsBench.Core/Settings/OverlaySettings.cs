@@ -25,6 +25,8 @@ public sealed partial record OverlaySettings
         // Segunda galeria (dezembro de 2026).
         "linhatempo", "boletim", "geforcepainel", "geforcefaixa", "ryzenpainel", "ryzenfaixa", "verdevermelho", "radeonpainel", "placaprocunidos", "relatorio", "ficha", "planilha", "placaresportivo", "cartaoglass", "radar",
         "geforcevertical", /* "geforcelarga", */ "radeonvertical", "radeonlarga", "placaciano", "placaambar",
+        // Galeria 3 (técnicos de benchmark).
+        "tabeladesempenho", "analisadorquadros", "placadetalhe", "cpudetalhe", "sistemacompleto", "monitortendencias", "relatoriocolunas", "faixatecnica", "fichatecnica", "paineldividido", "cartaoresultado", "consoledados", "graficonumeros", "boletimtecnico", "linhatempotec", "mesaestendida",
         "personalizado",
     ];
 
