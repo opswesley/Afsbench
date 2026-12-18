@@ -126,15 +126,31 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
             return;
         }
 
-        // Ação que muda algo: o AfsBench diz o que vai mudar e só faz depois do Sim.
+        // Ação que muda algo: o AfsBench diz o que vai mudar e só faz depois do Sim. Se mexe no PC, ainda pergunta "tem certeza?".
+        Ask(a.Confirm + " Posso fazer?", "Sim, fazer", () =>
+        {
+            if (!a.ChangesPc)
+            {
+                Execute(a);
+                return;
+            }
+
+            Ask("Tem certeza mesmo? Isso muda o seu PC, é um recurso experimental e pode dar problema ou não funcionar como esperado. " +
+                "Salve o que estiver aberto antes.", "Tenho certeza, fazer", () => Execute(a));
+        });
+    }
+
+    /// <summary>Cartão de pergunta com dois botões (confirma e Não). Depois de responder, os botões apagam.</summary>
+    private void Ask(string text, string yesLabel, Action yes)
+    {
         ChatActionRow[]? rows = null;
         void Close() { foreach (var r in rows!) r.Enabled = false; }
         rows =
         [
-            new ChatActionRow("Sim, fazer", "confirma e executa", () => { Close(); Execute(a); }),
+            new ChatActionRow(yesLabel, "confirma e executa", () => { Close(); yes(); }),
             new ChatActionRow("Não", "cancela, nada muda", () => { Close(); Messages.Add(new ChatMessage(false, "Tudo bem, não mudei nada.")); }),
         ];
-        Messages.Add(new ChatMessage(false, a.Confirm + " Posso fazer?", rows));
+        Messages.Add(new ChatMessage(false, text, rows));
     }
 
     private void Execute(AiAction a)

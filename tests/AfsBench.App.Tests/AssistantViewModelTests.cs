@@ -59,6 +59,22 @@ public class AssistantViewModelTests
     }
 
     [Fact]
+    public async Task AcaoQueMexeNoPc_TemSegundaConfirmacao_ComAvisoDeProblema()
+    {
+        var (vm, ran) = Make("[[acao:iniciar_teste]]");
+        vm.Input = "roda um teste";
+        await vm.SendCommand.ExecuteAsync(null);
+        vm.Messages[^1].Actions[0].RunCommand.Execute(null);   // cartão 1
+        vm.Messages[^1].Actions[0].RunCommand.Execute(null);   // Sim
+        Assert.Empty(ran);                                      // ainda não fez
+        var second = vm.Messages[^1];
+        Assert.Contains("Tem certeza mesmo?", second.Text);
+        Assert.Contains("pode dar problema", second.Text);
+        second.Actions[0].RunCommand.Execute(null);
+        Assert.Equal(["iniciar_teste"], ran);
+    }
+
+    [Fact]
     public async Task AcaoQueMudaAlgo_Nao_NaoFazNada()
     {
         var (vm, ran) = Make("[[acao:iniciar_teste]]");

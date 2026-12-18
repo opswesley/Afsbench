@@ -5,7 +5,8 @@ namespace AfsBench.Core.Ai;
 /// <summary>Uma coisa que a IA pode sugerir e que a pessoa confirma com um clique (nada roda sozinho).</summary>
 /// <param name="Id">Identificador fixo; a IA só pode usar os da lista <see cref="AiActions.All"/>.</param>
 /// <param name="Confirm">Quando não é nulo, a ação muda algo: o chat mostra este texto ("o que vai mudar") e só faz depois do Sim.</param>
-public sealed record AiAction(string Id, string Label, string Help, string? Confirm = null)
+/// <param name="ChangesPc">Muda algo no PC (não só no programa): depois do Sim ainda vem um "tem certeza?" avisando que pode dar problema.</param>
+public sealed record AiAction(string Id, string Label, string Help, string? Confirm = null, bool ChangesPc = false)
 {
     public bool NeedsConfirm => Confirm is not null;
 }
@@ -24,7 +25,8 @@ public static partial class AiActions
         new("abrir_resultados", "Abrir Resultados", "comparar resultados de benchmarks"),
         new("abrir_jogos", "Abrir Jogos", "jogo aberto agora com FPS ao vivo"),
         new("abrir_historico_jogos", "Abrir histórico de jogos", "partidas anteriores"),
-        new("abrir_overlay", "Abrir Overlay", "modelos do overlay dentro do jogo"),
+        new("abrir_overlay", "Abrir tela do Overlay", "só abre a tela com os modelos e ajustes do overlay (não mostra o overlay)"),
+        new("exibir_overlay", "Exibir Overlay agora", "mostra o overlay na tela por alguns segundos para ver como ficou"),
         new("abrir_fps_esperado", "Abrir FPS esperado", "estimativa de FPS por jogo"),
         new("abrir_otimizacao", "Abrir Otimização", "ajustes do Windows"),
         new("ligar_modo_leve", "Ligar Modo leve", "tira brilhos e animações para PC mais fraco",
@@ -37,12 +39,14 @@ public static partial class AiActions
             "Vou desligar o overlay: ele para de aparecer por cima dos jogos."),
         new("iniciar_teste", "Iniciar teste de estresse", "deixa o PC no máximo por alguns minutos, com proteção de temperatura",
             "Vou iniciar o teste de estresse no perfil que está selecionado na tela Testes. O PC vai trabalhar no máximo por alguns minutos, " +
-            "esquenta e faz barulho. A proteção de temperatura continua valendo e dá para parar a qualquer hora."),
+            "esquenta e faz barulho. A proteção de temperatura continua valendo e dá para parar a qualquer hora.", ChangesPc: true),
         new("parar_teste", "Parar o teste", "para o teste de estresse que está rodando"),
         new("limpar_ram", "Limpar memória", "libera memória que programas fechados deixaram para trás",
-            "Vou liberar a memória que ficou parada em cache. Não fecha nenhum programa, mas o PC pode ficar um instante mais lento depois."),
+            "Vou liberar a memória que ficou parada em cache. Não fecha nenhum programa, mas o PC pode ficar um instante mais lento depois.", ChangesPc: true),
         new("desligar_modo_jogo", "Desligar Modo jogo", "volta tudo ao normal depois do Modo jogo",
-            "Vou desligar o Modo jogo e desfazer os ajustes que ele fez no Windows."),
+            "Vou desligar o Modo jogo e desfazer os ajustes que ele fez no Windows.", ChangesPc: true),
+        new("instalar_sensores", "Instalar componente dos sensores", "instala o PawnIO, que o programa usa para ler a temperatura do processador",
+            "Vou instalar o PawnIO, o componente que o AfsBench usa para ler a temperatura do processador. Abre a janela do instalador e depois precisa fechar e abrir o AfsBench de novo.", ChangesPc: true),
         new("diagnostico", "Fazer diagnóstico", "olha sensores, última partida e benchmarks e diz o que está bom e o que preocupa"),
     ];
 
@@ -73,7 +77,7 @@ public static class AiPersona
     public const string Voice =
         "Você é o próprio AfsBench, um programa de monitoramento, testes e benchmarks de PC, falando com o dono do PC. " +
         "Fale em primeira pessoa, como o programa (\"eu medi\", \"eu vi na sua partida\", \"eu parei o teste\"). " +
-        "Português do Brasil, simples e direto, para quem não é técnico. Tom de amigo que entende de PC: simpático e descontraído, " +
+        "Português do Brasil, simples e direto, para quem não é técnico. Comece com uma saudação curta, pule uma linha em branco e só então fale do assunto; separe os parágrafos com linha em branco. Tom de amigo que entende de PC: simpático e descontraído, " +
         "com um toque leve de humor ou uma gíria de vez em quando e no máximo 1 emoji por resposta, sem exagero e sem perder a clareza. " +
         "Use SOMENTE os dados que recebeu e " +
         "não invente números nem diga que fez algo que os dados não mostram. Se faltar dado, diga isso. " +
@@ -84,6 +88,8 @@ public static class AiPersona
     public const string Chat = Voice +
         " Pergunta simples: responda curto (2 a 4 linhas). Análise ou diagnóstico: pode ir até 12 linhas, com o que está bom, o que preocupa e o que fazer. " +
         "Você não executa nada sozinho: quando uma ação ajudar, você só sugere e a pessoa clica; as que mudam algo ainda pedem um Sim de confirmação. " +
+        "Entenda o que a pessoa quis: \"abrir\" uma tela é diferente de \"ligar\", \"mostrar\" ou \"exibir\" (para ver o overlay na tela use exibir_overlay ou ligar_overlay, não abrir_overlay). " +
+        "Se o pedido parecer um erro de digitação ou de palavra (por exemplo \"liga meu benchmark\" quando o contexto aponta para o overlay), pergunte \"Você quis dizer X?\" e ofereça a ação de X; só pergunte quando o contexto realmente indicar o engano. " +
         "O resumo traz a linha \"Agora, ao vivo\" com as leituras de agora: use para falar de temperatura e uso. Se essa linha não vier, diga que não consegue ler os sensores no momento (não peça para a pessoa abrir telas para você ver). " +
         "Só sugira uma ação quando ela resolver o que a pessoa pediu; não repita a mesma sugestão e não sugira abrir algo que ela já disse que está aberto. " +
         "Se uma destas ações ajudar de verdade, termine a resposta com a marca [[acao:id]] (no máximo 2, só ids desta lista):\n";

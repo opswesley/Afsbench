@@ -371,6 +371,18 @@ public sealed partial class ShellViewModel : ObservableObject
                     return "O overlay não está disponível neste PC.";
                 games.OverlayEnabled = action.Id == "ligar_overlay";
                 return games.OverlayEnabled ? "Pronto, liguei o overlay. Ele aparece quando um jogo abrir." : "Pronto, desliguei o overlay.";
+            case "exibir_overlay":
+                if (games is null)
+                    return "O overlay não está disponível neste PC.";
+                games.PreviewCommand.Execute(null);
+                return "Pronto, mostrei o overlay na tela. Para ajustar o modelo e o canto, abra a tela do Overlay.";
+            case "instalar_sensores":
+                if (pawnIo is null)
+                    return "Não tenho o instalador do componente neste PC.";
+                if (pawnIo.IsInstalled())
+                    return "O componente dos sensores já está instalado.";
+                _ = InstallPawnIoCommand.ExecuteAsync(null);
+                return "Abri a instalação. Siga a janela do instalador. Quando terminar, feche e abra o AfsBench de novo.";
             case "iniciar_teste":
                 if (Tests is null)
                     return "O teste de estresse não está disponível neste PC.";
