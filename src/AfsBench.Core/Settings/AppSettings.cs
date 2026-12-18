@@ -3,6 +3,31 @@ namespace AfsBench.Core.Settings;
 /// <summary>Jogo adicionado à mão: o nome, o arquivo que abre ele (.exe, .jar ou atalho) e de onde veio (texto livre).</summary>
 public sealed record ManualGame(string Name, string Path, string? Store = null);
 
+/// <summary>
+/// Jogo que o usuário colocou em Jogos > FPS esperado por conta própria: copia a exigência de um jogo do catálogo
+/// (<see cref="SimilarTo"/>) e multiplica pelo quanto é mais leve (abaixo de 1) ou mais pesado (acima de 1).
+/// </summary>
+public sealed record CustomEstimateGame(string Name, string SimilarTo, double Heaviness = 1.0)
+{
+    public const int MaxCount = 40, MaxNameLength = 60;
+    public const double MinHeaviness = 0.6, MaxHeaviness = 1.6;
+
+    /// <summary>Corrige o jogo (nome aparado, parecido com um jogo do catálogo, peso entre 0,6x e 1,6x); null quando não dá para usar.</summary>
+    public CustomEstimateGame? Normalized()
+    {
+        var name = (Name ?? "").Trim();
+        if (name.Length == 0)
+            return null;
+        if (name.Length > MaxNameLength)
+            name = name[..MaxNameLength].TrimEnd();
+        var similar = AfsBench.Core.Games.FpsEstimator.Games.FirstOrDefault(g => g.Name.Equals((SimilarTo ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+        if (similar is null)
+            return null;
+        var weight = double.IsFinite(Heaviness) ? Math.Round(Math.Clamp(Heaviness, MinHeaviness, MaxHeaviness), 2) : 1.0;
+        return new CustomEstimateGame(name, similar.Name, weight);
+    }
+}
+
 public sealed record AppSettings
 {
     public const int MinIntervalMs = 250;
@@ -80,6 +105,9 @@ public sealed record AppSettings
     public IReadOnlyDictionary<string, AfsBench.Core.Games.LaunchProfile> LaunchProfiles { get; init; } =
         new Dictionary<string, AfsBench.Core.Games.LaunchProfile>();
 
+    /// <summary>Jogos que o usuário somou ao FPS esperado (os que faltam no catálogo).</summary>
+    public IReadOnlyList<CustomEstimateGame> CustomEstimateGames { get; init; } = [];
+
     /// <summary>Processos que o usuário marcou como "não é jogo".</summary>
     public IReadOnlyList<string> IgnoredGames { get; init; } = [];
 
@@ -115,6 +143,10 @@ public sealed record AppSettings
             .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value is not null && !kv.Value.IsDefault)
             .GroupBy(kv => kv.Key, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.Last().Value.Normalize(), StringComparer.OrdinalIgnoreCase),
+        CustomEstimateGames = (CustomEstimateGames ?? []).Select(g => g?.Normalized()).OfType<CustomEstimateGame>()
+            // Nome que já é do catálogo não vale (a linha ficaria duplicada); repetido fica o primeiro.
+            .Where(g => !AfsBench.Core.Games.FpsEstimator.Games.Any(c => c.Name.Equals(g.Name, StringComparison.OrdinalIgnoreCase)))
+            .DistinctBy(g => g.Name, StringComparer.OrdinalIgnoreCase).Take(CustomEstimateGame.MaxCount).ToList(),
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
         MonitoringIntervalMs = Math.Clamp(MonitoringIntervalMs, MinIntervalMs, MaxIntervalMs),

@@ -173,4 +173,26 @@ public sealed class AppSettingsGamesTests
         var s = new AppSettings { IgnoredGames = ["vlc", "VLC", " ", "spotify"] }.Normalize();
         Assert.Equal(2, s.IgnoredGames.Count);
     }
+
+    [Fact]
+    public void Normalize_CustomEstimateGames_LimitaDescartaInvalidoEGuardaOResto()
+    {
+        var longo = new string('A', 200);
+        var s = new AppSettings
+        {
+            CustomEstimateGames =
+            [
+                new("  Meu Jogo  ", "cyberpunk 2077", 5), new("meu jogo", "Fortnite", 1), new("", "Fortnite", 1), new("Sem parecido", "Não existe", 1),
+                new("Fortnite", "Dota 2", 1), new(longo, "Dota 2", double.NaN), new("Leve", "Dota 2", 0.1), null!,
+            ],
+        }.Normalize();
+        Assert.Equal(["Meu Jogo", new string('A', CustomEstimateGame.MaxNameLength), "Leve"], s.CustomEstimateGames.Select(g => g.Name));
+        Assert.Equal("Cyberpunk 2077", s.CustomEstimateGames[0].SimilarTo);
+        Assert.Equal(CustomEstimateGame.MaxHeaviness, s.CustomEstimateGames[0].Heaviness);
+        Assert.Equal(1.0, s.CustomEstimateGames[1].Heaviness);
+        Assert.Equal(CustomEstimateGame.MinHeaviness, s.CustomEstimateGames[2].Heaviness);
+
+        var muitos = new AppSettings { CustomEstimateGames = [.. Enumerable.Range(0, 100).Select(i => new CustomEstimateGame("Jogo " + i, "Dota 2", 1))] }.Normalize();
+        Assert.Equal(CustomEstimateGame.MaxCount, muitos.CustomEstimateGames.Count);
+    }
 }

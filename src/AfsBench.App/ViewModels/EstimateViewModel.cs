@@ -5,6 +5,7 @@ using AfsBench.Core.Games;
 using AfsBench.Core.Hardware;
 using AfsBench.Core.Overview;
 using AfsBench.Core.Presentation;
+using AfsBench.Core.Settings;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -25,7 +26,9 @@ public sealed record EstimateRow(string Name, string Genre, string Fps, string L
     public bool IsMeasured => Kind == FpsSource.Medido;
     public bool IsSimulated => Kind == FpsSource.Simulado;
     public bool IsTable => Kind == FpsSource.Tabela;
-    public string SourceTag => Kind switch { FpsSource.Medido => "medido", FpsSource.Simulado => "simulado", _ => "tabela" };
+    /// <summary>Jogo que o usuário adicionou à mão.</summary>
+    public bool IsCustom { get; init; }
+    public string SourceTag => Kind == FpsSource.Medido ? "medido" : IsCustom ? "seu jogo" : Kind == FpsSource.Simulado ? "simulado" : "tabela";
 
     // Faixas de cor do FPS: 144 ou mais, 75 ou mais, 60 ou mais e abaixo disso.
     public bool IsFast => AvgValue >= 144;
@@ -51,6 +54,16 @@ public sealed record EstimateRow(string Name, string Genre, string Fps, string L
     public bool NoArt => Art is null;
     /// <summary>Letra grande quando não tem imagem nenhuma.</summary>
     public string Initial => Name.FirstOrDefault(char.IsLetterOrDigit) is var c && c != default ? char.ToUpperInvariant(c).ToString() : "?";
+}
+
+/// <summary>Um jogo do usuário na lista do menu "Adicionar jogo", com o remover em dois passos (Remover e depois Confirmar).</summary>
+public sealed partial class CustomGameItem(CustomEstimateGame game) : ObservableObject
+{
+    public CustomEstimateGame Game { get; } = game;
+    public string Name => Game.Name;
+    public string Detail => $"parecido com {Game.SimilarTo}, {EstimateViewModel.HeavinessText(Game.Heaviness)}";
+    /// <summary>Esperando o "Confirmar" do remover.</summary>
+    [ObservableProperty] public partial bool Confirming { get; set; }
 }
 
 /// <summary>
@@ -99,6 +112,100 @@ public sealed partial class EstimateViewModel : ObservableObject
 
     /// <summary>Guarda o jeito escolhido nas configurações; montado no App.</summary>
     public Action<string>? SaveView { get; init; }
+
+    /// <summary>Jogos adicionados pelo usuário guardados nas configurações; só vale na criação da tela.</summary>
+    public Func<IReadOnlyList<CustomEstimateGame>>? LoadCustomGames
+    {
+        init
+        {
+            if (value is not null)
+                foreach (var g in value())
+                    if (g.Normalized() is { } ok)
+                        CustomItems.Add(new CustomGameItem(ok));
+        }
+    }
+
+    /// <summary>Guarda a lista dos jogos do usuário nas configurações; montado no App.</summary>
+    public Action<IReadOnlyList<CustomEstimateGame>>? SaveCustomGames { get; init; }
+
+    /// <summary>Os jogos do usuário (lista do menu "Adicionar jogo").</summary>
+    public ObservableCollection<CustomGameItem> CustomItems { get; } = [];
+    public bool HasCustom => CustomItems.Count > 0;
+
+    /// <summary>Jogos do catálogo que servem de "parecido com".</summary>
+    public IReadOnlyList<string> SimilarChoices { get; } = [.. FpsEstimator.Games.Select(g => g.Name)];
+
+    [ObservableProperty] public partial string NewName { get; set; } = "";
+    [ObservableProperty] public partial string NewSimilar { get; set; } = "Cyberpunk 2077";
+    /// <summary>Peso do novo jogo: 0,6 (mais leve) a 1,6 (mais pesado); 1 = igual ao parecido.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NewHeavinessText))] public partial double NewHeaviness { get; set; } = 1.0;
+    [ObservableProperty] public partial string? AddError { get; private set; }
+
+    public string NewHeavinessText => HeavinessText(NewHeaviness);
+
+    /// <summary>"igual", "mais leve (0,80x)" ou "mais pesado (1,30x)".</summary>
+    public static string HeavinessText(double h) =>
+        Math.Abs(h - 1) < 0.025 ? "igual (1,00x)" : $"{(h < 1 ? "mais leve" : "mais pesado")} ({h.ToString("0.00", PtBr)}x)";
+
+    partial void OnNewNameChanged(string value) => AddError = null;
+
+    /// <summary>Soma o jogo digitado à lista (guarda nas configurações e entra na tabela).</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void AddCustom()
+    {
+        var game = new CustomEstimateGame(NewName, NewSimilar, NewHeaviness).Normalized();
+        if (game is null)
+        {
+            AddError = (NewName ?? "").Trim().Length == 0 ? "Escreva o nome do jogo." : "Escolha um jogo parecido.";
+            return;
+        }
+        if (FpsEstimator.Games.Any(g => g.Name.Equals(game.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            AddError = "Esse jogo já está na lista.";
+            return;
+        }
+        if (CustomItems.Any(i => i.Name.Equals(game.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            AddError = "Você já adicionou esse jogo.";
+            return;
+        }
+        if (CustomItems.Count >= CustomEstimateGame.MaxCount)
+        {
+            AddError = $"No máximo {CustomEstimateGame.MaxCount} jogos seus.";
+            return;
+        }
+        CustomItems.Add(new CustomGameItem(game));
+        NewName = "";
+        NewHeaviness = 1.0;
+        CustomChanged();
+    }
+
+    /// <summary>Primeiro passo de remover: o botão vira "Confirmar" (os outros voltam ao normal).</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void AskRemoveCustom(CustomGameItem item)
+    {
+        foreach (var i in CustomItems)
+            i.Confirming = i == item;
+    }
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void CancelRemoveCustom(CustomGameItem item) => item.Confirming = false;
+
+    /// <summary>Segundo passo: tira o jogo da lista e das configurações.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void ConfirmRemoveCustom(CustomGameItem item)
+    {
+        if (!item.Confirming || !CustomItems.Remove(item))
+            return;
+        CustomChanged();
+    }
+
+    private void CustomChanged()
+    {
+        OnPropertyChanged(nameof(HasCustom));
+        SaveCustomGames?.Invoke([.. CustomItems.Select(i => i.Game)]);
+        Refresh();
+    }
 
     private string view = ViewCovers;
     private static string Normalize(string? v) => v == ViewTable ? ViewTable : ViewCovers;
@@ -297,15 +404,16 @@ public sealed partial class EstimateViewModel : ObservableObject
 
         var cap = int.TryParse(Cap.Split(' ')[0], out var c) ? c : 0;
         var rows = new List<EstimateRow>();
-        foreach (var g in FpsEstimator.Games)
+        var custom = FpsEstimator.CustomGames(CustomItems.Select(i => i.Game));
+        foreach (var g in FpsEstimator.Games.Concat(custom))
         {
             var e = FpsEstimator.Estimate(g, gpu.Value, cpu.Value, Resolution, Preset, Upscaling);
             var limiter = Limiter(e.Limiter);
-            var m = measured.FirstOrDefault(x => FpsEstimator.Find(x.Game) == g);
+            var m = measured.FirstOrDefault(x => g.Custom ? x.Game.Equals(g.Name, StringComparison.OrdinalIgnoreCase) : FpsEstimator.Find(x.Game) == g);
             if (m is not null)
             {
                 rows.Add(Row(g.Name, GenreText(g), m.Average, m.OnePercentLow, m.Capped ? "trava de FPS" : limiter,
-                    $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido));
+                    $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido, g.Custom));
                 continue;
             }
             double avg = e.Avg, low = e.Low1;
@@ -319,10 +427,12 @@ public sealed partial class EstimateViewModel : ObservableObject
                 (avg, low, limiter) = (cap, Math.Min(low, cap), "seu limite");
             }
             rows.Add(Row(g.Name, GenreText(g), avg, low, limiter,
-                source == FpsSource.Simulado ? "simulado pelos seus jogos" : g.Estimated ? "estimado, sem requisitos oficiais" : "tabela", source));
+                g.Custom ? $"seu jogo: {CustomItems.FirstOrDefault(i => i.Name == g.Name)?.Detail}"
+                : source == FpsSource.Simulado ? "simulado pelos seus jogos"
+                : g.EstimateBasis is not null ? g.EstimateBasis + ", sem requisitos oficiais" : g.Estimated ? "estimado, sem requisitos oficiais" : "tabela", source, g.Custom));
         }
         // Jogos medidos que não estão na tabela também entram: é resultado real.
-        foreach (var m in measured.Where(x => FpsEstimator.Find(x.Game) is null).OrderBy(x => x.Game, StringComparer.CurrentCultureIgnoreCase))
+        foreach (var m in measured.Where(x => FpsEstimator.Find(x.Game) is null && !custom.Any(c => c.Name.Equals(x.Game, StringComparison.OrdinalIgnoreCase))).OrderBy(x => x.Game, StringComparer.CurrentCultureIgnoreCase))
             rows.Add(Row(m.Game, "jogado por você", m.Average, m.OnePercentLow, m.Capped ? "trava de FPS" : "-",
                 $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido));
 
@@ -340,11 +450,12 @@ public sealed partial class EstimateViewModel : ObservableObject
 
     /// <summary>Tipo do jogo e o ano de lançamento ("RPG · 2026"); sem requisitos oficiais do PC, avisa que é estimado.</summary>
     private static string GenreText(CatalogGame g) =>
-        (g.Year > 0 ? $"{g.Genre} · {g.Year}" : g.Genre) + (g.Estimated ? " · estimado" : "");
+        (g.Year > 0 ? $"{g.Genre} · {g.Year}" : g.Genre) + (g.EstimateBasis is not null ? " · " + g.EstimateBasis : g.Estimated ? " · estimado" : "");
 
-    private EstimateRow Row(string name, string genre, double avg, double low, string limiter, string source, FpsSource kind) =>
+    private EstimateRow Row(string name, string genre, double avg, double low, string limiter, string source, FpsSource kind, bool custom = false) =>
         new(name, genre, Whole(avg), Whole(low), limiter, source, kind)
         {
+            IsCustom = custom,
             AvgValue = Math.Round(avg),
             LowValue = Math.Round(low),
             Art = SafeArt(name),

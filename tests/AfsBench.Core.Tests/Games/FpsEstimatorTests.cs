@@ -1,4 +1,5 @@
 using AfsBench.Core.Games;
+using AfsBench.Core.Settings;
 
 namespace AfsBench.Core.Tests.Games;
 
@@ -118,7 +119,54 @@ public sealed class FpsEstimatorTests
     {
         var gta = FpsEstimator.Games.Single(g => g.Name == "GTA VI");
         Assert.True(gta.Estimated);
-        Assert.All(FpsEstimator.Games.Where(g => g != gta), g => Assert.False(g.Estimated, g.Name));
+        Assert.All(FpsEstimator.Games.Where(g => g != gta && !g.Name.StartsWith("GTA VI (ports")), g => Assert.False(g.Estimated, g.Name));
+    }
+
+    [Fact]
+    public void GtaVi_PortsDaComunidade_ReproduzemOFpsMedidoNoRyzen5700XComRtx5060()
+    {
+        // Partidas reais do dono: ~69 FPS médio em 1080p (larp ~70, vodka ~68) com Ryzen 7 5700X (77) e RTX 5060 (85).
+        var ports = FpsEstimator.Games.Single(g => g.Name == "GTA VI (ports da comunidade)");
+        Assert.True(ports.Estimated);
+        Assert.Equal("estimado pelas suas partidas", ports.EstimateBasis);
+        var e = FpsEstimator.Estimate(ports, FpsEstimator.GpuPerf("RTX 5060")!.Value, FpsEstimator.CpuPerf("Ryzen 7 5700X")!.Value, "1920x1080", "Alto", "Desligado");
+        Assert.InRange(e.Avg, 66, 72);
+        // O nome jogado do port acha a entrada dos ports e não a oficial.
+        Assert.Same(ports, FpsEstimator.Find("GTA VI (ports da comunidade) - larp"));
+        Assert.Equal("GTA VI", FpsEstimator.Find("GTA VI")!.Name);
+    }
+
+    [Fact]
+    public void Catalog_NovosTitulos_TemSteamIdNomeCurtoESemDuplicata()
+    {
+        var names = new[] { "S.T.A.L.K.E.R. 2: Heart of Chornobyl", "Indiana Jones and the Great Circle", "Warhammer 40,000: Space Marine 2", "Palworld",
+            "Elden Ring Nightreign", "Delta Force", "Ghost of Tsushima", "The Last of Us Part I", "Marvel's Spider-Man 2", "Armored Core VI",
+            "Battlefield 2042", "Resident Evil 4", "Dragon's Dogma 2", "Final Fantasy VII Rebirth", "Star Wars Outlaws", "Avowed",
+            "Path of Exile 2", "Dying Light 2", "Atomic Heart" };
+        Assert.All(names, n => Assert.NotNull(FpsEstimator.Games.Single(g => g.Name == n).SteamAppId));
+        Assert.Equal(FpsEstimator.Games.Count, FpsEstimator.Games.Select(g => g.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(FpsEstimator.Games.Count, FpsEstimator.Games.Where(g => g.SteamAppId is not null).Select(g => g.SteamAppId).Distinct().Count() + FpsEstimator.Games.Count(g => g.SteamAppId is null));
+        // "Elden Ring Nightreign" jogado não vira o Elden Ring original.
+        Assert.Equal("Elden Ring Nightreign", FpsEstimator.Find("ELDEN RING NIGHTREIGN")!.Name);
+    }
+
+    [Fact]
+    public void JogoDoUsuario_MultiplicaAExigencia_ECopiaATravaDoJogoParecido()
+    {
+        var leve = FpsEstimator.CustomGames([new CustomEstimateGame("Meu RPG", "Baldur's Gate 3", 0.6)]).Single();
+        var igual = FpsEstimator.CustomGames([new CustomEstimateGame("Meu RPG", "Baldur's Gate 3", 1.0)]).Single();
+        var pesado = FpsEstimator.CustomGames([new CustomEstimateGame("Meu RPG", "Baldur's Gate 3", 1.6)]).Single();
+        var baldur = FpsEstimator.Games.Single(g => g.Name == "Baldur's Gate 3");
+        Assert.True(leve.Custom);
+        Assert.Equal(baldur.GpuRef, igual.GpuRef, 6);
+        Assert.Equal(baldur.GpuRef / 1.6, pesado.GpuRef, 6);
+        Assert.Equal(baldur.CpuCap / 0.6, leve.CpuCap, 6);
+        double Fps(CatalogGame g) => FpsEstimator.Estimate(g, 85, 77, "1920x1080", "Alto", "Desligado").Avg;
+        Assert.True(Fps(leve) > Fps(igual) && Fps(igual) > Fps(pesado));
+        Assert.Equal(Math.Round(Fps(baldur) / 1.6), Fps(pesado), 1.5);
+        var elden = FpsEstimator.CustomGames([new CustomEstimateGame("Soulslike", "Elden Ring", 0.6)]).Single();
+        Assert.Equal(60, elden.EngineCap);
+        // Parecido com um jogo que não existe: ignorado.
+        Assert.Empty(FpsEstimator.CustomGames([new CustomEstimateGame("X", "Jogo que não existe", 1)]));
     }
 }
-
