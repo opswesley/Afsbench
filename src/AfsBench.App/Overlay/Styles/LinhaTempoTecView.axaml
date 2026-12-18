@@ -1,11 +1,59 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.LinhaTempoTecView" x:DataType="vm:OverlayViewModel">
-  <!-- Linha do tempo técnica (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="LINHA DO TEMPO TÉCNICA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.LinhaTempoTecView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TC7. Linha do tempo técnica: gráfico em cima, três colunas de cinco linhas (desempenho, placa, processador e RAM) e configuração no rodapé -->
+  <UserControl.Styles>
+    <Style Selector="Border.col"><Setter Property="BorderThickness" Value="3,0,0,0" /><Setter Property="Padding" Value="8,0,0,0" /></Style>
+    <Style Selector="TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#9FB4D0" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="TextBlock.v"><Setter Property="Grid.Column" Value="1" /><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="Margin" Value="6,0,0,0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border Width="560" Background="#E0090E16" BorderBrush="#29FFFFFF" BorderThickness="1" CornerRadius="14" Padding="16,10,16,10" BoxShadow="0 12 34 0 #73000000">
+    <StackPanel>
+      <Grid Name="Cabecalho" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
+        <TextBlock Name="GameName" Classes="k" Foreground="#B7C8E0" FontWeight="Bold" Text="{Binding GameTitle}" />
+        <TextBlock Name="Rec" Grid.Column="1" Margin="12,0,0,0" Classes="k" Foreground="#FF6B6B" FontWeight="Bold" />
+        <TextBlock Name="Logo" Grid.Column="2" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="{Binding Accent}" VerticalAlignment="Center" Text="AFS BENCH" />
+      </Grid>
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock FontSize="14" FontWeight="ExtraBold" LetterSpacing="1.8" Foreground="#8FD0FF" VerticalAlignment="Bottom" Text="TEMPO DE QUADRO" />
+        <TextBlock Grid.Column="1" FontSize="26" FontWeight="Bold" Foreground="#FFFFFF" Text="{Binding FrameTime}" />
+      </Grid>
+      <Border Width="526" Height="88" Margin="0,4,0,8" HorizontalAlignment="Left" ClipToBounds="True">
+        <l:TecBGrafico Width="526" Height="88" Cor="#69DB7C" Valores="{Binding FrameTimes}" />
+      </Border>
+      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+        <Border Classes="col" BorderBrush="#4DABF7">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="FPS" /><TextBlock Classes="v" Text="{Binding Fps}" /></Grid>
+            <StackPanel><TextBlock Classes="k" Text="MÍN · MÉD · MÁX" /><TextBlock Name="MmmTxt" Classes="v" Grid.Column="0" HorizontalAlignment="Right" Margin="0" /></StackPanel>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Classes="v" Text="{Binding Low}" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Classes="v" Text="{Binding PointOneLow}" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="QUADRO" /><TextBlock Classes="v" Text="{Binding FrameTime}" /></Grid>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="1" Classes="col" BorderBrush="#FFA94D">
+          <StackPanel>
+            <Grid ColumnDefinitions="Auto,*"><TextBlock Classes="k" Text="TEMP · HOT" /><TextBlock Name="GpuTempTxt" Classes="v" HorizontalAlignment="Right" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USO" /><TextBlock Name="GpuLoadTxt" Classes="v" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Name="PowerTxt" Classes="v" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Name="GpuClockTxt" Classes="v" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="VRAM" /><TextBlock Name="VramTxt" Classes="v" /></Grid>
+          </StackPanel>
+        </Border>
+        <Border Grid.Column="2" Classes="col" BorderBrush="#69DB7C">
+          <StackPanel>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CPU TEMP" /><TextBlock Name="CpuTempTxt" Classes="v" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CPU USO" /><TextBlock Name="CpuLoadTxt" Classes="v" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CPU CLOCK" /><TextBlock Name="CpuClockTxt" Classes="v" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="RAM" /><TextBlock Name="RamTxt" Classes="v" /></Grid>
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="RAM USO" /><TextBlock Name="RamPctTxt" Classes="v" /></Grid>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <Border Name="Rodape" Margin="0,8,0,0" Padding="0,6,0,0" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+        <TextBlock Name="RodapeTxt" FontSize="14" Foreground="#AEBFD6" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      </Border>
     </StackPanel>
   </Border>
 </UserControl>

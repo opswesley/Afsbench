@@ -1,11 +1,46 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.MesaEstendidaView" x:DataType="vm:OverlayViewModel">
-  <!-- Mesa estendida (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="MESA ESTENDIDA" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             x:Class="AfsBench.App.Overlay.Styles.MesaEstendidaView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TC8. Mesa estendida: tabela de linhas alternadas com tudo (desempenho, placa, processador e RAM) e configuração no rodapé -->
+  <UserControl.Styles>
+    <Style Selector="Border.z"><Setter Property="Height" Value="25" /><Setter Property="Padding" Value="10,0" /></Style>
+    <Style Selector="Border.z.p"><Setter Property="Background" Value="#12FFFFFF" /></Style>
+    <Style Selector="Border.z TextBlock.k"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="LetterSpacing" Value="0.4" /><Setter Property="Foreground" Value="#AAB6C8" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="Border.z TextBlock.v"><Setter Property="Grid.Column" Value="1" /><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="#FFFFFF" /><Setter Property="Margin" Value="8,0,0,0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.s"><Setter Property="Background" Value="#382B6FD6" /><Setter Property="Height" Value="22" /><Setter Property="Padding" Value="10,0" /></Style>
+    <Style Selector="Border.s > TextBlock"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="Foreground" Value="#7FB0FF" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <Border Width="400" Background="#E60E1016" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="5" ClipToBounds="True" BoxShadow="0 10 28 0 #66000000">
+    <StackPanel>
+      <Border Name="Cabecalho" Background="#2B6FD6" Padding="10,4">
+        <Grid ColumnDefinitions="Auto,Auto,*">
+          <TextBlock Name="Logo" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" Foreground="#FFFFFF" VerticalAlignment="Center" Text="AFS BENCH" />
+          <TextBlock Name="Rec" Grid.Column="1" Margin="12,0,0,0" FontSize="13" FontWeight="Bold" Foreground="#FFD6D6" VerticalAlignment="Center" />
+          <TextBlock Name="GameName" Grid.Column="2" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="1" Foreground="#FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" />
+        </Grid>
+      </Border>
+      <Border Classes="s"><TextBlock Text="DESEMPENHO" /></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="FPS" /><TextBlock Classes="v" Text="{Binding Fps}" /></Grid></Border>
+      <Border Classes="z p"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÍN · MÉD · MÁX" /><TextBlock Name="MmmTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Classes="v" Text="{Binding Low}" /></Grid></Border>
+      <Border Classes="z p"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Classes="v" Text="{Binding PointOneLow}" /></Grid></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="TEMPO DE QUADRO" /><TextBlock Classes="v" Text="{Binding FrameTime}" /></Grid></Border>
+      <Border Classes="s"><TextBlock Text="PLACA DE VÍDEO" /></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="TEMPERATURA" /><TextBlock Name="GpuTempTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z p"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="HOTSPOT" /><TextBlock Name="HotTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USO" /><TextBlock Name="GpuLoadTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z p"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CONSUMO" /><TextBlock Name="PowerTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Name="GpuClockTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z p"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="VRAM" /><TextBlock Name="VramTxt" Classes="v" /></Grid></Border>
+      <Border Classes="s"><TextBlock Text="PROCESSADOR E RAM" /></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="TEMPERATURA" /><TextBlock Name="CpuTempTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z p"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="USO" /><TextBlock Name="CpuLoadTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="CLOCK" /><TextBlock Name="CpuClockTxt" Classes="v" /></Grid></Border>
+      <Border Classes="z p"><Grid ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="RAM" /><TextBlock Name="RamTxt" Classes="v" /></Grid></Border>
+      <Border Name="Rodape" Padding="10,5" BorderBrush="#26FFFFFF" BorderThickness="0,1,0,0">
+        <TextBlock Name="RodapeTxt" FontSize="14" Foreground="#CBD5E4" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+      </Border>
     </StackPanel>
   </Border>
 </UserControl>
