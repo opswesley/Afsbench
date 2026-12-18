@@ -59,6 +59,7 @@ public static partial class MachineLayoutProbe
             SataUsed = disks.Result.Value?.Sata ?? 0,
             Usb3InUse = usb.Result.Value?.Usb3 ?? 0,
             Usb2InUse = usb.Result.Value?.Usb2 ?? 0,
+            Usb2CapableOf3 = usb.Result.Value?.Usb2Capable3 ?? 0,
             UsbSpeedKnown = usb.Result.Value is null ? null : true,
             Network = net.Result.Value,
             Monitors = monitors.Result.Value ?? [],
@@ -86,7 +87,7 @@ public static partial class MachineLayoutProbe
         await Task.WhenAll(usb, net);
         var layout = previous with { FailedParts = Failed((UsbPart.Name, usb.Result.Status), (NetPart.Name, net.Result.Status)) };
         if (usb.Result.Ok && usb.Result.Value is { } u)
-            layout = layout with { Usb3InUse = u.Usb3, Usb2InUse = u.Usb2, UsbSpeedKnown = true };
+            layout = layout with { Usb3InUse = u.Usb3, Usb2InUse = u.Usb2, Usb2CapableOf3 = u.Usb2Capable3, UsbSpeedKnown = true };
         if (net.Result.Ok)
             layout = layout with { Network = net.Result.Value };
         return layout;
@@ -203,15 +204,14 @@ public static partial class MachineLayoutProbe
 
     // ---------- USB ----------
 
-    private sealed record UsbCount(int Usb3, int Usb2);
-
     /// <summary>
     /// Pergunta a cada hub USB o que está ligado em cada porta e em que velocidade (o mesmo que o USBView faz).
     /// Hubs não contam como aparelho. Null se nenhum hub respondeu.
     /// </summary>
     private static UsbCount? ReadUsb()
     {
-        int usb3 = 0, usb2 = 0, hubsRead = 0;
+        var readings = new List<UsbPortReading>();
+        int hubsRead = 0;
         foreach (var path in InterfacePaths(UsbHubInterface))
         {
             using var hub = CreateFileW(path, 0, FileShareRead | FileShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
@@ -230,27 +230,27 @@ public static partial class MachineLayoutProbe
                     continue;
                 // USB_NODE_CONNECTION_INFORMATION_EX (empacotada): Speed no 23, DeviceIsHub no 24, ConnectionStatus no 31.
                 var connected = BitConverter.ToInt32(info, 31) == 1;
-                if (!connected || info[24] != 0)
+                if (!connected)
                     continue;
-                if (info[23] >= 3 || OperatingAtSuperSpeed(hub, port))
-                    usb3++;
-                else
-                    usb2++;
+                var (now, capable) = SuperSpeedFlags(hub, port);
+                readings.Add(new UsbPortReading($"{hubsRead}:{port}", true, info[24] != 0, info[23], now, capable));
             }
         }
-        return hubsRead == 0 ? null : new UsbCount(usb3, usb2);
+        return hubsRead == 0 ? null : UsbClassifier.Count(readings);
     }
 
     // USB_NODE_CONNECTION_INFORMATION_EX_V2: entra ConnectionIndex, Length = 16 e os protocolos (1.1, 2.0 e 3.0);
-    // volta Flags no byte 12, com o bit 0 ligado quando o aparelho está rodando em SuperSpeed ou mais.
-    private static bool OperatingAtSuperSpeed(Microsoft.Win32.SafeHandles.SafeFileHandle hub, int port)
+    // volta Flags no byte 12: bit 0 = rodando em SuperSpeed ou mais; bit 1 = aguenta SuperSpeed (mesmo que esteja mais lento).
+    private static (bool Now, bool Capable) SuperSpeedFlags(Microsoft.Win32.SafeHandles.SafeFileHandle hub, int port)
     {
         var v2 = new byte[16];
         BitConverter.TryWriteBytes(v2.AsSpan(0, 4), port);
         BitConverter.TryWriteBytes(v2.AsSpan(4, 4), 16);
         BitConverter.TryWriteBytes(v2.AsSpan(8, 4), 0x7);
-        return DeviceIoControl(hub, IoctlUsbGetNodeConnectionInformationExV2, v2, v2.Length, v2, v2.Length, out var got, IntPtr.Zero)
-               && got >= 16 && (BitConverter.ToUInt32(v2, 12) & 0x1) != 0;
+        if (!DeviceIoControl(hub, IoctlUsbGetNodeConnectionInformationExV2, v2, v2.Length, v2, v2.Length, out var got, IntPtr.Zero) || got < 16)
+            return (false, false);
+        var flags = BitConverter.ToUInt32(v2, 12);
+        return ((flags & 0x1) != 0, (flags & 0x2) != 0);
     }
 
     // ---------- Rede ----------
