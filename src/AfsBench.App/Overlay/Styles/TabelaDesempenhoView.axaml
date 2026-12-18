@@ -1,11 +1,35 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.TabelaDesempenhoView" x:DataType="vm:OverlayViewModel">
-  <!-- Tabela de desempenho (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="TABELA DE DESEMPENHO" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.TabelaDesempenhoView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TB1. Tabela de desempenho: FPS e ms de atual, mínimo, médio, máximo, 1% low e 0,1% low, em colunas alinhadas -->
+  <UserControl.Styles>
+    <Style Selector="Border.tr"><Setter Property="Height" Value="32" /><Setter Property="BorderBrush" Value="#12FFFFFF" /><Setter Property="BorderThickness" Value="0,0,0,1" /></Style>
+    <Style Selector="Border.tr TextBlock.k"><Setter Property="FontSize" Value="16" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="LetterSpacing" Value="1.4" /><Setter Property="Foreground" Value="#9DB4C8" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.tr TextBlock.v"><Setter Property="FontSize" Value="22" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Border.tr TextBlock.m"><Setter Property="FontSize" Value="20" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="#9DB4C8" /><Setter Property="HorizontalAlignment" Value="Right" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="TextBlock.th"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="2" /><Setter Property="Foreground" Value="#6E8AA6" /><Setter Property="VerticalAlignment" Value="Bottom" /></Style>
+  </UserControl.Styles>
+  <Border Width="430" Background="#E60A0E16" BorderBrush="#476EC8FF" BorderThickness="1" CornerRadius="8" Padding="18,12,18,12" BoxShadow="0 10 30 0 #73000000">
+    <StackPanel>
+      <l:TecCabecalho Margin="0,0,0,8" Foreground="#9DB4C8" />
+      <Border Height="26" BorderBrush="#596EC8FF" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="*,100,100">
+          <TextBlock Classes="th" Text="MÉTRICA" />
+          <TextBlock Classes="th" Grid.Column="1" HorizontalAlignment="Right" Text="FPS" />
+          <TextBlock Classes="th" Grid.Column="2" HorizontalAlignment="Right" Text="MS" />
+        </Grid>
+      </Border>
+      <Border Classes="tr" Height="46"><Grid ColumnDefinitions="*,100,100">
+        <TextBlock Classes="k" Foreground="White" Text="ATUAL" />
+        <TextBlock Grid.Column="1" Classes="v" FontSize="34" FontWeight="ExtraBold" Foreground="#4CC9F0" Text="{Binding Fps}" />
+        <TextBlock Name="MsAtual" Grid.Column="2" Classes="v" FontSize="22" Text="-" />
+      </Grid></Border>
+      <Border Classes="tr"><Grid ColumnDefinitions="*,100,100"><TextBlock Classes="k" Text="MÍNIMO" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Min}" /><TextBlock Name="MsMin" Grid.Column="2" Classes="m" Text="-" /></Grid></Border>
+      <Border Classes="tr"><Grid ColumnDefinitions="*,100,100"><TextBlock Classes="k" Text="MÉDIO" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Average}" /><TextBlock Name="MsMedio" Grid.Column="2" Classes="m" Text="-" /></Grid></Border>
+      <Border Classes="tr"><Grid ColumnDefinitions="*,100,100"><TextBlock Classes="k" Text="MÁXIMO" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Max}" /><TextBlock Name="MsMax" Grid.Column="2" Classes="m" Text="-" /></Grid></Border>
+      <Border Classes="tr"><Grid ColumnDefinitions="*,100,100"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Low}" /><TextBlock Name="MsLow" Grid.Column="2" Classes="m" Text="-" /></Grid></Border>
+      <Border Classes="tr" BorderThickness="0"><Grid ColumnDefinitions="*,100,100"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding PointOneLow}" /><TextBlock Name="MsPonto" Grid.Column="2" Classes="m" Text="-" /></Grid></Border>
     </StackPanel>
   </Border>
 </UserControl>

@@ -1,11 +1,55 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:AfsBench.App.ViewModels"
-             x:Class="AfsBench.App.Overlay.Styles.AnalisadorQuadrosView" x:DataType="vm:OverlayViewModel">
-  <!-- Analisador de quadros (provisório: será trocado pelo desenho de verdade) -->
-  <Border Background="#E610141F" CornerRadius="12" Padding="16,12">
-    <StackPanel Spacing="4">
-      <TextBlock Classes="neo" FontSize="14" Foreground="#9AA3B2" Text="ANALISADOR DE QUADROS" />
-      <TextBlock Classes="neo" FontSize="40" Foreground="{Binding Accent}" Text="{Binding Fps}" />
+             xmlns:vm="using:AfsBench.App.ViewModels" xmlns:l="using:AfsBench.App.Overlay.Styles"
+             x:Class="AfsBench.App.Overlay.Styles.AnalisadorQuadrosView" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- TB2. Analisador de quadros: gráfico do tempo de quadro com escala em ms; embaixo estatísticas em ms e percentis -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.ax"><Setter Property="FontSize" Value="13" /><Setter Property="Foreground" Value="#7FAE8A" /><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+    <Style Selector="TextBlock.h6"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="ExtraBold" /><Setter Property="LetterSpacing" Value="1.6" /><Setter Property="Foreground" Value="#6FAE7B" /></Style>
+    <Style Selector="Grid.sr"><Setter Property="Height" Value="26" /></Style>
+    <Style Selector="Grid.sr TextBlock.k"><Setter Property="FontSize" Value="15" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#A9C9B0" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+    <Style Selector="Grid.sr TextBlock.v"><Setter Property="FontSize" Value="19" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Foreground" Value="White" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+    <Style Selector="Grid.sr TextBlock.u"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="Medium" /><Setter Property="Foreground" Value="#7FAE8A" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="HorizontalAlignment" Value="Right" /></Style>
+  </UserControl.Styles>
+  <Border Width="540" Background="#E6080F0C" BorderBrush="#4D69DB7C" BorderThickness="1" CornerRadius="7" Padding="18,12,18,14" BoxShadow="0 10 30 0 #73000000">
+    <StackPanel>
+      <l:TecCabecalho Margin="0,0,0,8" Foreground="#8FD9A0" />
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+        <TextBlock FontSize="13" FontWeight="ExtraBold" LetterSpacing="1.6" Foreground="#8FD9A0" VerticalAlignment="Center" Text="TEMPO DE QUADRO · ÚLTIMOS 30 S" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5">
+          <TextBlock Name="MsAtual" FontSize="34" FontWeight="ExtraBold" LineHeight="36" Foreground="White" Text="-" />
+          <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="#8FD9A0" VerticalAlignment="Bottom" Margin="0,0,0,4" Text="ms" />
+        </StackPanel>
+      </Grid>
+      <!-- Eixo em ms e gráfico (tamanho fixo) -->
+      <Grid ColumnDefinitions="52,6,464" Height="136">
+        <Grid RowDefinitions="*,*,*,*">
+          <TextBlock Name="Eixo4" Classes="ax" Text="16 ms" />
+          <TextBlock Name="Eixo3" Grid.Row="1" Classes="ax" Text="12" />
+          <TextBlock Name="Eixo2" Grid.Row="2" Classes="ax" Text="8" />
+          <TextBlock Name="Eixo1" Grid.Row="3" Classes="ax" Text="4" />
+        </Grid>
+        <Border Grid.Column="2" Width="464" Height="136" Background="#59000000" BorderBrush="#3369DB7C" BorderThickness="1">
+          <l:TecGrafico Name="Grafico" Width="462" Height="134" Cor="#69DB7C" Grade="3" Valores="{Binding FrameTimes}" />
+        </Border>
+      </Grid>
+      <Grid ColumnDefinitions="*,24,*" Margin="0,10,0,0">
+        <StackPanel>
+          <TextBlock Classes="h6" Margin="0,0,0,3" Text="ESTATÍSTICA (MS)" />
+          <Border BorderBrush="#4D69DB7C" BorderThickness="0,1,0,0" Margin="0,0,0,3" />
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="ATUAL" /><TextBlock Name="EstAtual" Grid.Column="1" Classes="v" Text="-" /></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MÉDIO" /><TextBlock Name="EstMedio" Grid.Column="1" Classes="v" Text="-" /></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MENOR" /><TextBlock Name="EstMenor" Grid.Column="1" Classes="v" Text="-" /></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="MAIOR" /><TextBlock Name="EstMaior" Grid.Column="1" Classes="v" Text="-" /></Grid>
+        </StackPanel>
+        <StackPanel Grid.Column="2">
+          <TextBlock Classes="h6" Margin="0,0,0,3" Text="PERCENTIS" />
+          <Border BorderBrush="#4D69DB7C" BorderThickness="0,1,0,0" Margin="0,0,0,3" />
+          <Grid Classes="sr" ColumnDefinitions="*,Auto"><TextBlock Classes="k" Text="FPS" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Fps}" /></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto,60"><TextBlock Classes="k" Text="1% LOW" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding Low}" /><TextBlock Name="MsLow" Grid.Column="2" Classes="u" Text="-" /></Grid>
+          <Grid Classes="sr" ColumnDefinitions="*,Auto,60"><TextBlock Classes="k" Text="0,1% LOW" /><TextBlock Grid.Column="1" Classes="v" Text="{Binding PointOneLow}" /><TextBlock Name="MsPonto" Grid.Column="2" Classes="u" Text="-" /></Grid>
+        </StackPanel>
+      </Grid>
     </StackPanel>
   </Border>
 </UserControl>

@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:AfsBench.App.ViewModels"
+             x:Class="AfsBench.App.Overlay.Styles.TecCabecalho" x:DataType="vm:OverlayViewModel"
+             FontFamily="avares://AfsBench/Assets/Fonts#Onest, Segoe UI">
+  <!-- Cabeçalho dos modelos técnicos: jogo, marca e gravação; configuração gráfica embaixo. A cor do texto vem do Foreground. -->
+  <StackPanel>
+    <Grid Name="Linha" ColumnDefinitions="*,Auto,Auto">
+      <TextBlock Name="GameName" FontSize="13" FontWeight="Bold" LetterSpacing="1.2" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding GameTitle}" />
+      <TextBlock Name="Logo" Grid.Column="1" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="2" VerticalAlignment="Center" Foreground="{Binding Accent}" Text="AFS BENCH" />
+      <TextBlock Name="Recording" Grid.Column="2" Margin="12,0,0,0" FontSize="13" FontWeight="ExtraBold" LetterSpacing="1.2" VerticalAlignment="Center" Foreground="#FF6B6B" />
+    </Grid>
+    <TextBlock Name="GraphicsNote" Margin="0,3,0,0" FontSize="13" FontWeight="SemiBold" Foreground="#FFD479" TextWrapping="Wrap" MaxLines="2" Text="{Binding GraphicsNote}" />
+  </StackPanel>
+</UserControl>
