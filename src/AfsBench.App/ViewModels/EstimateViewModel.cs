@@ -304,7 +304,7 @@ public sealed partial class EstimateViewModel : ObservableObject
             var m = measured.FirstOrDefault(x => FpsEstimator.Find(x.Game) == g);
             if (m is not null)
             {
-                rows.Add(Row(g.Name, g.Genre, m.Average, m.OnePercentLow, m.Capped ? "trava de FPS" : limiter,
+                rows.Add(Row(g.Name, GenreText(g), m.Average, m.OnePercentLow, m.Capped ? "trava de FPS" : limiter,
                     $"medido ({m.Sessions} partida(s), {m.Width}x{m.Height})", FpsSource.Medido));
                 continue;
             }
@@ -318,7 +318,8 @@ public sealed partial class EstimateViewModel : ObservableObject
             {
                 (avg, low, limiter) = (cap, Math.Min(low, cap), "seu limite");
             }
-            rows.Add(Row(g.Name, g.Genre, avg, low, limiter, source == FpsSource.Simulado ? "simulado pelos seus jogos" : "tabela", source));
+            rows.Add(Row(g.Name, GenreText(g), avg, low, limiter,
+                source == FpsSource.Simulado ? "simulado pelos seus jogos" : g.Estimated ? "estimado, sem requisitos oficiais" : "tabela", source));
         }
         // Jogos medidos que não estão na tabela também entram: é resultado real.
         foreach (var m in measured.Where(x => FpsEstimator.Find(x.Game) is null).OrderBy(x => x.Game, StringComparer.CurrentCultureIgnoreCase))
@@ -336,6 +337,10 @@ public sealed partial class EstimateViewModel : ObservableObject
         ApplyFilter();
         FetchMissingArt();
     }
+
+    /// <summary>Tipo do jogo e o ano de lançamento ("RPG · 2026"); sem requisitos oficiais do PC, avisa que é estimado.</summary>
+    private static string GenreText(CatalogGame g) =>
+        (g.Year > 0 ? $"{g.Genre} · {g.Year}" : g.Genre) + (g.Estimated ? " · estimado" : "");
 
     private EstimateRow Row(string name, string genre, double avg, double low, string limiter, string source, FpsSource kind) =>
         new(name, genre, Whole(avg), Whole(low), limiter, source, kind)

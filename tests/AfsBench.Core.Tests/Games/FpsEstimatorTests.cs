@@ -70,4 +70,55 @@ public sealed class FpsEstimatorTests
         var v = FpsEstimator.CpuPerf("AMD Ryzen 9 7900X3D 12-Core Processor");
         Assert.InRange(v!.Value, 126, 128);
     }
+
+    [Fact]
+    public void Catalog_EveryEntryHasValidParametersAndUniqueNames()
+    {
+        var games = FpsEstimator.Games;
+        Assert.Equal(games.Count, games.Select(g => g.Name.ToLowerInvariant()).Distinct().Count());
+        Assert.All(games, g =>
+        {
+            Assert.True(g.GpuRef > 0 && g.CpuCap > 0, g.Name);
+            Assert.True(g.EngineCap >= 0, g.Name);
+            Assert.False(string.IsNullOrWhiteSpace(g.Genre), g.Name);
+            Assert.InRange(g.Year, 2005, 2027);
+            Assert.True(g.Name.Length <= 42, $"{g.Name} é longo demais para a linha da tela");
+        });
+    }
+
+    [Fact]
+    public void Catalog_IsOrderedByYearNewestFirst_AndHasTheRecentGroups()
+    {
+        var years = FpsEstimator.Games.Select(g => g.Year).ToList();
+        Assert.Equal(years.OrderByDescending(y => y), years);
+        Assert.True(years.Count(y => y == 2026) >= 10);
+        Assert.True(years.Count(y => y == 2027) >= 2);
+        Assert.InRange(FpsEstimator.Games.Count(g => g.Year >= 2025), 15, 60);
+    }
+
+    [Fact]
+    public void Catalog_HasCurrentFootballTitlesAndNoFifa25()
+    {
+        Assert.Contains(FpsEstimator.Games, g => g.Name == "EA SPORTS FC 26");
+        Assert.Contains(FpsEstimator.Games, g => g.Name == "EA SPORTS FC 27");
+        Assert.DoesNotContain(FpsEstimator.Games, g => g.Name.Contains("FIFA", StringComparison.OrdinalIgnoreCase) || g.Name.Contains("FC 25"));
+    }
+
+    [Theory]
+    [InlineData("EA Sports FC 25", "EA SPORTS FC 26")]
+    [InlineData("EA SPORTS FC 24", "EA SPORTS FC 26")]
+    [InlineData("FIFA 23", "EA SPORTS FC 26")]
+    [InlineData("EA SPORTS FC 27", "EA SPORTS FC 27")]
+    [InlineData("Call of Duty: Black Ops 7", "Call of Duty: Black Ops 7")]
+    [InlineData("Call of Duty: Black Ops 6", "Call of Duty: Black Ops 6")]
+    public void Find_OldSavedNamesStillResolve(string played, string expected) => Assert.Equal(expected, FpsEstimator.Find(played)?.Name);
+
+    [Fact]
+    public void Catalog_Gta6IsFlaggedAsEstimateWithoutOfficialRequirements()
+    {
+        var gta = FpsEstimator.Games.Single(g => g.Name == "GTA VI");
+        Assert.True(gta.Estimated);
+        Assert.All(FpsEstimator.Games.Where(g => g != gta), g => Assert.False(g.Estimated, g.Name));
+    }
 }
+
