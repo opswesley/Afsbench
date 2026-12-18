@@ -43,11 +43,10 @@ Lista conferida em 28/11/2026 pelos pacotes usados na compilação.
 A MPL 2.0 pede o texto da licença junto do programa. Se algum arquivo dessas bibliotecas for modificado, as modificações precisam ficar públicas. O código do AfsBench não é afetado.
 
 ### Driver PawnIO
-- **PawnIO**: GPL-2.0, de namazso (https://pawnio.eu)
-- Por enquanto o instalador vai junto no pacote, em `drivers/PawnIO_setup.exe`, e o AfsBench instala sozinho.
-- Enquanto ele for junto, o pacote precisa levar o texto da GPL-2.0 e dizer onde está o código-fonte do PawnIO (https://github.com/namazso/PawnIO).
-- Plano para quando for distribuir: tirar o instalador do pacote e baixar do site oficial na hora de instalar. Assim o AfsBench não redistribui o PawnIO e não tem essas obrigações.
-
+- **PawnIO**: GPL-2.0, de namazso (https://pawnio.eu, código em https://github.com/namazso/PawnIO)
+- O AfsBench **não leva** o instalador do PawnIO no pacote. Se o driver não estiver no PC, o programa oferece
+  instalar pelo winget (`namazso.PawnIO`) ou abre o site oficial, e só confere a assinatura digital oficial antes
+  de executar qualquer instalador. Assim o AfsBench não redistribui o PawnIO e não tem as obrigações da GPL.
 ### Telas e desenho
 - **Avalonia**: MIT
 - **SkiaSharp** e **HarfBuzzSharp** (desenho e texto, vêm junto com o Avalonia): MIT
@@ -64,6 +63,16 @@ A MPL 2.0 pede o texto da licença junto do programa. Se algum arquivo dessas bi
 - **System.Management**, **System.Diagnostics.EventLog**, **Microsoft.Extensions.*** (log): MIT, da Microsoft
 - **Microsoft.Diagnostics.Tracing.TraceEvent** (captura de FPS dos jogos): MIT, da Microsoft
 
-## Pendente para quando for distribuir
-- Colocar este arquivo e os textos completos das licenças (MPL-2.0, Apache-2.0, GPL-2.0, BSD-3, MIT, Microsoft DXC) numa pasta `licencas/` dentro do pacote.
-- Decidir a licença do próprio AfsBench e escrever um README.
+### Fonte
+- **Onest** (fonte das telas): SIL Open Font License 1.1, de Onest Project Authors. Texto em `licencas/OFL-Onest.txt`.
+
+### Dados da internet (não vão no pacote)
+- **Capas de jogos**: vêm da loja Steam (store.steampowered.com e CDN da Steam) e, se o usuário colocar uma chave,
+  do SteamGridDB (https://www.steamgriddb.com). São baixadas no computador de cada pessoa, só com o nome do jogo.
+  As imagens pertencem aos donos dos jogos e a quem as enviou.
+
+## Textos das licenças
+Estão na pasta `licencas/` do pacote: MPL-2.0, Apache-2.0 (com a exceção LLVM usada pelo DirectX Shader Compiler),
+BSD-3-Clause (ANGLE), MIT (modelo; os direitos autorais de cada projeto são dos respectivos autores, indicados
+nos repositórios listados acima) e a OFL da fonte Onest. O texto MIT do ResetExplode, com o nome do autor, está no
+início deste arquivo.
