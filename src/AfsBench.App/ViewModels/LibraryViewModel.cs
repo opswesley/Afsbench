@@ -148,6 +148,40 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Guarda (ou, com null, apaga) o nome escolhido para um jogo.</summary>
     public Action<string, string?>? SaveName { get; init; }
 
+    /// <summary>Itens que o usuário tirou da biblioteca (chaves). Montado no App.</summary>
+    public Func<IReadOnlyList<string>>? Hidden { get; init; }
+
+    /// <summary>Guarda a lista de itens tirados da biblioteca. Montado no App.</summary>
+    public Action<IReadOnlyList<string>>? SaveHidden { get; init; }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasHidden), nameof(HiddenText))] public partial int HiddenCount { get; private set; }
+    public bool HasHidden => HiddenCount > 0;
+    public string HiddenText => HiddenCount == 1 ? "1 item que você tirou da biblioteca" : $"{HiddenCount} itens que você tirou da biblioteca";
+
+    /// <summary>Tira da biblioteca um item que não é jogo (o programa continua no PC; dá para trazer de volta).</summary>
+    [RelayCommand]
+    private async Task HideGameAsync()
+    {
+        if (Editor is not { } ed || SaveHidden is null)
+            return;
+        var key = LaunchProfile.KeyOf(ed.Row.Game);
+        SaveHidden([.. (Hidden?.Invoke() ?? []).Where(k => !string.Equals(k, key, StringComparison.OrdinalIgnoreCase)), key]);
+        Editor = null;
+        Renaming = null;
+        await RefreshNowAsync();
+        Message = $"{ed.Row.Name} saiu da biblioteca (o programa continua no PC). Para trazer de volta, use o aviso de itens tirados.";
+    }
+
+    [RelayCommand]
+    private async Task ShowHiddenAsync()
+    {
+        if (SaveHidden is null)
+            return;
+        SaveHidden([]);
+        await RefreshNowAsync();
+        Message = "Os itens que você tinha tirado voltaram para a biblioteca.";
+    }
+
     /// <summary>A IA (opcional): só aparece o botão "achar o nome com IA" quando ela está ligada nos Ajustes.</summary>
     public AfsBench.Core.Ai.AiService? Ai { get; init; }
 
@@ -499,7 +533,10 @@ public sealed partial class LibraryViewModel : ObservableObject
                 var (games, played) = await Task.Run(() => (scan(), sessions()));
                 matchEntries = null;
                 var names = Names?.Invoke();
+                var hiddenKeys = new HashSet<string>(Hidden?.Invoke() ?? [], StringComparer.OrdinalIgnoreCase);
+                HiddenCount = games.Count(g => hiddenKeys.Contains(LaunchProfile.KeyOf(g)));
                 all = [.. games
+                    .Where(g => !hiddenKeys.Contains(LaunchProfile.KeyOf(g)))
                     .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                     // O nome escolhido pelo usuário vale em tudo (cartão, busca da capa, partidas ligadas ao jogo).
                     .Select(g => names is not null && names.TryGetValue(LaunchProfile.KeyOf(g), out var n) && !string.IsNullOrWhiteSpace(n) ? g with { Name = n } : g)

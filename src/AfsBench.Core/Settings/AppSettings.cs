@@ -87,6 +87,9 @@ public sealed record AppSettings
     /// <summary>Jogo da biblioteca (chave do jogo: o endereço de abrir ou a pasta) -> nome escolhido pelo usuário (para jogos que vêm com nome sujo).</summary>
     public IReadOnlyDictionary<string, string> LibraryNames { get; init; } = new Dictionary<string, string>();
 
+    /// <summary>Chaves dos itens que o usuário tirou da biblioteca (programas que não são jogos); o item continua no PC e dá para trazer de volta.</summary>
+    public IReadOnlyList<string> LibraryHidden { get; init; } = [];
+
     /// <summary>Nome do processo do jogo -> última anotação usada numa captura.</summary>
     public IReadOnlyDictionary<string, string> GameNotes { get; init; } = new Dictionary<string, string>();
 
@@ -161,6 +164,7 @@ public sealed record AppSettings
         GameNames = Clean(GameNames, MaxNoteLength),
         GameNotes = Clean(GameNotes, MaxNoteLength),
         LibraryNames = Clean(LibraryNames, MaxNoteLength),
+        LibraryHidden = (LibraryHidden ?? []).Where(k => !string.IsNullOrWhiteSpace(k) && k.Length <= 400).Distinct(StringComparer.OrdinalIgnoreCase).Take(1000).ToList(),
         Overlay = (Overlay ?? new()).Normalize(),
         RamMode = (RamMode ?? new()).Normalize(),
         ManualGames = (ManualGames ?? []).Where(g => g is not null && !string.IsNullOrWhiteSpace(g.Name) && !string.IsNullOrWhiteSpace(g.Path))

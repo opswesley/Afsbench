@@ -150,6 +150,31 @@ public sealed class LibraryDiscoveryTests
     }
 
     [Fact]
+    public async Task TirarDaBiblioteca_EscondeOItem_ContaOsEscondidos_ETrazDeVolta()
+    {
+        var jogo = new LibraryGame(@"C:\j", "Jogo", "Pasta", @"C:\j\j.exe");
+        var lixo = new LibraryGame(@"C:\u", "Utilitário", "Pasta", @"C:\u\u.exe");
+        var hidden = new List<string>();
+        var vm = new LibraryViewModel(() => [jogo, lixo], () => [], _ => null, () => { }, null)
+        {
+            Hidden = () => hidden, SaveHidden = k => { hidden.Clear(); hidden.AddRange(k); },
+            GetProfile = _ => new LaunchProfile(), SaveProfile = (_, _) => { }, DetectStyle = _ => "generic",
+        };
+        await vm.RefreshAsync();
+        Assert.Equal(2, vm.Games.Count);
+        vm.EditProfileCommand.Execute(vm.Games.First(r => r.Game.InstallDir == lixo.InstallDir));
+        await vm.HideGameCommand.ExecuteAsync(null);
+        Assert.Single(vm.Games);
+        Assert.Equal("Jogo", vm.Games[0].Name);
+        Assert.Equal(1, vm.HiddenCount);
+        Assert.True(vm.HasHidden);
+        Assert.Contains("1 item", vm.HiddenText);
+        await vm.ShowHiddenCommand.ExecuteAsync(null);
+        Assert.Equal(2, vm.Games.Count);
+        Assert.False(vm.HasHidden);
+    }
+
+    [Fact]
     public async Task ProfileEditor_ShowsEngineGroupsOnlyWhenDetectedOrChosen()
     {
         var game = new LibraryGame(@"C:\g", "G", "Pasta", @"C:\g\g.exe");

@@ -191,6 +191,14 @@
                       HorizontalAlignment="Right" Padding="14,8" />
               <TextBlock Classes="small" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" Text="{Binding PurgeText}"
                          IsVisible="{Binding PurgeText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <!-- Análise da IA da memória: só existe com a IA ligada nos Ajustes -->
+              <StackPanel Spacing="8" IsVisible="{Binding AiVisible}">
+                <TextBlock Text="Análise da IA" FontWeight="Bold" />
+                <TextBlock Text="{Binding AiMemory}" TextWrapping="Wrap" IsVisible="{Binding HasAiMemory}" />
+                <Button Classes="soft" HorizontalAlignment="Left" Content="Analisar a memória com IA" Command="{Binding AnalyzeMemoryWithAiCommand}"
+                        IsEnabled="{Binding !AiMemoryBusy}" Padding="12,7"
+                        ToolTip.Tip="A IA olha o que está ocupando a RAM e diz o que vale fechar. Só recomenda, não fecha nada." />
+              </StackPanel>
             </StackPanel>
           </Border>
         </Grid>

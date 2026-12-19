@@ -96,7 +96,8 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
                 ctx += "\n" + more;
             if (data is not null)
                 ctx += "\n" + data;
-            var reply = await ai.ChatAsync(history, question, ctx);
+            // Resultado que o programa acabou de medir (rede, driver, memória): pede mais raciocínio, a resposta rápida demais analisa menos.
+            var reply = await ai.ChatAsync(history, question, ctx, deep: !showQuestion);
             Messages.Remove(typing);
             if (reply.Ok)
             {

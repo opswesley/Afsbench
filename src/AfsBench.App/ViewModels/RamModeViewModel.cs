@@ -41,6 +41,38 @@ public sealed partial class RamModeViewModel : ObservableObject
 
     public ObservableCollection<string> Exceptions { get; } = [];
 
+    // ---- Análise da IA da prévia (só com a IA ligada nos Ajustes; sem ela nada disto roda nem aparece) ----
+
+    /// <summary>A IA (opcional). Montado no App; null = sem IA.</summary>
+    public AfsBench.Core.Ai.AiService? Ai { get; init; }
+
+    public bool AiVisible => Ai?.Enabled == true;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAiAdvice))] public partial string? AiAdvice { get; private set; }
+    [ObservableProperty] public partial bool AiAdviceBusy { get; private set; }
+    public bool HasAiAdvice => AiAdvice is not null;
+
+    private RamPlan? lastPlan;
+
+    /// <summary>A IA revisa o que o Modo RAM vai fechar: o que é seguro, o que pode fazer falta, o que pôr em "Deixar aberto".</summary>
+    [RelayCommand]
+    private async Task AnalyzeWithAiAsync()
+    {
+        if (Ai is not { Enabled: true } ai || lastPlan is not { } plan || AiAdviceBusy)
+            return;
+        AiAdviceBusy = true;
+        AiAdvice = "A IA está analisando a prévia... pode levar alguns segundos.";
+        try
+        {
+            var reply = await ai.AdviseMemoryAsync(AfsBench.Core.Ai.AiMemoryAdvice.PromptForPlan(plan, [.. Exceptions], null));
+            AiAdvice = reply.Ok ? reply.Text + "\n\n" + "Análise de IA: ela só recomenda. Quem fecha é o Modo RAM, pelas regras dele, e só quando você liga. Pode errar: confira antes." : reply.Error;
+        }
+        finally
+        {
+            AiAdviceBusy = false;
+        }
+    }
+
     /// <summary>Programas que a prévia fecharia: de onde se escolhe o que deixar aberto.</summary>
     public ObservableCollection<string> RunningNames { get; } = [];
 
@@ -122,10 +154,17 @@ public sealed partial class RamModeViewModel : ObservableObject
         var plan = await Task.Run(session.Preview);
         RefreshStatus();
         ApplyPlan(plan);
+        // Com a IA ligada, cada "Atualizar prévia" já vem com a análise dela (sem IA, nada disto roda).
+        if (AiVisible)
+            _ = AnalyzeWithAiAsync();
     }
 
     internal void ApplyPlan(RamPlan plan)
     {
+        lastPlan = plan;
+        OnPropertyChanged(nameof(AiVisible));
+        if (!AiVisible)
+            AiAdvice = null;
         var close = plan.Close.Select(c => c.Name).ToList();
         CloseLine = close.Count == 0 ? "Vai fechar: nada (já está tudo limpo)."
             : $"Vai fechar: {Compact(close, 14)} ({close.Count} {(close.Count == 1 ? "programa" : "programas")}, uns {Gb(plan.CloseBytes)} de RAM) e o Explorer (barra de tarefas e área de trabalho).";

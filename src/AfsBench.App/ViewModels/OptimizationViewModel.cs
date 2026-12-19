@@ -270,6 +270,48 @@ public sealed partial class OptimizationViewModel : ObservableObject
         }
     }
 
+    // ---- Análise da IA da memória (só com a IA ligada nos Ajustes) ----
+
+    /// <summary>A IA (opcional). Montado no App; null = sem IA.</summary>
+    public AfsBench.Core.Ai.AiService? Ai { get; init; }
+
+    /// <summary>Quais programas mais usam a memória agora (montado no App).</summary>
+    public Func<IReadOnlyList<AfsBench.Core.Games.ProcessMemory>>? ReadMemoryHogs { get; init; }
+
+    /// <summary>Programas que o usuário marcou como "deixar aberto" no Modo RAM.</summary>
+    public Func<IReadOnlyList<string>>? KeepOpenPrograms { get; init; }
+
+    public bool AiVisible => Ai?.Enabled == true && ReadMemoryHogs is not null;
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAiMemory))] public partial string? AiMemory { get; private set; }
+    [ObservableProperty] public partial bool AiMemoryBusy { get; private set; }
+    public bool HasAiMemory => AiMemory is not null;
+
+    /// <summary>A IA olha o que está ocupando a RAM e diz o que vale fechar (sem fechar nada).</summary>
+    [RelayCommand]
+    private async Task AnalyzeMemoryWithAiAsync()
+    {
+        if (Ai is not { Enabled: true } ai || ReadMemoryHogs is null || AiMemoryBusy)
+            return;
+        AiMemoryBusy = true;
+        AiMemory = "A IA está analisando a memória... pode levar alguns segundos.";
+        try
+        {
+            var hogs = await Task.Run(ReadMemoryHogs);
+            var keep = KeepOpenPrograms?.Invoke() ?? [];
+            var reply = await ai.AdviseMemoryAsync(AfsBench.Core.Ai.AiMemoryAdvice.PromptForNow(hogs, keep, HasMemoryBar ? MemInUsePct : null, HasMemoryBar ? MemStandbyText : null));
+            AiMemory = reply.Ok ? reply.Text + "\n\nAnálise de IA: ela só recomenda e não fecha nada. Pode errar: confira antes de fechar." : reply.Error;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            AiMemory = "Não consegui ler os programas abertos agora.";
+        }
+        finally
+        {
+            AiMemoryBusy = false;
+        }
+    }
+
     [RelayCommand]
     private async Task PurgeMemoryAsync()
     {
@@ -286,6 +328,9 @@ public sealed partial class OptimizationViewModel : ObservableObject
             PurgeText = PurgeSummary(freed, error, before, after);
         }, m => PurgeText = m, "liberar a memória", b => IsBusy = b);
         RefreshMemory();
+        // Com a IA ligada, depois de liberar ela olha o que ainda pesa na memória (sem IA, nada disto roda).
+        if (AiVisible)
+            _ = AnalyzeMemoryWithAiAsync();
     }
 
     // ---- Barra da memória: em uso, em espera e livre (só leitura) ----

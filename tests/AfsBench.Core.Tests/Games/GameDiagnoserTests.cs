@@ -202,4 +202,21 @@ public class GameDiagnoserTests
             Assert.NotNull(FpsEstimator.Find(name));
         Assert.Equal(60, FpsEstimator.Find("Sekiro")!.EngineCap);
     }
+
+    [Fact]
+    public void PedidoDeMemoriaParaIa_TrazOQueFechaOQueFicaEOQueOUsuarioMarcou_ESoRecomenda()
+    {
+        var plan = new AfsBench.Core.RamMode.RamPlan(
+            [new("chrome", @"C:\x\chrome.exe", 12, 3L << 30, true), new("discord", @"C:\x\d.exe", 6, 900L << 20, false)],
+            [new("claude", "Programa de IA", AfsBench.Core.RamMode.RamKeepKind.Protected, 12), new("Windows", "sistema", AfsBench.Core.RamMode.RamKeepKind.System, 99)],
+            [new("SysMain", "SysMain (pré-carregamento)", "pesado")], []);
+        var prompt = AfsBench.Core.Ai.AiMemoryAdvice.PromptForPlan(plan, ["ArchiSteamFarm"], 88);
+        Assert.Contains("chrome: 3,0 GB, 12 processo(s), com janela aberta", prompt);
+        Assert.Contains("claude (protegido: Programa de IA)", prompt);
+        Assert.DoesNotContain("Windows (sistema", prompt); // o que é do sistema nem aparece
+        Assert.Contains("DEIXAR ABERTO: ArchiSteamFarm", prompt);
+        Assert.Contains("88%", prompt);
+        Assert.Contains("NUNCA entra numa sugestão de fechar", AfsBench.Core.Ai.AiMemoryAdvice.System);
+        Assert.Contains("Você só recomenda", AfsBench.Core.Ai.AiMemoryAdvice.System);
+    }
 }

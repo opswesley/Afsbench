@@ -109,6 +109,16 @@
           <Border Classes="orow"><TextBlock Text="{Binding CloseLine}" TextWrapping="Wrap" /></Border>
           <Border Classes="orow"><TextBlock Text="{Binding StopLine}" TextWrapping="Wrap" /></Border>
           <Border Classes="orow"><TextBlock Text="{Binding KeepLine}" TextWrapping="Wrap" /></Border>
+          <!-- Análise da IA da prévia: só existe com a IA ligada nos Ajustes -->
+          <Border Classes="orow" IsVisible="{Binding AiVisible}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="Análise da IA" FontWeight="Bold" />
+              <TextBlock Text="{Binding AiAdvice}" TextWrapping="Wrap" IsVisible="{Binding HasAiAdvice}" />
+              <TextBlock Classes="small" Text="Toque em Atualizar prévia: a IA analisa o que seria fechado." IsVisible="{Binding !HasAiAdvice}" />
+              <Button Classes="soft" HorizontalAlignment="Left" Content="Analisar de novo com a IA" Command="{Binding AnalyzeWithAiCommand}"
+                      IsEnabled="{Binding !AiAdviceBusy}" Padding="12,7" />
+            </StackPanel>
+          </Border>
         </StackPanel>
       </Border>
 

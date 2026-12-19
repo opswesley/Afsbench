@@ -127,7 +127,7 @@ public partial class App
         {
             Ai = aiService,
             Inventory = () => hardware.Inventory,
-            RamMode = new RamModeViewModel(ramMode, settingsStore, ramMemory, Post, ramStart, LogRamMode),
+            RamMode = new RamModeViewModel(ramMode, settingsStore, ramMemory, Post, ramStart, LogRamMode) { Ai = aiService },
             // Relatório só de jogos (um ou todos), salvo junto com os outros relatórios.
             MakeGamesReport = exe =>
             {
@@ -220,6 +220,9 @@ public partial class App
         }
         optimizationVm = new OptimizationViewModel(optimization, optimizationStart, LogOptimization, StandbyMemory.Purge, new StartupPrograms())
         {
+            Ai = aiService,
+            ReadMemoryHogs = () => AfsBench.Windows.Processes.ProcessMemoryReader.Top(0, 12),
+            KeepOpenPrograms = () => settingsStore.Load().RamMode.Exceptions,
             StandbyBytes = StandbyMemory.StandbyBytes,
             MemoryUsage = MemoryStatus.PhysicalUsage,
             Hags = new HagsSetting(paths),
@@ -299,6 +302,8 @@ public partial class App
                 });
                 return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
             },
+            Hidden = () => settingsStore.Load().LibraryHidden,
+            SaveHidden = keys => settingsStore.Save(settingsStore.Load() with { LibraryHidden = keys }),
             Names = () => settingsStore.Load().LibraryNames,
             SaveName = (key, name) =>
             {

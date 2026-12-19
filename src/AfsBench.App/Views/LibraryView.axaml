@@ -169,6 +169,12 @@
       <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
     </Border>
 
+    <Border Classes="rcard" Padding="18,10" IsVisible="{Binding HasHidden}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+        <TextBlock Text="{Binding HiddenText}" VerticalAlignment="Center" Classes="small" />
+        <Button Grid.Column="1" Classes="soft" Padding="12,6" Content="Trazer de volta" Command="{Binding ShowHiddenCommand}" />
+      </Grid>
+    </Border>
     </StackPanel>
 
     <!-- As capas: só as visíveis existem (VirtualGrid). Colunas inteiras, sem sobra à direita: o tamanho mínimo da
@@ -266,6 +272,9 @@
           <Button Classes="soft" Content="Voltar ao normal" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ResetProfileCommand}"
                   ToolTip.Tip="Apaga o perfil: o jogo volta a abrir normal e a placa e a tela cheia do Windows voltam também." />
           <Button Classes="soft" Content="Cancelar" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CloseProfileCommand}" />
+          <Button Classes="soft" Content="Tirar da biblioteca" IsVisible="{Binding !Row.IsManual}"
+                  Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).HideGameCommand}"
+                  ToolTip.Tip="Para itens que não são jogos. O programa continua no PC; dá para trazer de volta." />
           <Button Classes="soft" Content="Tirar da lista" Foreground="{DynamicResource Afs.BadInk}"
                   IsVisible="{Binding Row.IsManual}"
                   Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding Row}"

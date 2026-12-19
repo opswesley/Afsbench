@@ -57,7 +57,11 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
         AskAsync(AiPersona.Analysis, AfsBench.Core.Benchmarks.BenchmarkHints.BuildPrompt(r, hints, testName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct, deep: true);
 
     /// <summary>Conversa: contexto do PC + últimas falas + a pergunta. Só texto; a resposta pode trazer [[acao:id]] (ver <see cref="AiActions"/>).</summary>
-    public Task<AiReply> ChatAsync(IReadOnlyList<(bool FromUser, string Text)> history, string question, string context, CancellationToken ct = default)
+    /// <summary>Análise da memória RAM (o que o Modo RAM vai fechar, ou o que ocupa a RAM agora). Pede mais raciocínio ao modelo.</summary>
+    public Task<AiReply> AdviseMemoryAsync(string prompt, CancellationToken ct = default) =>
+        AskAsync(AiMemoryAdvice.System, prompt, ct, deep: true);
+
+    public Task<AiReply> ChatAsync(IReadOnlyList<(bool FromUser, string Text)> history, string question, string context, CancellationToken ct = default, bool deep = false)
     {
         var sb = new System.Text.StringBuilder();
         sb.AppendLine("Dados do PC e do uso (use só isto):");
@@ -71,7 +75,7 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
         sb.AppendLine(history.Count == 0
             ? "(Esta é a primeira resposta da conversa: pode cumprimentar em uma frase curta e já responder.)"
             : "(A conversa já começou: sem cumprimento e sem se reapresentar, vá direto ao ponto.)");
-        return AskAsync(AiPersona.Chat + AiActions.Catalog + "\n\n" + AiKnowledge.For(question), sb.ToString(), ct);
+        return AskAsync(AiPersona.Chat + AiActions.Catalog + "\n\n" + AiKnowledge.For(question), sb.ToString(), ct, deep);
     }
 
     /// <summary>Botão "Testar conexão": uma pergunta curta e barata.</summary>
