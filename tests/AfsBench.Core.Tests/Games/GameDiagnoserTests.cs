@@ -187,4 +187,19 @@ public class GameDiagnoserTests
         Assert.Null(AiGameName.Parse("Primeira linha\nSegunda linha"));
         Assert.Null(AiGameName.Parse(""));
     }
+
+    [Fact]
+    public void Catalogo_TemMaisJogos_SemRepetirNomeNemIdDaSteam_ComValoresPositivosEOrdemPorAno()
+    {
+        var games = FpsEstimator.Games;
+        Assert.True(games.Count >= 105, $"{games.Count} jogos");
+        Assert.Equal(games.Count, games.Select(g => g.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        var ids = games.Where(g => g.SteamAppId is not null).Select(g => g.SteamAppId).ToList();
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.All(games, g => Assert.True(g.GpuRef > 0 && g.CpuCap > 0, g.Name));
+        Assert.Equal(games.Select(g => g.Year).OrderByDescending(y => y), games.Select(g => g.Year));
+        foreach (var name in new[] { "Rust", "Sekiro", "Cities: Skylines II", "TEKKEN 8", "SILENT HILL 2" })
+            Assert.NotNull(FpsEstimator.Find(name));
+        Assert.Equal(60, FpsEstimator.Find("Sekiro")!.EngineCap);
+    }
 }

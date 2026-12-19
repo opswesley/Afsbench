@@ -78,7 +78,22 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
     public Task<AiReply> TestAsync(CancellationToken ct = default) =>
         AskAsync("Responda em português, em uma frase curta.", "Diga apenas: conexão funcionando.", ct);
 
-    public Task<AiReply> AskAsync(string system, string user, CancellationToken ct)
+    /// <summary>A IA está ligada e o provedor escolhido pesquisa na internet (só o Google Gemini).</summary>
+    public bool CanSearchWeb => Enabled && AiClient.CanSearchWeb(load().Ai.Provider);
+
+    /// <summary>Pergunta o FPS esperado de um jogo à IA, com pesquisa na internet. Devolve a estimativa ou a mensagem de erro (nunca os dois).</summary>
+    public async Task<(AiFpsEstimate? Estimate, string? Error)> EstimateFpsAsync(string game, string? cpu, string? gpu, double? ramGb,
+        string resolution, string preset, string upscaling, CancellationToken ct = default)
+    {
+        var reply = await AskAsync(AiFps.System, AiFps.Prompt(game, cpu, gpu, ramGb, resolution, preset, upscaling), ct, searchWeb: true);
+        if (!reply.Ok)
+            return (null, reply.Error);
+        return AiFps.Parse(reply.Text, reply.Sources) is { } est
+            ? (est, null)
+            : (null, "A IA não achou dados suficientes na internet para estimar esse jogo. Tente outro nome ou confira a escrita.");
+    }
+
+    public Task<AiReply> AskAsync(string system, string user, CancellationToken ct, bool searchWeb = false)
     {
         var ai = load().Ai;
         var provider = ai.Provider;
@@ -92,6 +107,6 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
                     : "Não consegui abrir a chave salva. Cole a chave de novo nos Ajustes."));
         }
 
-        return client.AskAsync(provider, ai.EffectiveModel, key, system, user, ct);
+        return client.AskAsync(provider, ai.EffectiveModel, key, system, user, ct, searchWeb);
     }
 }

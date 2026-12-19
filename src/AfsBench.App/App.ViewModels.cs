@@ -572,6 +572,7 @@ public partial class App
         var covers = new GameCoverProvider(name => library.ArtFor(name), new CoverCache(paths.CoversDir), new WebCoverDownloader());
         estimate = new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))])
             {
+                Ai = aiService,
                 Database = fpsDb.Load,
                 // Capas ou tabela: a escolha fica nas configurações.
                 LoadView = () => settingsStore.Load().EstimateView,

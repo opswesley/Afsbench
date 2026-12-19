@@ -88,6 +88,48 @@ public sealed partial class EstimateViewModel : ObservableObject
     /// <summary>Escolhe um .afsbench e soma ao banco; devolve quantas partidas entraram (null = cancelou ou arquivo ruim).</summary>
     public Func<Task<(int Added, string Name)?>>? ImportDatabase { get; init; }
 
+    // ---- Estimar com IA (pesquisa na internet): só aparece com a IA ligada e o Google Gemini escolhido ----
+
+    /// <summary>A IA (opcional). Montado no App; null = sem IA (testes).</summary>
+    public AfsBench.Core.Ai.AiService? Ai { get; init; }
+
+    /// <summary>A lupa da IA só existe quando a IA está ligada nos Ajustes e o provedor pesquisa na internet.</summary>
+    public bool AiVisible => Ai?.CanSearchWeb == true;
+
+    [ObservableProperty] public partial string AiGame { get; set; } = "";
+    [ObservableProperty] public partial bool AiBusy { get; private set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAiResult))] public partial string? AiResult { get; private set; }
+    public bool HasAiResult => AiResult is not null;
+
+    private string? lastCpuName, lastGpuName;
+
+    /// <summary>Pesquisa na internet o FPS do jogo para as peças e a configuração escolhidas aqui. "Reanalisar" é o mesmo botão: refaz com a configuração de agora.</summary>
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private async Task AskAiAsync()
+    {
+        if (Ai is not { CanSearchWeb: true } ai || AiBusy)
+            return;
+        var game = AiGame.Trim();
+        if (game.Length == 0)
+        {
+            AiResult = "Escreva o nome do jogo e clique na lupa.";
+            return;
+        }
+
+        AiBusy = true;
+        AiResult = "A IA está pesquisando na internet... pode levar uns segundos.";
+        try
+        {
+            var ram = inventory()?.Memory.Sum(m => m.CapacityBytes) / (1024.0 * 1024 * 1024);
+            var (est, error) = await ai.EstimateFpsAsync(game, lastCpuName, lastGpuName, ram > 0 ? ram : null, Resolution, Preset, Upscaling);
+            AiResult = est?.Describe(game) ?? error;
+        }
+        finally
+        {
+            AiBusy = false;
+        }
+    }
+
     /// <summary>Imagem do jogo pelo nome (a da Biblioteca); montado no App. Null ou sem imagem = letra grande.</summary>
     public Func<string, GameArtImage?>? LoadArt { get; init; }
 
@@ -374,6 +416,9 @@ public sealed partial class EstimateViewModel : ObservableObject
         var cpuName = thisCpu ? inv?.Cpus.FirstOrDefault()?.Name : SelectedCpu;
         var thisGpuInfo = inv?.Gpus.OrderByDescending(g => g.VramBytes ?? 0).FirstOrDefault();
         var gpuName = thisGpu ? thisGpuInfo?.Name : SelectedGpu;
+        lastCpuName = cpuName;
+        lastGpuName = gpuName;
+        OnPropertyChanged(nameof(AiVisible));
         var cpu = FpsEstimator.CpuIndex(cpuName, thisCpu ? Last(BenchmarkCatalog.CpuGame.Id) : null);
         var gpu = FpsEstimator.GpuIndex(gpuName, thisGpu ? Last(BenchmarkCatalog.GpuScene.Id) : null);
         CpuText = $"{cpuName ?? "processador ainda não lido"} · índice {cpu.Value.ToString("0", PtBr)} ({cpu.Source})";

@@ -65,7 +65,8 @@ public static class FpsEstimator
     /// <summary>Limite de FPS do jogador (no jogo, V-Sync ou no driver); 0 = sem limite.</summary>
     public static IReadOnlyList<int> Caps { get; } = [0, 60, 75, 120, 144, 165, 240];
 
-    public static IReadOnlyList<CatalogGame> Games { get; } =
+    // Escrito por lote; o catálogo mostrado fica do ano mais novo para o mais antigo (a ordem dentro do mesmo ano se mantém).
+    private static readonly CatalogGame[] Catalog =
     [
         // 2027
         new("Lords of the Fallen II", "RPG de ação", 54, 150) { SteamAppId = 4767480, Year = 2027 },
@@ -162,7 +163,47 @@ public static class FpsEstimator
         new("Minecraft", "Sandbox", 300, 340) { MsStoreId = "9NBLGGH2JHXJ", Year = 2011 },
         // 2009
         new("League of Legends", "MOBA", 420, 480) { MsStoreId = "9PB301R051CQ", Year = 2009 },
+        // Lote de 2026-12-19 (requisitos "recomendados" lidos de store.steampowered.com/api/appdetails?appids=<id>&cc=br em 2026-12-19, mesmo critério
+        // do topo do arquivo; a placa e o processador mais fracos entre as opções da Steam, o processador por geração quando fora da tabela;
+        // tiro competitivo mira ~90 FPS; jogos que travam em 60 levam a trava no último número). Silent Hill 2 foi lido à mão (a Steam escreve "2080RTX").
+        // Ficaram de fora: Warframe e Hades II (a Steam não lista requisito recomendado) e Valheim (processador sem modelo).
+        new("Enshrouded", "Sobrevivência", 88, 175) { SteamAppId = 1203620, Year = 2026 },
+        new("TEKKEN 8", "Luta", 97, 185, 60) { SteamAppId = 1778820, Year = 2024 },
+        new("Horizon Zero Dawn Remastered", "Ação mundo aberto", 109, 155) { SteamAppId = 2561580, Year = 2024 },
+        new("Horizon Forbidden West", "Ação mundo aberto", 109, 155) { SteamAppId = 2420110, Year = 2024 },
+        new("Sons Of The Forest", "Sobrevivência / terror", 97, 155) { SteamAppId = 1326470, Year = 2024 },
+        new("Gray Zone Warfare", "FPS tático", 61, 150) { SteamAppId = 2479810, Year = 2024 },
+        new("Once Human", "Sobrevivência", 188, 166) { SteamAppId = 2139460, Year = 2024 },
+        new("SILENT HILL 2", "Terror", 75, 155) { SteamAppId = 2124490, Year = 2024 },
+        new("Cities: Skylines II", "Construção", 54, 120) { SteamAppId = 949230, Year = 2023 },
+        new("Diablo IV", "RPG de ação", 231, 209) { SteamAppId = 2344520, Year = 2023 },
+        new("THE FINALS", "FPS", 145, 150) { SteamAppId = 2073850, Year = 2023 },
+        new("Street Fighter 6", "Luta", 97, 155, 60) { SteamAppId = 1364780, Year = 2023 },
+        new("Mortal Kombat 1", "Luta", 97, 155, 60) { SteamAppId = 1971870, Year = 2023 },
+        new("ARK: Survival Ascended", "Sobrevivência", 61, 145) { SteamAppId = 2399830, Year = 2023 },
+        new("Forza Motorsport", "Corrida", 61, 141) { SteamAppId = 2440510, Year = 2023 },
+        new("Remnant II", "Ação / tiro", 109, 145) { SteamAppId = 1282100, Year = 2023 },
+        new("Marvel's Spider-Man Remastered", "Ação mundo aberto", 188, 213) { SteamAppId = 1817070, Year = 2022 },
+        new("DEATH STRANDING DIRECTOR'S CUT", "Ação", 182, 240) { SteamAppId = 1850570, Year = 2022 },
+        new("Need for Speed Unbound", "Corrida", 109, 155) { SteamAppId = 1846380, Year = 2022 },
+        new("Call of Duty: Modern Warfare III", "FPS", 150, 155) { SteamAppId = 1938090, Year = 2022 },
+        new("Resident Evil Village", "Terror / ação", 130, 148) { SteamAppId = 1196590, Year = 2021 },
+        new("Days Gone", "Ação mundo aberto", 188, 209) { SteamAppId = 1259420, Year = 2021 },
+        new("Hell Let Loose", "FPS tático", 273, 155) { SteamAppId = 686810, Year = 2021 },
+        new("Sea of Thieves", "Aventura", 86, 213) { SteamAppId = 1172620, Year = 2020 },
+        new("Squad", "FPS tático", 150, 132) { SteamAppId = 393380, Year = 2020 },
+        new("Phasmophobia", "Terror cooperativo", 109, 148) { SteamAppId = 739630, Year = 2020 },
+        new("Destiny 2", "FPS / looter", 194, 274) { SteamAppId = 1085660, Year = 2019 },
+        new("Sekiro", "Ação", 214, 274, 60) { SteamAppId = 814380, Year = 2019 },
+        new("Assetto Corsa Competizione", "Corrida", 188, 155) { SteamAppId = 805550, Year = 2019 },
+        new("Rust", "Sobrevivência", 100, 175) { SteamAppId = 252490, Year = 2018 },
+        new("Dark Souls III", "RPG de ação", 194, 240, 60) { SteamAppId = 374320, Year = 2016 },
+        new("Skyrim SE", "RPG", 273, 274, 60) { SteamAppId = 489830, Year = 2016 },
+        new("Fallout 4", "RPG", 273, 209, 60) { SteamAppId = 377160, Year = 2015 },
+        new("Euro Truck Simulator 2", "Simulação", 171, 150) { SteamAppId = 227300, Year = 2012 },
     ];
+
+    public static IReadOnlyList<CatalogGame> Games { get; } = [.. Catalog.OrderByDescending(g => g.Year)];
 
     /// <summary>
     /// Os jogos do usuário como jogos do catálogo: a exigência do "parecido com" dividida pelo peso (1,6x = pede 60% a
