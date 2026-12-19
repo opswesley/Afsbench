@@ -69,10 +69,16 @@ public static class JsonFileStore
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var tmp = path + ".tmp";
-        using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        try
         {
+            using var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None);
             JsonSerializer.Serialize(stream, value, typeInfo);
             stream.Flush(flushToDisk: true);
+        }
+        catch
+        {
+            try { File.Delete(tmp); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            throw;
         }
         for (var attempt = 0; ; attempt++)
         {

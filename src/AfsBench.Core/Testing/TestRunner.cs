@@ -56,7 +56,8 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
 
     public event Action<TestProgress>? Progress;
 
-    public bool IsRunning { get; private set; }
+    private volatile bool running; // lido pela thread dos sensores
+    public bool IsRunning { get => running; private set => running = value; }
 
     /// <summary>Leituras entregues e ainda não processadas.</summary>
     public int Pending => Volatile.Read(ref pending);

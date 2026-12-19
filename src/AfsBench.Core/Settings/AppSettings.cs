@@ -181,7 +181,8 @@ public sealed record AppSettings
             .DistinctBy(g => g.Name, StringComparer.OrdinalIgnoreCase).Take(CustomEstimateGame.MaxCount).ToList(),
         GameFolders = CleanPaths(GameFolders),
         GameFoldersIgnored = CleanPaths(GameFoldersIgnored),
-        SteamGridDbKey = (SteamGridDbKey ?? "").Trim() is var sg && sg.Length > 200 ? "" : (SteamGridDbKey ?? "").Trim(),
+        // A chave protegida pelo Windows ("dpapi:...") é bem maior que a chave em texto.
+        SteamGridDbKey = (SteamGridDbKey ?? "").Trim() is var sg && sg.Length > (sg.StartsWith("dpapi:", StringComparison.Ordinal) ? 2048 : 200) ? "" : (SteamGridDbKey ?? "").Trim(),
         GameExePaths = Clean(GameExePaths, 400),
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),

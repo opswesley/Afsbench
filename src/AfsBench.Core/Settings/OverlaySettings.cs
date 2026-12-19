@@ -61,6 +61,6 @@ public sealed partial record OverlaySettings
             : [.. CustomItems.Where(k => AfsBench.Core.Games.OverlayLines.All.Any(i => i.Key == k)).Distinct()],
     };
 
-    [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
+    [GeneratedRegex(@"^#[0-9A-Fa-f]{6}\z")]
     private static partial Regex HexColor();
 }

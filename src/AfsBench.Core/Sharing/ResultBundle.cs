@@ -68,18 +68,26 @@ public sealed class BundleStore(AppPaths paths)
             safe = safe[..ResultBundle.MaxNameLength];
         var stem = $"{(safe.Length == 0 ? "AfsBench" : safe)}_{bundle.ExportedAt.ToLocalTime().ToString("yyyy-MM-dd_HHmm", System.Globalization.CultureInfo.InvariantCulture)}";
         var json = JsonSerializer.Serialize(bundle, BundleJsonContext.Default.ResultBundle);
+        // Grava à parte e só então põe o nome final: se faltar energia, não sobra um pacote pela metade.
+        var temp = Path.Combine(folder, $"{Guid.NewGuid():N}.tmp");
         // Dois pacotes com o mesmo nome no mesmo minuto: o segundo ganha " (2)" em vez de apagar o primeiro.
-        for (var n = 1; ; n++)
+        try
         {
-            var file = Path.Combine(folder, (n == 1 ? stem : $"{stem} ({n})") + ResultBundle.Extension);
-            try
+            File.WriteAllText(temp, json);
+            for (var n = 1; ; n++)
             {
-                using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                using var writer = new StreamWriter(stream);
-                writer.Write(json);
-                return file;
+                var file = Path.Combine(folder, (n == 1 ? stem : $"{stem} ({n})") + ResultBundle.Extension);
+                try
+                {
+                    File.Move(temp, file);
+                    return file;
+                }
+                catch (IOException) when (File.Exists(file) && n < 1000) { }
             }
-            catch (IOException) when (File.Exists(file) && n < 1000) { }
+        }
+        finally
+        {
+            try { File.Delete(temp); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
     }
 
@@ -168,6 +176,10 @@ public sealed class BundleStore(AppPaths paths)
                 Note = Opt(x.Note, 300),
                 Cpu = Opt(x.Cpu, 100),
                 Gpu = Opt(x.Gpu, 100),
+                EndedAt = NotBefore(x.EndedAt, x.StartedAt),
+                VariationPct = Finite(x.VariationPct),
+                CpuMaxC = Finite(x.CpuMaxC),
+                GpuMaxC = Finite(x.GpuMaxC),
                 Passes = [.. (x.Passes ?? []).Where(double.IsFinite)],
                 Score = x.Score is { } s && double.IsFinite(s) && s >= 0 && s <= MaxScore ? s : null,
                 Details = x.Details?.Where(d => d.Key is not null && double.IsFinite(d.Value)).Take(50)
@@ -179,6 +191,18 @@ public sealed class BundleStore(AppPaths paths)
                 Profile = Text(x.Profile, 100),
                 Outcome = Text(x.Outcome, 40),
                 Reason = Opt(x.Reason, 300),
+                EndedAt = NotBefore(x.EndedAt, x.StartedAt),
+                CpuLimitC = Finite(x.CpuLimitC) ?? 0,
+                GpuLimitC = Finite(x.GpuLimitC) ?? 0,
+                CpuTjMax = Finite(x.CpuTjMax),
+                CpuErrors = Math.Clamp(x.CpuErrors, 0, int.MaxValue),
+                MemoryErrors = Math.Clamp(x.MemoryErrors, 0, int.MaxValue),
+                HardwareErrors = Math.Clamp(x.HardwareErrors, 0, 1_000_000),
+                FpsMin = Finite(x.FpsMin),
+                FpsAverage = Finite(x.FpsAverage),
+                FpsMax = Finite(x.FpsMax),
+                OnePercentLow = Finite(x.OnePercentLow),
+                PointOnePercentLow = Finite(x.PointOnePercentLow),
                 Metrics = Metrics(x.Metrics),
             })],
             Sessions = [.. (b.Sessions ?? []).Where(x => x is not null && Game(x.Game) && Fps(x.Fps)).Select(x => x with
@@ -188,6 +212,10 @@ public sealed class BundleStore(AppPaths paths)
                 Cpu = Opt(x.Cpu, 100),
                 Gpu = Opt(x.Gpu, 100),
                 Fps = CleanFps(x.Fps),
+                EndedAt = NotBefore(x.EndedAt, x.StartedAt),
+                RamHogs = x.RamHogs is null ? null : [.. x.RamHogs.Where(h => h is not null)
+                    .Select(h => new ProcessMemory(Text(h.Name, 60), Math.Clamp(h.Mb, 0, 1 << 24), Math.Clamp(h.Count, 0, 10_000)))
+                    .Where(h => h.Name.Length > 0).Take(20)],
                 Metrics = Metrics(x.Metrics),
                 Bottlenecks = x.Bottlenecks is null ? null : [.. x.Bottlenecks.Select(t => Text(t, 200)).Where(t => t.Length > 0).Take(20)],
             })],
@@ -198,15 +226,29 @@ public sealed class BundleStore(AppPaths paths)
                 Note = Opt(x.Note, 300),
                 Cpu = Opt(x.Cpu, 100),
                 Gpu = Opt(x.Gpu, 100),
+                EndedAt = NotBefore(x.EndedAt, x.StartedAt),
                 Fps = CleanFps(x.Fps),
             })],
         };
     }
 
-    private static GameInfo CleanGame(GameInfo g) => g with { Name = Text(g.Name, 100), ExeName = Text(g.ExeName, 100) };
+    private static GameInfo CleanGame(GameInfo g) => g with
+    {
+        Name = Text(g.Name, 100), ExeName = Text(g.ExeName, 100),
+        Width = Range(g.Width, 100_000), Height = Range(g.Height, 100_000), RefreshHz = Range(g.RefreshHz, 2000),
+        MaxRefreshHz = Range(g.MaxRefreshHz, 2000), DesktopRefreshHz = Range(g.DesktopRefreshHz, 2000),
+    };
+
+    private static int? Range(int? v, int max) => v is { } x && x > 0 && x <= max ? x : null;
+
+    private static double? Finite(double? v) => v is { } x && double.IsFinite(x) && Math.Abs(x) <= MaxScore ? x : null;
+
+    private static DateTimeOffset NotBefore(DateTimeOffset end, DateTimeOffset start) => end < start ? start : end;
 
     private static IReadOnlyList<MetricRecord> Metrics(IReadOnlyList<MetricRecord>? list) =>
-        [.. (list ?? []).Where(m => m is not null).Select(m => m with { Metric = Text(m.Metric, 40) }).Where(m => m.Metric.Length > 0)];
+        [.. (list ?? []).Where(m => m is not null)
+            .Select(m => m with { Metric = Text(m.Metric, 40), Min = Finite(m.Min), Average = Finite(m.Average), Max = Finite(m.Max) })
+            .Where(m => m.Metric.Length > 0).Take(100)];
 
     /// <summary>Texto opcional de fora: limpo como <see cref="Text"/>; vazio vira null.</summary>
     private static string? Opt(string? s, int max) => Text(s, max) is { Length: > 0 } t ? t : null;
@@ -241,6 +283,9 @@ public sealed class BundleStore(AppPaths paths)
             Cpus = [.. (inv.Cpus ?? []).Where(c => !string.IsNullOrWhiteSpace(c?.Name)).Select(c => c with
             {
                 Name = Text(c.Name, 100), Manufacturer = Opt(c.Manufacturer, 60), Socket = Opt(c.Socket, 40),
+                Cores = Math.Clamp(c.Cores, 0, 4096), Threads = Math.Clamp(c.Threads, 0, 8192),
+                BaseClockMhz = Range(c.BaseClockMhz, 100_000), MaxClockMhz = Range(c.MaxClockMhz, 100_000),
+                L2CacheKb = Range(c.L2CacheKb, 1 << 24), L3CacheKb = Range(c.L3CacheKb, 1 << 24),
                 InstructionSets = [.. (c.InstructionSets ?? []).Select(s => Text(s, 20)).Where(s => s.Length > 0).Take(100)],
             })],
             Memory = [.. (inv.Memory ?? []).Where(m => m is not null).Select(m => m with
@@ -261,6 +306,8 @@ public sealed class BundleStore(AppPaths paths)
             Monitors = [.. (inv.Monitors ?? []).Where(m => m is not null).Select(m => m with
             {
                 Manufacturer = Opt(m.Manufacturer, 60), Model = Opt(m.Model, 100), AdapterName = Opt(m.AdapterName, 100), SerialNumber = null,
+                Width = Math.Clamp(m.Width, 0, 100_000), Height = Math.Clamp(m.Height, 0, 100_000),
+                CurrentRefreshHz = Math.Clamp(m.CurrentRefreshHz, 0, 2000), MaxRefreshHz = Math.Clamp(m.MaxRefreshHz, 0, 2000),
             })],
             FailedSections = [.. (inv.FailedSections ?? []).Select(s => Text(s, 60)).Where(s => s.Length > 0)],
         };

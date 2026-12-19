@@ -66,9 +66,14 @@ public static class ReportBuilder
             folder = Path.Combine(paths.ReportsDir, $"{name}-{stamp}-{n}");
         Directory.CreateDirectory(folder);
         var file = Path.Combine(folder, data.Kind == ReportKind.Jogos ? "relatorio-jogos.html" : "relatorio.html");
-        File.WriteAllText(file, Html(data), new UTF8Encoding(false));
+        // Grava à parte e troca o nome no fim: nunca sobra um relatório pela metade.
+        File.WriteAllText(file + ".tmp", Html(data), new UTF8Encoding(false));
+        File.Move(file + ".tmp", file, overwrite: true);
         return file;
     }
+
+    // Vazio quando não se sabe (os modelos escondem), em vez de um "x" solto.
+    private static string Resolution(GameInfo g) => g is { Width: { } w, Height: { } h } ? $"{w}x{h}" : "";
 
     public static string Html(ReportData d) =>
         (d.Kind == ReportKind.Jogos ? GamesTemplate : Template).Value
@@ -115,14 +120,14 @@ public static class ReportBuilder
             t.CpuErrors + t.MemoryErrors + t.HardwareErrors, t.FpsAverage))],
         [.. sessions.OrderByDescending(s => s.StartedAt).Select(s => new SessionJson(
             Name(s.Game), s.Game.ExeName, Date(s.StartedAt), Math.Round(s.Fps.Measured.TotalMinutes, 1),
-            $"{s.Game.Width}x{s.Game.Height}", s.Game.RefreshHz,
+            Resolution(s.Game), s.Game.RefreshHz,
             R(s.Fps.Min), R(s.Fps.Average), R(s.Fps.Max), R(s.Fps.OnePercentLow), R(s.Fps.PointOnePercentLow), s.Bottlenecks,
             s.Fps.Excluded is not null, s.Fps.Excluded is { } ex ? Math.Round(ex.TotalMinutes, 1) : null,
             Note(s.Game), Expected(s.Game), FpsCalibration.LooksCapped(s.Fps)))],
         [.. captures.OrderByDescending(c => c.StartedAt).Select(c => new CaptureJson(
             Name(c.Game), c.Note, Date(c.StartedAt), Math.Round((c.EndedAt - c.StartedAt).TotalSeconds),
             R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null,
-            $"{c.Game.Width}x{c.Game.Height}"))],
+            Resolution(c.Game)))],
         games ? [] : Benchmarks(d.Benchmarks ?? []),
         d.AiNotes is { Count: > 0 } ? d.AiNotes.Where(kv => !string.IsNullOrWhiteSpace(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value.Trim().Length > 3000 ? kv.Value.Trim()[..3000] : kv.Value.Trim()) : null);
     }

@@ -369,7 +369,7 @@ public sealed partial class StoreCoverService(ICoverHttp http, ICoverFiles files
     public static int? SteamAppIdOf(LibraryGame game) =>
         game.LaunchUri is { } uri && SteamUri().Match(uri) is { Success: true } m && int.TryParse(m.Groups[1].Value, out var id) && id > 0 ? id : null;
 
-    [GeneratedRegex(@"^steam://rungameid/(\d+)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^steam://rungameid/([0-9]+)\z", RegexOptions.IgnoreCase)]
     private static partial Regex SteamUri();
 
     // ---- Comparar nomes ----
@@ -497,15 +497,16 @@ public sealed class WebCoverHttp : ICoverHttp
 
     private static HttpClient Create()
     {
-        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        // Redirecionamento é seguido à mão, para conferir cada destino na lista de sites permitidos.
+        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("AfsBench/1.0");
         return c;
     }
 
     private static bool Allowed(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
-        && (u.Host == "store.steampowered.com" || u.Host == "api.steampowered.com" || u.Host == "cdn.cloudflare.steamstatic.com"
-            || u.Host == "shared.steamstatic.com" || u.Host == "shared.akamai.steamstatic.com"
+        && (u.Host == "store.steampowered.com" || u.Host == "api.steampowered.com"
+            || u.Host.EndsWith(".steamstatic.com", StringComparison.Ordinal)
             || u.Host == "steamgriddb.com" || u.Host.EndsWith(".steamgriddb.com", StringComparison.Ordinal));
 
     public async Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default, string? bearer = null)
@@ -516,11 +517,9 @@ public sealed class WebCoverHttp : ICoverHttp
         cts.CancelAfter(TimeSpan.FromSeconds(20));
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            // A chave só vai para o SteamGridDB, nunca para outro endereço.
-            if (!string.IsNullOrWhiteSpace(bearer) && new Uri(url).Host.EndsWith("steamgriddb.com", StringComparison.Ordinal))
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearer);
-            using var resp = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
+            using var resp = await SendAsync(url, bearer, cts.Token).ConfigureAwait(false);
+            if (resp is null)
+                return new CoverHttpReply(0, null);
             var status = (int)resp.StatusCode;
             if (!resp.IsSuccessStatusCode)
                 return new CoverHttpReply(status, null);
@@ -542,5 +541,26 @@ public sealed class WebCoverHttp : ICoverHttp
         {
             return new CoverHttpReply(0, null);
         }
+    }
+
+    /// <summary>Pede o endereço seguindo até 5 redirecionamentos; null se algum destino estiver fora da lista.</summary>
+    private static async Task<HttpResponseMessage?> SendAsync(string url, string? bearer, CancellationToken ct)
+    {
+        for (var hop = 0; hop <= 5; hop++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+            var host = new Uri(url).Host;
+            // A chave só vai para o SteamGridDB, nunca para outro endereço.
+            if (!string.IsNullOrWhiteSpace(bearer) && (host == "steamgriddb.com" || host.EndsWith(".steamgriddb.com", StringComparison.Ordinal)))
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearer);
+            var resp = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if ((int)resp.StatusCode is not (301 or 302 or 303 or 307 or 308) || resp.Headers.Location is not { } location)
+                return resp;
+            url = new Uri(new Uri(url), location).AbsoluteUri;
+            resp.Dispose();
+            if (!Allowed(url))
+                break;
+        }
+        return null;
     }
 }

@@ -33,6 +33,13 @@ public sealed class DriverUpdatesTests
     [InlineData("https://us.download.nvidia.com/x.zip", false)]
     public void OnlyOfficialDownloads(string url, bool ok) => Assert.Equal(ok, DriverUpdates.IsTrustedDownload(url));
 
+    [Theory]
+    [InlineData("https://us.download.nvidia.com/a.exe", true)]
+    [InlineData("https://cdn.amd.com/a", true)]
+    [InlineData("http://drivers.amd.com/a.exe", false)]
+    [InlineData("https://amd.com.exemplo.net/a.exe", false)]
+    public void RedirectedDownload_StaysOnTheMaker(string url, bool ok) => Assert.Equal(ok, DriverUpdates.IsTrustedFinalUrl(new Uri(url)));
+
     [Fact]
     public void NvidiaVersionsCompareAsNumbers()
     {

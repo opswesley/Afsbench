@@ -297,9 +297,9 @@ public sealed partial class GameFolderScanner(IGameFiles fs)
 
     private static readonly Regex Ignored = new(
         @"^(unins\w*|uninstall\w*|vcredist\w*|vc_redist\w*|dxsetup\w*|dxwebsetup\w*|dotnet\w*|ndp\w*|oalinst\w*|crashpad\w*|crashreport\w*|crashhandler\w*|unitycrashhandler\w*|" +
-        @"unrealcefsubprocess|easyanticheat\w*|eac\w*|beservice\w*|battleye\w*|belauncher\w*|vgc|setup\w*|install\w*|update\w*|updater\w*|upc|physx\w*|ue\w*prereq\w*|" +
+        @"unrealcefsubprocess|easyanticheat\w*|eac(_\w*|launcher\w*|setup\w*|service\w*)?|beservice\w*|battleye\w*|belauncher\w*|vgc|setup\w*|install\w*|update\w*|updater\w*|upc|physx\w*|ue\w*prereq\w*|" +
         @"notification_helper|createdump|qtwebengineprocess|cefsubprocess|cefprocess|steamerrorreporter\w*|steamservice\w*|lang\w*setup|7z\w*|redist\w*|launcherpatcher|" +
-        @"bootstrapper\w*|webhelper\w*|sendcrash\w*|bugreport\w*|reporter\w*|diagnostics\w*|dxdiag\w*|helper\w*|python\w*|java\w*|javaw|node|cmd|regasm\w*|xnafx\w*|ucrt\w*)\.exe$",
+        @"bootstrapper\w*|webhelper\w*|sendcrash\w*|bugreport\w*|reporter\w*|diagnostics\w*|dxdiag\w*|helper|helper_\w*|python[\d.]*|pythonw[\d.]*|java|javaw|javaws|javac|node|cmd|regasm\w*|xnafx\w*|ucrt\w*)\.exe$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Executável de desinstalar, instalador, redistribuível, anti-cheat, relatório de erro ou driver.</summary>

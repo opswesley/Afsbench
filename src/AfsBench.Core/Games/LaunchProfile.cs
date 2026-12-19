@@ -228,6 +228,6 @@ public static partial class LaunchArgs
     [GeneratedRegex(@"^(\d{3,4})x(\d{3,4})$")]
     private static partial Regex Res();
 
-    [GeneratedRegex(@"^steam://rungameid/(\d+)$")]
+    [GeneratedRegex(@"^steam://rungameid/([0-9]+)\z")]
     private static partial Regex SteamId();
 }

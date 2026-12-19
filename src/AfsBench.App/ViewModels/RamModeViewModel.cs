@@ -75,15 +75,19 @@ public sealed partial class RamModeViewModel : ObservableObject
         var names = AiKeep.ToList();
         foreach (var n in names.Where(n => !Exceptions.Any(e => e.Equals(n, StringComparison.OrdinalIgnoreCase))))
             Exceptions.Add(n);
-        SaveExceptions();
+        if (!SaveExceptions())
+            return; // o erro já está na tela
         SetAiKeep([]);
+        var updated = false;
         await ScreenOperation.RunAsync(async () =>
         {
             var plan = await Task.Run(session.Preview);
             RefreshStatus();
             ApplyPlan(plan);
+            updated = true;
         }, ShowError, "atualizar a prévia", busy => PreviewBusy = busy);
-        AiAdvice = (AiAdvice is null ? "" : AiAdvice + "\n\n") + $"Pronto: {string.Join(", ", names)} {(names.Count == 1 ? "fica" : "ficam")} aberto(s). A prévia foi atualizada.";
+        if (updated)
+            AiAdvice = (AiAdvice is null ? "" : AiAdvice + "\n\n") + $"Pronto: {string.Join(", ", names)} {(names.Count == 1 ? "fica" : "ficam")} aberto(s). A prévia foi atualizada.";
     }
 
     private RamPlan? lastPlan;
@@ -100,7 +104,9 @@ public sealed partial class RamModeViewModel : ObservableObject
         {
             SetAiKeep([]);
             var reply = await ai.AdviseMemoryAsync(AfsBench.Core.Ai.AiMemoryAdvice.PromptForPlan(plan, [.. Exceptions], null));
-            if (reply.Ok)
+            if (!ai.Enabled)
+                AiAdvice = null; // desligada enquanto pensava
+            else if (reply.Ok)
             {
                 var (text, keep) = AfsBench.Core.Ai.AiMemoryAdvice.ParseKeep(reply.Text, plan.Close.Select(c => c.Name));
                 SetAiKeep(keep);
@@ -108,6 +114,10 @@ public sealed partial class RamModeViewModel : ObservableObject
             }
             else
                 AiAdvice = reply.Error;
+        }
+        catch (Exception)
+        {
+            AiAdvice = "Não consegui analisar a prévia agora. Tente de novo.";
         }
         finally
         {
@@ -143,16 +153,18 @@ public sealed partial class RamModeViewModel : ObservableObject
         ? "Só o jogo e a sua live ficam abertos. Tudo volta ao normal quando você desligar aqui ou fechar o AfsBench."
         : "Fecha os programas, o Explorer e serviços pesados do Windows para o PC rodar só o jogo. Volta tudo ao desligar.";
 
-    private void SaveSettings(Func<RamModeSettings, RamModeSettings> change)
+    private bool SaveSettings(Func<RamModeSettings, RamModeSettings> change)
     {
         try
         {
             var all = settings.Load();
             settings.Save(all with { RamMode = change(all.RamMode).Normalize() });
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Message = $"Não deu para salvar a escolha: {ex.Message}";
+            return false;
         }
     }
 
@@ -160,6 +172,12 @@ public sealed partial class RamModeViewModel : ObservableObject
     public void RefreshStatus()
     {
         IsOn = session.IsOn;
+        OnPropertyChanged(nameof(AiVisible));
+        if (!AiVisible)
+        {
+            AiAdvice = null;
+            SetAiKeep([]);
+        }
         var usage = memory.Usage();
         FreeNowText = usage is { } u ? Gb(u.Available) : "-";
         if (!IsOn)
@@ -246,10 +264,10 @@ public sealed partial class RamModeViewModel : ObservableObject
         SaveExceptions();
     }
 
-    private void SaveExceptions()
+    private bool SaveExceptions()
     {
         var list = Exceptions.ToList();
-        SaveSettings(s => s with { Exceptions = list });
+        return SaveSettings(s => s with { Exceptions = list });
     }
 
     [RelayCommand]

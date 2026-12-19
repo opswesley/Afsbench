@@ -76,7 +76,11 @@ public partial class App
     private AiSettingsViewModel MakeAiSettings()
     {
         var vm = new AiSettingsViewModel(settingsStore.Load, settingsStore.Save, aiProtector, aiService, OpenAiHelpUrl);
-        vm.Changed += () => assistantVm.Refresh();
+        vm.Changed += () =>
+        {
+            assistantVm.Refresh();
+            games?.RamMode?.RefreshStatus(); // IA desligada: a análise antiga do Modo RAM some na hora
+        };
         return vm;
     }
 
@@ -189,7 +193,10 @@ public partial class App
             psi.ArgumentList.Add(url);
             System.Diagnostics.Process.Start(psi)?.Dispose();
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            log.LogWarning(ex, "Não consegui abrir a página da atualização");
+        }
     }
 
     private void OpenSocialUrl(Uri url)
@@ -332,6 +339,7 @@ public partial class App
             library.LoadSettings();
             await library.RefreshAsync();
         }
+        catch (Exception ex) { log.LogWarning(ex, "Não consegui carregar a Biblioteca"); }
         finally { libraryReady.TrySetResult(); }
         try
         {

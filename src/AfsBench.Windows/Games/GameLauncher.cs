@@ -114,8 +114,24 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
 
     // ---------------- Plano de energia ----------------
 
+    private static readonly object PlanGate = new();
+    private static readonly Guid BalancedPlan = new("381b4222-f694-41f0-9685-ff5bb260df2e");
+
+    /// <summary>
+    /// Para qual plano voltar: o anotado; com a marca estragada, o Equilibrado, mas só se o Alto desempenho ainda está
+    /// ligado. Null = não mexe.
+    /// </summary>
+    public static Guid? PlanToRestore(string markerText, Guid? current) =>
+        ParsePlan(markerText) ?? (current == PowerPlanTweak.HighPerformance ? BalancedPlan : null);
+
     /// <summary>Liga o Alto desempenho e marca o plano de antes. Devolve um aviso se não deu.</summary>
     private string? SwitchPlan()
+    {
+        lock (PlanGate)
+            return SwitchPlanLocked();
+    }
+
+    private string? SwitchPlanLocked()
     {
         var plan = new PowerPlanTweak();
         try
@@ -124,7 +140,7 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
             if (before is null || Guid.Parse(before) == PowerPlanTweak.HighPerformance)
                 return null; // já estava em Alto desempenho: nada a voltar
             // Já marcado (outro jogo aberto antes): fica o plano original, não o Alto desempenho.
-            if (!File.Exists(PlanMarker))
+            if (!File.Exists(PlanMarker) || ParsePlan(File.ReadAllText(PlanMarker)) is null)
             {
                 Directory.CreateDirectory(dataRoot);
                 File.WriteAllText(PlanMarker, before);
@@ -140,12 +156,20 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
     /// <summary>Volta ao plano de energia de antes do jogo, se ele foi trocado (também ao abrir e ao fechar o AfsBench).</summary>
     public void RestorePlanIfMarked()
     {
+        lock (PlanGate)
+            RestorePlanLocked();
+    }
+
+    private void RestorePlanLocked()
+    {
         try
         {
             if (!File.Exists(PlanMarker))
                 return;
-            if (ParsePlan(File.ReadAllText(PlanMarker)) is { } guid)
-                new PowerPlanTweak().Restore(guid.ToString());
+            var plan = new PowerPlanTweak();
+            var current = Guid.TryParse(plan.Capture(), out var now) ? now : (Guid?)null;
+            if (PlanToRestore(File.ReadAllText(PlanMarker), current) is { } guid)
+                plan.Restore(guid.ToString());
             File.Delete(PlanMarker);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException) { }

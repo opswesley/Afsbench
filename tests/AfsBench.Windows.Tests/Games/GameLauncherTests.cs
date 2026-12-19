@@ -58,6 +58,18 @@ public sealed class GameLauncherTests : IDisposable
     }
 
     [Fact]
+    public void PlanToRestore_BrokenMarkerGoesBackToBalancedOnlyFromHighPerformance()
+    {
+        var balanced = new Guid("381b4222-f694-41f0-9685-ff5bb260df2e");
+        var high = AfsBench.Windows.Optimization.PowerPlanTweak.HighPerformance;
+        var mine = Guid.NewGuid();
+        Assert.Equal(mine, GameLauncher.PlanToRestore(mine.ToString(), high));
+        Assert.Equal(balanced, GameLauncher.PlanToRestore("", high));
+        Assert.Null(GameLauncher.PlanToRestore("lixo", mine));
+        Assert.Null(GameLauncher.PlanToRestore("lixo", null));
+    }
+
+    [Fact]
     public void MainExe_ManualFileOrFolderSearch()
     {
         Directory.CreateDirectory(Path.Combine(dir, "Hollow Knight"));

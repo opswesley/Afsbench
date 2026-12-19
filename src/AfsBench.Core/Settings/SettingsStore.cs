@@ -7,6 +7,8 @@ public sealed class SettingsStore(AppPaths paths, int lockRetries = 5)
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(200);
     private AppSettings? lastGood;
+    // Várias telas salvam ao mesmo tempo e usam o mesmo arquivo .tmp.
+    private readonly Lock gate = new();
 
     // O arquivo existe mas nunca deu para ler (antivírus segurando na abertura): o que a tela tem são os padrões, e
     // salvar isso apagaria as configurações da pessoa.
@@ -17,6 +19,12 @@ public sealed class SettingsStore(AppPaths paths, int lockRetries = 5)
     /// se continuar preso, devolve a última leitura boa (ou os padrões, sem deixar salvar por cima).
     /// </summary>
     public AppSettings Load()
+    {
+        lock (gate)
+            return LoadCore();
+    }
+
+    private AppSettings LoadCore()
     {
         for (var attempt = 0; ; attempt++)
         {
@@ -46,6 +54,12 @@ public sealed class SettingsStore(AppPaths paths, int lockRetries = 5)
     /// perde-se só esta mudança, e não todas as configurações.
     /// </summary>
     public void Save(AppSettings settings)
+    {
+        lock (gate)
+            SaveCore(settings);
+    }
+
+    private void SaveCore(AppSettings settings)
     {
         if (blind && File.Exists(paths.SettingsFile))
         {

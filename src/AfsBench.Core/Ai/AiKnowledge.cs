@@ -34,7 +34,7 @@ public static partial class AiKnowledge
         "Estas listas são só consulta: nunca cite um modelo daqui como se a pessoa tivesse falado dele. " +
         "Ao responder se o PC roda: confira nessa ordem, diga qual é o gargalo da pessoa, e use os dados do PC que você recebeu (inclusive a linha de conferência dos ports).";
 
-    [GeneratedRegex(@"gta|\bports?\b|vodka|clancy|victory|leila|larp|portwatch|avx", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:gta|ports?\b|vodka|clancy|victory|leila|larp|portwatch|avx)", RegexOptions.IgnoreCase)]
     private static partial Regex Gta();
 
     [GeneratedRegex(@"upgrade|melhor|gargalo|limit|dica|troc|vale a pena|barato|lento|travand|trava|fps|ajust|configura|recomend|otimiz", RegexOptions.IgnoreCase)]

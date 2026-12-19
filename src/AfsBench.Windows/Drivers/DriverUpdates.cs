@@ -362,6 +362,11 @@ public static partial class DriverUpdates
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
         && TrustedHosts.Contains(u.Host, StringComparer.OrdinalIgnoreCase) && u.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Depois dos redirecionamentos: continua em https e num endereço da NVIDIA ou da AMD.</summary>
+    public static bool IsTrustedFinalUrl(Uri? u) =>
+        u is { IsAbsoluteUri: true } && u.Scheme == Uri.UriSchemeHttps
+        && (u.Host.EndsWith(".nvidia.com", StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith(".amd.com", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// Baixa o instalador, confere a assinatura (válida e do fabricante certo) com o arquivo travado contra mudanças,
     /// tenta criar um ponto de restauração e abre o instalador oficial. Devolve o texto para a tela.
@@ -383,6 +388,8 @@ public static partial class DriverUpdates
                     dreq.Headers.Referrer = new Uri("https://www.amd.com/");
                 using var resp = await Http.SendAsync(dreq, HttpCompletionOption.ResponseHeadersRead, ct);
                 resp.EnsureSuccessStatusCode();
+                if (!IsTrustedFinalUrl(resp.RequestMessage?.RequestUri))
+                    throw new InvalidOperationException("o download foi desviado para um servidor que não é da NVIDIA nem da AMD");
                 var total = resp.Content.Headers.ContentLength ?? 0;
                 await using var src = await resp.Content.ReadAsStreamAsync(ct);
                 await using var dst = File.Create(file);

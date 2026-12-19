@@ -48,13 +48,15 @@ public static class UpdateChecker
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
-            var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
+            string? Field(string name) => root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var e)
+                && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+            var tag = Field("tag_name");
             if (!TryParseVersion(tag, out var latest))
                 return new(UpdateState.Failed, "Ainda não existe nenhuma versão publicada para comparar.");
-            var page = root.TryGetProperty("html_url", out var h) ? h.GetString() : null;
+            var page = Field("html_url");
             var url = IsAllowedUrl(page) ? page : ReleasesPage + "/latest";
             var shown = latest.ToString(latest.Build >= 0 ? 3 : 2);
-            if (latest > current)
+            if (Full(latest) > Full(current))
                 return new(UpdateState.Available, $"Tem uma versão nova: {shown}. Você está na {Format(current)}.", url, shown);
             return new(UpdateState.UpToDate, $"Você já está na versão mais recente ({Format(current)}).", null, shown);
         }
@@ -63,6 +65,9 @@ public static class UpdateChecker
             return new(UpdateState.Failed, "A resposta do GitHub veio num formato que não entendi. Tente de novo mais tarde.");
         }
     }
+
+    // "1.2" e "1.2.0" são a mesma versão (o Version do .NET trata a parte que falta como menor).
+    private static Version Full(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build), Math.Max(0, v.Revision));
 
     public static string Format(Version v) => v.ToString(v.Build >= 0 ? 3 : 2);
 }

@@ -102,8 +102,8 @@ public static class UninstallGames
 
     private static readonly string[] NotGames =
     [
-        "battle.net", "ea app", "ea desktop", "origin", "gog galaxy", "ea anticheat", "visual c++", "redistributable", "microsoft", "directx",
-        ".net", "launcher", "updater", "agent", "ea help", "ea link",
+        "battle.net", "ea app", "ea desktop", "gog galaxy", "ea anticheat", "visual c++", "redistributable", "microsoft", "directx",
+        ".net", "launcher", "updater", "update agent", "ea help", "ea link",
     ];
 
     public static IEnumerable<(string Name, string Dir, string Store)> Pick(IEnumerable<UninstallEntry> entries)
@@ -113,7 +113,8 @@ public static class UninstallGames
             if (string.IsNullOrWhiteSpace(e.DisplayName) || string.IsNullOrWhiteSpace(e.InstallLocation) || string.IsNullOrWhiteSpace(e.Publisher))
                 continue;
             var store = Publishers.FirstOrDefault(p => e.Publisher.Contains(p.Publisher, StringComparison.OrdinalIgnoreCase)).Store;
-            if (store is null || NotGames.Any(n => e.DisplayName.Contains(n, StringComparison.OrdinalIgnoreCase)))
+            // "Origin" só conta com o nome exato (é o programa da EA): "Dragon Age: Origins" é jogo.
+            if (store is null || e.DisplayName.Trim().Equals("Origin", StringComparison.OrdinalIgnoreCase) || NotGames.Any(n => e.DisplayName.Contains(n, StringComparison.OrdinalIgnoreCase)))
                 continue;
             yield return (e.DisplayName.Trim(), e.InstallLocation.Trim().Trim('"').TrimEnd('\\'), store);
         }

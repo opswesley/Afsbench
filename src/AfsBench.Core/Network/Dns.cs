@@ -105,8 +105,9 @@ public static class DnsBenchmark
             while (true)
             {
                 var reply = await udp.ReceiveAsync(limit.Token);
+                // Mesma pergunta, mas recusa ou erro do servidor (REFUSED, SERVFAIL) conta como falha.
                 if (reply.Buffer.Length >= 12 && BinaryPrimitives.ReadUInt16BigEndian(reply.Buffer) == id)
-                    return sw.Elapsed.TotalMilliseconds;
+                    return (reply.Buffer[3] & 0x0F) == 0 ? sw.Elapsed.TotalMilliseconds : null;
             }
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)

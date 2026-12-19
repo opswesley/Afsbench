@@ -682,7 +682,7 @@ function recsHTML(g){
 }
 
 function sessHTML(g){
-  return `<div class="sess">${g.sessoes.map(s=>{const v=smooth(s.fpsMedio);return `<div class="se"><div class="when">${esc(curto(s.inicio))}<small>${minutos(s.minutosMedidos)} · ${esc(s.resolucao.replace('x',' x '))}</small></div><div class="nums"><b>${s.fpsMedio}</b> em média · piores ${s.low1}</div>${pill(v[0],v[1])}</div>`;}).join('')}</div>
+  return `<div class="sess">${g.sessoes.map(s=>{const v=smooth(s.fpsMedio);return `<div class="se"><div class="when">${esc(curto(s.inicio))}<small>${minutos(s.minutosMedidos)}${s.resolucao?` · ${esc(s.resolucao.replace('x',' x '))}`:''}</small></div><div class="nums"><b>${s.fpsMedio}</b> em média · piores ${s.low1}</div>${pill(v[0],v[1])}</div>`;}).join('')}</div>
   <details class="tech"><summary>Números técnicos ${q('Para quem entende: 1% low e 0,1% low são as médias dos momentos mais lentos. Mín e máx são instantes isolados e podem pegar telas de carregamento, por isso não entram no resumo.')}</summary><div class="tech-b"><table class="tt"><thead><tr><th>Quando</th><th>Média</th><th>1% low</th><th>0,1% low</th><th>Mín</th><th>Máx</th></tr></thead><tbody>${g.sessoes.map(s=>`<tr><td>${esc(curto(s.inicio))}</td><td>${s.fpsMedio}</td><td>${s.low1}</td><td>${s.low01}</td><td>${s.fpsMin}</td><td>${s.fpsMax}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
 

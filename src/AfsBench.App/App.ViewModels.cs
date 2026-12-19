@@ -286,7 +286,7 @@ public partial class App
         launcher = new GameLauncher(paths.Root);
         // Capas: a escolhida pelo usuário; a da Steam (pelo id ou pela busca do nome); senão a capa gerada. Tudo guardado em capas\jogos.
         var coverService = new StoreCoverService(new WebCoverHttp(), new DiskCoverFiles(), Path.Combine(paths.CoversDir, "jogos"),
-            () => settingsStore.Load().SteamGridDbKey);
+            () => SteamGridKey.Read(settingsStore, aiProtector));
         library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch)
         {
             PickGameFile = async () =>
@@ -385,8 +385,8 @@ public partial class App
                 var picked = await sp.OpenFolderPickerAsync(new Avalonia.Platform.Storage.FolderPickerOpenOptions { Title = "Escolha a pasta onde ficam seus jogos", AllowMultiple = false });
                 return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
             },
-            LoadGridKey = () => settingsStore.Load().SteamGridDbKey,
-            SaveGridKey = k => settingsStore.Save(settingsStore.Load() with { SteamGridDbKey = k }),
+            LoadGridKey = () => SteamGridKey.Migrate(settingsStore, aiProtector),
+            SaveGridKey = k => SteamGridKey.Write(settingsStore, aiProtector, k),
             NeedsCover = g => coverService.Find(LaunchProfile.KeyOf(g)) is null && GameArt.SteamCover(g.LaunchUri, steamDir.Value) is null,
             LoadArt = g =>
             {
@@ -461,9 +461,13 @@ public partial class App
             if (outsideAsked.Add(key))
                 _ = Task.Run(async () =>
                 {
-                    var got = await coverService.ResolveAsync(new CoverRequest(key, shownName, null));
-                    if (got is not null)
-                        Dispatcher.UIThread.Post(games.RefreshRowArt);
+                    try
+                    {
+                        var got = await coverService.ResolveAsync(new CoverRequest(key, shownName, null));
+                        if (got is not null)
+                            Dispatcher.UIThread.Post(games.RefreshRowArt);
+                    }
+                    catch (Exception ex) { log.LogWarning(ex, "Não consegui buscar a capa do jogo"); }
                 });
             // Enquanto não há capa: o ícone real do .exe (o maior que ele tem, ampliado com suavização).
             if (exePath is not null)

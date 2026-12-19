@@ -17,6 +17,15 @@ public sealed class RamModeWindowsTests
         """;
 
     [Fact]
+    public void ProtectedPrograms_AreNeverClosed()
+    {
+        Assert.True(RamProcesses.IsNeverClosed("AfsBench", @"D:\Apps\AfsBench.exe"));
+        Assert.True(RamProcesses.IsNeverClosed("obs64.exe", @"D:\Apps\obs64.exe"));
+        Assert.True(RamProcesses.IsNeverClosed("qualquer", @"C:\Users\x\.claude\qualquer.exe"));
+        Assert.False(RamProcesses.IsNeverClosed("Discord", @"D:\Apps\Discord.exe"));
+    }
+
+    [Fact]
     public void ScOutput_ReadsTheState()
     {
         Assert.Equal("RUNNING", ScOutput.State(Query));

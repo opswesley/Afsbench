@@ -52,10 +52,14 @@ public sealed class PawnIoInstaller(string appDirectory, ILogger<PawnIoInstaller
                     log.LogWarning("Instalador do PawnIO na pasta do programa sem assinatura oficial; não executado");
                     return DriverInstallResult.InstallerRejected;
                 case InstallSource.Website:
-                    Process.Start(new ProcessStartInfo(WebsiteUrl) { UseShellExecute = true });
+                    // Pelo Explorer: o navegador não herda o administrador.
+                    var explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                    Process.Start(new ProcessStartInfo(explorer) { ArgumentList = { WebsiteUrl }, UseShellExecute = false })?.Dispose();
                     return DriverInstallResult.OpenedWebsite;
                 case InstallSource.Bundled:
-                    await RunAsync(new ProcessStartInfo(copy!) { UseShellExecute = true, WorkingDirectory = runFolder }, ct);
+                    // Sem processo para esperar, a pasta fica: apagar agora poderia cortar a instalação no meio.
+                    if (!await RunAsync(new ProcessStartInfo(copy!) { UseShellExecute = true, WorkingDirectory = runFolder }, ct))
+                        runFolder = null;
                     break;
                 case InstallSource.Winget:
                     await RunAsync(new ProcessStartInfo(WingetPath()!,
@@ -75,11 +79,14 @@ public sealed class PawnIoInstaller(string appDirectory, ILogger<PawnIoInstaller
         }
     }
 
-    private static async Task RunAsync(ProcessStartInfo info, CancellationToken ct)
+    /// <returns>false quando o Windows não devolveu o processo para esperar.</returns>
+    private static async Task<bool> RunAsync(ProcessStartInfo info, CancellationToken ct)
     {
         using var process = Process.Start(info);
-        if (process is not null)
-            await process.WaitForExitAsync(ct);
+        if (process is null)
+            return false;
+        await process.WaitForExitAsync(ct);
+        return true;
     }
 
     // O winget da pasta protegida do Windows (nem PATH nem o atalho da pasta do usuário, já que roda como administrador).

@@ -10,6 +10,8 @@ public sealed class SingleInstance : IDisposable
     private readonly EventWaitHandle activate;
     private readonly CancellationTokenSource stop = new();
 
+    private Thread? listener;
+
     private SingleInstance(Mutex mutex, EventWaitHandle activate)
     {
         this.mutex = mutex;
@@ -41,18 +43,21 @@ public sealed class SingleInstance : IDisposable
 
     public void Listen()
     {
-        var thread = new Thread(() =>
+        listener = new Thread(() =>
         {
             var handles = new[] { activate, stop.Token.WaitHandle };
             while (WaitHandle.WaitAny(handles) == 0)
                 ActivationRequested?.Invoke();
         }) { IsBackground = true, Name = "Instância única" };
-        thread.Start();
+        listener.Start();
     }
 
     public void Dispose()
     {
         stop.Cancel();
+        // Espera a escuta sair antes de soltar os handles que ela está usando.
+        if (listener is not null && listener != Thread.CurrentThread)
+            listener.Join(TimeSpan.FromSeconds(2));
         try { mutex.ReleaseMutex(); }
         catch (ApplicationException) { /* liberado por outra thread ou já liberado */ }
         mutex.Dispose();

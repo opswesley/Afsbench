@@ -107,15 +107,33 @@ public sealed partial class AiSettingsViewModel : ObservableObject
 
     partial void OnModelChanged(string value)
     {
-        if (!loading)
-            Persist();
+        if (loading)
+            return;
+        // Outro modelo: o teste anterior não vale mais.
+        TestedOk = false;
+        Persist();
     }
 
     private void Persist()
     {
-        var s = load();
-        save(s with { Ai = s.Ai with { Enabled = Enabled, ProviderId = SelectedProvider.Id, Model = Model ?? "" } });
+        TrySave(ai => ai with { Enabled = Enabled, ProviderId = SelectedProvider.Id, Model = Model ?? "" });
         Changed?.Invoke();
+    }
+
+    /// <summary>Grava uma mudança da IA; arquivo preso ou sem permissão vira aviso na tela, sem derrubar nada.</summary>
+    private bool TrySave(Func<AiSettings, AiSettings> change)
+    {
+        try
+        {
+            var s = load();
+            save(s with { Ai = change(s.Ai) });
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+        {
+            Status = "Não deu para salvar agora. Tente de novo.";
+            return false;
+        }
     }
 
     [RelayCommand]
@@ -127,8 +145,10 @@ public sealed partial class AiSettingsViewModel : ObservableObject
             return;
         }
 
-        var s = load();
-        save(s with { Ai = s.Ai with { ProtectedKey = protector.Protect(KeyText.Trim()) } });
+        var key = KeyText.Trim();
+        if (!TrySave(ai => ai with { ProtectedKey = protector.Protect(key) }))
+            return;
+        TestedOk = false;
         KeyText = "";
         HasSavedKey = true;
         EditingKey = false;
@@ -141,8 +161,9 @@ public sealed partial class AiSettingsViewModel : ObservableObject
     [RelayCommand]
     private void RemoveKey()
     {
-        var s = load();
-        save(s with { Ai = s.Ai with { ProtectedKey = "" } });
+        if (!TrySave(ai => ai with { ProtectedKey = "" }))
+            return;
+        TestedOk = false;
         HasSavedKey = false;
         EditingKey = false;
         Status = "Chave apagada deste PC.";
@@ -161,7 +182,11 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         if (Busy)
             return;
         if (!string.IsNullOrWhiteSpace(KeyText))
+        {
             SaveKey();
+            if (!string.IsNullOrEmpty(KeyText))
+                return; // não deu para salvar: o aviso já está na tela
+        }
         Persist();
         Busy = true;
         Status = "Testando...";

@@ -373,7 +373,7 @@
               <Expander Header="Avançado (não precisa mexer)">
                 <StackPanel Spacing="6" Margin="0,6,0,0">
                   <TextBlock Classes="small" TextWrapping="Wrap" Text="O AfsBench já escolhe o modelo certo sozinho. Só preencha se souber o que está fazendo; vazio = automático." />
-                  <TextBox Text="{Binding Ai.Model}" PlaceholderText="{Binding Ai.ModelPlaceholder}" MaxLength="100" />
+                  <TextBox Text="{Binding Ai.Model, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding Ai.ModelPlaceholder}" MaxLength="100" />
                 </StackPanel>
               </Expander>
               <StackPanel Orientation="Horizontal" Spacing="8">

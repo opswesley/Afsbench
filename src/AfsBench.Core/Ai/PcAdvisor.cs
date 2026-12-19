@@ -41,7 +41,7 @@ public static partial class PcAdvisor
     {
         foreach (var g in inv.Gpus)
         {
-            switch (GpuClass(g.Name))
+            switch (ClassOf(g))
             {
                 case PortGpu.TooOld:
                     tips.Add($"A {Short(g.Name)} não tem ray tracing em hardware nem mesh shaders. Os ports de GTA VI pedem RTX 20 ou mais nova (ou RX 6000 ou mais nova). Nela eles não rodam nas versões principais.");
@@ -122,6 +122,19 @@ public static partial class PcAdvisor
         return PortGpu.Unknown;
     }
 
+    /// <summary>
+    /// Como <see cref="GpuClass"/>, mas usando a VRAM lida da placa quando há: 6 GB fica abaixo do mínimo de 8 GB
+    /// (RTX 2050/4050 de notebook) e uma RTX 3050 ou 2060 de 8 GB ou mais serve. Sem leitura confiável, vale o nome.
+    /// </summary>
+    public static PortGpu ClassOf(GpuInfo gpu)
+    {
+        var byName = GpuClass(gpu.Name);
+        var gb = gpu.VramBytes / (1024.0 * 1024 * 1024);
+        if (byName == PortGpu.Marginal && gb >= 7.5)
+            return PortGpu.Ok;
+        return byName == PortGpu.Ok && gb is >= 5 and < 7 ? PortGpu.Marginal : byName;
+    }
+
     /// <summary>Uma linha curta para o resumo da IA: o que o PC tem em relação aos requisitos dos ports de GTA VI.</summary>
     public static string PortsLine(HardwareInventory? inv)
     {
@@ -129,9 +142,9 @@ public static partial class PcAdvisor
             return "";
         var parts = new List<string>();
         if (inv.Cpus.FirstOrDefault() is { } c && c.InstructionSets.Count > 0)
-            parts.Add("processador " + (c.InstructionSets.Contains("AVX2") ? "com AVX2" : "SEM AVX2 (não roda)") + $", {c.Cores} núcleos");
+            parts.Add("processador " + (c.InstructionSets.Contains("AVX2") ? "com AVX2" : "SEM AVX2 (não roda)") + (c.Cores > 0 ? $", {c.Cores} núcleos" : ""));
         if (inv.Gpus.Count > 0)
-            parts.Add("placa de vídeo: " + string.Join(", ", inv.Gpus.Take(2).Select(g => Short(g.Name) + " (" + GpuClass(g.Name) switch
+            parts.Add("placa de vídeo: " + string.Join(", ", inv.Gpus.Take(2).Select(g => Short(g.Name) + " (" + ClassOf(g) switch
             {
                 PortGpu.Ok => "serve",
                 PortGpu.TooOld => "não roda, é antiga",
@@ -165,17 +178,17 @@ public static partial class PcAdvisor
                 lines.Add("Processador: SEM AVX2, não roda.");
                 worst = 2;
             }
-            else if (c.Cores < 6)
+            else if (c.Cores is > 0 and < 6)
             {
                 lines.Add($"Processador: tem AVX2, mas só {c.Cores} núcleos. Roda no limite e tende a ser o gargalo.");
                 worst = Math.Max(worst, 1);
             }
             else
-                lines.Add($"Processador: ok (tem AVX2, {c.Cores} núcleos).");
+                lines.Add("Processador: ok (tem AVX2" + (c.Cores > 0 ? $", {c.Cores} núcleos" : "") + ").");
         }
 
         // Vale a melhor placa (a integrada de um notebook não conta quando há uma dedicada).
-        var gpuClasses = inv.Gpus.Select(g => (g, k: GpuClass(g.Name))).ToList();
+        var gpuClasses = inv.Gpus.Select(g => (g, k: ClassOf(g))).ToList();
         var best = gpuClasses.OrderBy(x => x.k switch { PortGpu.Ok => 0, PortGpu.Marginal => 1, PortGpu.Experimental => 2, PortGpu.IntelArc => 3, PortGpu.TooOld => 4, _ => 5 }).FirstOrDefault();
         if (best.g is not null && best.k != PortGpu.Unknown)
         {

@@ -18,6 +18,7 @@ public sealed class CpuRamStress(Func<long> availableMemoryBytes, int? cpuThread
     private const int ChunkLongs = 16 * 1024 * 1024; // 128 MB por bloco
     private CancellationTokenSource? cts;
     private readonly List<Thread> threads = [];
+    private readonly Lock gate = new(); // Start e Stop podem vir de threads diferentes
     private long memErrors;
     private long memPasses;
     private long memAllocated;
@@ -37,6 +38,12 @@ public sealed class CpuRamStress(Func<long> availableMemoryBytes, int? cpuThread
     public int ChunkSizeLongs { get; init; } = ChunkLongs;
 
     public void Start(bool cpu, bool ram, CpuMode mode = CpuMode.Normal)
+    {
+        lock (gate)
+            StartCore(cpu, ram, mode);
+    }
+
+    private void StartCore(bool cpu, bool ram, CpuMode mode)
     {
         if (Running)
             return;
@@ -72,6 +79,12 @@ public sealed class CpuRamStress(Func<long> availableMemoryBytes, int? cpuThread
     }
 
     public void Stop()
+    {
+        lock (gate)
+            StopCore();
+    }
+
+    private void StopCore()
     {
         if (cts is null)
             return;
@@ -132,7 +145,8 @@ public sealed class CpuRamStress(Func<long> availableMemoryBytes, int? cpuThread
         var c = Vector256.Create(1e-6);
         for (var i = 0; i < 200_000; i++)
             x = Vector256.FusedMultiplyAdd(x, m, c);
-        return Vector256.Sum(x);
+        // Soma na ordem fixa: não depende de como o JIT resolve a soma do vetor em cada nível de otimização.
+        return x.GetElement(0) + x.GetElement(1) + x.GetElement(2) + x.GetElement(3);
     }
 
     private void ExtremeWorker(CancellationToken token, int seed)

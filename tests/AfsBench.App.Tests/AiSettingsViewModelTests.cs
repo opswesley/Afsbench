@@ -78,4 +78,52 @@ public class AiSettingsViewModelTests
         Assert.Equal(1, http.Calls);
         Assert.StartsWith("Funcionando", vm.Status);
     }
+
+    [Fact]
+    public async Task TrocarModelo_OuApagarAChave_ZeraOTesteDeConexao()
+    {
+        var (vm, _, _) = Make();
+        vm.KeyText = "K";
+        await vm.TestCommand.ExecuteAsync(null);
+        Assert.True(vm.TestedOk);
+        vm.Model = "outro";
+        Assert.False(vm.TestedOk);
+        await vm.TestCommand.ExecuteAsync(null);
+        vm.RemoveKeyCommand.Execute(null);
+        Assert.False(vm.TestedOk);
+    }
+
+    [Fact]
+    public void ErroAoGravar_ViraAviso()
+    {
+        var prot = new Prot();
+        var settings = new AppSettings();
+        var svc = new AiService(new AiClient(new Http(200, "")), () => settings, prot);
+        var vm = new AiSettingsViewModel(() => settings, _ => throw new IOException(), prot, svc, _ => { });
+        vm.KeyText = "K";
+        vm.SaveKeyCommand.Execute(null);
+        Assert.False(vm.HasSavedKey);
+        Assert.Equal("K", vm.KeyText);
+        Assert.Contains("salvar", vm.Status);
+    }
+
+    [Fact]
+    public void ChaveDoSteamGridDb_AntigaEmTextoPuro_NaoSePerde()
+    {
+        using var temp = new TempPaths();
+        var store = new SettingsStore(temp.Paths);
+        var prot = new Prot();
+        store.Save(new AppSettings { SteamGridDbKey = "abc123" });
+
+        Assert.Equal("abc123", SteamGridKey.Migrate(store, prot));
+        Assert.StartsWith("dpapi:", store.Load().SteamGridDbKey);
+        Assert.Equal("abc123", SteamGridKey.Read(store, prot));
+
+        SteamGridKey.Write(store, prot, "");
+        Assert.Equal("", SteamGridKey.Read(store, prot));
+    }
+
+    [Fact]
+    public void TodaAcaoQueMudaOPc_TemTextoDeConfirmacao() =>
+        Assert.All(AiActions.All.Where(a => a.ChangesPc), a => Assert.True(a.NeedsConfirm && !string.IsNullOrWhiteSpace(a.Confirm), a.Id));
 }

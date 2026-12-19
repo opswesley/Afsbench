@@ -19,7 +19,12 @@
   9. Bônus: os prints e dados de exemplo dos testes agora usam o Ryzen 7 5700X.
 - **Corrigido na segunda rodada:** com a IA desligada nada é enviado e os cartões antigos do chat apagam; as ações do chat que falham agora avisam a pessoa; o valor original do reinício automático do Explorer é anotado em disco antes de ser mudado.
 - **Testes novos:** `QaRegressionTests` (ids das ações da IA, confirmação das ações que mudam o PC, argumento extra, FPS em 3 milhões de quadros) e `UpdateCheckerTests` (botão de atualização).
-- **O que sobra:** a chave do SteamGridDB em texto puro, a pasta protegida dos instaladores e várias limpezas de gravidade baixa. As linhas das tabelas abaixo mostram o estado na época da auditoria; o que já foi corrigido está listado neste resumo.
+- **Corrigido na terceira rodada:** os demais achados reais das três camadas (arquivos adulterados, redirecionamentos, DNS recusado, permissões da pasta de instaladores, sessão de captura, chave do SteamGridDB protegida, gravações e mensagens de erro, numeração dos overlays de 1 a 81). Testes: **1914, 0 falhas**.
+- **Ficou de fora de propósito:**
+  - Decisões de produto: a IA enviar dados ao atualizar a prévia do Modo RAM e ao gerar relatório; nomes de ferramentas do autor nas listas de programas protegidos; limite de 85 °C em CPU AMD; modelos de IA padrão.
+  - Arriscado sem teste em outra máquina: ajustes em HKCU quando o administrador é outra conta; fixar a impressão digital do certificado do PawnIO.
+  - Pouco valor: nomes de aba usados como identificador, leitura dobrada de pastas, detalhes de limpeza sem efeito visível.
+- **Não validado em uso real:** as novas permissões da pasta de instaladores (só uma instalação de driver ou do PawnIO confirma) e o comportamento na tela das mudanças.
 
 ---
 

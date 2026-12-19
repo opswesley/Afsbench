@@ -52,7 +52,7 @@ public sealed class FpsDatabase(AppPaths paths)
         "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
     };
 
-    /// <summary>O Id vem de um arquivo de fora e vira nome de arquivo: só letras, números, "-", "_" e ".", sem "..".</summary>
+    /// <summary>O Id vem de um arquivo de fora e vira nome de arquivo: só letras, números, "-" e "_" (o resto vira "_").</summary>
     public static string SafeId(string? id)
     {
         var s = new string((id ?? "").Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_').ToArray()).Trim('_');

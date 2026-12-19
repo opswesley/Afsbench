@@ -160,7 +160,7 @@ public sealed class GameTracker(
     public string? Start()
     {
         frames.Present += OnPresent;
-        frames.Stopped += reason => FramesStopped?.Invoke(reason);
+        frames.Stopped += OnStopped;
         var error = frames.Start();
         if (error is null)
             timer = time.CreateTimer(_ => Tick(), null, TickInterval, TickInterval);
@@ -169,6 +169,8 @@ public sealed class GameTracker(
 
     /// <summary>Processo do próprio AfsBench: a janela do benchmark e do estresse de GPU desenham quadros, mas não são jogo.</summary>
     public int OwnProcessId { get; init; } = Environment.ProcessId;
+
+    private void OnStopped(string reason) => FramesStopped?.Invoke(reason);
 
     private void OnPresent(int pid, double t)
     {
@@ -545,6 +547,7 @@ public sealed class GameTracker(
     {
         timer?.Dispose();
         frames.Present -= OnPresent;
+        frames.Stopped -= OnStopped;
         frames.Dispose();
         CaptureRecord? c;
         GameSessionRecord? s;

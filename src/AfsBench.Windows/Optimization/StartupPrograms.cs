@@ -131,7 +131,7 @@ public sealed class StartupPrograms
 
     private static bool IsLocked(string name, string? exe) =>
         LockedNames.Contains(name)
-        || (exe is not null && exe.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows), StringComparison.OrdinalIgnoreCase));
+        || (exe is not null && AfsBench.Windows.RamMode.RamProcesses.IsInsideWindows(exe));
 
     private static string Describe(string? exe, string? found)
     {

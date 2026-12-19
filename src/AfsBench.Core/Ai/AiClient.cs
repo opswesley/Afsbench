@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace AfsBench.Core.Ai;
 
@@ -46,7 +47,21 @@ public sealed class AiClient(IAiHttp http)
         if (string.IsNullOrWhiteSpace(text))
             return AiReply.Fail("A IA respondeu vazio. Tente de novo ou troque o modelo.");
         text = AiFormat.Tidy(text.Trim());
-        return new AiReply(true, text.Length > MaxAnswerChars ? text[..MaxAnswerChars].TrimEnd() + "..." : text);
+        return new AiReply(true, Limit(text));
+    }
+
+    /// <summary>Corta a resposta comprida sem partir um marcador de ação; os que ficariam de fora vão para o fim.</summary>
+    public static string Limit(string text)
+    {
+        if (text.Length <= MaxAnswerChars)
+            return text;
+        var kept = text[..MaxAnswerChars];
+        var open = kept.LastIndexOf("[[", StringComparison.Ordinal);
+        if (open >= 0 && kept.IndexOf("]]", open, StringComparison.Ordinal) < 0)
+            kept = kept[..open];
+        var lost = Regex.Matches(text, @"\[\[\s*acao\s*:\s*[a-z0-9_]+\s*\]\]", RegexOptions.IgnoreCase)
+            .Where(m => m.Index + m.Length > kept.Length).Select(m => m.Value).ToList();
+        return kept.TrimEnd() + "..." + (lost.Count > 0 ? "\n" + string.Join(' ', lost) : "");
     }
 
     internal static (string Url, string Json, Dictionary<string, string> Headers) BuildRequest(
@@ -155,7 +170,7 @@ public sealed class AiHttp : IAiHttp
             var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             return new AiHttpReply((int)res.StatusCode, body.Length > 200_000 ? null : body);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or OperationCanceledException or InvalidOperationException)
+        catch (Exception) // o contrato é nunca lançar (endereço inválido, leitura cortada, tempo esgotado...)
         {
             return new AiHttpReply(0, null);
         }

@@ -1,3 +1,4 @@
+using AfsBench.Core.Presentation;
 using System.Globalization;
 using AfsBench.Core.Hardware;
 using AfsBench.Core.Sensors;
@@ -42,7 +43,12 @@ public static class PcHealth
         if (inv is not null)
         {
             items.AddRange(Disks(inv));
-            if (inv.Gpus.FirstOrDefault(g => g.DriverDate is not null) is { DriverDate: { } date } gpu)
+            // A placa dedicada vale mais que a integrada; o driver básico da Microsoft (de 2006) não conta.
+            var main = MachineArtSpec.Dedicated(inv) is { DriverDate: not null } dedicated
+                ? dedicated
+                : inv.Gpus.Where(g => g.DriverDate is not null && !g.Name.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase))
+                    .MaxBy(g => g.DriverDate);
+            if (main is { DriverDate: { } date } gpu)
             {
                 var age = now - new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
                 items.Add(age > OldDriver

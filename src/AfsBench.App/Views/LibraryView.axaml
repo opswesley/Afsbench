@@ -119,7 +119,7 @@
           </StackPanel>
           <TextBlock Classes="sec" Text="Capas" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-            <TextBox Name="GridKeyBox" Text="{Binding GridKey}" PasswordChar="•" PlaceholderText="Chave do SteamGridDB (opcional)" MaxLength="200" />
+            <TextBox Name="GridKeyBox" Text="{Binding GridKey, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PasswordChar="•" PlaceholderText="Chave do SteamGridDB (opcional)" MaxLength="200" />
             <Button Name="RefreshAllCoversButton" Grid.Column="1" Classes="soft" Content="Atualizar todas as capas" Command="{Binding RefreshAllCoversCommand}"
                     ToolTip.Tip="Tenta de novo a capa dos jogos que ainda estão sem (inclusive os que já deram sem resultado)." />
           </Grid>

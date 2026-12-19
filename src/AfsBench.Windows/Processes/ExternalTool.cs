@@ -97,6 +97,12 @@ public static class ExternalTool
     {
         var buffer = new char[4096];
         var line = new StringBuilder();
+        // Erro de quem recebe a linha não pode parar a leitura: o programa travaria com o cano cheio.
+        void Line(string value)
+        {
+            try { onLine!(value); }
+            catch (Exception) { }
+        }
         try
         {
             int n;
@@ -110,7 +116,7 @@ public static class ExternalTool
                 {
                     if (buffer[i] == '\n')
                     {
-                        onLine(line.ToString().TrimEnd('\r'));
+                        Line(line.ToString().TrimEnd('\r'));
                         line.Clear();
                     }
                     else
@@ -118,7 +124,7 @@ public static class ExternalTool
                 }
             }
             if (onLine is not null && line.Length > 0)
-                onLine(line.ToString().TrimEnd('\r'));
+                Line(line.ToString().TrimEnd('\r'));
         }
         catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException) { }
     }

@@ -264,7 +264,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     public Func<string>? LoadGridKey { get; init; }
     public Action<string>? SaveGridKey { get; init; }
 
-    /// <summary>Texto da chave na tela; salva sozinho ao mudar (só neste PC).</summary>
+    /// <summary>Texto da chave na tela; salva sozinho ao sair do campo (só neste PC).</summary>
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasGridKey), nameof(CoverNoteText))] public partial string GridKey { get; set; } = "";
 
     public bool HasGridKey => !string.IsNullOrWhiteSpace(GridKey);

@@ -28,6 +28,7 @@ public sealed class DeviceWatcher : IDisposable
     private Timer? debounce;
     private DateTime lastVolume = DateTime.MinValue;
     private readonly object gate = new();
+    private bool disposed;
 
     public event Action<DeviceNotice>? Notice;
 
@@ -42,6 +43,8 @@ public sealed class DeviceWatcher : IDisposable
         {
             lock (gate)
             {
+                if (disposed)
+                    return;
                 debounce?.Dispose();
                 debounce = new Timer(_ => CompareUsb(), null, 1500, Timeout.Infinite);
             }
@@ -124,6 +127,9 @@ public sealed class DeviceWatcher : IDisposable
         volumes?.Dispose();
         devices?.Dispose();
         lock (gate)
+        {
+            disposed = true;
             debounce?.Dispose();
+        }
     }
 }

@@ -46,6 +46,9 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
     public const string Welcome =
         "Oi!\nEu sou o AfsBench, um assistente de IA.\nQual é a sua dúvida? Pode me perguntar.";
 
+    /// <summary>Completa a pergunta de confirmação com o que vai ser usado (qual DNS, qual perfil de teste).</summary>
+    public Func<AiAction, string?>? ConfirmDetail { get; set; }
+
     public ObservableCollection<ChatMessage> Messages { get; } = [new ChatMessage(false, Welcome)];
 
     [ObservableProperty]
@@ -143,7 +146,8 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
         }
 
         // Ação que muda algo: o AfsBench diz o que vai mudar e só faz depois do Sim. Se mexe no PC, ainda pergunta "tem certeza?".
-        Ask(a.Confirm + " Posso fazer?", "Sim, fazer", () =>
+        var detail = ConfirmDetail?.Invoke(a);
+        Ask(a.Confirm + (detail is null ? "" : " " + detail) + " Posso fazer?", "Sim, fazer", () =>
         {
             if (!a.ChangesPc)
             {

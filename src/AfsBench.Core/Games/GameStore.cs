@@ -42,10 +42,16 @@ public sealed class GameStore(AppPaths paths)
     /// <summary>Lida uma vez e guardada: salvar ou apagar invalida, e mudança de arquivo na pasta (importação) também.</summary>
     public IReadOnlyList<GameSessionRecord> LoadSessions() =>
         sessionsCache.Get(() => Stamp(SessionsDir), () => Load(SessionsDir, f => JsonFileStore.TryLoad(f, GameJsonContext.Default.GameSessionRecord))
+            .Where(r => Usable(r.Game, r.Fps))
+            .Select(r => r.Metrics is null ? r with { Metrics = [] } : r)
             .OrderByDescending(r => r.StartedAt).ToList());
+
+    // Arquivo com "Game" ou "Fps" nulos fica no disco, mas não entra no histórico (senão a tela quebra ao mostrar).
+    private static bool Usable(GameInfo? game, FpsSummary? fps) => game is { Name: not null, ExeName: not null } && fps is not null;
 
     public IReadOnlyList<CaptureRecord> LoadCaptures() =>
         capturesCache.Get(() => Stamp(CapturesDir), () => Load(CapturesDir, f => JsonFileStore.TryLoad(f, GameJsonContext.Default.CaptureRecord))
+            .Where(r => Usable(r.Game, r.Fps))
             .OrderByDescending(r => r.StartedAt).ToList());
 
     public void UpdateNote(string captureId, string? note)
@@ -86,8 +92,13 @@ public sealed class GameStore(AppPaths paths)
         var n = 0;
         foreach (var f in Directory.GetFiles(dir, "*.json"))
         {
-            System.IO.File.Delete(f);
-            n++;
+            // Um arquivo preso por outro programa não impede de apagar os outros.
+            try
+            {
+                System.IO.File.Delete(f);
+                n++;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
         return n;
     }

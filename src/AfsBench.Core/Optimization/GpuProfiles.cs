@@ -21,7 +21,7 @@ public static class GpuProfiles
     /// </summary>
     public static GpuProfilePlan Plan(GpuProfileKind kind, GpuLimits l)
     {
-        uint Power(double f) => (uint)Math.Clamp(l.DefaultPowerMw * f, l.MinPowerMw, l.MaxPowerMw);
+        uint Power(double f) => (uint)Math.Min(Math.Max(l.DefaultPowerMw * f, l.MinPowerMw), l.MaxPowerMw); // Clamp lança se o driver inverter mín. e máx.
         uint? Cap(uint below) => l.MaxClockMhz > below + 300 ? l.MaxClockMhz - below : null;
         return kind switch
         {

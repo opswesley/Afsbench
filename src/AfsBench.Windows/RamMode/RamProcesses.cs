@@ -44,8 +44,18 @@ public sealed class RamProcesses : IRamProcesses
         return list;
     }
 
+    /// <summary>Programa que o Modo RAM nunca fecha, pelo nome ou pela pasta (as mesmas regras do plano).</summary>
+    public static bool IsNeverClosed(string name, string? path) =>
+        RamModeRules.Normalize(name).Equals("AfsBench", StringComparison.OrdinalIgnoreCase)
+        || RamModeRules.KeepReason(name) is not null
+        || RamModeRules.KeepReasonForPath(path) is not null
+        || (path is not null && IsInsideWindows(path));
+
     public RamCloseOutcome Close(RamCloseTarget target, TimeSpan graceWait)
     {
+        // O plano já deixa esses de fora; conferido de novo aqui, antes de encerrar qualquer coisa.
+        if (IsNeverClosed(target.Name, target.Path))
+            return new RamCloseOutcome(false, false, "programa protegido: o Modo RAM não fecha");
         var procs = Mine(target.Name, target.Path);
         if (procs.Count == 0)
             return new RamCloseOutcome(true, false);

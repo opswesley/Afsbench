@@ -123,7 +123,20 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
         var list = toClose.ToList();
         if (list.Count > 0)
         {
-            var closed = apps.Close(list);
+            // A lista vai para o diário ANTES de fechar: um erro no meio não deixa programa fechado sem anotação.
+            journal.ClosedApps.AddRange(list.Select(a => new ClosedApp(a.ProcessName, a.Path)));
+            store.Save(journal);
+            IReadOnlyList<ClosedApp> closed;
+            try
+            {
+                closed = apps.Close(list);
+            }
+            catch (Exception ex)
+            {
+                warnings.Add($"Não deu para fechar todos os programas ({ex.Message}). Ao desligar o modo jogo, a lista é reaberta.");
+                return new OptimizationReport(done, warnings);
+            }
+            journal.ClosedApps.Clear();
             journal.ClosedApps.AddRange(closed);
             store.Save(journal);
             if (closed.Count > 0)
@@ -153,7 +166,12 @@ public sealed class OptimizationSession(OptimizationJournalStore store, IReadOnl
         {
             var tweak = tweaks.FirstOrDefault(t => t.Id == entry.TweakId);
             if (tweak is null)
+            {
+                // Diário de uma versão mais nova: guarda o valor original em vez de apagar.
+                failed.Insert(0, entry);
+                warnings.Add($"Ajuste \"{entry.TweakId}\" não existe nesta versão: atualize o AfsBench para desfazer.");
                 continue;
+            }
             try
             {
                 tweak.Restore(entry.Original);

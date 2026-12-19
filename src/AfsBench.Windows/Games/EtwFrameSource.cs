@@ -32,6 +32,16 @@ public sealed class EtwFrameSource : IFrameSource
     private TraceEventSession? session;
     private volatile bool disposed;
     private int restarts;
+    // Iniciar, reiniciar e parar passam por aqui: senão um Dispose no meio de um reinício deixava a sessão viva.
+    private readonly object gate = new();
+    private readonly UnhandledExceptionEventHandler onCrash;
+    private readonly EventHandler onExit;
+
+    // Sessão que ficou de pé este tempo é considerada boa: a contagem de reinícios recomeça.
+    private const long HealthyMs = 60_000;
+
+    /// <summary>A contagem de reinícios depois de uma queda, conforme quanto tempo a sessão ficou de pé.</summary>
+    public static int NextRestartCount(int restarts, long aliveMs) => aliveMs >= HealthyMs ? 1 : restarts + 1;
 
     /// <summary>Quantas vezes a captura tenta voltar sozinha depois de cair, antes de avisar.</summary>
     public const int MaxRestarts = 3;
@@ -53,15 +63,20 @@ public sealed class EtwFrameSource : IFrameSource
     {
         // A sessão de captura do Windows vive fora do programa: se o AfsBench cair por um erro, ela é fechada aqui
         // mesmo assim (encerrado à força pelo Gerenciador de Tarefas, a próxima abertura derruba a que sobrou).
-        AppDomain.CurrentDomain.UnhandledException += (_, _) => Dispose();
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => Dispose();
+        onCrash = (_, _) => Dispose();
+        onExit = (_, _) => Dispose();
+        AppDomain.CurrentDomain.UnhandledException += onCrash;
+        AppDomain.CurrentDomain.ProcessExit += onExit;
     }
 
     public string? Start()
     {
-        if (session is not null)
-            return null;
-        return StartSession();
+        lock (gate)
+        {
+            if (disposed || session is not null)
+                return null;
+            return StartSession();
+        }
     }
 
     private string? StartSession()
@@ -100,6 +115,7 @@ public sealed class EtwFrameSource : IFrameSource
     private void Listen(TraceEventSession s)
     {
         string reason;
+        var startedAt = Environment.TickCount64;
         try
         {
             s.Source.Process();
@@ -109,16 +125,25 @@ public sealed class EtwFrameSource : IFrameSource
         {
             reason = ex.Message;
         }
-        if (disposed)
-            return;
-        try { s.Dispose(); } catch (Exception) { /* já fechada */ }
-        if (ReferenceEquals(session, s))
-            session = null;
-        if (Interlocked.Increment(ref restarts) <= MaxRestarts)
+        bool retry;
+        lock (gate)
+        {
+            if (disposed)
+                return;
+            try { s.Dispose(); } catch (Exception) { /* já fechada */ }
+            if (ReferenceEquals(session, s))
+                session = null;
+            restarts = NextRestartCount(restarts, Environment.TickCount64 - startedAt);
+            retry = restarts <= MaxRestarts;
+        }
+        if (retry)
         {
             Thread.Sleep(1000);
-            if (!disposed && StartSession() is null)
-                return;
+            lock (gate)
+            {
+                if (disposed || session is not null || StartSession() is null)
+                    return;
+            }
         }
         Stopped?.Invoke(reason);
     }
@@ -145,8 +170,13 @@ public sealed class EtwFrameSource : IFrameSource
 
     public void Dispose()
     {
-        disposed = true;
-        StopSession();
+        AppDomain.CurrentDomain.UnhandledException -= onCrash;
+        AppDomain.CurrentDomain.ProcessExit -= onExit;
+        lock (gate)
+        {
+            disposed = true;
+            StopSession();
+        }
     }
 
     private void StopSession()

@@ -2,6 +2,7 @@
 // Mudanças: lista de proteção com a live e acesso remoto, reabrir depois como usuário comum, sem limpar memória.
 using System.Diagnostics;
 using AfsBench.Core.Optimization;
+using AfsBench.Windows.RamMode;
 
 namespace AfsBench.Windows.Optimization;
 
@@ -18,7 +19,6 @@ public sealed class BackgroundApps : IBackgroundApps
     public IReadOnlyList<RunningApp> List()
     {
         var session = Process.GetCurrentProcess().SessionId;
-        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var list = new List<RunningApp>();
         foreach (var group in Process.GetProcesses().GroupBy(p => p.ProcessName, StringComparer.OrdinalIgnoreCase))
         {
@@ -31,7 +31,7 @@ public sealed class BackgroundApps : IBackgroundApps
                 if (procs.Count == 0)
                     continue;
                 var path = procs.Select(SafePath).FirstOrDefault(p => p is not null);
-                if (path is null || path.StartsWith(windows, StringComparison.OrdinalIgnoreCase))
+                if (path is null || RamProcesses.IsInsideWindows(path))
                     continue;
                 var window = procs.FirstOrDefault(p => { try { return p.MainWindowHandle != 0; } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; } });
                 var suggested = BackgroundAppRules.Suggested.TryGetValue(name, out var why);
@@ -54,7 +54,6 @@ public sealed class BackgroundApps : IBackgroundApps
     public IReadOnlyList<KeptApp> ProtectedOpen()
     {
         var session = Process.GetCurrentProcess().SessionId;
-        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         var kept = new Dictionary<string, KeptApp>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var p in Process.GetProcesses())
         {
@@ -65,7 +64,7 @@ public sealed class BackgroundApps : IBackgroundApps
                     // Os da pasta do Windows ficam de fora: são dezenas de processos do sistema, só poluiriam a lista.
                     if (!BackgroundAppRules.ProtectedReasons.TryGetValue(p.ProcessName, out var why) || SafeSession(p) != session)
                         continue;
-                    if (SafePath(p) is not { } path || path.StartsWith(windows, StringComparison.OrdinalIgnoreCase))
+                    if (SafePath(p) is not { } path || RamProcesses.IsInsideWindows(path))
                         continue;
                     var title = FileDescription(path) ?? p.ProcessName;
                     kept.TryAdd(title, new KeptApp(title, why));

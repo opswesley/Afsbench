@@ -21,6 +21,11 @@ public sealed unsafe partial class RawKeyListener : IDisposable
 
     public event Action<int>? KeyDown;
 
+    /// <summary>false quando o Windows não deixou criar a janela ou registrar o teclado (as teclas não chegam).</summary>
+    public bool Listening { get; private set; }
+
+    private static int instances;
+
     public void Start()
     {
         if (thread is not null)
@@ -34,7 +39,8 @@ public sealed unsafe partial class RawKeyListener : IDisposable
     private void Loop(ManualResetEventSlim ready)
     {
         proc = Proc;
-        var className = "AfsBenchRawKeys" + Environment.ProcessId;
+        // Nome único por instância: reaproveitar a classe usaria a função de uma janela antiga.
+        var className = $"AfsBenchRawKeys{Environment.ProcessId}-{Interlocked.Increment(ref instances)}";
         fixed (char* name = className)
         {
             var wc = new WndClassEx
@@ -44,12 +50,20 @@ public sealed unsafe partial class RawKeyListener : IDisposable
                 hInstance = GetModuleHandleW(null),
                 lpszClassName = name,
             };
-            RegisterClassExW(ref wc);
-            hwnd = CreateWindowExW(0, name, name, 0, 0, 0, 0, 0, HwndMessage, 0, wc.hInstance, 0);
+            if (RegisterClassExW(ref wc) != 0)
+                hwnd = CreateWindowExW(0, name, name, 0, 0, 0, 0, 0, HwndMessage, 0, wc.hInstance, 0);
         }
         var device = new RawInputDevice { usUsagePage = 0x01, usUsage = 0x06, dwFlags = RidevInputSink, hwndTarget = hwnd };
-        RegisterRawInputDevices(ref device, 1, (uint)sizeof(RawInputDevice));
+        // Sem janela ou sem registro não há o que escutar: a thread termina em vez de esperar para sempre.
+        Listening = hwnd != 0 && RegisterRawInputDevices(ref device, 1, (uint)sizeof(RawInputDevice));
         ready.Set();
+        if (!Listening)
+        {
+            if (hwnd != 0)
+                DestroyWindow(hwnd);
+            hwnd = 0;
+            return;
+        }
 
         while (GetMessageW(out var msg, 0, 0, 0) > 0)
         {

@@ -26,6 +26,7 @@ public sealed partial class ShellViewModel : ObservableObject
         Assistant = assistant;
         if (assistant is not null)
         {
+            assistant.ConfirmDetail = ConfirmDetail;
             assistant.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(AssistantViewModel.Enabled))
@@ -379,8 +380,18 @@ public sealed partial class ShellViewModel : ObservableObject
         ["abrir_modo_ram"] = ("Jogos", "Modo RAM"), ["abrir_rede"] = ("Ferramentas", "Rede"), ["abrir_drivers"] = ("Ferramentas", "Drivers"),
     };
 
+    /// <summary>O que o cartão de confirmação mostra a mais: o DNS que será aplicado ou o perfil do teste.</summary>
+    private string? ConfirmDetail(AfsBench.Core.Ai.AiAction action) => action.Id switch
+    {
+        "aplicar_dns_melhor" when network?.DnsList.FirstOrDefault(d => d.IsBest) is { } best => $"O DNS escolhido é o {best.Name}.",
+        "iniciar_teste" when Tests?.Selected is { } profile => $"O perfil selecionado é: {profile.Name}.",
+        _ => null,
+    };
+
+    private bool analyzingMemory, checkingDriver;
+
     /// <summary>
-    /// Faz uma ação que a IA sugeriu e a pessoa clicou. Só abre telas (e liga o Modo leve): nada que mexa no Windows.
+    /// Faz uma ação da lista que a IA sugeriu e a pessoa clicou (as que mudam o PC já passaram pelas confirmações do chat).
     /// Devolve um texto curto para o chat, ou null quando só abriu a tela.
     /// </summary>
     public string? RunAiAction(AfsBench.Core.Ai.AiAction action)
@@ -411,7 +422,9 @@ public sealed partial class ShellViewModel : ObservableObject
             case "analisar_memoria":
                 if (ReadMemoryHogs is null)
                     return "Não consigo ver os programas abertos neste PC.";
-                _ = Safely(AnalyzeMemoryAsync(), "analisar a memória");
+                if (analyzingMemory)
+                    return "Já estou olhando a memória. Espere um instante.";
+                _ = Safely(AnalyzeMemoryOnceAsync(), "analisar a memória");
                 return "Certo, estou olhando quais programas estão usando a memória agora.";
             case "tema_escuro":
                 return SetTheme?.Invoke("escuro") ?? "Não consegui mudar o tema agora.";
@@ -534,6 +547,13 @@ public sealed partial class ShellViewModel : ObservableObject
         catch (Exception) { Assistant?.Post($"Não consegui {what}: deu um erro aqui. Tente de novo pela tela do programa."); }
     }
 
+    private async Task AnalyzeMemoryOnceAsync()
+    {
+        analyzingMemory = true;
+        try { await AnalyzeMemoryAsync(); }
+        finally { analyzingMemory = false; }
+    }
+
     private async Task AnalyzeMemoryAsync()
     {
         IReadOnlyList<AfsBench.Core.Games.ProcessMemory> hogs;
@@ -618,8 +638,17 @@ public sealed partial class ShellViewModel : ObservableObject
         if (drivers is null)
             return "A tela de Drivers não está disponível neste PC.";
         GoTo("Ferramentas", "Drivers");
-        _ = Safely(CheckDriverAsync(), "verificar o driver de vídeo");
+        if (checkingDriver)
+            return "Já estou verificando o driver. Espere um instante.";
+        _ = Safely(CheckDriverOnceAsync(), "verificar o driver de vídeo");
         return "Certo, estou vendo o driver da sua placa de vídeo.";
+    }
+
+    private async Task CheckDriverOnceAsync()
+    {
+        checkingDriver = true;
+        try { await CheckDriverAsync(); }
+        finally { checkingDriver = false; }
     }
 
     private async Task CheckDriverAsync()

@@ -442,7 +442,6 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     /// <summary>Modo leve (PC fraco). Ligar ou desligar vale na hora (<see cref="LightPreview"/>); Aplicar salva, Cancelar volta.</summary>
     [ObservableProperty] public partial bool LightMode { get; set; }
 
-    /// <summary>Proteção de temperatura dos testes (ligada de fábrica). Desligada, o teste só avisa e vai até o fim.</summary>
     /// <summary>Ajustes do assistente de IA (valem na hora, sem passar pelo Aplicar). Null nos testes.</summary>
     public AiSettingsViewModel? Ai { get; init; }
 
@@ -481,6 +480,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             OpenUrl?.Invoke(u);
     }
 
+    /// <summary>Proteção de temperatura dos testes (ligada de fábrica). Desligada, o teste só avisa e vai até o fim.</summary>
     [ObservableProperty] public partial bool ThermalProtection { get; set; } = true;
 
     /// <summary>Liga ou desliga o modo leve na tela, sem salvar.</summary>
