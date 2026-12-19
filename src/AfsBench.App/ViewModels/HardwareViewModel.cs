@@ -246,7 +246,7 @@ public sealed partial class HardwareViewModel(
     /// <summary>Dicas do AfsBench por regra (sem IA): o que pode limitar o PC e o que dá para melhorar.</summary>
     [ObservableProperty] public partial string? AdviceText { get; private set; }
 
-    /// <summary>Veredito dos ports de GTA 6 para as peças deste PC.</summary>
+    /// <summary>Veredito dos ports de GTA VI para as peças deste PC.</summary>
     [ObservableProperty] public partial string? PortsText { get; private set; }
 
     public bool HasAdvice => !string.IsNullOrEmpty(AdviceText) || !string.IsNullOrEmpty(PortsText);

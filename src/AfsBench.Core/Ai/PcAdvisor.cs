@@ -32,7 +32,7 @@ public static partial class PcAdvisor
         if (cpu is null)
             return;
         if (cpu.InstructionSets.Count > 0 && !cpu.InstructionSets.Contains("AVX2"))
-            tips.Add("O processador não tem AVX2. Jogos novos e os ports de GTA 6 exigem esse recurso: nesse processador eles não rodam. Só trocando o processador (e provavelmente a placa-mãe).");
+            tips.Add("O processador não tem AVX2. Jogos novos e os ports de GTA VI exigem esse recurso: nesse processador eles não rodam. Só trocando o processador (e provavelmente a placa-mãe).");
         else if (cpu.Cores is > 0 and < 6)
             tips.Add($"O processador tem {cpu.Cores} núcleos. Em jogo pesado ele tende a ser o gargalo mesmo com placa de vídeo boa. Para upgrade, procure 6 núcleos ou mais.");
     }
@@ -44,16 +44,16 @@ public static partial class PcAdvisor
             switch (GpuClass(g.Name))
             {
                 case PortGpu.TooOld:
-                    tips.Add($"A {Short(g.Name)} não tem ray tracing em hardware nem mesh shaders. Os ports de GTA 6 pedem RTX 20 ou mais nova (ou RX 6000 ou mais nova). Nela eles não rodam nas versões principais.");
+                    tips.Add($"A {Short(g.Name)} não tem ray tracing em hardware nem mesh shaders. Os ports de GTA VI pedem RTX 20 ou mais nova (ou RX 6000 ou mais nova). Nela eles não rodam nas versões principais.");
                     break;
                 case PortGpu.Marginal:
-                    tips.Add($"A {Short(g.Name)} costuma vir com 6 GB de VRAM (a RTX 2060 também existe de 12 GB), abaixo do mínimo oficial de 8 GB dos ports de GTA 6, mas há relatos de que roda. Se a sua tiver menos de 8 GB, espere stutter: use preset baixo, textura baixa e DLSS ou FSR em desempenho.");
+                    tips.Add($"A {Short(g.Name)} costuma vir com 6 GB de VRAM (a RTX 2060 também existe de 12 GB), abaixo do mínimo oficial de 8 GB dos ports de GTA VI, mas há relatos de que roda. Se a sua tiver menos de 8 GB, espere stutter: use preset baixo, textura baixa e DLSS ou FSR em desempenho.");
                     break;
                 case PortGpu.Experimental:
-                    tips.Add($"A {Short(g.Name)} é AMD RX 6000 ou mais nova: nos ports de GTA 6 funciona de forma experimental. Comece com FSR ligado e a geração de quadros desligada.");
+                    tips.Add($"A {Short(g.Name)} é AMD RX 6000 ou mais nova: nos ports de GTA VI funciona de forma experimental. Comece com FSR ligado e a geração de quadros desligada.");
                     break;
                 case PortGpu.IntelArc:
-                    tips.Add($"A {Short(g.Name)} (Intel Arc) não tem verificação oficial nos ports de GTA 6. Não dá para garantir que roda.");
+                    tips.Add($"A {Short(g.Name)} (Intel Arc) não tem verificação oficial nos ports de GTA VI. Não dá para garantir que roda.");
                     break;
             }
         }
@@ -101,7 +101,7 @@ public static partial class PcAdvisor
 
     public enum PortGpu { Unknown, Ok, TooOld, Experimental, IntelArc, Marginal }
 
-    /// <summary>Classifica a placa de vídeo pelo nome, para os ports de GTA 6 (regra: RTX 20+ ok; RX 6000+ experimental; GTX, RX 400, 500, Vega e 5000 não roda).</summary>
+    /// <summary>Classifica a placa de vídeo pelo nome, para os ports de GTA VI (regra: RTX 20+ ok; RX 6000+ experimental; GTX, RX 400, 500, Vega e 5000 não roda).</summary>
     public static PortGpu GpuClass(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
@@ -122,7 +122,7 @@ public static partial class PcAdvisor
         return PortGpu.Unknown;
     }
 
-    /// <summary>Uma linha curta para o resumo da IA: o que o PC tem em relação aos requisitos dos ports de GTA 6.</summary>
+    /// <summary>Uma linha curta para o resumo da IA: o que o PC tem em relação aos requisitos dos ports de GTA VI.</summary>
     public static string PortsLine(HardwareInventory? inv)
     {
         if (inv is null)
@@ -143,10 +143,10 @@ public static partial class PcAdvisor
         var gb = inv.Memory.Sum(m => m.CapacityBytes) / (1024.0 * 1024 * 1024);
         if (gb > 0)
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"memória {gb:0} GB em {inv.Memory.Count(m => m.CapacityBytes > 0)} pente(s)"));
-        return parts.Count == 0 ? "" : "Conferência para os ports de GTA 6: " + string.Join("; ", parts) + ".";
+        return parts.Count == 0 ? "" : "Conferência para os ports de GTA VI: " + string.Join("; ", parts) + ".";
     }
 
-    /// <summary>Veredito dos ports de GTA 6 para as peças deste PC, por regra: uma linha por peça e uma conclusão.</summary>
+    /// <summary>Veredito dos ports de GTA VI para as peças deste PC, por regra: uma linha por peça e uma conclusão.</summary>
     public sealed record PortsVerdict(string Overall, IReadOnlyList<string> Lines);
 
     public static PortsVerdict? PortsCheck(HardwareInventory? inv)
@@ -205,9 +205,9 @@ public static partial class PcAdvisor
 
         var overall = worst switch
         {
-            2 => "Pelas peças, este PC NÃO roda os ports de GTA 6.",
-            1 => "Este PC pode rodar os ports de GTA 6, mas no limite.",
-            _ => "Pelas peças, este PC roda os ports de GTA 6.",
+            2 => "Pelas peças, este PC NÃO roda os ports de GTA VI.",
+            1 => "Este PC pode rodar os ports de GTA VI, mas no limite.",
+            _ => "Pelas peças, este PC roda os ports de GTA VI.",
         };
         return new PortsVerdict(overall, lines);
     }

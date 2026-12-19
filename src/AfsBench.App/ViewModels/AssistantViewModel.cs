@@ -41,17 +41,20 @@ public sealed class ChatMessage(bool fromUser, string text, IReadOnlyList<ChatAc
 /// Conversa simples com o AfsBench (a IA fala como o programa). Cada pergunta leva um resumo do PC; a conversa só fica na
 /// memória. A IA só escreve texto e pode sugerir ações da lista fechada, que viram botões.
 /// </summary>
-public sealed partial class AssistantViewModel(AiService ai, Func<string> context, Func<AiAction, string?> runAction) : ObservableObject
+public sealed partial class AssistantViewModel(AiService ai, Func<string> context, Func<AiAction, string?> runAction, Func<string, string>? extra = null) : ObservableObject
 {
     public const string Welcome =
         "Oi! Eu sou o AfsBench.\n\n" +
         "O que eu faço por você:\n" +
-        "- Explico o seu PC, os sensores, as partidas e os benchmarks, e digo o que pode estar limitando.\n" +
-        "- Dou dicas de upgrade e de ajuste (memória, XMP, monitor, disco).\n" +
-        "- Digo se o seu PC roda os ports de GTA 6.\n" +
-        "- Abro telas, ligo e desligo o overlay e o Modo leve, inicio o teste de estresse, limpo a memória e instalo programas da minha lista.\n" +
-        "- Tudo que muda algo eu só faço depois do seu Sim.\n\n" +
-        "Pergunte, por exemplo: \"meu PC roda GTA 6?\" ou \"o que limitou a minha última partida?\"";
+        "- Explico o seu PC, as partidas e os benchmarks, e digo o que pode estar limitando.\n" +
+        "- Dou dicas de upgrade e recomendo configurações.\n" +
+        "- Digo se um jogo roda no seu PC ou notebook.\n" +
+        "- Abro telas, ligo o overlay e o Modo leve, rodo testes, limpo a memória e instalo programas da minha lista.\n" +
+        "- Antes de mudar qualquer coisa, eu peço o seu Sim.\n\n" +
+        "Experimente perguntar:\n" +
+        "- Tal jogo roda no meu PC ou notebook?\n" +
+        "- O que limitou a minha última partida?\n" +
+        "- Qual upgrade vale mais a pena?";
 
     public ObservableCollection<ChatMessage> Messages { get; } = [new ChatMessage(false, Welcome)];
 
@@ -97,7 +100,10 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
         Busy = true;
         try
         {
-            var reply = await ai.ChatAsync(history, question, context());
+            var ctx = context();
+            if (extra?.Invoke(question) is { Length: > 0 } more)
+                ctx += "\n" + more;
+            var reply = await ai.ChatAsync(history, question, ctx);
             Messages.Remove(typing);
             if (reply.Ok)
             {

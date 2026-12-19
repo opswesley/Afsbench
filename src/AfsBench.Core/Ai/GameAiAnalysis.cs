@@ -66,6 +66,10 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
         foreach (var (fromUser, text) in history.TakeLast(6))
             sb.AppendLine((fromUser ? "Pessoa: " : "AfsBench: ") + (text.Length > 600 ? text[..600] : text));
         sb.AppendLine("Pessoa: " + (question.Length > 600 ? question[..600] : question));
+        sb.AppendLine();
+        sb.AppendLine(history.Count == 0
+            ? "(Esta é a primeira resposta da conversa: pode cumprimentar em uma frase curta e já responder.)"
+            : "(A conversa já começou: sem cumprimento e sem se reapresentar, vá direto ao ponto.)");
         return AskAsync(AiPersona.Chat + AiActions.Catalog + "\n\n" + AiKnowledge.For(question), sb.ToString(), ct);
     }
 

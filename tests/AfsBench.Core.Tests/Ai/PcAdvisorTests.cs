@@ -86,6 +86,8 @@ public class PcAdvisorTests
         Assert.Contains("COMO O AFSBENCH FUNCIONA", AiKnowledge.For("por que meu fps caiu?"));
         Assert.DoesNotContain("PORTS NÃO OFICIAIS", AiKnowledge.For("por que meu fps caiu?"));
         Assert.Contains("PORTS NÃO OFICIAIS", AiKnowledge.For("meu pc roda gta 6?"));
+        Assert.Contains("PORTS NÃO OFICIAIS", AiKnowledge.For("roda GTA VI?"));
+        Assert.DoesNotContain("PORTS NÃO OFICIAIS", AiKnowledge.For("o cyberpunk roda no meu pc?"));
         Assert.DoesNotContain("http", AiKnowledge.Gta6Ports);
     }
 
@@ -113,5 +115,16 @@ public class PcAdvisorTests
         Assert.Contains(v.Lines, l => l.Contains("RTX 4060"));
         Assert.Null(PcAdvisor.PortsCheck(null));
         Assert.Null(PcAdvisor.PortsCheck(Inv()));
+    }
+
+    [Fact]
+    public void ContextoExtra_SoVemQuandoAPerguntaPede()
+    {
+        var inv = Inv(cpus: [Cpu(8, "AVX2")], gpus: [new GpuInfo("NVIDIA GeForce RTX 4070", null, 12 * Gb, null, null)], mem: [Ram(8)]);
+        Assert.Equal("", AiContext.Extra(inv, "oi, tudo bem?"));
+        Assert.Contains("ports de GTA VI", AiContext.Extra(inv, "meu pc roda GTA VI?"));
+        var up = AiContext.Extra(inv, "qual upgrade vale a pena?");
+        Assert.Contains("Observação do AfsBench", up);
+        Assert.DoesNotContain("ports de GTA VI", up);
     }
 }

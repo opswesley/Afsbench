@@ -45,12 +45,20 @@ public static class AiContext
 
         foreach (var x in benchmarks.Where(b => b.Score is not null).OrderByDescending(b => b.StartedAt).Take(5))
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Benchmark: {Clip(x.Name, 50)}, nota {x.Score:0.##}"));
-        if (PcAdvisor.PortsLine(inv) is { Length: > 0 } ports)
-            sb.AppendLine(ports);
-        foreach (var tip in PcAdvisor.Advise(inv).Take(4))
-            sb.AppendLine("Observação do AfsBench: " + Clip(tip, 220));
         if (Live(live) is { Length: > 0 } now)
             sb.AppendLine(now);
+        return sb.ToString().Trim();
+    }
+
+    /// <summary>Dados extras só quando a pergunta pede: a conferência dos ports de GTA VI e as observações de upgrade (assim a IA não puxa esses assuntos sozinha).</summary>
+    public static string Extra(HardwareInventory? inv, string question)
+    {
+        var sb = new StringBuilder();
+        if (AiKnowledge.IsPortsQuestion(question) && PcAdvisor.PortsLine(inv) is { Length: > 0 } ports)
+            sb.AppendLine(ports);
+        if (AiKnowledge.IsAdviceQuestion(question))
+            foreach (var tip in PcAdvisor.Advise(inv).Take(4))
+                sb.AppendLine("Observação do AfsBench: " + Clip(tip, 220));
         return sb.ToString().Trim();
     }
 

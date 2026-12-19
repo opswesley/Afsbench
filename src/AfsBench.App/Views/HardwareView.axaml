@@ -274,7 +274,7 @@
         </Grid>
       </Grid>
 
-      <!-- Dicas do AfsBench por regra (funcionam sem IA): o que pode limitar o PC e se ele roda os ports de GTA 6 -->
+      <!-- Dicas do AfsBench por regra (funcionam sem IA): o que pode limitar o PC e se ele roda os ports de GTA VI -->
       <Border Grid.Row="2" Classes="fc" IsVisible="{Binding HasAdvice}">
         <StackPanel Spacing="10">
           <TextBlock Classes="pname" Text="Dicas do AfsBench" />
@@ -283,7 +283,7 @@
             <TextBlock Text="{Binding AdviceText}" TextWrapping="Wrap" />
           </StackPanel>
           <StackPanel Spacing="4" IsVisible="{Binding PortsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-            <TextBlock Classes="small" Text="Ports de GTA 6 (conferido em 18/12/2026, pode mudar)" FontWeight="SemiBold" />
+            <TextBlock Classes="small" Text="Ports de GTA VI (conferido em 18/12/2026, pode mudar)" FontWeight="SemiBold" />
             <TextBlock Text="{Binding PortsText}" TextWrapping="Wrap" />
           </StackPanel>
         </StackPanel>

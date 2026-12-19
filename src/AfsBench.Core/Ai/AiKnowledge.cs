@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace AfsBench.Core.Ai;
 
-/// <summary>Conhecimento fixo que acompanha o pedido da IA: como o AfsBench funciona e os requisitos dos ports de GTA 6.</summary>
+/// <summary>Conhecimento fixo que acompanha o pedido da IA: como o AfsBench funciona e os requisitos dos ports de GTA VI.</summary>
 public static partial class AiKnowledge
 {
     public const string Manual =
@@ -16,7 +16,7 @@ public static partial class AiKnowledge
         "Recomendações gerais: ligar XMP/EXPO na BIOS; 2 pentes iguais de memória (dual channel); jogo em SSD; monitor na taxa de Hz máxima; drivers da placa de vídeo atualizados; acompanhar temperatura nos Sensores durante o jogo.";
 
     public const string Gta6Ports =
-        "REQUISITOS DOS PORTS NÃO OFICIAIS DE GTA 6 NO PC (conferido em 18/12/2026; versões e números mudam rápido, então não afirme versão nem porcentagem nova: se não tiver certeza, diga que não sabe e que é bom conferir o PortWatch):\n" +
+        "REQUISITOS DOS PORTS NÃO OFICIAIS DE GTA VI NO PC (conferido em 18/12/2026; versões e números mudam rápido, então não afirme versão nem porcentagem nova: se não tiver certeza, diga que não sabe e que é bom conferir o PortWatch):\n" +
         "Ordem do que limita: 1) processador sem AVX2: não roda. 2) placa sem mesh shaders e sem ray tracing em hardware: não roda. 3) VRAM. 4) RAM. 5) processador fraco. 6) armazenamento. 7) resolução e preset.\n" +
         "Placa de vídeo: precisa de DirectX 12 Shader Model 6.6, mesh shaders, ray tracing em hardware e 8 GB ou mais de VRAM (mínimo atual). NVIDIA RTX 20 ou mais nova é a configuração testada. AMD RX 6000 ou mais nova é experimental (começar com FSR e geração de quadros desligada). Intel Arc: sem verificação oficial, não prometa que roda.\n" +
         "- NVIDIA 8 GB (1080p, preset Series S, textura um nível abaixo se der stutter): RTX 2060 SUPER, 2070, 2070 SUPER, 2080, 2080 SUPER, 3050 8 GB, 3060 Ti, 3070, 3070 Ti, 4060, 4060 Ti 8 GB, 5050, 5060, 5060 Ti 8 GB.\n" +
@@ -30,10 +30,20 @@ public static partial class AiKnowledge
         "COM AVX2 (categorias práticas, não oficiais): piso sofrível = quad core antigo ou dual core (i3 4xxx a 7xxx, i5 4xxx a 7xxx, Pentium Gold G5xxx a G7xxx, Celeron G49xx a G69xx, Atom N100 e parecidos, Excavator, Athlon 200GE a 3150U, Ryzen 3 1200, 1300X, 2200G, 3200G); chance = i7 4xxx a 7xxx, i3 10100 a 14100 (4 núcleos com HT), Ryzen 3 3100, 3300X, 4100, Ryzen 5 1400, 1500X, 2400G, 1600, 2600; bom = i5 8xxx a 11xxx (6 núcleos), i7 8700 e 9700, Ryzen 5 3500 a 3600XT, 4500, 5500, 5600, 7500F; tranquilo = i5 12xxx a 14xxx, i7 10xxx a 14xxx, i9, Ryzen 5 5600X em diante, Ryzen 7 e 9 (3000, 5000, 7000, 8000, 9000). Xeon E3 v3 a v6 (com HT têm chance) e E5 v3 e v4 têm AVX2 mas clock baixo limita; Xeon Scalable e W têm AVX2. " +
         "Mesmo com processador bom, placa, VRAM e RAM ainda podem limitar.\n" +
         "Armazenamento: HD limita carregamento e compilação de shader; SSD SATA ajuda; NVMe é o ideal. Pouco espaço livre e pagefile desligado causam crash. Resolução 1440p e preset Series X pesam muito mais que 1080p Series S; DLSS ou FSR em qualidade ajuda, geração de quadros não salva placa sem suporte.\n" +
+        "Estas listas são só consulta: nunca cite um modelo daqui como se a pessoa tivesse falado dele. " +
         "Ao responder se o PC roda: confira nessa ordem, diga qual é o gargalo da pessoa, e use os dados do PC que você recebeu (inclusive a linha de conferência dos ports).";
 
-    [GeneratedRegex(@"gta|port\b|ports\b|vodka|clancy|victory|leila|larp|portwatch|roda\b|rodar|aguenta|avx|requisito|compat", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"gta|\bports?\b|vodka|clancy|victory|leila|larp|portwatch|avx", RegexOptions.IgnoreCase)]
     private static partial Regex Gta();
+
+    [GeneratedRegex(@"upgrade|melhor|gargalo|limit|dica|troc|vale a pena|barato|lento|travand|trava|fps|ajust|configura|recomend|otimiz", RegexOptions.IgnoreCase)]
+    private static partial Regex Advice();
+
+    /// <summary>A pergunta é sobre os ports de GTA VI?</summary>
+    public static bool IsPortsQuestion(string? question) => Gta().IsMatch(question ?? "");
+
+    /// <summary>A pergunta pede dica, upgrade ou ajuste?</summary>
+    public static bool IsAdviceQuestion(string? question) => Advice().IsMatch(question ?? "");
 
     /// <summary>O conhecimento que vale juntar ao pedido desta pergunta (a parte dos ports só quando o assunto aparece, para gastar menos da cota grátis).</summary>
     public static string For(string question) =>
