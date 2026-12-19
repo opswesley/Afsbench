@@ -363,6 +363,9 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Lê agora quais programas mais ocupam memória (montado no App).</summary>
     public Func<IReadOnlyList<AfsBench.Core.Games.ProcessMemory>>? ReadMemoryHogs { get; init; }
 
+    /// <summary>Programas que o usuário marcou como "deixar aberto" no Modo RAM (a análise nunca manda fechar esses).</summary>
+    public Func<IReadOnlyList<string>>? KeepOpenPrograms { get; init; }
+
     /// <summary>Instala programas da lista fechada (winget). Montado no App; nulo nos testes.</summary>
     public AfsBench.Core.Programs.IProgramInstaller? ProgramInstaller { get; init; }
 
@@ -373,7 +376,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ["abrir_resultados"] = ("Benchmarks", "Resultados"), ["abrir_jogos"] = ("Jogos", "Agora"),
         ["abrir_historico_jogos"] = ("Jogos", "Histórico"), ["abrir_overlay"] = ("Jogos", "Overlay"),
         ["abrir_fps_esperado"] = ("Jogos", "FPS esperado"), ["abrir_otimizacao"] = ("Ferramentas", "Otimização"),
-        ["abrir_rede"] = ("Ferramentas", "Rede"), ["abrir_drivers"] = ("Ferramentas", "Drivers"),
+        ["abrir_modo_ram"] = ("Jogos", "Modo RAM"), ["abrir_rede"] = ("Ferramentas", "Rede"), ["abrir_drivers"] = ("Ferramentas", "Drivers"),
     };
 
     /// <summary>
@@ -542,9 +545,9 @@ public sealed partial class ShellViewModel : ObservableObject
             return;
         }
 
-        Assistant?.Post("Programas que mais usam a memória agora:\n" + string.Join("\n", AfsBench.Core.Games.RamPrograms.Lines(hogs).Select(l => "- " + l)));
+        Assistant?.Post("Programas que mais usam a memória agora:\n" + string.Join("\n", AfsBench.Core.Games.RamPrograms.Lines(hogs, KeepOpenPrograms?.Invoke()).Select(l => "- " + l)));
         if (Assistant is not null)
-            await Assistant.EvaluateAsync(AfsBench.Core.Games.RamPrograms.ForAi(hogs),
+            await Assistant.EvaluateAsync(AfsBench.Core.Games.RamPrograms.ForAi(hogs, KeepOpenPrograms?.Invoke()),
                 "Analise esta lista junto com o uso de memória de agora: diga quais programas vale fechar (com o tamanho) e quais são do sistema e não devem ser fechados. Se fechar não resolver, diga que o caso é mais RAM.");
     }
 

@@ -139,6 +139,104 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// resultado devolve false sem barulho. Montado no App.
     /// </summary>
     public Func<LibraryGame, bool, Task<bool>>? FetchCover { get; init; }
+
+    // ---- Editar o nome do jogo (cópias não oficiais vêm com nome sujo): vale só na biblioteca e na busca da capa ----
+
+    /// <summary>Nomes escolhidos pelo usuário (chave do jogo -> nome). Montado no App.</summary>
+    public Func<IReadOnlyDictionary<string, string>>? Names { get; init; }
+
+    /// <summary>Guarda (ou, com null, apaga) o nome escolhido para um jogo.</summary>
+    public Action<string, string?>? SaveName { get; init; }
+
+    /// <summary>A IA (opcional): só aparece o botão "achar o nome com IA" quando ela está ligada nos Ajustes.</summary>
+    public AfsBench.Core.Ai.AiService? Ai { get; init; }
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsRenaming), nameof(CleanSuggestion), nameof(HasCleanSuggestion), nameof(AiNameVisible))]
+    public partial LibraryRow? Renaming { get; private set; }
+
+    [ObservableProperty] public partial string RenameText { get; set; } = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasAiSuggestion))] public partial string? AiSuggestion { get; private set; }
+    [ObservableProperty] public partial bool AiNameBusy { get; private set; }
+
+    public bool IsRenaming => Renaming is not null;
+    public string? CleanSuggestion => Renaming is { } r && GameTitleCleaner.Clean(r.Name) is var c && !string.Equals(c, r.Name, StringComparison.Ordinal) ? c : null;
+    public bool HasCleanSuggestion => CleanSuggestion is not null;
+    public bool HasAiSuggestion => AiSuggestion is not null;
+    public bool AiNameVisible => Renaming is not null && Ai?.Enabled == true;
+
+    [RelayCommand]
+    private void BeginRename(LibraryRow row)
+    {
+        Renaming = row;
+        RenameText = row.Name;
+        AiSuggestion = null;
+    }
+
+    [RelayCommand]
+    private void CancelRename() => Renaming = null;
+
+    [RelayCommand]
+    private void UseSuggestion(string? name)
+    {
+        if (!string.IsNullOrWhiteSpace(name))
+            RenameText = name;
+    }
+
+    [RelayCommand]
+    private async Task SaveRenameAsync()
+    {
+        if (Renaming is not { } row || SaveName is null)
+            return;
+        var name = RenameText.Trim();
+        if (name.Length == 0)
+        {
+            Message = "Escreva o nome do jogo.";
+            return;
+        }
+
+        var key = LaunchProfile.KeyOf(row.Game);
+        SaveName(key, name);
+        Renaming = null;
+        await RefreshAsync();
+        Message = $"Nome mudado para {name}. Procurando a capa com o nome novo...";
+        if (all.FirstOrDefault(r => string.Equals(LaunchProfile.KeyOf(r.Game), key, StringComparison.OrdinalIgnoreCase)) is { } fresh)
+            await RefreshCoverAsync(fresh);
+    }
+
+    [RelayCommand]
+    private async Task ResetNameAsync()
+    {
+        if (Renaming is not { } row || SaveName is null)
+            return;
+        SaveName(LaunchProfile.KeyOf(row.Game), null);
+        Renaming = null;
+        await RefreshAsync();
+        Message = "O nome voltou ao que o AfsBench achou na pasta.";
+    }
+
+    /// <summary>Pede à IA o nome oficial (só com a IA ligada). Ela só sugere: quem aplica é o usuário, e a capa só vale se a loja confirmar o nome.</summary>
+    [RelayCommand]
+    private async Task AskAiNameAsync()
+    {
+        if (Renaming is not { } row || Ai is not { Enabled: true } ai || AiNameBusy)
+            return;
+        AiNameBusy = true;
+        AiSuggestion = null;
+        try
+        {
+            var reply = await ai.AskAsync(AiGameName.System, AiGameName.Prompt(row.Name), CancellationToken.None);
+            if (!reply.Ok)
+                Message = reply.Error;
+            else if (AiGameName.Parse(reply.Text) is { } name)
+                AiSuggestion = name;
+            else
+                Message = "A IA não teve certeza de qual jogo é. Escreva o nome você mesmo.";
+        }
+        finally
+        {
+            AiNameBusy = false;
+        }
+    }
     /// <summary>Abre a janela para escolher a imagem da capa (png, jpg, webp); null se cancelou.</summary>
     public Func<Task<string?>>? PickCoverFile { get; init; }
     /// <summary>Guarda a imagem escolhida como capa do jogo; false se não é uma imagem aceita.</summary>
@@ -428,8 +526,11 @@ public sealed partial class LibraryViewModel : ObservableObject
                 refreshAgain = false;
                 var (games, played) = await Task.Run(() => (scan(), sessions()));
                 matchEntries = null;
+                var names = Names?.Invoke();
                 all = [.. games
                     .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
+                    // O nome escolhido pelo usuário vale em tudo (cartão, busca da capa, partidas ligadas ao jogo).
+                    .Select(g => names is not null && names.TryGetValue(LaunchProfile.KeyOf(g), out var n) && !string.IsNullOrWhiteSpace(n) ? g with { Name = n } : g)
                     .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }, Fps: AverageFps(g, played)))];
                 RefreshStoreOptions();

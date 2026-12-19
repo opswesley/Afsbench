@@ -147,4 +147,44 @@ public class GameDiagnoserTests
         var d = GameDiagnoser.Analyze(s, [Past(8031), Past(8066), Past(8033)], inv);
         Assert.Contains(d.Findings, f => f.Contains("memória de vídeo encheu") && f.Contains("estimado"));
     }
+
+    [Fact]
+    public void RamCheia_NuncaMandaFecharProgramaDeIaNemOQueOUsuarioMarcouParaDeixarAberto()
+    {
+        var hogs = new ProcessMemory[] { new("claude", 2000, 12), new("Code", 1100, 11), new("steamwebhelper", 1500, 7), new("ArchiSteamFarm", 600, 1) };
+        var d = GameDiagnoser.Analyze(RamFull(hogs), [], Inv(), ["ArchiSteamFarm", "Code"]);
+        var close = Assert.Single(d.Actions, a => a.StartsWith("Feche "));
+        Assert.Contains("Steam", close);
+        Assert.DoesNotContain("Claude", close, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("VS Code", close);
+        Assert.DoesNotContain("ArchiSteamFarm", close);
+        var ai = RamPrograms.ForAi(hogs, ["ArchiSteamFarm", "Code"]);
+        Assert.Contains("claude 2,0 GB em 12 processos [NÃO FECHAR", ai);
+        Assert.Contains("VS Code 1,1 GB em 11 processos [NÃO FECHAR: você marcou para deixar aberto]", ai);
+        Assert.Contains("Steam 1,5 GB em 7 processos", ai);
+        Assert.DoesNotContain("Steam 1,5 GB em 7 processos [NÃO", ai);
+    }
+
+    [Fact]
+    public void TituloSujo_Limpa_ENaoEstragaNomesNormais()
+    {
+        Assert.Equal("EA SPORTS FC 27-Insane Ram Zes", GameTitleCleaner.Clean("1111EA SPORTS FC 27-Insane Ram Zes"));
+        Assert.Equal("Cyberpunk 2077", GameTitleCleaner.Clean("Cyberpunk.2077-CODEX"));
+        Assert.Equal("Elden Ring", GameTitleCleaner.Clean("Elden_Ring v1.10.1.0 [FitGirl Repack]"));
+        Assert.Equal("Half-Life 2", GameTitleCleaner.Clean("Half-Life 2"));
+        Assert.Equal("Spider-Man Remastered", GameTitleCleaner.Clean("Spider-Man Remastered"));
+        Assert.Equal("F1 24", GameTitleCleaner.Clean("F1 24"));
+    }
+
+    [Fact]
+    public void NomeDaIa_SoVirouNomeSeForUmaLinhaCurta_ENuncaOQueEFraseOuNaoSei()
+    {
+        Assert.Equal("Forza Horizon 6", AiGameName.Parse("\"Forza Horizon 6\"\n".Trim()));
+        Assert.Equal("EA SPORTS FC 27", AiGameName.Parse("EA SPORTS FC 27."));
+        Assert.Null(AiGameName.Parse("NAO_SEI"));
+        Assert.Null(AiGameName.Parse("Não sei dizer qual é esse jogo"));
+        Assert.Null(AiGameName.Parse("Parece ser o jogo Forza Horizon, mas há várias versões e eu não tenho como confirmar qual delas é esta aqui"));
+        Assert.Null(AiGameName.Parse("Primeira linha\nSegunda linha"));
+        Assert.Null(AiGameName.Parse(""));
+    }
 }

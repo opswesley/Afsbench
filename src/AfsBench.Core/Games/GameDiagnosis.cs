@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using AfsBench.Core.Ai;
 using AfsBench.Core.Hardware;
+using AfsBench.Core.RamMode;
 
 namespace AfsBench.Core.Games;
 
@@ -48,7 +49,8 @@ public static partial class GameDiagnoser
     private static partial Regex BottleneckPct();
 
     /// <param name="others">As outras partidas do mesmo jogo (para comparar), sem a própria.</param>
-    public static GameDiagnosis Analyze(GameSessionRecord r, IReadOnlyList<GameSessionRecord> others, HardwareInventory? inv)
+    /// <param name="keepOpen">Programas que o usuário marcou como "deixar aberto" no Modo RAM: nunca entram numa sugestão de fechar.</param>
+    public static GameDiagnosis Analyze(GameSessionRecord r, IReadOnlyList<GameSessionRecord> others, HardwareInventory? inv, IReadOnlyList<string>? keepOpen = null)
     {
         var f = r.Fps;
         var findings = new List<string>();
@@ -157,7 +159,7 @@ public static partial class GameDiagnoser
         {
             findings.Add($"A memória RAM chegou a {N(ramMax!.Value)}% de uso (média {N(Avg("RamLoad") ?? 0)}%). Com pouca folga o Windows passa a usar o disco e o jogo engasga.");
             causes.Add("a memória RAM quase cheia");
-            RamPrograms.Explain(r.RamHogs, findings, actions);
+            RamPrograms.Explain(r.RamHogs, findings, actions, keepOpen);
         }
 
         // 7) Temperatura.
@@ -246,11 +248,21 @@ public static class RamPrograms
 
     public static bool IsSystem(string name) => System.Contains(name);
 
+    /// <summary>Por que este programa NÃO deve ser sugerido para fechar (do Windows, programa de IA, live, acesso remoto ou marcado pelo usuário); null = pode fechar.</summary>
+    public static string? KeepReason(string name, IReadOnlyList<string>? keepOpen)
+    {
+        if (IsSystem(name))
+            return "do sistema";
+        if (keepOpen?.Any(k => string.Equals(RamModeRules.Normalize(k), RamModeRules.Normalize(name), StringComparison.OrdinalIgnoreCase)) == true)
+            return "você marcou para deixar aberto";
+        return RamModeRules.KeepReason(name) is { } why ? "protegido: " + why.TrimEnd('.') : null;
+    }
+
     private static string Show(string name) => Friendly.TryGetValue(name, out var f) ? f : name;
 
     private static string Gb(int mb) => (mb / 1024.0).ToString("0.0", Pt) + " GB";
 
-    public static void Explain(IReadOnlyList<ProcessMemory>? hogs, List<string> findings, List<string> actions)
+    public static void Explain(IReadOnlyList<ProcessMemory>? hogs, List<string> findings, List<string> actions, IReadOnlyList<string>? keepOpen = null)
     {
         if (hogs is not { Count: > 0 })
         {
@@ -260,23 +272,23 @@ public static class RamPrograms
 
         var shown = hogs.Take(5).Select(h => $"{Show(h.Name)} {Gb(h.Mb)}" + (h.Count > 1 ? $" ({h.Count} processos)" : "")).ToList();
         findings.Add("No pico da RAM, quem mais ocupava memória (fora o jogo): " + string.Join(", ", shown) + ".");
-        var closable = hogs.Where(h => !IsSystem(h.Name) && h.Mb >= 200).Take(3).ToList();
+        var closable = hogs.Where(h => KeepReason(h.Name, keepOpen) is null && h.Mb >= 200).Take(3).ToList();
         if (closable.Count > 0)
         {
             var total = closable.Sum(h => h.Mb);
             actions.Add($"Feche {string.Join(", ", closable.Select(h => Show(h.Name)))} antes de jogar: libera cerca de {Gb(total)} de RAM.");
         }
         else
-            actions.Add("O que ocupa a memória é do próprio Windows ou de componentes pequenos: fechar programas não vai ajudar muito. O caminho é mais RAM (32 GB) e o arquivo de paginação grande em SSD.");
+            actions.Add("O que ocupa a memória é do Windows, do que você marcou para deixar aberto ou de componentes pequenos: fechar programas não vai ajudar muito. O caminho é mais RAM (32 GB) e o arquivo de paginação grande em SSD.");
     }
 
     /// <summary>Linhas para mostrar à pessoa: cada programa com o tamanho e se pode ser fechado.</summary>
-    public static IEnumerable<string> Lines(IReadOnlyList<ProcessMemory> hogs) =>
-        hogs.Take(8).Select(h => $"{Show(h.Name)}: {Gb(h.Mb)}" + (h.Count > 1 ? $" ({h.Count} processos)" : "") + (IsSystem(h.Name) ? " - do sistema, não feche" : ""));
+    public static IEnumerable<string> Lines(IReadOnlyList<ProcessMemory> hogs, IReadOnlyList<string>? keepOpen = null) =>
+        hogs.Take(8).Select(h => $"{Show(h.Name)}: {Gb(h.Mb)}" + (h.Count > 1 ? $" ({h.Count} processos)" : "") + (KeepReason(h.Name, keepOpen) is { } why ? $" - NÃO feche ({why})" : " - pode fechar"));
 
     /// <summary>A lista inteira em texto, para a IA decidir o que vale fechar e o que é do sistema.</summary>
-    public static string ForAi(IReadOnlyList<ProcessMemory>? hogs) =>
+    public static string ForAi(IReadOnlyList<ProcessMemory>? hogs, IReadOnlyList<string>? keepOpen = null) =>
         hogs is not { Count: > 0 } ? "" :
-            "PROGRAMAS QUE MAIS OCUPAVAM MEMÓRIA NO PICO DA RAM (nome, memória, se é do sistema): " +
-            string.Join("; ", hogs.Select(h => $"{Show(h.Name)} {Gb(h.Mb)}{(h.Count > 1 ? $" em {h.Count} processos" : "")}{(IsSystem(h.Name) ? " [sistema]" : "")}")) + ".";
+            "PROGRAMAS QUE MAIS OCUPAVAM MEMÓRIA NO PICO DA RAM (nome, memória, e se NÃO deve ser fechado; o que está marcado NÃO FECHAR nunca deve ser sugerido): " +
+            string.Join("; ", hogs.Select(h => $"{Show(h.Name)} {Gb(h.Mb)}{(h.Count > 1 ? $" em {h.Count} processos" : "")}{(KeepReason(h.Name, keepOpen) is { } why ? $" [NÃO FECHAR: {why}]" : "")}")) + ".";
 }

@@ -74,6 +74,7 @@ public static partial class AiActions
         new("instalar_driver_video", "Instalar driver de vídeo", "baixa o driver oficial e abre o instalador",
             "Vou baixar o driver oficial da placa de vídeo e abrir o instalador (o programa confere a assinatura antes). A tela pode piscar durante a instalação.", ChangesPc: true),
         new("abrir_suporte_placa_mae", "Drivers da placa-mãe", "abre a página oficial de suporte da sua placa-mãe (Wi-Fi, Bluetooth, chipset e utilitários da marca)"),
+        new("abrir_modo_ram", "Abrir Modo RAM", "tela que fecha programas e serviços pesados para o PC rodar só o jogo"),
         new("analisar_memoria", "Analisar a memória agora", "vê quais programas estão ocupando a RAM agora e diz o que vale fechar"),
         new("parar_teste", "Parar o teste", "para o teste de estresse que está rodando"),
         new("limpar_ram", "Limpar memória", "libera memória que programas fechados deixaram para trás",
@@ -128,7 +129,8 @@ public static class AiPersona
         "3) Sugestões específicas para este PC e este jogo, em ordem de impacto, cada uma ligada a um número. " +
         "4) É PROIBIDO conselho genérico que serviria para qualquer partida (\"feche programas\", \"ative o modo jogo\", \"atualize os drivers\", \"melhore a ventilação\") quando os números não mostram o motivo. " +
         "5) Se a RAM encheu e houver a lista de PROGRAMAS QUE MAIS OCUPAVAM MEMÓRIA, analise a lista: diga quais vale fechar (com o tamanho de cada um) e quais são do sistema e NÃO devem ser fechados; só mande fechar o que está na lista, e diga se fechar basta ou se o caso é mais RAM. " +
-        "6) Use o diagnóstico como base: explique em linguagem simples e complete com o que ele não cobre; não o contradiga. Se os dados não bastam para concluir, diga o que falta. " +
+        "6) A tela da pessoa JÁ mostra o diagnóstico em texto: NÃO repita as frases nem a lista de números dele. Abra com uma frase de veredito e ACRESCENTE o que ele não diz: por que isso acontece neste tipo de jogo e de PC, o ganho que cada mudança costuma dar, a ordem certa de testar (mude uma coisa por vez e confira a média e o 1% baixo) e o que NÃO vale mexer. " +
+        "Use o diagnóstico como base: não o contradiga e não o copie. Se os dados não bastam para concluir, diga o que falta. " +
         "Até 10 linhas, parágrafos curtos, listas com \"- \".";
 
     public const string Chat = Voice +

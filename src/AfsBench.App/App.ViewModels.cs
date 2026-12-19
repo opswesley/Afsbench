@@ -294,6 +294,18 @@ public partial class App
                 });
                 return picked.Count > 0 ? Avalonia.Platform.Storage.StorageProviderExtensions.TryGetLocalPath(picked[0]) : null;
             },
+            Names = () => settingsStore.Load().LibraryNames,
+            SaveName = (key, name) =>
+            {
+                var cur = settingsStore.Load();
+                var map = AppSettings.Editable(cur.LibraryNames);
+                if (string.IsNullOrWhiteSpace(name))
+                    map.Remove(key);
+                else
+                    map[key] = name.Trim();
+                settingsStore.Save(cur with { LibraryNames = map });
+            },
+            Ai = aiService,
             AddManual = (name, file, from) =>
             {
                 var cur = settingsStore.Load();
@@ -611,6 +623,7 @@ public partial class App
             DisableLightMode = DisableLightModeFromAi,
             SetTheme = SetThemeFromAi,
             ReadMemoryHogs = () => AfsBench.Windows.Processes.ProcessMemoryReader.Top(0, 10),
+            KeepOpenPrograms = () => settingsStore.Load().RamMode.Exceptions,
             ProgramInstaller = new AfsBench.Windows.Processes.WingetInstaller(),
             BubbleX = settingsStore.Load().AiBubbleX,
             BubbleY = settingsStore.Load().AiBubbleY,

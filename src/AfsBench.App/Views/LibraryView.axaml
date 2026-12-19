@@ -164,9 +164,43 @@
       </StackPanel>
     </Border>
 
-    <Border Grid.Row="2" Classes="rcard" Padding="18,12" Margin="0,0,0,12" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <StackPanel Grid.Row="2" Spacing="12" Margin="0,0,0,12">
+    <Border Classes="rcard" Padding="18,12" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
       <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
     </Border>
+
+    <!-- Editar o nome do jogo: para cópias com nome sujo. A IA só aparece quando está ligada nos Ajustes. -->
+    <Border Classes="rcard" Padding="18,14" IsVisible="{Binding IsRenaming}">
+      <StackPanel Spacing="10">
+        <TextBlock Text="Nome do jogo" FontWeight="Bold" />
+        <TextBlock Classes="small" TextWrapping="Wrap"
+                   Text="O nome certo ajuda a achar a capa na loja Steam e a ligar as partidas ao jogo. Isso muda só aqui no AfsBench, não mexe nos arquivos do jogo." />
+        <TextBox Text="{Binding RenameText, Mode=TwoWay}" MaxLength="100" />
+        <StackPanel Spacing="6" IsVisible="{Binding HasCleanSuggestion}">
+          <TextBlock Classes="small" Text="{Binding CleanSuggestion, StringFormat='Sem as marcas da cópia: {0}'}" TextWrapping="Wrap" />
+          <Button Classes="soft" HorizontalAlignment="Left" Content="Usar este nome"
+                  Command="{Binding UseSuggestionCommand}" CommandParameter="{Binding CleanSuggestion}" />
+        </StackPanel>
+        <StackPanel Spacing="6" IsVisible="{Binding AiNameVisible}">
+          <Button Classes="soft" HorizontalAlignment="Left" Command="{Binding AskAiNameCommand}" IsEnabled="{Binding !AiNameBusy}"
+                  ToolTip.Tip="A IA tenta descobrir o nome oficial do jogo. É só uma sugestão e pode errar.">
+            <TextBlock Text="Achar o nome com IA" />
+          </Button>
+          <TextBlock Classes="small" Text="A IA está pensando..." IsVisible="{Binding AiNameBusy}" />
+        </StackPanel>
+        <StackPanel Spacing="6" IsVisible="{Binding HasAiSuggestion}">
+          <TextBlock Classes="small" Text="{Binding AiSuggestion, StringFormat='Sugestão da IA: {0}. É só uma sugestão e pode errar, confira.'}" TextWrapping="Wrap" />
+          <Button Classes="soft" HorizontalAlignment="Left" Content="Usar o nome da IA"
+                  Command="{Binding UseSuggestionCommand}" CommandParameter="{Binding AiSuggestion}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Button Classes="rprimary" Content="Salvar nome" Command="{Binding SaveRenameCommand}" />
+          <Button Classes="soft" Content="Voltar ao nome original" Command="{Binding ResetNameCommand}" />
+          <Button Classes="soft" Content="Cancelar" Command="{Binding CancelRenameCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+    </StackPanel>
 
     <!-- As capas: só as visíveis existem (VirtualGrid). Colunas inteiras, sem sobra à direita: o tamanho mínimo da
          célula (205 de capa + 14 de vão, proporção 2:3) cresce por igual até ocupar a largura toda. -->
@@ -210,7 +244,13 @@
                     </LinearGradientBrush>
                   </Border.Background>
                   <StackPanel Spacing="6">
-                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                      <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" />
+                      <Button Grid.Column="1" Classes="ghost" Padding="6,4" ToolTip.Tip="Editar o nome do jogo (para cópias com nome sujo)"
+                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).BeginRenameCommand}" CommandParameter="{Binding}">
+                        <Path Classes="ic" Data="{DynamicResource Icon.pencil}" Stroke="White" Width="14" Height="14" />
+                      </Button>
+                    </Grid>
                     <TextBlock Text="{Binding Store}" FontSize="11.5" Foreground="#B8C2E0" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Measured}" FontSize="11" Foreground="#B8C2E0" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Measured}" />
                     <Grid Classes="acts" ColumnDefinitions="*,*" ColumnSpacing="6">

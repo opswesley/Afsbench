@@ -281,7 +281,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     private readonly List<GameSessionRecord> records = [];
 
     private AfsBench.Core.Games.GameDiagnosis Diagnose(GameSessionRecord r) =>
-        GameDiagnoser.Analyze(r, [.. records.Where(o => o.Id != r.Id && string.Equals(o.Game.ExeName, r.Game.ExeName, StringComparison.OrdinalIgnoreCase))], Inventory?.Invoke());
+        GameDiagnoser.Analyze(r, [.. records.Where(o => o.Id != r.Id && string.Equals(o.Game.ExeName, r.Game.ExeName, StringComparison.OrdinalIgnoreCase))], Inventory?.Invoke(), settings.Load().RamMode.Exceptions);
 
     /// <summary>O que o programa já sabe desta partida, entregue à IA: diagnóstico por regra, peças, anotação de configuração.</summary>
     private string ExtraFor(GameSessionRecord r)
@@ -290,7 +290,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         var parts = new List<string> { "DIAGNÓSTICO CALCULADO PELO AFSBENCH (números reais desta partida):", Diagnose(r).ToText() };
         if (settings.Load().GameNotes.TryGetValue(r.Game.ExeName, out var note) && !string.IsNullOrWhiteSpace(note))
             parts.Add("Configuração gráfica anotada pelo usuário: " + note.Trim());
-        if (AfsBench.Core.Games.RamPrograms.ForAi(r.RamHogs) is { Length: > 0 } hogs)
+        if (AfsBench.Core.Games.RamPrograms.ForAi(r.RamHogs, settings.Load().RamMode.Exceptions) is { Length: > 0 } hogs)
             parts.Add(hogs);
         if (inv is not null)
             parts.Add("PEÇAS DO PC:\n" + AfsBench.Core.Ai.AiContext.Build(inv, null, null, []));
