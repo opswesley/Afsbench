@@ -557,7 +557,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         try
         {
             var file = await Task.Run(() => MakeGamesReport(choice?.Exe));
-            ReportText = $"Relatório salvo ({label}).";
+            ReportText = $"Relatório salvo ({label}) em Documentos > AfsBench > Relatórios. Abri a pasta e o relatório.";
             RevealFile?.Invoke(file);
         }
         catch (Exception ex)

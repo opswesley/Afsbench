@@ -22,7 +22,7 @@ public sealed record ReportData(
     DateTimeOffset GeneratedAt, HardwareInventory? Inventory, IReadOnlyList<TestRecord> Tests,
     IReadOnlyList<GameSessionRecord> Sessions, IReadOnlyList<CaptureRecord> Captures, IReadOnlyList<BenchmarkResult>? Benchmarks = null,
     IReadOnlyDictionary<string, string>? GraphicsNotes = null, OcGuideResult? Oc = null,
-    ReportKind Kind = ReportKind.Completo, string? OnlyExe = null);
+    ReportKind Kind = ReportKind.Completo, string? OnlyExe = null, IReadOnlyDictionary<string, string>? GameNames = null);
 
 /// <summary>
 /// Relatório em HTML de arquivo único (abre em qualquer navegador; sem internet usa as fontes do Windows), para
@@ -49,15 +49,22 @@ public static class ReportBuilder
     // Relatório de jogos: página própria, direta, em tabelas (para comparar configurações e PCs).
     private static readonly Lazy<string> GamesTemplate = new(() => LoadTemplate("relatorio-jogos.html"));
 
-    /// <summary>Salva em %LocalAppData%\AfsBench\relatorios e devolve o caminho do arquivo.</summary>
+    /// <summary>
+    /// Salva em Documentos\AfsBench\Relatórios\&lt;relatorio-dd-MM-aaaa-HHhmm&gt;\relatorio.html (uma pasta por relatório, para nada ficar solto)
+    /// e devolve o caminho do arquivo.
+    /// </summary>
     public static string Save(AppPaths paths, ReportData data)
     {
-        var dir = Path.Combine(paths.Root, "relatorios");
-        Directory.CreateDirectory(dir);
         var name = data.Kind == ReportKind.Jogos
-            ? "relatorio-jogos" + (data.OnlyExe is { } exe ? "_" + SafeName(exe) : "")
+            ? "relatorio-jogos" + (data.OnlyExe is { } exe ? "-" + SafeName(exe) : "")
             : "relatorio";
-        var file = Path.Combine(dir, $"{name}_{data.GeneratedAt.ToLocalTime().ToString("yyyy-MM-dd_HHmmss", System.Globalization.CultureInfo.InvariantCulture)}.html");
+        var stamp = data.GeneratedAt.ToLocalTime().ToString("dd-MM-yyyy-HH'h'mm", System.Globalization.CultureInfo.InvariantCulture);
+        var folder = Path.Combine(paths.ReportsDir, $"{name}-{stamp}");
+        // Dois relatórios no mesmo minuto: o segundo ganha um número, sem apagar o primeiro.
+        for (var n = 2; Directory.Exists(folder); n++)
+            folder = Path.Combine(paths.ReportsDir, $"{name}-{stamp}-{n}");
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, data.Kind == ReportKind.Jogos ? "relatorio-jogos.html" : "relatorio.html");
         File.WriteAllText(file, Html(data), new UTF8Encoding(false));
         return file;
     }
@@ -80,15 +87,23 @@ public static class ReportBuilder
         var sessions = d.Sessions.Where(s => Pick(s.Game)).ToList();
         var captures = d.Captures.Where(c => Pick(c.Game)).ToList();
         var (gpuIdx, cpuIdx) = Indexes(d);
+        // O nome mostrado é o mesmo do programa: o que o usuário escolheu, ou o título da janela sem as medições ao vivo ("857 fps", "1.2 ms/frame").
+        // Dois programas com o mesmo título de janela (vários ports aparecem como "Americas") ganham o nome do executável, para não ficarem iguais.
+        string Shown(GameInfo g) => GameNaming.Display(g.ExeName, g.Name, d.GameNames);
+        var sharedNames = sessions.Select(s => s.Game).Concat(captures.Select(c => c.Game))
+            .GroupBy(Shown, StringComparer.OrdinalIgnoreCase)
+            .Where(grp => grp.Select(g => g.ExeName.ToLowerInvariant()).Distinct().Count() > 1)
+            .Select(grp => grp.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string Name(GameInfo g) => Shown(g) is var n && sharedNames.Contains(n) ? $"{n} ({g.ExeName})" : n;
         string? Note(GameInfo g) => d.GraphicsNotes is { } n && n.TryGetValue(g.ExeName, out var v) && !string.IsNullOrWhiteSpace(v) ? v : null;
-        double? Expected(GameInfo g) => FpsEstimator.Find(g.Name) is { } cat
+        double? Expected(GameInfo g) => (FpsEstimator.Find(Name(g)) ?? FpsEstimator.Find(g.Name)) is { } cat
             ? Math.Round(FpsEstimator.Estimate(cat, gpuIdx.Value, cpuIdx.Value, FpsCalibration.ResolutionKey(g.Width ?? 1920), "Alto", "Desligado").Avg)
             : null;
         var (ratio, balanceText) = FpsEstimator.Balance(gpuIdx.Value, cpuIdx.Value);
         return new(
         Date(d.GeneratedAt),
         games ? "jogos" : "completo",
-        d.OnlyExe is null ? null : sessions.Select(s => s.Game.Name).Concat(captures.Select(c => c.Game.Name)).FirstOrDefault() ?? d.OnlyExe,
+        d.OnlyExe is null ? null : sessions.Select(s => Name(s.Game)).Concat(captures.Select(c => Name(c.Game))).FirstOrDefault() ?? d.OnlyExe,
         Pc(d.Inventory),
         new BalanceJson(balanceText, Math.Round(FpsEstimator.BalancePosition(ratio), 3), Math.Round(ratio, 2), gpuIdx.Source, cpuIdx.Source),
         games || d.Oc is null ? null : new OcJson(d.Oc.Summary, d.Oc.Chipset,
@@ -98,13 +113,13 @@ public static class ReportBuilder
             t.CpuLimitC, t.GpuLimitC, MetricMax(t, Metric.CpuTemp), MetricMax(t, Metric.GpuTemp),
             t.CpuErrors + t.MemoryErrors + t.HardwareErrors, t.FpsAverage))],
         [.. sessions.OrderByDescending(s => s.StartedAt).Select(s => new SessionJson(
-            s.Game.Name, s.Game.ExeName, Date(s.StartedAt), Math.Round(s.Fps.Measured.TotalMinutes, 1),
+            Name(s.Game), s.Game.ExeName, Date(s.StartedAt), Math.Round(s.Fps.Measured.TotalMinutes, 1),
             $"{s.Game.Width}x{s.Game.Height}", s.Game.RefreshHz,
             R(s.Fps.Min), R(s.Fps.Average), R(s.Fps.Max), R(s.Fps.OnePercentLow), R(s.Fps.PointOnePercentLow), s.Bottlenecks,
             s.Fps.Excluded is not null, s.Fps.Excluded is { } ex ? Math.Round(ex.TotalMinutes, 1) : null,
             Note(s.Game), Expected(s.Game), FpsCalibration.LooksCapped(s.Fps)))],
         [.. captures.OrderByDescending(c => c.StartedAt).Select(c => new CaptureJson(
-            c.Game.Name, c.Note, Date(c.StartedAt), Math.Round((c.EndedAt - c.StartedAt).TotalSeconds),
+            Name(c.Game), c.Note, Date(c.StartedAt), Math.Round((c.EndedAt - c.StartedAt).TotalSeconds),
             R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null,
             $"{c.Game.Width}x{c.Game.Height}"))],
         games ? [] : Benchmarks(d.Benchmarks ?? []));

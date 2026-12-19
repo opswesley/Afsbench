@@ -58,6 +58,8 @@ a{color:var(--accent)}
 button{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 svg{flex:none}
+.nw{white-space:nowrap}
+@media(max-width:560px){.nw{white-space:normal;overflow-wrap:anywhere}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ===== cabeçalho fixo ===== */
@@ -459,7 +461,7 @@ const T_GARG = 'Gargalo é a peça que "segura" o jogo: ela chega no máximo ant
 /* ---------- dados prontos ---------- */
 const pc = DATA.pc;
 const gpuName = pc.gpu[0].Name.replace(/^NVIDIA\s+GeForce\s+|^AMD\s+Radeon\s+|^Intel\(R\)\s+/i,'');
-const cpuName = pc.cpu[0].Name.replace(/^Intel\(R\)\s+Xeon\(R\)\s+CPU\s+/,'Xeon ').replace(/^Intel\(R\)\s+Core\(TM\)\s+/,'').replace(/\s*@.*$/,'').replace(/\(R\)|\(TM\)/g,'').trim();
+const cpuName = pc.cpu[0].Name.replace(/^Intel\(R\)\s+Xeon\(R\)\s+CPU\s+/,'Xeon ').replace(/^Intel\(R\)\s+Core\(TM\)\s+/,'').replace(/\s*@.*$/,'').replace(/\(R\)|\(TM\)/g,'').replace(/\s+\d+-Core Processor$/i,'').replace(/\s+(?:Quad|Hexa|Octa|Dual)-Core Processor$/i,'').trim();
 const vram = Math.round(pc.gpu[0].VramGb);
 
 const groups = {};
@@ -498,6 +500,11 @@ const passou = st.filter(t=>testInfo(t).h[0]==='bad').length;
 const erros = st.reduce((a,t)=>a+(t.errosHardware||0),0);
 const abort = st.filter(t=>t.resultado==='Abortado').length;
 const aguentou = !passou && !erros && !abort;
+// O que de fato deu errado: só fala em "limite" quando a temperatura passou; erros de hardware e testes interrompidos têm frase própria.
+const motivoCurto = passou ? `${passou} ${plural(passou,'teste passou','testes passaram')} do limite`
+  : erros ? `${erros} ${plural(erros,'erro de hardware','erros de hardware')} nos testes`
+  : `${abort} ${plural(abort,'teste não terminou','testes não terminaram')}`;
+const motivoTitulo = passou ? 'Atenção: algo passou do limite.' : erros ? 'Atenção: houve erros de hardware.' : 'Atenção: um teste não terminou.';
 const mon = pc.monitores[0];
 const monTip = mon && mon.MaxRefreshHz > mon.CurrentRefreshHz;
 
@@ -544,16 +551,16 @@ function renderResumo(){
     noGames ? ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: sem dados', 'Aparece depois da primeira partida medida.', 'Ver os jogos']
             : ['jogos', IC.pulse(22), trav?'warn':'good', trav?`${trav} de ${games.length} jogos têm travadinhas`:'Nenhum jogo trava', 'A imagem cai de repente nos momentos mais pesados.', 'Ver o que segura'],
     noTests ? ['testes', IC.shield(22), 'neutral', 'Nenhum teste de estresse ainda', 'Rode um teste na aba Testes ao vivo do AfsBench.', 'Ver os testes']
-            : ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':`${passou} ${plural(passou,'teste passou','testes passaram')} do limite`, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes'],
+            : ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':motivoCurto, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes'],
   ] : [
     ['jogos', IC.pad(22), sl, `${fluid} de ${games.length} jogos rodam fluidos`, `${games.length-fluid} ${plural(games.length-fluid,'fica','ficam')} só jogáveis ou pesados.`, 'Ver os jogos'],
     (confiaveis ? ['jogos', IC.pulse(22), trav?'warn':'good', trav?`${trav} de ${confiaveis} ${plural(confiaveis,'jogo tem','jogos têm')} quedas`:(confiaveis===games.length?'Nenhum jogo trava':`Nenhum dos ${confiaveis} medidos trava`), confiaveis<games.length?`${games.length-confiaveis} ${plural(games.length-confiaveis,'jogo ainda tem','jogos ainda têm')} só medição antiga.`:'Menus e telas de carregamento ficam de fora.', 'Ver o que segura']
       : ['jogos', IC.pulse(22), 'neutral', 'Travadinhas: medir de novo', 'As partidas foram medidas antes do AfsBench separar menus e carregamentos. Jogue de novo para ver.', 'Ver os jogos']),
-    ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':`${passou} ${plural(passou,'teste passou','testes passaram')} do limite`, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes']
+    ['testes', IC.shield(22), aguentou?'good':'bad', aguentou?'Aguentou todos os testes':motivoCurto, `${st.filter(t=>t.errosHardware===0).length} de ${st.length} testes sem nenhum erro.`, 'Ver os testes']
   ];
   $('p-resumo').innerHTML = `
     <p class="eyebrow">${TITULO}</p>
-    <h1><span style="white-space:nowrap">${esc(gpuName)}</span> + <span style="white-space:nowrap">${esc(cpuName)}</span></h1>
+    <h1><span class="nw">${esc(gpuName)}</span> + <span class="nw">${esc(cpuName)}</span></h1>
     <p class="lead">${pc.ramGb} GB de RAM. ${SO_JOGOS ? `FPS de ${games.length} ${plural(games.length,'jogo','jogos')} medidos neste PC, para comparar com outras configurações e outros PCs.` : `Resultado de ${games.length} jogos e ${st.length} testes de estresse, explicado em palavras simples.`}</p>
     <div class="summary">${sums.map(([tab,ic,lv,b,s,go])=>`<a class="card sum" href="#${tab}"><span class="sum-ico" style="background:var(--${lv==='accent'?'accent-soft':lv+'-bg'});color:var(--${lv==='accent'?'accent':lv})">${ic}</span><span><b>${b}</b><span class="s">${s}</span><span class="go">${go} →</span></span></a>`).join('')}</div>
     <div class="sec">
@@ -766,7 +773,7 @@ function renderTestes(){
   }
   const quente = st.filter(t=>testInfo(t).h[0]==='warn').length;
   const big = aguentou ? ['good',IC.shield(44),'Sim, o PC aguentou.',`Nenhum dos ${st.length} testes passou do limite de temperatura e não houve nenhum erro de hardware.`]
-                       : ['bad',IC.alert(44),'Atenção: algo passou do limite.',`${passou} ${plural(passou,'teste passou','testes passaram')} do limite de temperatura${erros?` e houve ${erros} erros de hardware`:''}.`];
+                       : ['bad',IC.alert(44),motivoTitulo,`${passou} ${plural(passou,'teste passou','testes passaram')} do limite de temperatura${erros?` e houve ${erros} ${plural(erros,'erro','erros')} de hardware`:''}${abort&&!passou&&!erros?` e ${abort} ${plural(abort,'teste foi interrompido','testes foram interrompidos')}`:''}.`.replace(/^0 testes passaram do limite de temperatura e houve /,'Nenhum teste passou do limite de temperatura, mas houve ').replace(/^0 testes passaram do limite de temperatura e /,'Nenhum teste passou do limite de temperatura, mas ')];
   $('p-testes').innerHTML = `
     <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">O PC aguentou?</h1><p class="sec-sub">Num teste de estresse o AfsBench força uma peça ao máximo por alguns minutos e vigia a temperatura ${q('Toda peça tem uma temperatura máxima segura, definida pelo fabricante. Esquentar abaixo dela é normal.')}.</p></div></div>
     <div class="card answer"><span class="big-ico" style="background:var(--${big[0]}-bg);color:var(--${big[0]})">${big[1]}</span><div><h2>${big[2]}</h2><p>${big[3]}</p>
@@ -822,7 +829,7 @@ function renderPC(){
   const parts = [
     [IC.gpu(26),'Placa de vídeo (GPU)',gpuName,`Desenha as imagens do jogo na tela. É a peça que mais conta para jogar. Tem ${vram} GB de memória própria ${q('VRAM: a memória da placa de vídeo. Guarda texturas e imagens do jogo.')}.`],
     [IC.chip(26),'Processador (CPU)',cpuName,`O "cérebro" do PC: cuida da lógica do jogo, da física e dos personagens. Tem ${pc.cpu[0].Cores} núcleos ${q('Núcleos são como trabalhadores dentro do processador. Vários trabalham ao mesmo tempo.')}.`],
-    [IC.ram(26),'Memória (RAM)',`${pc.ramGb} GB de RAM`,`Espaço de trabalho rápido para o que está aberto agora. ${ram.length} pentes ${esc(ram[0].Type)} a ${ram[0].ConfiguredSpeedMts} MT/s ${q('MT/s é a velocidade da memória. Quanto maior, mais rápido ela entrega os dados.')}.<div class="sticks">${ram.map(r=>`<span>${r.Gb} GB</span>`).join('')}</div>`],
+    [IC.ram(26),'Memória (RAM)',`${pc.ramGb} GB de RAM`,`Espaço de trabalho rápido para o que está aberto agora. ${ram.length} ${plural(ram.length,'pente','pentes')} ${esc(ram[0].Type)} a ${ram[0].ConfiguredSpeedMts} MT/s ${q('MT/s é a velocidade da memória. Quanto maior, mais rápido ela entrega os dados.')}.<div class="sticks">${ram.map(r=>`<span>${r.Gb} GB</span>`).join('')}</div>`],
   ];
   $('p-pc').innerHTML = `
     <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">Meu PC</h1><p class="sec-sub">O que tem dentro, explicado sem complicação.</p></div></div>

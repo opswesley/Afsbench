@@ -51,10 +51,23 @@ public partial class App
     }
 
     // O Explorer já aberto mostra o arquivo; abrir o navegador daqui o deixaria rodando como administrador.
+    /// <summary>Depois de salvar o relatório: abre a pasta dele e o próprio arquivo (no navegador padrão), pelo Explorer, como o usuário comum.</summary>
     private void RevealInExplorer(string file)
     {
-        try { System.Diagnostics.Process.Start(explorerPath, $"/select,\"{file}\""); }
-        catch (Exception ex) { log.LogWarning(ex, "Não foi possível mostrar o relatório na pasta"); }
+        try
+        {
+            if (Path.GetDirectoryName(file) is { Length: > 0 } dir)
+                OpenWithExplorer(dir);
+            OpenWithExplorer(file);
+        }
+        catch (Exception ex) { log.LogWarning(ex, "Não foi possível abrir o relatório e a pasta"); }
+    }
+
+    private void OpenWithExplorer(string path)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo(explorerPath) { UseShellExecute = false };
+        psi.ArgumentList.Add(path);
+        System.Diagnostics.Process.Start(psi)?.Dispose();
     }
 
     // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os

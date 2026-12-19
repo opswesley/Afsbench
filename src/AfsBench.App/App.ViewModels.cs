@@ -132,7 +132,7 @@ public partial class App
             MakeGamesReport = exe => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                 hardware.Inventory ?? new InventoryStore(paths).Load(), [],
                 [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
-                new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, Kind: ReportKind.Jogos, OnlyExe: exe)),
+                new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, Kind: ReportKind.Jogos, OnlyExe: exe, GameNames: settingsStore.Load().GameNames)),
             RevealFile = RevealInExplorer,
             LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório de jogos"),
         };
@@ -616,7 +616,7 @@ public partial class App
             MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                 hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                 [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
-                new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, OcReport())),
+                new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, OcReport(), GameNames: settingsStore.Load().GameNames)),
             RevealFile = RevealInExplorer,
             LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório"),
             // Painel de Configurações: a prévia troca o tema na hora; Aplicar grava só o que o painel cuida, por

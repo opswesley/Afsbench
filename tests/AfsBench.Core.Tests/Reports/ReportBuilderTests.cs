@@ -168,7 +168,11 @@ public sealed class ReportBuilderTests
         Assert.Equal(System.Text.Json.JsonValueKind.Null, root.GetProperty("overclock").ValueKind);
 
         var root2 = Path.Combine(Path.GetTempPath(), "afsbench-report", Guid.NewGuid().ToString("N"));
-        try { Assert.StartsWith("relatorio-jogos_fc27_", Path.GetFileName(ReportBuilder.Save(new AppPaths(root2), d))); }
+        try { {
+            var saved = ReportBuilder.Save(new AppPaths(root2), d);
+            Assert.Equal("relatorio-jogos.html", Path.GetFileName(saved));
+            Assert.StartsWith("relatorio-jogos-fc27-", new DirectoryInfo(Path.GetDirectoryName(saved)!).Name);
+        } }
         finally { if (Directory.Exists(root2)) Directory.Delete(root2, true); }
         // LoL travado em ~120 é marcado para a comparação com o esperado não enganar.
         Assert.Contains("\"travado\":true", ReportBuilder.Json(d with { OnlyExe = null }));
@@ -193,7 +197,13 @@ public sealed class ReportBuilderTests
         try
         {
             var file = ReportBuilder.Save(new AppPaths(root), Data());
-            Assert.Equal(Path.Combine(root, "relatorios"), Path.GetDirectoryName(file));
+            Assert.Equal(Path.Combine(root, "documentos", "Relatórios"), Directory.GetParent(Path.GetDirectoryName(file)!)!.FullName);
+            Assert.StartsWith("relatorio-", new DirectoryInfo(Path.GetDirectoryName(file)!).Name);
+            Assert.Equal("relatorio.html", Path.GetFileName(file));
+            // Segundo relatório no mesmo minuto: outra pasta, o primeiro continua lá.
+            var second = ReportBuilder.Save(new AppPaths(root), Data());
+            Assert.NotEqual(file, second);
+            Assert.True(File.Exists(file) && File.Exists(second));
             Assert.Contains("const DATA = {", File.ReadAllText(file));
         }
         finally

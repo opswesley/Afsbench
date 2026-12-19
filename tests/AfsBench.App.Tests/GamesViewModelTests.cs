@@ -444,7 +444,7 @@ public sealed class GamesViewModelTests : IDisposable
         await shell.GamesReportCommand.ExecuteAsync(null);
         Assert.Null(exe);
         Assert.False(shell.ReportMenuOpen);
-        Assert.Equal("Relatório salvo (Todos os jogos).", shell.ReportText);
+        Assert.Equal("Relatório salvo (Todos os jogos) em Documentos > AfsBench > Relatórios. Abri a pasta e o relatório.", shell.ReportText);
     }
 
     // ---- Agora com quadros ----

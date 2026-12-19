@@ -726,7 +726,7 @@ public sealed partial class ShellViewModel : ObservableObject
         try
         {
             var file = await Task.Run(MakeReport);
-            ShowReportText("Relatório salvo. Abra o arquivo no navegador.", stays: false);
+            ShowReportText("Relatório salvo em Documentos > AfsBench > Relatórios. Abri a pasta e o relatório.", stays: false);
             RevealFile?.Invoke(file);
         }
         catch (Exception ex)
