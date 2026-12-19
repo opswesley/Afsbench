@@ -287,8 +287,7 @@ public partial class App
         // Capas: a escolhida pelo usuário; a da Steam (pelo id ou pela busca do nome); senão a capa gerada. Tudo guardado em capas\jogos.
         var coverService = new StoreCoverService(new WebCoverHttp(), new DiskCoverFiles(), Path.Combine(paths.CoversDir, "jogos"),
             () => settingsStore.Load().SteamGridDbKey);
-        library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch,
-            () => games.OverlayEnabled = true, () => optimizationVm.TurnOnCommand.ExecuteAsync(null))
+        library = new LibraryViewModel(LibraryScan, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], GameLauncher.Launch)
         {
             PickGameFile = async () =>
             {
@@ -673,6 +672,9 @@ public partial class App
                 })
             {
                 Ai = MakeAiSettings(),
+                GetText = GetUpdateText,
+                OpenUrl = OpenUpdateUrl,
+                CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 9, 0),
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,
                 SkinPreview = AfsBench.App.Theme.SkinManager.Apply,

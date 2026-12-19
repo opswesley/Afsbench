@@ -137,7 +137,7 @@ public sealed class LightModeTests
     {
         var abertas = 0;
         var jogos = Enumerable.Range(0, 100).Select(i => new LibraryGame($@"C:\J\{i}", $"Jogo {i}", "Steam", $"steam://rungameid/{i}")).ToList();
-        var vm = new LibraryViewModel(() => jogos, () => [], _ => null, () => { }, null)
+        var vm = new LibraryViewModel(() => jogos, () => [], _ => null)
         {
             LoadArt = _ => { abertas++; return new GameArtImage(new GamesViewModelTests.FakeImage(), true); },
         };

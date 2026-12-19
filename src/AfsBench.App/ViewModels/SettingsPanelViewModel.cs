@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using AfsBench.App.Theme;
 using AfsBench.Core.Settings;
+using AfsBench.Core.Updates;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
@@ -444,6 +445,41 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     /// <summary>Proteção de temperatura dos testes (ligada de fábrica). Desligada, o teste só avisa e vai até o fim.</summary>
     /// <summary>Ajustes do assistente de IA (valem na hora, sem passar pelo Aplicar). Null nos testes.</summary>
     public AiSettingsViewModel? Ai { get; init; }
+
+    // ---- Atualizações: o botão só consulta o GitHub; nada é baixado nem instalado sozinho ----
+    /// <summary>Lê uma página da internet (null = sem resposta). Null nos testes que não usam rede: o botão some.</summary>
+    public Func<string, CancellationToken, Task<string?>>? GetText { get; init; }
+    public Action<string>? OpenUrl { get; init; }
+    public Version CurrentVersion { get; init; } = new(0, 9, 0);
+    public bool CanCheckUpdate => GetText is not null;
+    public string CurrentVersionText => "Versão instalada: " + UpdateChecker.Format(CurrentVersion);
+    [ObservableProperty] public partial string UpdateText { get; private set; } = "";
+    [ObservableProperty] public partial bool UpdateBusy { get; private set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdate))] public partial string? UpdateUrl { get; private set; }
+    public bool HasUpdate => UpdateUrl is not null;
+
+    [RelayCommand]
+    private async Task CheckUpdateAsync()
+    {
+        if (GetText is null || UpdateBusy) return;
+        UpdateBusy = true;
+        UpdateUrl = null;
+        UpdateText = "Verificando...";
+        try
+        {
+            var r = await UpdateChecker.CheckAsync(GetText, CurrentVersion);
+            UpdateText = r.Message;
+            UpdateUrl = r.State == UpdateState.Available ? r.Url : null;
+        }
+        finally { UpdateBusy = false; }
+    }
+
+    [RelayCommand]
+    private void OpenUpdate()
+    {
+        if (UpdateUrl is { } u && UpdateChecker.IsAllowedUrl(u))
+            OpenUrl?.Invoke(u);
+    }
 
     [ObservableProperty] public partial bool ThermalProtection { get; set; } = true;
 

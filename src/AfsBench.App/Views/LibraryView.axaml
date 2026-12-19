@@ -83,22 +83,6 @@
       <ListBox Grid.Column="1" Name="Stores" Classes="chips" ItemsSource="{Binding StoreOptions}" SelectedItem="{Binding StoreFilter}" VerticalAlignment="Top"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Top">
-        <!-- As duas chaves valem para todos os jogos (não são do jogo escolhido): legenda de grupo embaixo -->
-        <StackPanel Name="PlayOptions" Spacing="0">
-          <StackPanel Orientation="Horizontal" Spacing="18">
-            <StackPanel Orientation="Horizontal" Spacing="8" Height="40">
-              <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithOverlay}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
-              <TextBlock Text="Overlay ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8" Height="40" IsVisible="{Binding CanGameMode}"
-                        ToolTip.Tip="Liga os ajustes marcados na aba Otimização quando você aperta Jogar. Desligue lá quando terminar (ou ao fechar o AfsBench).">
-              <ToggleSwitch Classes="rtoggle" IsChecked="{Binding WithGameMode}" OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
-              <TextBlock Text="Modo jogo ao jogar" VerticalAlignment="Center" Foreground="{DynamicResource Afs.Text}" />
-            </StackPanel>
-          </StackPanel>
-          <TextBlock Name="PlayOptionsHelp" FontSize="11.5" Foreground="{DynamicResource Afs.Muted}" TextWrapping="Wrap" MaxWidth="330"
-                     Text="Vale para todos os jogos. Overlay ao jogar: liga o overlay sozinho quando você abrir um jogo pelo JOGAR." />
-        </StackPanel>
         <Button Name="RescanButton" Classes="soft" Command="{Binding RescanCommand}" IsEnabled="{Binding !IsBusy}" Height="40" Padding="14,0" VerticalAlignment="Top"
                 ToolTip.Tip="Procura de novo os jogos das lojas (Steam, Epic, GOG, EA, Ubisoft Connect, Battle.net, Riot...) e das pastas de jogos, só lendo arquivos.">
           <StackPanel Orientation="Horizontal" Spacing="8">

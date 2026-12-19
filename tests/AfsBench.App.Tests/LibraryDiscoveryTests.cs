@@ -9,7 +9,7 @@ public sealed class LibraryDiscoveryTests
     private static LibraryViewModel Make(Func<CancellationToken, IReadOnlyList<LibraryGame>>? deep = null, Func<IReadOnlyList<LibraryGame>>? scan = null,
         Func<LibraryGame, IReadOnlyCollection<string>>? exes = null) =>
         new(scan ?? (() => [new LibraryGame(@"C:\Riot\LoL", "League of Legends", "Riot Games", @"C:\Riot\LoL\LeagueClient.exe")]),
-            () => [], _ => null, () => { }, null)
+            () => [], _ => null)
         { DeepScan = deep, ExeNames = exes };
 
     [Fact]
@@ -29,7 +29,7 @@ public sealed class LibraryDiscoveryTests
     {
         var folders = new List<FolderRow> { new(@"D:\Jogos", true) };
         var scans = 0;
-        var vm = new LibraryViewModel(() => [], () => [], _ => null, () => { }, null)
+        var vm = new LibraryViewModel(() => [], () => [], _ => null)
         {
             DeepScan = _ => { scans++; return []; },
             LoadFolders = () => [.. folders],
@@ -51,7 +51,7 @@ public sealed class LibraryDiscoveryTests
     public void GridKey_SavesOnChange_AndChangesPrivacyNote()
     {
         var saved = "";
-        var vm = new LibraryViewModel(() => [], () => [], _ => null, () => { }, null) { LoadGridKey = () => "", SaveGridKey = k => saved = k };
+        var vm = new LibraryViewModel(() => [], () => [], _ => null) { LoadGridKey = () => "", SaveGridKey = k => saved = k };
         vm.LoadSettings();
         Assert.Equal(LibraryViewModel.CoverNote, vm.CoverNoteText);
         vm.GridKey = " abc ";
@@ -74,7 +74,7 @@ public sealed class LibraryDiscoveryTests
     public async Task RefreshAllCovers_RetriesGamesWithoutCover_WithForce()
     {
         var calls = new List<(string, bool)>();
-        var vm = new LibraryViewModel(() => [new LibraryGame(@"C:\a", "A", "Pasta", @"C:\a\a.exe"), new LibraryGame(@"C:\b", "B", "Pasta", @"C:\b\b.exe")], () => [], _ => null, () => { }, null)
+        var vm = new LibraryViewModel(() => [new LibraryGame(@"C:\a", "A", "Pasta", @"C:\a\a.exe"), new LibraryGame(@"C:\b", "B", "Pasta", @"C:\b\b.exe")], () => [], _ => null)
         {
             FetchCover = (g, force) => { calls.Add((g.Name, force)); return Task.FromResult(false); },
             NeedsCover = g => g.Name == "A",
@@ -85,7 +85,7 @@ public sealed class LibraryDiscoveryTests
     }
 
     private static LibraryViewModel NomeVm(IReadOnlyList<LibraryGame> games, Dictionary<string, string> names, List<string>? coverNames = null, Func<LibraryGame, LaunchProfile>? profile = null) =>
-        new(() => games, () => [], _ => null, () => { }, null)
+        new(() => games, () => [], _ => null)
         {
             Names = () => names,
             SaveName = (k, n) => { if (n is null) names.Remove(k); else names[k] = n; },
@@ -155,7 +155,7 @@ public sealed class LibraryDiscoveryTests
         var jogo = new LibraryGame(@"C:\j", "Jogo", "Pasta", @"C:\j\j.exe");
         var lixo = new LibraryGame(@"C:\u", "Utilitário", "Pasta", @"C:\u\u.exe");
         var hidden = new List<string>();
-        var vm = new LibraryViewModel(() => [jogo, lixo], () => [], _ => null, () => { }, null)
+        var vm = new LibraryViewModel(() => [jogo, lixo], () => [], _ => null)
         {
             Hidden = () => hidden, SaveHidden = k => { hidden.Clear(); hidden.AddRange(k); },
             GetProfile = _ => new LaunchProfile(), SaveProfile = (_, _) => { }, DetectStyle = _ => "generic",
@@ -178,7 +178,7 @@ public sealed class LibraryDiscoveryTests
     public async Task ProfileEditor_ShowsEngineGroupsOnlyWhenDetectedOrChosen()
     {
         var game = new LibraryGame(@"C:\g", "G", "Pasta", @"C:\g\g.exe");
-        var vm = new LibraryViewModel(() => [game], () => [], _ => null, () => { }, null)
+        var vm = new LibraryViewModel(() => [game], () => [], _ => null)
         {
             GetProfile = _ => new LaunchProfile(), SaveProfile = (_, _) => { }, DetectStyle = _ => "generic",
         };

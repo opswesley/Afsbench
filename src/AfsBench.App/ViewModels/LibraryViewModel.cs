@@ -93,18 +93,14 @@ public sealed partial class LibraryViewModel : ObservableObject
     private readonly Func<IReadOnlyList<LibraryGame>> scan;
     private readonly Func<IReadOnlyList<GameSessionRecord>> sessions;
     private readonly Func<LibraryGame, string?> launch;
-    private readonly Action enableOverlay;
-    private readonly Func<Task>? turnOnGameMode;
     private List<LibraryRow> all = [];
 
     public LibraryViewModel(Func<IReadOnlyList<LibraryGame>> scan, Func<IReadOnlyList<GameSessionRecord>> sessions,
-        Func<LibraryGame, string?> launch, Action enableOverlay, Func<Task>? turnOnGameMode)
+        Func<LibraryGame, string?> launch)
     {
         this.scan = scan;
         this.sessions = sessions;
         this.launch = launch;
-        this.enableOverlay = enableOverlay;
-        this.turnOnGameMode = turnOnGameMode;
     }
 
     /// <summary>Abre a janela para escolher o arquivo do jogo; null se cancelou.</summary>
@@ -464,11 +460,8 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>Filtros por loja: Todas, as lojas que aparecem na lista e "Adicionados por você".</summary>
     public ObservableCollection<string> StoreOptions { get; } = [AllStores];
     private bool rebuildingStores;
-    public bool CanGameMode => turnOnGameMode is not null;
 
     [ObservableProperty] public partial string Search { get; set; } = "";
-    [ObservableProperty] public partial bool WithOverlay { get; set; } = true;
-    [ObservableProperty] public partial bool WithGameMode { get; set; }
     [ObservableProperty] public partial bool IsBusy { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
 
@@ -569,8 +562,6 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (lastPlay.TryGetValue(key, out var at) && now - at < PlayAgainAfter)
             return;
         lastPlay[key] = now;
-        if (WithGameMode && turnOnGameMode is not null)
-            await turnOnGameMode();
         var profile = GetProfile?.Invoke(row.Game) ?? new LaunchProfile();
         var (error, notes) = LaunchWithProfile is not null && !profile.IsDefault
             ? LaunchWithProfile(row.Game, profile)
@@ -580,9 +571,6 @@ public sealed partial class LibraryViewModel : ObservableObject
             Message = $"Não deu para abrir {row.Name}: {error}.";
             return;
         }
-        // Só liga o overlay depois que o jogo abriu de fato.
-        if (WithOverlay)
-            enableOverlay();
         Message = $"Abrindo {row.Name}" + (row.Game.LaunchUri is { } u && u.Contains("://") ? $" pela {row.Store}" : "")
                   + (profile.IsDefault ? "" : " com o perfil") + "..." + string.Concat(notes.Select(n => $" Aviso: {n}."));
         // Só acompanha quando tem o que fazer depois de abrir.

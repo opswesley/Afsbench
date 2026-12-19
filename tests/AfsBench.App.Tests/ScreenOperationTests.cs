@@ -126,7 +126,7 @@ public sealed class ScreenOperationTests
     [Fact]
     public async Task LibraryScreen_UnexpectedErrorOnRefresh_FreesButton_AndShowsMessage()
     {
-        var vm = new LibraryViewModel(() => throw new NotSupportedException("loja"), () => [], _ => null, () => { }, null);
+        var vm = new LibraryViewModel(() => throw new NotSupportedException("loja"), () => [], _ => null);
         await vm.RefreshAsync();
         Assert.False(vm.IsBusy);
         Assert.Equal("Não deu para atualizar a biblioteca: loja", vm.Message);

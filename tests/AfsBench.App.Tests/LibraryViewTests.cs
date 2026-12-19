@@ -52,6 +52,13 @@ public sealed class LibraryViewTests
         return bmp;
     }
 
+    private static Avalonia.Media.Imaging.Bitmap? CapaReal(string nome)
+    {
+        var arquivo = nome switch { "PUBG" => "pubg-battlegrounds", "Skyrim" => "skyrim-se", _ => System.Text.RegularExpressions.Regex.Replace(nome.ToLowerInvariant().Replace("'", "-"), "[^a-z0-9]+", "-").Trim('-') };
+        var caminho = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AfsBench", "capas", arquivo + ".jpg");
+        return File.Exists(caminho) ? new Avalonia.Media.Imaging.Bitmap(caminho) : null;
+    }
+
     private static GameSessionRecord Partida(string nome, double fps) => new(Guid.NewGuid().ToString("N"),
         new GameInfo("x", nome, 1920, 1080, 60), null, null, T0, T0.AddMinutes(40),
         new FpsSummary(40, fps, 70, 30, 20, TimeSpan.FromMinutes(40), TimeSpan.Zero), []);
@@ -62,11 +69,16 @@ public sealed class LibraryViewTests
         var perfis = new Dictionary<string, LaunchProfile>();
         var lancados = new List<string>();
         abertos = lancados;
+        // Para as imagens do README: AFSBENCH_REALCOVERS=1 usa as capas de verdade que já estão no PC (pasta de capas do AfsBench).
+        var reais = Environment.GetEnvironmentVariable("AFSBENCH_REALCOVERS") == "1";
+        var Jogos = LibraryViewTests.Jogos.ToList();
+        // Só entram jogos com capa real (nada de capa inventada na imagem de divulgação).
+        if (reais) Jogos = Jogos.Where(j => CapaReal(j.Nome) is not null).ToList();
         var jogos = Jogos.Select(j => new LibraryGame(@"C:\Jogos\" + j.Nome, j.Nome, j.Loja, j.Manual ? @"C:\Jogos\" + j.Nome + @"\x.exe" : "steam://rungameid/" + j.Nome.Length, j.Manual)).ToList();
         foreach (var (g, j) in jogos.Zip(Jogos).Where(t => t.Second.Perfil))
             perfis[LaunchProfile.KeyOf(g)] = new LaunchProfile { Priority = "high", HighPerfPlan = true, WinMode = "full", Res = "1920x1080", Hz = 75, Extra = "-novid -high", Helpers = [new HelperProgram(@"C:\Discord\Discord.exe")] };
         var vm = new LibraryViewModel(() => jogos, () => [.. Jogos.Where(j => j.Fps is not null).Select(j => Partida(j.Nome, j.Fps!.Value))],
-            g => { lancados.Add(g.Name); return null; }, () => { }, () => Task.CompletedTask)
+            g => { lancados.Add(g.Name); return null; })
         {
             GetProfile = g => perfis.GetValueOrDefault(LaunchProfile.KeyOf(g)) ?? new LaunchProfile(),
             SaveProfile = (g, p) => perfis[LaunchProfile.KeyOf(g)] = p,
@@ -82,7 +94,7 @@ public sealed class LibraryViewTests
             LoadGridKey = () => "", SaveGridKey = _ => { },
             DetectStyle = g => g.Name == "Counter-Strike 2" ? "source" : "generic",
             // Valorant, Minecraft e Hollow Knight ficam com o ícone do jogo; os outros com capa.
-            LoadArt = g => g.Name switch
+            LoadArt = g => reais && CapaReal(g.Name) is { } real ? new GameArtImage(real, true) : g.Name switch
             {
                 "Valorant" => new GameArtImage(Capa(Color.Parse("#ff4655")), false),
                 "Minecraft" => new GameArtImage(Capa(Color.Parse("#3fae4a")), true, new Rgb(63, 174, 74), true), // PNG transparente (logo)
@@ -146,7 +158,7 @@ public sealed class LibraryViewTests
         var (janela, view) = Shell(vm, w, h, temp);
 
         var capas = view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("cv")).ToList();
-        Assert.Equal(14, capas.Count);
+        if (Environment.GetEnvironmentVariable("AFSBENCH_REALCOVERS") != "1") Assert.Equal(14, capas.Count);
         var grade = view.FindControl<VirtualGrid>("Capas")!;
         Assert.Equal(colunasEsperadas, grade.Columns);
         // Sem sobra à direita: a primeira linha vai de ponta a ponta da grade (cada capa tem 14 de vão, a grade
@@ -157,8 +169,10 @@ public sealed class LibraryViewTests
         Assert.True(grade.Bounds.Width - 14 - direita <= 1, $"{nome}: sobra {grade.Bounds.Width - 14 - direita} à direita");
         // "Adicionar jogo" é a última capa da grade.
         Assert.Single(view.GetVisualDescendants().OfType<Button>(), b => b.Classes.Contains("addtile"));
-        Assert.Equal(2, view.GetVisualDescendants().OfType<ToggleSwitch>().Count());
-        Assert.Equal(["Todas", "Epic Games", "Minecraft", "Riot", "Steam", LibraryRow.ManualStore], view.FindControl<ListBox>("Stores")!.Items.OfType<string>());
+        // Sem chaves de "Overlay ao jogar" e "Modo jogo ao jogar": o overlay e o modo jogo só ligam quando a pessoa liga.
+        Assert.Empty(view.GetVisualDescendants().OfType<ToggleSwitch>());
+        if (Environment.GetEnvironmentVariable("AFSBENCH_REALCOVERS") != "1")
+            Assert.Equal(["Todas", "Epic Games", "Minecraft", "Riot", "Steam", LibraryRow.ManualStore], view.FindControl<ListBox>("Stores")!.Items.OfType<string>());
         Assert.False(view.FindControl<Drawer>("ProfileDrawer")!.IsVisible);
 
         var (bmp, pintados) = MachineArtTests.Renderizar(janela, w, h);
@@ -237,7 +251,7 @@ public sealed class LibraryViewTests
                         var regraGlobal = new Avalonia.Styling.Style(x => Avalonia.Styling.Selectors.OfType(x, typeof(TextBlock)));
                         regraGlobal.Setters.Add(new Avalonia.Styling.Setter(TextBlock.ForegroundProperty, app.FindResource("Afs.Text")));
                         app.Styles.Add(regraGlobal);
-                        var vm = new LibraryViewModel(() => [new LibraryGame(@"C:\a", "Jogo A", "Steam"), new LibraryGame(@"C:\b", "Jogo B", "Riot")], () => [], _ => null, () => { }, null);
+                        var vm = new LibraryViewModel(() => [new LibraryGame(@"C:\a", "Jogo A", "Steam"), new LibraryGame(@"C:\b", "Jogo B", "Riot")], () => [], _ => null);
                         var carga = vm.RefreshAsync();
                         for (var i = 0; !carga.IsCompleted && i < 2000; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(2); }
                         carga.GetAwaiter().GetResult();

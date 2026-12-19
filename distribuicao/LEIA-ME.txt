@@ -26,7 +26,7 @@ AVISOS IMPORTANTES
 INTERNET E PRIVACIDADE
 O programa só se conecta à internet para: baixar capas de jogos (loja Steam e, se você colocar uma chave,
 SteamGridDB: só o nome do jogo é enviado), o teste de velocidade da internet (Cloudflare), a instalação opcional
-do driver PawnIO e para abrir links de fabricantes no navegador. Seus dados de histórico e configurações ficam
+do driver PawnIO, para verificar atualização (GitHub, só quando você clica no botão em Ajustes > Geral) e para abrir links de fabricantes no navegador. Seus dados de histórico e configurações ficam
 só no seu computador.
 
 LICENÇA E CRÉDITOS

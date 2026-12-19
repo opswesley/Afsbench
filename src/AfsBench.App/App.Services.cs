@@ -158,6 +158,40 @@ public partial class App
         }
     }
 
+    private static readonly HttpClient updateHttp = NewUpdateHttp();
+
+    private static HttpClient NewUpdateHttp()
+    {
+        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+        c.DefaultRequestHeaders.UserAgent.ParseAdd("AfsBench");
+        c.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        return c;
+    }
+
+    /// <summary>Lê a resposta do GitHub (null se deu erro). Só o endereço do repositório do AfsBench é aceito.</summary>
+    private static async Task<string?> GetUpdateText(string url, CancellationToken ct)
+    {
+        if (url != AfsBench.Core.Updates.UpdateChecker.ApiUrl) return null;
+        try
+        {
+            using var r = await updateHttp.GetAsync(url, ct).ConfigureAwait(false);
+            return r.IsSuccessStatusCode ? await r.Content.ReadAsStringAsync(ct).ConfigureAwait(false) : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException) { return null; }
+    }
+
+    private void OpenUpdateUrl(string url)
+    {
+        if (!AfsBench.Core.Updates.UpdateChecker.IsAllowedUrl(url)) return;
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(explorerPath) { UseShellExecute = false };
+            psi.ArgumentList.Add(url);
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+    }
+
     private void OpenSocialUrl(Uri url)
     {
         if (!AfsBench.Core.Social.SocialLinks.IsAllowed(url))

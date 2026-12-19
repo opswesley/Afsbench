@@ -308,6 +308,24 @@
                           VerticalAlignment="Center" />
           </Grid>
 
+          <!-- Atualizações: só confere no GitHub se há versão nova; baixar e trocar é com a pessoa -->
+          <StackPanel Name="UpdateBlock" Spacing="8" IsVisible="{Binding CanCheckUpdate}">
+            <TextBlock Classes="h4" Text="Atualizações" />
+            <TextBlock Classes="small" Text="{Binding CurrentVersionText}" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Name="CheckUpdateButton" Classes="soft" Padding="14,8" Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding !UpdateBusy}">
+                <TextBlock Text="Verificar atualização" />
+              </Button>
+              <Button Name="OpenUpdateButton" Classes="soft" Padding="14,8" Command="{Binding OpenUpdateCommand}" IsVisible="{Binding HasUpdate}">
+                <TextBlock Text="Abrir a página da versão nova" />
+              </Button>
+            </StackPanel>
+            <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding UpdateBusy}" />
+            <TextBlock Classes="small" Text="{Binding UpdateText}" TextWrapping="Wrap" IsVisible="{Binding UpdateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="small" TextWrapping="Wrap"
+                       Text="O AfsBench só consulta o GitHub quando você clica. Nada é baixado nem instalado sozinho: baixe a pasta nova e troque pela antiga (seus dados ficam em Documentos e não se perdem)." />
+          </StackPanel>
+
           <!-- Assistente de IA: opcional, desligado de fábrica; cada pessoa usa a própria chave -->
           <StackPanel Spacing="10" IsVisible="{Binding Ai, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Classes="h4" Text="Assistente de IA (experimental)" />

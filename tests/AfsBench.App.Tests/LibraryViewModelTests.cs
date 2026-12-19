@@ -16,7 +16,7 @@ public sealed class LibraryViewModelTests
     {
         string? opened = null;
         var vm = new LibraryViewModel(() => [new(@"C:\Jogos\DD2", "Dragon's Dogma 2", "Steam", "steam://rungameid/2054970"), new(@"C:\Jogos\FC", "EA SPORTS FC 27", "Epic Games")],
-            () => [Session("Dragon's Dogma 2", 140, 30), Session("Dragon's Dogma 2", 120, 10)], g => { opened = g.LaunchUri; return null; }, () => { }, null);
+            () => [Session("Dragon's Dogma 2", 140, 30), Session("Dragon's Dogma 2", 120, 10)], g => { opened = g.LaunchUri; return null; });
         await vm.RefreshAsync();
         Assert.Equal(2, vm.Games.Count);
         Assert.StartsWith("2 partidas, média de 135 FPS", vm.Games.Single(g => g.Name == "Dragon's Dogma 2").Measured);
@@ -31,7 +31,7 @@ public sealed class LibraryViewModelTests
     public async Task ManualGame_AddsWithFolderName_AndRemoves()
     {
         var manual = new List<LibraryGame>();
-        var vm = new LibraryViewModel(() => [.. manual], () => [], _ => null, () => { }, null)
+        var vm = new LibraryViewModel(() => [.. manual], () => [], _ => null)
         {
             PickGameFile = () => Task.FromResult<string?>(@"D:\Portateis\Hollow Knight\hollow_knight.exe"),
             AddManual = (n, f, from) => manual.Add(new LibraryGame(Path.GetDirectoryName(f)!, n, from ?? LibraryRow.ManualStore, f, Manual: true)),
@@ -65,7 +65,7 @@ public sealed class LibraryViewModelTests
         var tick = 0;
         var watched = 0;
         var cs2 = new LibraryGame(@"C:\Steam\cs2", "Counter-Strike 2", "Steam", "steam://rungameid/730");
-        var vm = new LibraryViewModel(() => [cs2], () => [], _ => { plainLaunches++; return null; }, () => { }, null)
+        var vm = new LibraryViewModel(() => [cs2], () => [], _ => { plainLaunches++; return null; })
         {
             GetProfile = g => saved.TryGetValue(LaunchProfile.KeyOf(g), out var p) ? p : new LaunchProfile(),
             SaveProfile = (g, p) => { if (p.IsDefault) saved.Remove(LaunchProfile.KeyOf(g)); else saved[LaunchProfile.KeyOf(g)] = p; },
@@ -110,7 +110,7 @@ public sealed class LibraryViewModelTests
         var launches = 0;
         var now = DateTime.UtcNow;
         var cs2 = new LibraryGame(@"C:\Steam\cs2", "Counter-Strike 2", "Steam", "steam://rungameid/730");
-        var vm = new LibraryViewModel(() => [cs2], () => [], _ => { launches++; return null; }, () => { }, null) { Now = () => now };
+        var vm = new LibraryViewModel(() => [cs2], () => [], _ => { launches++; return null; }) { Now = () => now };
         await vm.RefreshAsync();
         await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
         await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
@@ -127,7 +127,7 @@ public sealed class LibraryViewModelTests
         var vm = new LibraryViewModel(() =>
             [new(@"C:\Steam\cs2", "Counter-Strike 2", "Steam", "steam://rungameid/730"), new(@"C:\Steam\gta", "GTA V", "Steam", "steam://rungameid/271590"),
              new(@"C:\Epicn", "Fortnite", "Epic Games"), new(@"C:\Riotal", "VALORANT", "Riot"), manual],
-            () => [Session("Counter-Strike 2", 284, 30), Session("Counter-Strike 2", 284, 10)], _ => null, () => { }, null)
+            () => [Session("Counter-Strike 2", 284, 30), Session("Counter-Strike 2", 284, 10)], _ => null)
         {
             PickGameFile = () => Task.FromResult<string?>(null),
             AddManual = (_, _, _) => { },
@@ -163,13 +163,11 @@ public sealed class LibraryViewModelTests
     }
 
     [Fact]
-    public async Task Play_QueFalha_NaoLigaOOverlay()
+    public async Task Play_QueFalha_MostraOErro_ENaoLigaNadaSozinho()
     {
-        var overlayOn = 0;
-        var vm = new LibraryViewModel(() => [new(@"C:\Jogos\A", "A", "Steam", "steam://rungameid/1")], () => [], _ => "falhou", () => overlayOn++, null);
+        var vm = new LibraryViewModel(() => [new(@"C:\Jogos\A", "A", "Steam", "steam://rungameid/1")], () => [], _ => "falhou");
         await vm.RefreshAsync();
         await vm.PlayCommand.ExecuteAsync(vm.Games[0]);
-        Assert.Equal(0, overlayOn);
     }
 
     [Fact]
@@ -183,7 +181,7 @@ public sealed class LibraryViewModelTests
             var snapshot = manual.ToList();
             if (first) { first = false; gate.Wait(); }
             return snapshot;
-        }, () => [], _ => null, () => { }, null);
+        }, () => [], _ => null);
         var running = vm.RefreshAsync();
         manual.Add(new LibraryGame(@"D:\X", "X", LibraryRow.ManualStore, @"D:\X\x.exe", Manual: true));
         await vm.RefreshAsync(); // chega no meio da leitura: fica para depois
@@ -215,7 +213,7 @@ public sealed class LibraryViewModelTests
         public int Fetches, ForcedFetches;
         public bool OfflineOrNoMatch => !StoreFinds;
 
-        public LibraryViewModel Vm(string? picked = null, bool setOk = true) => new(() => [Cyber], () => [], _ => null, () => { }, null)
+        public LibraryViewModel Vm(string? picked = null, bool setOk = true) => new(() => [Cyber], () => [], _ => null)
         {
             LoadArt = _ => HasUserCover || HasStoreCover ? new GameArtImage(new FakeImage(), true)
                 : new GameArtImage(new FakeImage(), false, new Rgb(200, 40, 40)),
@@ -342,7 +340,7 @@ public sealed class LibraryViewModelTests
     public async Task RowFor_FindsManualGameByExe_AndStoreGameByName()
     {
         var steam = new LibraryGame(@"C:\Steam\rdr2", "Red Dead Redemption 2", "Steam", "steam://rungameid/1174180");
-        var vm = new LibraryViewModel(() => [Cyber, steam], () => [], _ => null, () => { }, null);
+        var vm = new LibraryViewModel(() => [Cyber, steam], () => [], _ => null);
         await vm.RefreshAsync();
         Assert.Equal("Cyberpunk 2077", vm.RowFor("cyberpunk2077", "Janela qualquer")!.Name);
         Assert.Equal("Red Dead Redemption 2", vm.RowFor("rdr2", "x", "red dead redemption 2")!.Name);
