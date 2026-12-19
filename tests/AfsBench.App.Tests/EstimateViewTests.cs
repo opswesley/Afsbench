@@ -80,6 +80,9 @@ public sealed class EstimateViewTests
                 {
                     var arquivo = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AfsBench", "capas",
                         Path.ChangeExtension(AfsBench.Core.Games.GameCovers.FileName(name), ".jpg"));
+                    // Capas que o cache não tem (AFSBENCH_EXTRACOVERS aponta uma pasta fora do repositório).
+                    if (!File.Exists(arquivo) && Environment.GetEnvironmentVariable("AFSBENCH_EXTRACOVERS") is { } extra)
+                        arquivo = Path.Combine(extra, Path.GetFileName(arquivo));
                     return File.Exists(arquivo) ? new GameArtImage(new Avalonia.Media.Imaging.Bitmap(arquivo), true) : null;
                 }
                 : comArte
