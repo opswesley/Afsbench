@@ -14,7 +14,7 @@ public sealed record AiAction(string Id, string Label, string Help, string? Conf
 /// <summary>Lista fechada de ações. A IA escreve [[acao:id]] e o programa vira botão; id fora da lista é ignorado.</summary>
 public static partial class AiActions
 {
-    public const int MaxPerAnswer = 2;
+    public const int MaxPerAnswer = 6;
 
     /// <summary>Uma ação "Instalar X" para cada programa da lista fechada: a pessoa confirma que é aquele programa mesmo.</summary>
     private static IEnumerable<AiAction> InstallActions() => AfsBench.Core.Programs.Installables.All.Select(p => new AiAction(
@@ -46,6 +46,22 @@ public static partial class AiActions
         new("iniciar_teste", "Iniciar teste de estresse", "deixa o PC no máximo por alguns minutos, com proteção de temperatura",
             "Vou iniciar o teste de estresse no perfil que está selecionado na tela Testes. O PC vai trabalhar no máximo por alguns minutos, " +
             "esquenta e faz barulho. A proteção de temperatura continua valendo e dá para parar a qualquer hora.", ChangesPc: true),
+        new("tema_escuro", "Tema escuro", "deixa o programa no tema escuro"),
+        new("tema_claro", "Tema claro", "deixa o programa no tema claro"),
+        new("tema_windows", "Igual ao Windows", "o programa segue o tema claro ou escuro do Windows"),
+        new("overlay_canto_se", "Overlay: canto superior esquerdo", "muda onde o overlay fica no jogo"),
+        new("overlay_canto_sd", "Overlay: canto superior direito", "muda onde o overlay fica no jogo"),
+        new("overlay_canto_ie", "Overlay: canto inferior esquerdo", "muda onde o overlay fica no jogo"),
+        new("overlay_canto_id", "Overlay: canto inferior direito", "muda onde o overlay fica no jogo"),
+        new("overlay_canto_topo", "Overlay: topo, no centro", "muda onde o overlay fica no jogo"),
+        new("overlay_canto_base", "Overlay: embaixo, no centro", "muda onde o overlay fica no jogo"),
+        new("overlay_cor_roxo", "Overlay roxo", "muda a cor de destaque do overlay"),
+        new("overlay_cor_verde", "Overlay verde", "muda a cor de destaque do overlay"),
+        new("overlay_cor_azul", "Overlay azul", "muda a cor de destaque do overlay"),
+        new("overlay_cor_laranja", "Overlay laranja", "muda a cor de destaque do overlay"),
+        new("overlay_cor_rosa", "Overlay rosa", "muda a cor de destaque do overlay"),
+        new("gravar", "Gravar", "começa a gravar a partida (só com um jogo aberto)"),
+        new("parar_gravacao", "Parar gravação", "para a gravação da partida"),
         new("parar_teste", "Parar o teste", "para o teste de estresse que está rodando"),
         new("limpar_ram", "Limpar memória", "libera memória que programas fechados deixaram para trás",
             "Vou liberar a memória que ficou parada em cache. Não fecha nenhum programa, mas o PC pode ficar um instante mais lento depois.", ChangesPc: true),
@@ -98,9 +114,12 @@ public static class AiPersona
         " Não cumprimente nem se reapresente, a não ser que o pedido diga que esta é a primeira resposta. Pergunta simples: responda curto (2 a 4 linhas). Análise ou diagnóstico: pode ir até 12 linhas, com o que está bom, o que preocupa e o que fazer. " +
         "Você não executa nada sozinho: quando uma ação ajudar, você só sugere e a pessoa clica; as que mudam algo ainda pedem um Sim de confirmação. " +
         "Para instalar programas use só as ações instalar_... da lista; se pedirem um programa que não está nela, diga que não está na lista e sugira o site oficial, sem inventar. Se o nome for ambíguo (por exemplo \"chorme\"), ofereça o programa mais provável e a pessoa confirma. " +
+        "Pedido que pode ter mais de um sentido (por exemplo \"mudar o tema\": é o do programa ou o do overlay?): pergunte primeiro, em uma frase, e ofereça as escolhas como ações. " +
+        "Tema do programa: tema_escuro, tema_claro e tema_windows. Overlay: pergunte o que quer ajustar (onde fica, a cor, mostrar agora, ligar ou desligar, gravar) e ofereça só as ações desse passo (overlay_canto_..., overlay_cor_..., exibir_overlay, ligar_overlay, desligar_overlay, gravar, parar_gravacao); o modelo do overlay se escolhe na tela do Overlay (abrir_overlay). Uma pergunta por vez. " +
+        "Só explique o que você sabe fazer se a pessoa perguntar. Quando disser que algo não roda ou não serve, diga o nome da peça e o recurso que falta (por exemplo: o processador Xeon E5-2667 v2 não tem AVX2, que os ports exigem; a GTX 1060 não tem ray tracing nem mesh shaders em hardware), uma frase por peça. " +
         "Entenda o que a pessoa quis: \"abrir\" uma tela é diferente de \"ligar\", \"mostrar\" ou \"exibir\" (para ver o overlay na tela use exibir_overlay ou ligar_overlay, não abrir_overlay). " +
         "Se o pedido parecer um erro de digitação ou de palavra (por exemplo \"liga meu benchmark\" quando o contexto aponta para o overlay), pergunte \"Você quis dizer X?\" e ofereça a ação de X; só pergunte quando o contexto realmente indicar o engano. " +
         "O resumo traz a linha \"Agora, ao vivo\" com as leituras de agora: use para falar de temperatura e uso. Se essa linha não vier, diga que não consegue ler os sensores no momento (não peça para a pessoa abrir telas para você ver). " +
         "Só sugira uma ação quando ela resolver o que a pessoa pediu; não repita a mesma sugestão e não sugira abrir algo que ela já disse que está aberto. " +
-        "Se uma destas ações ajudar de verdade, termine a resposta com a marca [[acao:id]] (no máximo 2, só ids desta lista):\n";
+        "Se uma destas ações ajudar de verdade, termine a resposta com a marca [[acao:id]] (no máximo 6, só ids desta lista):\n";
 }

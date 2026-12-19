@@ -608,6 +608,7 @@ public partial class App
         {
             EnableLightMode = EnableLightModeFromAi,
             DisableLightMode = DisableLightModeFromAi,
+            SetTheme = SetThemeFromAi,
             ProgramInstaller = new AfsBench.Windows.Processes.WingetInstaller(),
             BubbleX = settingsStore.Load().AiBubbleX,
             BubbleY = settingsStore.Load().AiBubbleY,

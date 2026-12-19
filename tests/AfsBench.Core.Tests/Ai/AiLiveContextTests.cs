@@ -71,4 +71,14 @@ public class AiLiveContextTests
         Assert.Null(AfsBench.Core.Programs.Installables.FromActionId("instalar_virus"));
         Assert.Equal("Google.Chrome", AfsBench.Core.Programs.Installables.FromActionId("instalar_chrome")!.WingetId);
     }
+
+    [Fact]
+    public void Persona_PerguntaQuandoOPedidoEAmbiguo_ENomeiaAPecaQueNaoRoda()
+    {
+        Assert.Contains("mais de um sentido", AiPersona.Chat);
+        Assert.Contains("tema_escuro", AiPersona.Chat + AiActions.Catalog);
+        Assert.Contains("nome da peça", AiPersona.Chat);
+        foreach (var id in new[] { "tema_escuro", "tema_claro", "tema_windows", "overlay_canto_se", "overlay_cor_roxo", "gravar", "parar_gravacao" })
+            Assert.False(AiActions.Find(id)!.NeedsConfirm, id); // são escolhas do programa: o clique já é a decisão
+    }
 }

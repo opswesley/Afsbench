@@ -75,6 +75,15 @@ public partial class App
         return "Pronto, liguei o Modo leve. Para desligar: Configurações > Geral > Modo leve.";
     }
 
+    /// <summary>"Tema escuro/claro/igual ao Windows" pedido pela IA e clicado pela pessoa: grava e aplica na hora.</summary>
+    private string SetThemeFromAi(string mode)
+    {
+        var s = settingsStore.Load() with { Theme = mode };
+        settingsStore.Save(s);
+        AfsBench.App.Theme.ThemeManager.Apply(s.Ambiente, s.Theme, SystemIsLight());
+        return mode switch { "claro" => "Pronto, deixei o tema claro.", "escuro" => "Pronto, deixei o tema escuro.", _ => "Pronto, o tema agora segue o do Windows." };
+    }
+
     private string DisableLightModeFromAi()
     {
         settingsStore.Save(settingsStore.Load() with { LightMode = false });

@@ -210,6 +210,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (expected is { } e && e > TimeSpan.Zero)
             loadingExpected = e;
         loadingTarget = 0;
+        loadingHold = 0;
         loadingFinishing = false;
         LoadingPercent = 0;
         LoadingVisible = steps.Count > 0;
@@ -219,8 +220,13 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Quanto a barra sobe, no máximo, a cada passo (10 por segundo): 15% por segundo, sem pulos.</summary>
     public const double LoadingStepMax = 1.5;
 
-    /// <summary>No fim (tudo pronto), a barra completa rápido: 100% em menos de meio segundo.</summary>
-    public const double LoadingFinishStep = 15;
+    /// <summary>No fim (tudo pronto), a barra completa suave (anda mais rápido no começo e no mínimo 3% por passo) e fica um instante em 100% antes de sair.</summary>
+    public const double LoadingFinishMinStep = 3;
+
+    /// <summary>Quantos passos (de 0,1 s) a barra fica em 100% mostrando "Pronto!" antes da tela sair.</summary>
+    public const int LoadingHoldTicks = 5;
+
+    private int loadingHold;
 
     private double loadingTarget;
     private bool loadingFinishing;
@@ -235,9 +241,9 @@ public sealed partial class ShellViewModel : ObservableObject
             return;
         loadingElapsed = elapsed;
         UpdateLoading();
-        var step = loadingFinishing ? LoadingFinishStep : LoadingStepMax;
+        var step = loadingFinishing ? Math.Max(LoadingFinishMinStep, (100 - LoadingPercent) / 5) : LoadingStepMax;
         LoadingPercent = Math.Min(loadingTarget, LoadingPercent + step);
-        if (loadingFinishing && LoadingPercent >= 100)
+        if (loadingFinishing && LoadingPercent >= 100 && ++loadingHold >= LoadingHoldTicks)
             LoadingVisible = false;
     }
 
@@ -261,11 +267,13 @@ public sealed partial class ShellViewModel : ObservableObject
         UpdateLoading();
     }
 
-    /// <summary>Tira a tela de carregamento na hora (passou do tempo: o que faltar termina por trás).</summary>
+    /// <summary>Passou do tempo: a barra completa até 100% do mesmo jeito suave e a tela sai (o que faltar termina por trás).</summary>
     public void FinishLoading()
     {
-        LoadingPercent = 100;
-        LoadingVisible = false;
+        if (!LoadingVisible)
+            return;
+        loadingFinishing = true;
+        UpdateLoading();
     }
 
     private void UpdateLoading()
@@ -345,6 +353,9 @@ public sealed partial class ShellViewModel : ObservableObject
     public Func<string>? EnableLightMode { get; init; }
     public Func<string>? DisableLightMode { get; init; }
 
+    /// <summary>Muda o tema do programa ("escuro", "claro" ou "sistema"), grava e aplica. Montado no App.</summary>
+    public Func<string, string>? SetTheme { get; init; }
+
     /// <summary>Instala programas da lista fechada (winget). Montado no App; nulo nos testes.</summary>
     public AfsBench.Core.Programs.IProgramInstaller? ProgramInstaller { get; init; }
 
@@ -386,6 +397,19 @@ public sealed partial class ShellViewModel : ObservableObject
                     return "O componente dos sensores já está instalado.";
                 _ = InstallPawnIoCommand.ExecuteAsync(null);
                 return "Abri a instalação. Siga a janela do instalador. Quando terminar, feche e abra o AfsBench de novo.";
+            case "tema_escuro":
+                return SetTheme?.Invoke("escuro") ?? "Não consegui mudar o tema agora.";
+            case "tema_claro":
+                return SetTheme?.Invoke("claro") ?? "Não consegui mudar o tema agora.";
+            case "tema_windows":
+                return SetTheme?.Invoke("sistema") ?? "Não consegui mudar o tema agora.";
+            case "gravar" or "parar_gravacao":
+                if (games is null)
+                    return "A gravação não está disponível neste PC.";
+                if (action.Id == "gravar" == games.IsRecording)
+                    return games.IsRecording ? "Já estou gravando." : "Não tem gravação rodando.";
+                games.ToggleCaptureCommand.Execute(null);
+                return action.Id == "gravar" ? "Pedi para começar a gravar. Isso só funciona com um jogo aberto." : "Pedi para parar a gravação.";
             case "iniciar_teste":
                 if (Tests is null)
                     return "O teste de estresse não está disponível neste PC.";
@@ -411,11 +435,46 @@ public sealed partial class ShellViewModel : ObservableObject
                 return "Pedi para desligar o Modo jogo. O resultado aparece na tela Otimização.";
         }
 
+        if (action.Id.StartsWith("overlay_canto_", StringComparison.Ordinal) || action.Id.StartsWith("overlay_cor_", StringComparison.Ordinal))
+            return ChangeOverlay(action.Id);
         if (AfsBench.Core.Programs.Installables.FromActionId(action.Id) is { } program)
             return StartInstall(program);
         if (!AiGoTo.TryGetValue(action.Id, out var to))
             return null;
         return GoTo(to.Area, to.Tab);
+    }
+
+    private static readonly Dictionary<string, AfsBench.Core.Settings.OverlayCorner> OverlayCorners = new()
+    {
+        ["overlay_canto_se"] = AfsBench.Core.Settings.OverlayCorner.SuperiorEsquerdo, ["overlay_canto_sd"] = AfsBench.Core.Settings.OverlayCorner.SuperiorDireito,
+        ["overlay_canto_ie"] = AfsBench.Core.Settings.OverlayCorner.InferiorEsquerdo, ["overlay_canto_id"] = AfsBench.Core.Settings.OverlayCorner.InferiorDireito,
+        ["overlay_canto_topo"] = AfsBench.Core.Settings.OverlayCorner.TopoCentro, ["overlay_canto_base"] = AfsBench.Core.Settings.OverlayCorner.BaseCentro,
+    };
+
+    private static readonly Dictionary<string, string> OverlayColors = new()
+    {
+        ["overlay_cor_roxo"] = "#B06BFF", ["overlay_cor_verde"] = "#2CF58E", ["overlay_cor_azul"] = "#29C8FF",
+        ["overlay_cor_laranja"] = "#FF8A1F", ["overlay_cor_rosa"] = "#FF3D6E",
+    };
+
+    /// <summary>Posição e cor do overlay a pedido: só guarda nos ajustes do overlay (nada no Windows).</summary>
+    private string ChangeOverlay(string id)
+    {
+        if (games is null)
+            return "O overlay não está disponível neste PC.";
+        if (OverlayCorners.TryGetValue(id, out var corner))
+        {
+            games.Corner = corner;
+            return "Pronto, mudei a posição do overlay. Para ver agora, peça para eu exibir o overlay.";
+        }
+
+        if (OverlayColors.TryGetValue(id, out var hex))
+        {
+            games.SetAccentCommand.Execute(hex);
+            return "Pronto, mudei a cor do overlay. Para ver agora, peça para eu exibir o overlay.";
+        }
+
+        return "Não conheço essa opção do overlay.";
     }
 
     private string StartInstall(AfsBench.Core.Programs.Installable program)

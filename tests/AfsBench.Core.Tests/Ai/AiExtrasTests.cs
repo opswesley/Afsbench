@@ -10,8 +10,9 @@ public class AiExtrasTests
     [Fact]
     public void Acoes_SoDaListaFechada_SemRepetir_EComLimite()
     {
-        var (text, acts) = AiActions.Extract("Veja a temperatura. [[acao:abrir_sensores]] [[acao:abrir_sensores]] [[acao:apagar_tudo]] [[acao:abrir_testes]] [[acao:abrir_overlay]]");
-        Assert.Equal(["abrir_sensores", "abrir_testes"], acts.Select(a => a.Id));
+        var (text, acts) = AiActions.Extract("Veja a temperatura. [[acao:abrir_sensores]] [[acao:abrir_sensores]] [[acao:apagar_tudo]] [[acao:abrir_testes]] [[acao:abrir_overlay]] [[acao:abrir_hardware]] [[acao:abrir_jogos]] [[acao:abrir_resultados]] [[acao:abrir_benchmarks]]");
+        Assert.Equal(AiActions.MaxPerAnswer, acts.Count);
+        Assert.Equal(["abrir_sensores", "abrir_testes", "abrir_overlay", "abrir_hardware", "abrir_jogos", "abrir_resultados"], acts.Select(a => a.Id));
         Assert.DoesNotContain("[[", text);
         Assert.Equal("Veja a temperatura.", text);
     }

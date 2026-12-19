@@ -54,6 +54,8 @@ public sealed class ShellViewModelTests : IDisposable
         shell.LoadingStepDone("sensores");
         Assert.True(shell.LoadingVisible); // ainda completa a barra antes de sair
         Ticks(shell, ref ms, 1);
+        Assert.True(shell.LoadingVisible); // completa de forma suave, sem sumir de uma vez
+        Ticks(shell, ref ms, 4);
         Assert.False(shell.LoadingVisible);
         Assert.Equal(100, shell.LoadingPercent);
     }
@@ -72,14 +74,38 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal(45, Math.Round(100 * ShellViewModel.TimeShare(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10))));
     }
 
-    // Passou do tempo: a tela sai na hora, mesmo com etapa faltando (o resto termina por trás).
+    // Passou do tempo: a tela sai mesmo com etapa faltando (o resto termina por trás), mas a barra chega a 100% e fica um instante.
     [Fact]
-    public void Loading_FinishHidesEvenIfStepsRemain()
+    public void Loading_FinishHidesEvenIfStepsRemain_ButShows100First()
     {
         var shell = new ShellViewModel(() => true, Hw(), Sens());
         shell.BeginLoading([("sensores", "Abrindo os sensores", 100)]);
+        var ms = 0.0;
+        Ticks(shell, ref ms, 8);
         shell.FinishLoading();
+        var shown100 = false;
+        for (var i = 0; i < 60 && shell.LoadingVisible; i++, ms += 100)
+        {
+            shell.LoadingTick(TimeSpan.FromMilliseconds(ms));
+            shown100 |= shell.LoadingPercent >= 100 && shell.LoadingVisible;
+        }
+        Assert.True(shown100, "a barra tem que aparecer em 100% antes de sair");
         Assert.False(shell.LoadingVisible);
+    }
+
+    // No fim, a barra não pula: cada passo é no máximo um quinto do que falta (ou 3%).
+    [Fact]
+    public void Loading_FinishNeverJumpsAndNeverStartsHidden()
+    {
+        var shell = new ShellViewModel(() => true, Hw(), Sens());
+        shell.FinishLoading(); // sem tela de carregamento: não faz nada
+        Assert.False(shell.LoadingVisible);
+        shell.BeginLoading([("a", "A", 100)], TimeSpan.FromSeconds(10));
+        var ms = 0.0;
+        Ticks(shell, ref ms, 8);
+        shell.LoadingStepDone("a");
+        var jump = Ticks(shell, ref ms, 5);
+        Assert.True(jump <= 100.0 / 5 + 1e-9, $"pulou {jump}");
     }
 
     [Fact] public void Shell_NotAdmin_ShowsWarning() => Assert.True(new ShellViewModel(() => false, Hw(), Sens()).ShowAdminWarning);
