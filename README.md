@@ -17,7 +17,7 @@
 > **Beta (0.0.3).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
 > mais estáveis. Leia [Estado atual e compatibilidade](#estado-atual-e-compatibilidade) antes de usar.
 > Parte dos prints abaixo vem do teste automático do programa, com **dados de exemplo** (nomes de jogos, FPS e
-> temperaturas inventados); o Início e a Placa de vídeo são prints reais de um PC de verdade.
+> temperaturas inventados); o Início, o Overlay, os Ajustes, o chat da IA e a Placa de vídeo são prints reais de um PC de verdade.
 
 ## Sumário
 

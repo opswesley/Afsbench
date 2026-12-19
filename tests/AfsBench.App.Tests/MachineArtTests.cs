@@ -162,8 +162,10 @@ public class MachineArtTests
         var variante = app.RequestedThemeVariant;
         try
         {
-            AfsBench.App.Theme.SkinManager.Apply("padrao");
-            AfsBench.App.Theme.ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+            // Para as imagens do README: AFSBENCH_README=1 desenha no visual que o dono usa (Papel e tinta com a skin Vidro).
+            var readme = Environment.GetEnvironmentVariable("AFSBENCH_README") == "1";
+            AfsBench.App.Theme.SkinManager.Apply(readme ? "vidro" : "padrao");
+            AfsBench.App.Theme.ThemeManager.Apply(readme ? "papel" : "noite", "escuro", systemIsLight: false);
             desenhar();
         }
         finally

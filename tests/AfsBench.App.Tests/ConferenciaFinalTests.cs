@@ -341,7 +341,9 @@ public sealed partial class ConferenciaFinalTests
     [Fact]
     public Task Abertura_TelaDeCarregamento_Desenha() => TileTests.Sessao.Dispatch(() => ComRework(() =>
     {
-        ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+        ThemeManager.Apply(Environment.GetEnvironmentVariable("AFSBENCH_README") == "1" ? "papel" : "noite", "escuro", systemIsLight: false);
+        if (Environment.GetEnvironmentVariable("AFSBENCH_README") == "1")
+            AfsBench.App.Theme.SkinManager.Apply("vidro");
         using var mundo = NovoMundo(semLeitura: false);
         var janela = NovoShell(mundo, 1366, 768, admin: true);
         try
@@ -374,7 +376,7 @@ public sealed partial class ConferenciaFinalTests
         foreach (var (id, _) in Ambientes.All)
             foreach (var modo in new[] { "escuro", "claro" })
             {
-                ThemeManager.Apply(id, modo, systemIsLight: false);
+                ThemeManager.Apply(id == "noite" && Environment.GetEnvironmentVariable("AFSBENCH_README") == "1" ? "papel" : id, modo, systemIsLight: false);
                 foreach (var chave in chaves)
                     Assert.True(app.TryGetResource(chave, app.ActualThemeVariant, out _), $"{id}/{modo}: {chave} não existe no Application");
                 var principal = id == "noite" && modo == "escuro";
@@ -463,7 +465,9 @@ public sealed partial class ConferenciaFinalTests
     [Fact]
     public Task Telas_SemNenhumaLeitura_TodasAbremEMostramSemLeitura() => TileTests.Sessao.Dispatch(() => ComRework(() =>
     {
-        ThemeManager.Apply("noite", "escuro", systemIsLight: false);
+        ThemeManager.Apply(Environment.GetEnvironmentVariable("AFSBENCH_README") == "1" ? "papel" : "noite", "escuro", systemIsLight: false);
+        if (Environment.GetEnvironmentVariable("AFSBENCH_README") == "1")
+            AfsBench.App.Theme.SkinManager.Apply("vidro");
         using var mundo = NovoMundo(semLeitura: true);
         var falhas = new SortedSet<string>(StringComparer.Ordinal);
         var comSemLeitura = new HashSet<string>();

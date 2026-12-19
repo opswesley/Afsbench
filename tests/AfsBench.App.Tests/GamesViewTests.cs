@@ -49,7 +49,7 @@ public sealed class GamesViewTests
     {
         if (Environment.GetEnvironmentVariable("AFSBENCH_REALCOVERS") != "1") return null;
         var e = exe.ToLowerInvariant();
-        var arquivo = e.Contains("cs2") ? "counter-strike-2" : e.Contains("fortnite") ? "fortnite" : null;
+        var arquivo = e.Contains("cs2") ? "counter-strike-2" : e.Contains("fortnite") || e == "fn.exe" ? "fortnite" : null;
         if (arquivo is null) return null;
         var caminho = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AfsBench", "capas", arquivo + ".jpg");
         return File.Exists(caminho) ? new Avalonia.Media.Imaging.Bitmap(caminho) : null;

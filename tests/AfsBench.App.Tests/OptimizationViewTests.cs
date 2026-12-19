@@ -94,7 +94,13 @@ public sealed class OptimizationViewTests
             Directory.CreateDirectory(pasta);
             using (var run = Usuario.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"))
                 foreach (var n in new[] { "Steam", "Discord", "OneDrive", "Spotify", "Radmin VPN", "NVIDIA Broadcast", "HopToDesk" })
-                    run.SetValue(n, $@"C:\Nada\{n}.exe -silent");
+                    {
+                    // Na imagem do README o programa "existe" (arquivo vazio numa pasta temporária).
+                    var exe = $@"C:\Nada\{n}.exe";
+                    if (Environment.GetEnvironmentVariable("AFSBENCH_README") == "1")
+                        File.WriteAllBytes(exe = Path.Combine(pasta, n + ".exe"), []);
+                    run.SetValue(n, exe + " -silent");
+                }
             var sessao = new OptimizationSession(new OptimizationJournalStore(Temp.Paths),
             [
                 new FakeTweak("energia", "Plano de energia: Alto desempenho", Real("Plano de energia: Alto desempenho"), Log),
