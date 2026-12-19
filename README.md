@@ -2,7 +2,7 @@
 
 # AfsBench
 
-**Monitor de hardware, testes de estresse, benchmarks, FPS e overlay para jogos, e ajustes do Windows, tudo num programa só.**
+**Monitor de hardware, testes de estresse, benchmarks, FPS com overlay, biblioteca de jogos, ajustes do Windows e um assistente de IA opcional, tudo num programa só, para Windows.**
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0a8fb8)
 ![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.2%20(beta)-3ed6ff)
@@ -10,135 +10,239 @@
 ![Idioma](https://img.shields.io/badge/idioma-portugu%C3%AAs%20(BR)-green)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-uso%20pessoal%20e%20n%C3%A3o%20comercial-lightgrey)
 
-<img src="docs/imagens/inicio-inicio.png" alt="Tela inicial do AfsBench" width="900">
+<img src="docs/imagens/inicio.png" alt="Tela Início do AfsBench, com processador, memória, placa de vídeo, placa-mãe, monitores, discos e sistema ao vivo" width="920">
 
 </div>
 
-> **Aviso:** o AfsBench está em **beta**. Foram mais de 3 meses de trabalho até aqui, mas ainda existem bugs para
-> consertar e recursos para deixar mais estáveis. Veja [Estado atual](#estado-atual-e-compatibilidade).
-> As imagens deste README usam dados de exemplo, mas as capas dos jogos são as reais que o programa baixa.
+> **Beta (0.0.2).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
+> mais estáveis. Leia [Estado atual e compatibilidade](#estado-atual-e-compatibilidade) antes de usar.
+> Parte dos prints abaixo vem do teste automático do programa, com **dados de exemplo** (nomes de jogos, FPS e
+> temperaturas inventados); o Início e a Placa de vídeo são prints reais de um PC de verdade.
 
 ## Sumário
 
-- [O que é](#o-que-é)
-- [O que ele faz](#o-que-ele-faz)
-- [Telas](#telas)
-- [Como baixar e usar](#como-baixar-e-usar)
-- [Atualizações](#atualizações)
-- [Assistente de IA (opcional)](#assistente-de-ia-opcional)
-- [Segurança e privacidade](#segurança-e-privacidade)
-- [Estado atual e compatibilidade](#estado-atual-e-compatibilidade)
-- [Para quem quer compilar](#para-quem-quer-compilar)
-- [Licença](#licença)
-- [Créditos](#créditos)
+1. [O que é](#o-que-é)
+2. [Destaques](#destaques)
+3. [Tour pelas telas](#tour-pelas-telas)
+   - [Início](#início) · [Hardware](#hardware) · [Testes](#testes) · [Benchmarks](#benchmarks)
+   - [Jogos](#jogos) · [Overlay](#overlay-81-modelos) · [Ferramentas](#ferramentas) · [Relatórios](#relatórios)
+   - [Ajustes: temas, skins e modo leve](#ajustes-temas-skins-e-modo-leve)
+4. [Assistente de IA (opcional)](#assistente-de-ia-opcional)
+5. [Como baixar e usar](#como-baixar-e-usar)
+6. [Atualizações](#atualizações)
+7. [Segurança e privacidade](#segurança-e-privacidade)
+8. [Estado atual e compatibilidade](#estado-atual-e-compatibilidade)
+9. [Para quem quer compilar](#para-quem-quer-compilar)
+10. [Licença](#licença) · [Créditos](#créditos)
 
 ## O que é
 
-O AfsBench junta num só lugar o que normalmente exige vários programas: ver o que o seu PC tem e como ele está
-(temperaturas, clocks, uso), testar se ele aguenta carga pesada sem esquentar demais, medir o desempenho com
-notas para comparar com ele mesmo, acompanhar o FPS dos seus jogos com overlay e ajudar a deixar o Windows mais
-leve na hora de jogar ou fazer live.
+O AfsBench junta num lugar só o que normalmente pede vários programas: **ver o que o seu PC tem e como ele está**,
+**testar se ele aguenta carga pesada** sem esquentar demais, **medir o desempenho com notas**, **acompanhar o FPS dos
+jogos** com um overlay bonito, **organizar a biblioteca de jogos** e **deixar o Windows mais leve** na hora de jogar ou
+fazer live. Opcionalmente, ele traz um **assistente de IA** que explica os resultados em português simples.
 
-Ele foi pensado para quem **não é técnico**: textos em português simples, avisos antes de qualquer coisa que
-mude o Windows e proteção de temperatura ligada de fábrica.
+Foi pensado para quem **não é técnico**: textos em português claro, avisos antes de qualquer coisa que mude o Windows,
+tudo que muda **se desfaz sozinho** ao desligar, e **proteção de temperatura ligada de fábrica**.
 
-## O que ele faz
+## Destaques
 
-### Hardware e monitoramento
-- **Início:** processador, memória e placa de vídeo ao vivo, com avisos de saúde do PC.
-- **Peças, Sensores e Placa de vídeo:** ficha de cada componente, todos os sensores e perfis de energia da placa NVIDIA (dentro do que o driver aceita, sem mexer em voltagem).
-- **Bateria** (notebooks) e **pendrive/HD externo** com avisos.
+- **Hardware completo ao vivo:** processador, memória (slot a slot), placa de vídeo, placa-mãe, monitores, discos e sistema, com avisos de saúde.
+- **Testes de estresse com proteção:** o teste **para sozinho** quando a CPU ou a placa chega no limite de calor.
+- **Benchmarks com notas** e comparação de duas situações do PC (antes e depois de trocar uma peça).
+- **FPS de qualquer jogo, sem injetar nada** no jogo, com **81 modelos de overlay**.
+- **Histórico de partidas com análise:** diz **o que limitou** o seu jogo (processador, placa, memória, temperatura, travadas), com números.
+- **Biblioteca de jogos** (Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot...) com capas, perfil por jogo e botão JOGAR.
+- **Modo RAM e Modo jogo:** liberam o PC para o jogo e **desfazem tudo ao desligar**.
+- **Temas, skins e modo leve:** 12 ambientes de cor + um personalizado, 5 skins, claro/escuro, e um modo para PC fraco.
+- **Assistente de IA opcional (BYOK):** chat, "Explicar com IA", análise de partidas e da memória, e análise dentro dos relatórios. Só funciona se **você** ligar e colocar a sua chave.
+- **Relatórios em HTML** (abrem no PC e no celular).
 
-### Testes e benchmarks
-- **Testes de estresse** com **proteção de temperatura**: o teste para sozinho quando a CPU ou a placa chega no limite.
-- **Teste completo da memória RAM.**
-- **Benchmarks** de CPU, RAM, placa de vídeo e disco, com notas para comparar o PC com ele mesmo ao longo do tempo.
-- **FPS esperado:** estimativa de quanto o seu PC roda cada jogo, calibrada com um catálogo de jogos.
+## Tour pelas telas
 
-### Jogos
-- **FPS de qualquer jogo, sem injetar nada** no jogo (captura por eventos do Windows).
-- **Overlay** com vários modelos, posição e cores à sua escolha.
-- **Histórico de partidas** com análise do que limitou o desempenho (CPU, placa, memória, temperatura, travadas).
-- **Biblioteca** que acha os jogos da Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot e das suas pastas, com capas, perfil por jogo (prioridade, plano de energia, programas auxiliares) e botão JOGAR.
-- **Modo RAM:** fecha programas que pesam na memória enquanto você joga e **desfaz tudo ao desligar**.
+### Início
 
-### Ferramentas
-- **Modo jogo** (ajustes do Windows que se desfazem sozinhos), **DNS**, **instalação de programas** por uma lista fechada, **drivers** e guia de **overclock na BIOS**.
-- **Relatórios** em HTML (que abrem no celular também) com seus resultados, salvos em `Documentos\AfsBench\Relatórios`.
+A visão geral: **processador** (temperatura, uso, clock, consumo e gráfico dos últimos 60 s), **memória** (cada pente
+no seu slot, velocidade em uso e se está abaixo do que o pente aceita), **placa de vídeo**, **placa-mãe** (desenho com
+os componentes e o que está conectado), **monitores** (resolução, taxa de atualização e aviso se dá para subir),
+**discos** (espaço de cada unidade) e **sistema** (Windows, BIOS, TPM, driver, plano de energia, sensores). No topo, um
+resumo de saúde ("Vale dar uma olhada") que explica o que merece atenção.
 
-## Telas
+### Hardware
+
+Três abas: **Peças** (ficha de cada componente), **Sensores** (todos os sensores lidos) e **Placa de vídeo** (dados de
+fábrica, conexão PCIe, VRAM e **perfis de energia** para placas NVIDIA, sempre dentro do que o driver aceita e sem
+mexer em voltagem). Em notebooks aparece também a **Bateria**.
 
 | | |
 |---|---|
-| ![Biblioteca de jogos](docs/imagens/jogos-biblioteca.png) | ![Histórico de partidas](docs/imagens/jogos-historico.png) |
-| **Biblioteca** com as capas dos jogos | **Histórico** de partidas e análise |
-| ![Placa de vídeo](docs/imagens/hardware-placa-de-video.png) | ![Testes ao vivo](docs/imagens/testes-ao-vivo.png) |
-| **Placa de vídeo** e perfis de energia | **Teste de estresse** ao vivo |
-| ![Benchmarks](docs/imagens/benchmarks-resultados.png) | ![Overlay](docs/imagens/jogos-overlay.png) |
-| **Resultados** dos benchmarks | **Overlay** de FPS |
-| ![Modo RAM](docs/imagens/jogos-modo-ram.png) | ![Otimização](docs/imagens/ferramentas-otimizacao.png) |
-| **Modo RAM** | **Otimização** do Windows |
+| <img src="docs/imagens/hardware-placa-de-video.png" alt="Placa de vídeo e perfis de energia"> | <img src="docs/imagens/hardware-sensores.png" alt="Sensores"> |
+| **Placa de vídeo** com os perfis de energia (print real) | **Sensores** |
 
-## Como baixar e usar
+### Testes
 
-1. Vá em **[Releases](https://github.com/opswesley/AfsBench/releases)** e baixe o `.zip` da versão mais nova.
-2. **Extraia a pasta inteira** (não abra o `AfsBench.exe` de dentro do zip).
-3. Abra o `AfsBench.exe`. **Não precisa instalar o .NET.** O programa pede permissão de administrador: os sensores e a captura de FPS exigem.
+- **Estresse ao vivo:** testes de processador, placa de vídeo ou PC inteiro, em durações **rápido, padrão, longo e extremo**, com gráficos de temperatura, uso, clock, consumo e FPS da cena. A **proteção de temperatura** para o teste sozinha no limite (os limites de temperatura aparecem na tela) e dá para proteger a placa de vídeo de vez.
+- **Teste completo da memória RAM:** grava e confere padrões na RAM livre para achar erro.
 
-Requisitos: **Windows 10 ou 11 de 64 bits**. A skin "Vidro" (janela translúcida) só funciona no Windows 11.
+<img src="docs/imagens/testes-memoria-ram.png" alt="Teste de memória RAM" width="760">
 
-**Temperatura do processador:** precisa do driver **PawnIO**. Se ele não estiver no PC, o AfsBench oferece instalar
-(pelo `winget` ou pelo site oficial, https://pawnio.eu) e só continua se você aceitar.
+### Benchmarks
 
-**Aviso do Windows (SmartScreen) e antivírus:** o programa não tem assinatura digital paga, então o Windows pode
-mostrar "editor desconhecido". Alguns antivírus também estranham programas que leem sensores e capturam FPS. O
-código está aberto para leitura aqui no GitHub.
+Notas de **processador** (vários núcleos, um núcleo, jogo), **memória RAM** (banda e latência), **placa de vídeo** (cena de
+jogo e ray tracing) e **disco** (leitura/escrita e carregamento de jogo), além de **testes em jogos** (FPS médio e 1% mais
+baixo). Na aba **Resultados** você guarda a "situação de agora" com um nome (ex.: "com HD", "memória a 2400"), troca uma
+peça, testa de novo e **compara lado a lado**, vendo o que melhorou ou piorou. Tudo fica só no seu PC; dá para **importar** arquivos de resultado.
 
-## Atualizações
+| | |
+|---|---|
+| <img src="docs/imagens/benchmarks-benchmarks.png" alt="Benchmarks"> | <img src="docs/imagens/benchmarks-resultados.png" alt="Comparação de resultados"> |
+| **Benchmarks** de cada peça | **Resultados**: comparação antes e depois |
 
-Em **Ajustes > Geral > Atualizações** existe o botão **Verificar atualização**. Ele consulta esta página de
-Releases e, se houver versão nova, mostra o botão para abrir a página dela. **Nada é baixado nem instalado
-sozinho**: baixe a pasta nova e troque pela antiga. Seus dados (histórico, resultados, configurações) ficam em
-`%LocalAppData%\AfsBench` e em `Documentos\AfsBench`, então não se perdem ao trocar a pasta.
+### Jogos
+
+A área mais completa do programa, com seis abas:
+
+- **Agora:** o jogo que está rodando, com **FPS, médio, mínimo, máximo, 1% mais baixo**, thread mais usada, uso da placa e temperaturas, botão **Gravar** (ou a tecla Insert dentro do jogo) e aviso do que está limitando ("o processador está segurando o FPS"). Você anota a configuração gráfica usada, escolhe o modelo de overlay e mede **quanto o próprio overlay custa de FPS**.
+- **Overlay:** escolha entre os [81 modelos](#overlay-81-modelos), posição na tela, cores e o que mostrar.
+- **Histórico:** **gravações** (trechos que você mediu) e **partidas** (resumo automático quando o jogo fecha), com duração, resolução, FPS e **gargalo**. Cada partida tem a **"Análise do AfsBench"**: regras que olham processador, placa, VRAM, RAM, temperatura, travadas, limite de FPS e **comparam com as partidas anteriores**, apontando programas pesados que estavam abertos.
+- **Biblioteca:** acha sozinho os jogos de **Steam, Epic, GOG, EA, Ubisoft Connect, Battle.net, Riot, Minecraft** e das **suas pastas**, e deixa **adicionar à mão** (arraste o `.exe`). Cada jogo tem **capa** (da loja Steam; opcionalmente SteamGridDB), nome editável, **perfil** (prioridade do processo, plano de energia de alto desempenho, resolução e modo de janela, argumentos de inicialização e programas auxiliares que abrem e fecham com o jogo), e dá para **ocultar** o que não é jogo.
+- **FPS esperado:** uma estimativa de quanto o **seu** PC roda cada jogo de um catálogo grande, calibrada pelos requisitos reais dos jogos.
+- **Modo RAM:** veja abaixo.
+
+| | |
+|---|---|
+| <img src="docs/imagens/jogos-agora.png" alt="Jogos, aba Agora"> | <img src="docs/imagens/jogos-historico.png" alt="Histórico de partidas com análise"> |
+| **Agora**: FPS e diagnóstico ao vivo | **Histórico** com a análise de cada partida |
+| <img src="docs/imagens/jogos-biblioteca.png" alt="Biblioteca de jogos com capas"> | <img src="docs/imagens/jogos-fps-esperado.png" alt="FPS esperado"> |
+| **Biblioteca** com as capas dos jogos | **FPS esperado** por jogo |
+
+#### Modo RAM
+
+Fecha os programas pesados, o Explorer e serviços do Windows que não fazem falta, para o PC rodar **só o jogo**, e **volta
+tudo ao desligar**. Antes de ligar, a **Prévia** mostra exatamente o que vai fechar, o que vai parar e o que fica aberto, **sem
+fazer nada**. Nunca mexe na sua live e no áudio dela, em lojas e anticheat, em driver e sensores, em acesso remoto, nem no
+Windows; você ainda pode marcar programas para **"Deixar aberto"**. Se o Explorer travar, há um botão para recarregá-lo.
+Com a IA ligada, ela revisa a lista e **sugere** programas para manter abertos (você confirma com um clique).
+
+<img src="docs/imagens/jogos-modo-ram.png" alt="Modo RAM" width="860">
+
+### Overlay (81 modelos)
+
+O overlay mostra FPS, tempos, temperaturas, uso e clock **por cima do jogo, sem injetar nada nele** (a captura usa eventos do
+Windows). Há **81 modelos**, do minimalista ao completo: painéis grandes, faixas, vidro, velocímetros, estilos
+**GeForce, Ryzen e Radeon**, terminal verde, tabelas de desempenho, analisador de tempo de quadro, linha do tempo,
+placar de FPS, "mesa de benchmark" e o **modelo Personalizado**, onde **você escolhe o que aparece**. Dá para trocar de
+modelo na hora, mudar posição e cor, ligar e desligar com uma tecla e medir o custo do próprio overlay.
+
+<img src="docs/imagens/overlays-1.png" alt="Galeria de modelos de overlay, parte 1" width="900">
+<img src="docs/imagens/overlays-2.png" alt="Galeria de modelos de overlay, parte 2" width="900">
+
+<img src="docs/imagens/jogos-overlay.png" alt="Aba Overlay" width="860">
+
+### Ferramentas
+
+| Aba | O que faz |
+|---|---|
+| **Otimização** | **Modo jogo** (ajustes do Windows que se desfazem ao desligar: plano de energia Alto desempenho, Modo de Jogo do Windows, gravação em segundo plano do Xbox, otimização para jogos em janela, aceleração do mouse), **"Fechar ao ligar"** (lista de programas sugeridos, com o quanto de memória cada um usa), **agendamento de GPU por hardware (HAGS)**, **programas que abrem com o Windows** e botão **"Liberar agora"** para a memória em espera (com análise da IA, se ligada). |
+| **Rede** | **DNS** (testa todos e usa o mais rápido, com volta garantida) e **teste de velocidade**. |
+| **Programas** | Instala e atualiza **cerca de 70 programas** pelo winget numa lista organizada (jogos e lojas, navegadores, conversa, live e vídeo, arquivos, dev, ferramentas de PC), com busca livre no winget e "atualizar todos". |
+| **Drivers** | Mostra o driver de vídeo instalado e se há versão nova disponível. |
+| **Overclock na BIOS** | Guia passo a passo, em português, para quem quer mexer na BIOS com segurança. |
+
+| | |
+|---|---|
+| <img src="docs/imagens/ferramentas-otimizacao.png" alt="Otimização e modo jogo"> | <img src="docs/imagens/ferramentas-programas.png" alt="Programas"> |
+| **Otimização**: modo jogo, "fechar ao ligar", HAGS e memória | **Programas**: instalar e atualizar pelo winget |
+| <img src="docs/imagens/ferramentas-rede.png" alt="Rede"> | <img src="docs/imagens/ferramentas-drivers.png" alt="Drivers"> |
+| **Rede**: DNS e velocidade | **Drivers** |
+
+### Relatórios
+
+Gera um **relatório em HTML** completo (hardware, resultados, histórico de jogos e análises) que abre no navegador e também
+no celular, e relatórios de jogos. Fica salvo em `Documentos\AfsBench\Relatórios\<nome>-<data>\` e a pasta abre sozinha.
+Com a IA ligada, cada jogo ganha uma análise automática dentro do relatório.
+
+### Ajustes: temas, skins e modo leve
+
+Em **Ajustes** você deixa o programa com a sua cara:
+
+- **Modo:** claro, escuro ou seguir o Windows.
+- **Ambientes de cor (12 + personalizado):** Noite azul, Grafite e cobre, Vidro, Papel e tinta, Cor por peça, Areia do deserto, Floresta, Rosa neon, Oceano profundo, Vinho e ouro, Preto puro e Ultravioleta, cada um em claro e escuro, mais o **Personalizado**, com as **suas cores**.
+- **Skins (5):** Padrão, Reto, Macio, Contorno e **Vidro** (janela translúcida, só no Windows 11).
+- **Modo leve (PC fraco):** uma chave só desliga brilho, desfoque, sombras e animações das telas e do overlay, na hora.
+- **Teclas de atalho** (gravar, ligar o overlay, zerar estatísticas), **intervalo de leitura dos sensores**, avisos de pendrive e HD externo, **componentes protegidos** nos testes e a **proteção de temperatura**.
+
+<img src="docs/imagens/temas.png" alt="Alguns dos ambientes de cor do AfsBench" width="900">
 
 ## Assistente de IA (opcional)
 
-O AfsBench funciona **100% sem IA**. Se quiser, nos **Ajustes** você liga o "Assistente de IA (experimental)" e
-cola **a sua própria chave** de um dos provedores abaixo (a chave fica salva só no seu PC, protegida pelo Windows).
-Com a IA ligada aparecem: o chat (balãozinho no canto), o "Explicar com IA" nos resultados e partidas, a análise da
-memória no Modo RAM e a análise automática dentro dos relatórios. **A IA só sugere; ela nunca muda nada sozinha**,
-e qualquer ação pede a sua confirmação.
+O AfsBench funciona **100% sem IA**. Se quiser, nos **Ajustes** você liga o **Assistente de IA (experimental)** e cola
+**a sua própria chave** de um provedor (a chave fica salva só no seu PC, protegida pelo Windows). **Sem chave, nada disso
+aparece e nada é enviado.**
+
+**O que a IA faz quando ligada:**
+
+- **Chat flutuante** (um balãozinho que você arrasta pela tela): pergunta qualquer coisa sobre o seu PC e o programa. Ela responde só o que foi perguntado, em português simples.
+- **Faz ações por você, sempre com confirmação:** trocar tema, mudar posição e cor do overlay, gravar, rodar um teste, liberar a memória, desligar o modo jogo, mexer em DNS, instalar programas de uma lista fechada e analisar a memória. Ações que mudam o PC pedem uma **segunda confirmação** ("Tem certeza mesmo?").
+- **"Explicar com IA"** nos resultados de testes, benchmarks e partidas.
+- **Análise da memória** no Modo RAM e em "Liberar agora": ela diz o que pode fechar e **sugere** o que manter aberto. Ela **nunca fecha nada sozinha**.
+- **Análise automática de cada jogo dentro do relatório**.
+- **Conhecimento embutido** sobre o programa e sobre assuntos como portes de jogos.
+
+**Provedores compatíveis e onde pegar a chave:**
 
 | Provedor | Custo | Onde pegar a chave |
 |---|---|---|
-| **Google Gemini** (recomendado) | tem plano grátis com limite | https://aistudio.google.com/apikey |
-| **Groq** | tem plano grátis com limite | https://console.groq.com/keys |
+| **Google Gemini** (recomendado) | plano grátis com limite | https://aistudio.google.com/apikey |
+| **Groq** | plano grátis com limite | https://console.groq.com/keys |
 | **NVIDIA** (build.nvidia.com) | créditos grátis para testar | https://build.nvidia.com (entre, escolha um modelo e clique em "Get API Key") |
 | **OpenRouter** | pago por uso (alguns modelos grátis) | https://openrouter.ai/keys |
 | **Ollama** | grátis, roda no seu PC, sem chave | https://ollama.com (instale e baixe um modelo) |
 
-Como colocar: **Ajustes > Geral > Assistente de IA**, escolha o provedor, cole a chave e use **Testar conexão**.
-Opcional: para achar capas de jogos de console no PC, dá para colocar uma chave grátis do SteamGridDB em
+**Como colocar:** Ajustes > Geral > Assistente de IA, escolha o provedor, cole a chave e use **Testar conexão**.
+
+> **Privacidade:** ao usar IA, os dados enviados (como o resumo de uma partida ou a lista de programas abertos) vão para o
+> provedor que **você** escolheu, sob as regras dele. Com o Ollama, tudo fica no seu PC.
+
+**Capas de console (opcional):** para achar capas de jogos de console no PC, coloque uma chave grátis do SteamGridDB em
 Jogos > Biblioteca > Pastas de jogos e capas (https://www.steamgriddb.com/profile/preferences/api).
 
-> Ao usar IA, os dados enviados (como o resumo da partida ou a lista de programas abertos) vão para o provedor que
-> **você** escolheu, sob as regras dele. Sem chave, nada é enviado.
+## Como baixar e usar
+
+1. Vá em **[Releases](https://github.com/opswesley/Afsbench/releases)** e baixe o `.zip` da versão mais nova.
+2. **Extraia a pasta inteira** (não abra o `AfsBench.exe` de dentro do zip).
+3. Abra o `AfsBench.exe`. **Não precisa instalar o .NET.** O programa pede permissão de administrador, porque os sensores e a captura de FPS exigem.
+
+Requisitos: **Windows 10 ou 11 de 64 bits**. A skin "Vidro" só funciona no Windows 11.
+
+**Temperatura do processador:** precisa do driver **PawnIO**. Se não estiver no PC, o AfsBench oferece instalar (pelo
+`winget` ou pelo site oficial, https://pawnio.eu) e só continua se você aceitar.
+
+**Aviso do Windows (SmartScreen) e antivírus:** o programa não tem assinatura digital paga, então o Windows pode mostrar
+"editor desconhecido". Alguns antivírus também estranham programas que leem sensores e capturam FPS.
+
+## Atualizações
+
+Em **Ajustes > Geral > Atualizações**, o botão **Verificar atualização** consulta a página de Releases do GitHub e, se houver
+versão nova, mostra o botão para abrir a página dela. **Nada é baixado nem instalado sozinho:** baixe a pasta nova e troque
+pela antiga. Seus dados (histórico, resultados, configurações) ficam em `%LocalAppData%\AfsBench` e em
+`Documentos\AfsBench`, então não se perdem.
 
 ## Segurança e privacidade
 
 - O AfsBench **não injeta nada dentro dos jogos**.
-- Recursos que mudam o Windows (Modo RAM, Modo jogo, DNS, drivers) **avisam antes** e **desfazem ao desligar**. Os testes de estresse colocam o PC em carga máxima; a proteção de temperatura vem ligada, e desligá-la é por sua conta e risco.
-- O programa só usa a internet para: baixar capas (loja Steam e, se você colocar a chave, SteamGridDB: só o nome do jogo é enviado), teste de velocidade (Cloudflare), instalação opcional do PawnIO, **verificar atualização (GitHub, só quando você clica)** e a IA, **se você ligar**.
-- Histórico e configurações ficam **só no seu computador**.
+- Recursos que mudam o Windows (Modo RAM, Modo jogo, DNS, drivers) **avisam antes** e **desfazem ao desligar**. Os testes de estresse colocam o PC em carga máxima: a proteção de temperatura vem ligada, e desligá-la é por sua conta e risco.
+- O programa só usa a internet para: baixar capas (loja Steam e, se você colocar a chave, SteamGridDB, enviando só o nome do jogo), teste de velocidade (Cloudflare), instalação opcional do PawnIO, **verificar atualização (GitHub, só quando você clica)** e a IA, **se você ligar**.
+- Histórico e configurações ficam **só no seu computador**. A chave de IA fica guardada criptografada pelo Windows.
 
 ## Estado atual e compatibilidade
 
-- **Windows 11:** é onde o programa é desenvolvido e usado todo dia, e onde a estabilidade é a melhor.
+- **Windows 11:** onde o programa é desenvolvido e usado todo dia, e onde a estabilidade é a melhor.
 - **Windows 10:** testado só de forma superficial (memória RAM e alguns recursos). Deve funcionar, mas pode ter detalhes.
 - **Linux e macOS:** não suportados e nunca testados. Uma versão para Linux é uma ideia para o futuro.
-- **Placa de vídeo:** os perfis de energia são só para placas **NVIDIA**. Em placa AMD ou Intel essa parte não aparece.
-- **IA:** compatível com Gemini, Groq, NVIDIA, OpenRouter e Ollama; o recurso é experimental e a qualidade da resposta depende do modelo.
-- **Bugs conhecidos / a fazer:** alguns modelos de overlay ainda precisam de ajuste, capas de jogos de console (ports) nem sempre são achadas, e faltam mais testes em PCs diferentes. Se achar algo, abra uma [Issue](https://github.com/opswesley/AfsBench/issues).
+- **Placa de vídeo:** os perfis de energia são só para placas **NVIDIA**.
+- **IA:** compatível com Gemini, Groq, NVIDIA, OpenRouter e Ollama; é experimental e a qualidade da resposta depende do modelo.
+- **A melhorar:** alguns modelos de overlay ainda precisam de ajuste, capas de jogos de console (ports) nem sempre são achadas e faltam mais testes em PCs diferentes. Se achar algo, abra uma [Issue](https://github.com/opswesley/Afsbench/issues).
 - **Idioma:** por enquanto só **português do Brasil**. Uma versão em inglês está planejada.
 
 ## Para quem quer compilar
@@ -159,7 +263,7 @@ Pasta portátil (sem precisar de .NET no PC de destino), gerada em `publish\AfsB
 
 Organização do código:
 
-- `src/AfsBench.Core`: regras e contas, sem nada do Windows.
+- `src/AfsBench.Core`: regras e contas, sem nada do Windows (análise de jogos, IA, relatórios, catálogo de FPS).
 - `src/AfsBench.Windows`: tudo que fala com o Windows (sensores, WMI, registro, DirectX, ETW).
 - `src/AfsBench.App`: as telas (Avalonia 12, C#).
 - `tests/`: testes de cada projeto.
@@ -167,21 +271,21 @@ Organização do código:
 
 ## Licença
 
-**Todos os direitos reservados.** O AfsBench é de uso **gratuito, pessoal e não comercial**. Não é permitido
-redistribuir, vender, modificar ou incluir em outro produto sem autorização por escrito. O texto completo está em
+**Todos os direitos reservados.** O AfsBench é de uso **gratuito, pessoal e não comercial**. Não é permitido redistribuir,
+vender, modificar ou incluir em outro produto sem autorização por escrito. O texto completo está em
 [LICENCA.md](LICENCA.md). O código está visível para consulta, mas **não é software livre**.
 
 Os componentes de terceiros mantêm as licenças deles, listadas em [TERCEIROS.md](TERCEIROS.md) e na pasta [licencas](licencas).
 
 ## Créditos
 
-- **Lucas ([@opswesley](https://github.com/opswesley))**: criação, ideias, direção, testes e as decisões do produto. Muitas das funções vieram do uso diário e das necessidades dele.
+- **Lucas ([@opswesley](https://github.com/opswesley))**: criação, ideias, direção, testes e as decisões do produto. Muitas funções vieram do uso diário e das necessidades dele.
 - **Claude (Anthropic)**: programação em parceria durante todo o desenvolvimento.
 - **ResetExplode** (Gustavo, licença MIT): referência e trechos adaptados, com crédito nos arquivos e em [TERCEIROS.md](TERCEIROS.md).
 - Bibliotecas: Avalonia, LibreHardwareMonitor, Vortice, TraceEvent, CommunityToolkit.Mvvm e outras, todas em [TERCEIROS.md](TERCEIROS.md).
-- **PawnIO** (namazso): driver para leitura de sensores, instalado por escolha do usuário.
+- **PawnIO** (namazso): driver de leitura de sensores, instalado por escolha do usuário.
 - Nomes de jogos, logos e capas pertencem aos seus donos e são baixados no PC de cada pessoa.
 
 ---
 
-<div align="center">Feito por <a href="https://github.com/opswesley">opswesley</a> · Parte do portfólio, junto com o <a href="https://github.com/opswesley/SupportWard">SupportWard</a></div>
+<div align="center">Feito por <a href="https://github.com/opswesley">opswesley</a> · Veja também o <a href="https://github.com/opswesley/SupportWard">SupportWard</a></div>
