@@ -108,6 +108,10 @@ public sealed class ReportScriptSyntaxTests
         var sem = ReportBuilder.Html(data);
         Assert.Contains("<link rel=\"icon\"", sem);
         Assert.Contains("data:image/svg+xml", sem);
+        // O ícone é o do AfsBench (a montanha) em azul, uma vez só, nos dois relatórios.
+        Assert.Contains("M13 44l13-15 10 10 10-17 9 22", sem);
+        Assert.Contains("stop-color='%233ed6ff'", sem);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(sem, "<link rel=\"icon\""));
         Assert.Contains("\"analisesIa\":null", sem);
 
         var com = ReportBuilder.Html(data with { AiNotes = new Dictionary<string, string> { ["larp"] = "O processador limitou." } });
