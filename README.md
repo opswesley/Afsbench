@@ -5,7 +5,7 @@
 **Monitor de hardware, testes de estresse, benchmarks, FPS e overlay para jogos, e ajustes do Windows, tudo num programa só.**
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0a8fb8)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.9.0%20(beta)-3ed6ff)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.2%20(beta)-3ed6ff)
 ![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Idioma](https://img.shields.io/badge/idioma-portugu%C3%AAs%20(BR)-green)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-uso%20pessoal%20e%20n%C3%A3o%20comercial-lightgrey)

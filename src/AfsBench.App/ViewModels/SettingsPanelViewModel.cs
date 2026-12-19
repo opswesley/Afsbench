@@ -450,9 +450,9 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     /// <summary>Lê uma página da internet (null = sem resposta). Null nos testes que não usam rede: o botão some.</summary>
     public Func<string, CancellationToken, Task<string?>>? GetText { get; init; }
     public Action<string>? OpenUrl { get; init; }
-    public Version CurrentVersion { get; init; } = new(0, 9, 0);
+    public Version CurrentVersion { get; init; } = new(0, 0, 2);
     public bool CanCheckUpdate => GetText is not null;
-    public string CurrentVersionText => "Versão instalada: " + UpdateChecker.Format(CurrentVersion);
+    public string CurrentVersionText => "Versão instalada: " + UpdateChecker.Format(CurrentVersion) + " (beta)";
     [ObservableProperty] public partial string UpdateText { get; private set; } = "";
     [ObservableProperty] public partial bool UpdateBusy { get; private set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdate))] public partial string? UpdateUrl { get; private set; }

@@ -674,7 +674,7 @@ public partial class App
                 Ai = MakeAiSettings(),
                 GetText = GetUpdateText,
                 OpenUrl = OpenUpdateUrl,
-                CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 9, 0),
+                CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 2),
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,
                 SkinPreview = AfsBench.App.Theme.SkinManager.Apply,
