@@ -237,6 +237,13 @@ public sealed partial class ExplorerShell : IRamShell
 
     private const string WinlogonKey = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
 
+    public int? ReadAutoRestart()
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(WinlogonKey)
+            ?? throw new InvalidOperationException("não achei a configuração do Winlogon");
+        return key.GetValue("AutoRestartShell") is int v ? v : null;
+    }
+
     public int? HoldAutoRestart()
     {
         using var key = Registry.LocalMachine.OpenSubKey(WinlogonKey, writable: true)

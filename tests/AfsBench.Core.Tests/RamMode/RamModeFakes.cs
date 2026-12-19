@@ -87,6 +87,8 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
     /// <summary>A regra AutoRestartShell de mentira (1 = o Windows reabre o Explorer, como vem de fábrica).</summary>
     public int? AutoRestart { get; set; } = 1;
 
+    public int? ReadAutoRestart() => AutoRestart;
+
     public int? HoldAutoRestart()
     {
         Calls.Add("hold-autorestart");

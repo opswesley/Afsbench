@@ -64,7 +64,14 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
     public string SendText => Busy ? "Pensando..." : "Enviar";
     public bool Disabled => !Enabled;
 
-    partial void OnEnabledChanged(bool value) => OnPropertyChanged(nameof(Disabled));
+    partial void OnEnabledChanged(bool value)
+    {
+        // IA desligada: os botões de cartões antigos apagam e não voltam a valer quando ela for religada.
+        if (!value)
+            foreach (var row in Messages.SelectMany(m => m.Actions))
+                row.Enabled = false;
+        OnPropertyChanged(nameof(Disabled));
+    }
 
     /// <summary>Chamado ao abrir a aba: vê se a IA continua ligada nos Ajustes.</summary>
     public void Refresh() => Enabled = ai.Enabled;
@@ -120,6 +127,8 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
 
     private void Run(AiAction a)
     {
+        if (!ai.Enabled)
+            return;
         if (a.Id == "diagnostico")
         {
             if (Enabled && !Busy)
@@ -169,6 +178,8 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
 
     private void Execute(AiAction a)
     {
+        if (!ai.Enabled)
+            return;
         var done = runAction(a);
         if (done is not null)
             Messages.Add(new ChatMessage(false, done));

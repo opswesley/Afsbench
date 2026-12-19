@@ -70,6 +70,17 @@ public class AiAnalysisDepthTests
     }
 
     [Fact]
+    public async Task IaDesligada_NaoEnviaNada()
+    {
+        var http = new SeqHttp(new AiHttpReply(200, GeminiOk));
+        var s = new AppSettings { Ai = new AiSettings(false, "gemini", "gemini-3.5-flash-lite", "k") };
+        var svc = new AiService(new AiClient(http), () => s, new NoProt());
+        var r = await svc.AnalyzeAsync(Session(), "Americas");
+        Assert.False(r.Ok);
+        Assert.Empty(http.Jsons);
+    }
+
+    [Fact]
     public void ContextoDaPartida_LevaAAnotacao_ESoJuntaOsRequisitosDeGtaQuandoDiz()
     {
         var r = Session();

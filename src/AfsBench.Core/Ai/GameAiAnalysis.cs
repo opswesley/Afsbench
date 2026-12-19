@@ -80,10 +80,14 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
 
     /// <summary>Botão "Testar conexão": uma pergunta curta e barata.</summary>
     public Task<AiReply> TestAsync(CancellationToken ct = default) =>
-        AskAsync("Responda em português, em uma frase curta.", "Diga apenas: conexão funcionando.", ct);
+        SendToProvider("Responda em português, em uma frase curta.", "Diga apenas: conexão funcionando.", ct, false);
 
     /// <param name="deep">Análise de verdade (partida, benchmark): pede mais raciocínio ao modelo. Custa alguns segundos e um pouco mais da cota, e responde melhor do que a resposta quase instantânea.</param>
-    public Task<AiReply> AskAsync(string system, string user, CancellationToken ct, bool deep = false)
+    public Task<AiReply> AskAsync(string system, string user, CancellationToken ct, bool deep = false) =>
+        // Última barreira: com a IA desligada nos Ajustes nada sai do PC, mesmo que um botão antigo ainda esteja na tela.
+        Enabled ? SendToProvider(system, user, ct, deep) : Task.FromResult(AiReply.Fail("A IA está desligada nos Ajustes."));
+
+    private Task<AiReply> SendToProvider(string system, string user, CancellationToken ct, bool deep)
     {
         var ai = load().Ai;
         var provider = ai.Provider;

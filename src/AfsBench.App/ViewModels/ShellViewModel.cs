@@ -406,12 +406,12 @@ public sealed partial class ShellViewModel : ObservableObject
                     return "Não tenho o instalador do componente neste PC.";
                 if (pawnIo.IsInstalled())
                     return "O componente dos sensores já está instalado.";
-                _ = InstallPawnIoCommand.ExecuteAsync(null);
+                _ = Safely(InstallPawnIoCommand.ExecuteAsync(null), "instalar o PawnIO");
                 return "Abri a instalação. Siga a janela do instalador. Quando terminar, feche e abra o AfsBench de novo.";
             case "analisar_memoria":
                 if (ReadMemoryHogs is null)
                     return "Não consigo ver os programas abertos neste PC.";
-                _ = AnalyzeMemoryAsync();
+                _ = Safely(AnalyzeMemoryAsync(), "analisar a memória");
                 return "Certo, estou olhando quais programas estão usando a memória agora.";
             case "tema_escuro":
                 return SetTheme?.Invoke("escuro") ?? "Não consegui mudar o tema agora.";
@@ -449,12 +449,12 @@ public sealed partial class ShellViewModel : ObservableObject
                 if (drivers?.Main is not { CanInstall: true } main)
                     return "Primeiro preciso verificar o driver. Peça para eu verificar o driver de vídeo.";
                 GoTo("Ferramentas", "Drivers");
-                _ = drivers.InstallCommand.ExecuteAsync(main);
+                _ = Safely(drivers.InstallCommand.ExecuteAsync(main), "atualizar o driver");
                 return "Estou baixando o driver oficial e abrindo o instalador. Acompanhe na tela Drivers.";
             case "abrir_suporte_placa_mae":
                 if (drivers is null)
                     return "A tela de Drivers não está disponível neste PC.";
-                _ = OpenBoardSupportAsync();
+                _ = Safely(OpenBoardSupportAsync(), "abrir o suporte da placa-mãe");
                 return "Abrindo a página de suporte da sua placa-mãe.";
             case "iniciar_teste":
                 if (Tests is null)
@@ -526,6 +526,14 @@ public sealed partial class ShellViewModel : ObservableObject
     private static string Tile(string label, TileRow t) =>
         t.Value is null ? $"{label}: sem leitura" : $"{label}: {t.Value} {t.Unit}" + (string.IsNullOrEmpty(t.Sub) ? "" : $" ({t.Sub})");
 
+    /// <summary>Ação pedida no chat que roda por trás: se der erro, a pessoa é avisada em vez de ficar sem resposta.</summary>
+    private async Task Safely(Task work, string what)
+    {
+        try { await work; }
+        catch (OperationCanceledException) { }
+        catch (Exception) { Assistant?.Post($"Não consegui {what}: deu um erro aqui. Tente de novo pela tela do programa."); }
+    }
+
     private async Task AnalyzeMemoryAsync()
     {
         IReadOnlyList<AfsBench.Core.Games.ProcessMemory> hogs;
@@ -558,7 +566,7 @@ public sealed partial class ShellViewModel : ObservableObject
         GoTo("Ferramentas", "Rede");
         if (!network.TestConnectionCommand.CanExecute(null))
             return "Já tem um teste de rede rodando. Espere ele terminar.";
-        _ = RunNetworkTestAsync();
+        _ = Safely(RunNetworkTestAsync(), "testar a rede");
         return "Certo, estou testando a conexão. Leva uns 25 segundos.";
     }
 
@@ -585,7 +593,7 @@ public sealed partial class ShellViewModel : ObservableObject
         GoTo("Ferramentas", "Rede");
         if (!network.TestAllDnsCommand.CanExecute(null))
             return "Já tem um teste de rede rodando. Espere ele terminar.";
-        _ = RunDnsTestAsync();
+        _ = Safely(RunDnsTestAsync(), "testar os DNS");
         return "Certo, estou testando todos os DNS um por um. Leva um minutinho.";
     }
 
@@ -610,7 +618,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (drivers is null)
             return "A tela de Drivers não está disponível neste PC.";
         GoTo("Ferramentas", "Drivers");
-        _ = CheckDriverAsync();
+        _ = Safely(CheckDriverAsync(), "verificar o driver de vídeo");
         return "Certo, estou vendo o driver da sua placa de vídeo.";
     }
 
@@ -658,7 +666,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (!installer.IsAvailable())
             return "Este Windows não tem o winget (o \"Instalador de Aplicativos\" da Microsoft). Instale ele pela Microsoft Store, ou baixe o " +
                 program.Name + " direto do site oficial, e me peça de novo.";
-        _ = InstallAsync(installer, program);
+        _ = Safely(InstallAsync(installer, program), "instalar o programa");
         return $"Certo, estou baixando e instalando o {program.Name}. Pode demorar alguns minutos, e o Windows pode pedir permissão. Eu aviso aqui quando terminar.";
     }
 

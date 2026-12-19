@@ -55,6 +55,9 @@ public interface IRamShell
     /// </summary>
     int? HoldAutoRestart();
 
+    /// <summary>Lê o valor atual da regra, sem mudar nada (para anotar antes de mexer).</summary>
+    int? ReadAutoRestart();
+
     /// <summary>Devolve a regra AutoRestartShell ao valor anotado (null = apaga o valor, como era).</summary>
     void RestoreAutoRestart(int? previous);
 
@@ -252,11 +255,13 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
             if (shell.IsExplorerRunning())
             {
                 // Enquanto o modo está ligado o Windows não pode reabrir o Explorer sozinho (no PC do Lucas, em 02/12,
-                // ele voltava na hora). O valor de antes vai para o registro antes de mudar.
-                journal.AutoRestartShell = shell.HoldAutoRestart();
+                // ele voltava na hora). O valor de antes é anotado em disco ANTES de mudar: se faltar energia no meio,
+                // a próxima abertura do AfsBench sabe o que devolver.
+                journal.AutoRestartShell = shell.ReadAutoRestart();
                 journal.AutoRestartHeld = true;
                 journal.ClosedExplorer = true;
                 store.Save(journal);
+                shell.HoldAutoRestart();
                 if (shell.ExitExplorer(ExplorerWait, closeAll: true))
                     done.Add("Explorer fechado (barra de tarefas e área de trabalho)");
                 else

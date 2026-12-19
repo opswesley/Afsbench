@@ -17,8 +17,9 @@
   7. Lista de aplicativos em segundo plano podia falhar inteira se um programa fechasse durante a leitura.
   8. Uma falha em quem escuta teclas podia derrubar o programa pela janela nativa.
   9. Bônus: os prints e dados de exemplo dos testes agora usam o Ryzen 7 5700X.
+- **Corrigido na segunda rodada:** com a IA desligada nada é enviado e os cartões antigos do chat apagam; as ações do chat que falham agora avisam a pessoa; o valor original do reinício automático do Explorer é anotado em disco antes de ser mudado.
 - **Testes novos:** `QaRegressionTests` (ids das ações da IA, confirmação das ações que mudam o PC, argumento extra, FPS em 3 milhões de quadros) e `UpdateCheckerTests` (botão de atualização).
-- **Prioridade do que sobra:** (1) a IA continuar ativa depois de desligada (cartões antigos do chat e botões "Explicar com IA"), (2) tarefas disparadas sem tratamento de erro no assistente (falham em silêncio), (3) recuperação do valor original de `AutoRestartShell` após queda de energia, (4) pasta de instaladores protegidos e outras limpezas de baixa gravidade.
+- **O que sobra:** a chave do SteamGridDB em texto puro, a pasta protegida dos instaladores e várias limpezas de gravidade baixa. As linhas das tabelas abaixo mostram o estado na época da auditoria; o que já foi corrigido está listado neste resumo.
 
 ---
 
