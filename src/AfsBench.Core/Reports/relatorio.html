@@ -772,7 +772,7 @@ function renderTestes(){
     return;
   }
   const quente = st.filter(t=>testInfo(t).h[0]==='warn').length;
-  const big = aguentou ? ['good',IC.shield(44),'Sim, o PC aguentou.',`Nenhum dos ${st.length} testes passou do limite de temperatura e não houve nenhum erro de hardware.`]
+  const big = aguentou ? ['good',IC.shield(44),'Sim, o PC aguentou.',(st.length===1?'O teste não passou do limite de temperatura e não houve nenhum erro de hardware.':`Nenhum dos ${st.length} testes passou do limite de temperatura e não houve nenhum erro de hardware.`)]
                        : ['bad',IC.alert(44),motivoTitulo,`${passou} ${plural(passou,'teste passou','testes passaram')} do limite de temperatura${erros?` e houve ${erros} ${plural(erros,'erro','erros')} de hardware`:''}${abort&&!passou&&!erros?` e ${abort} ${plural(abort,'teste foi interrompido','testes foram interrompidos')}`:''}.`.replace(/^0 testes passaram do limite de temperatura e houve /,'Nenhum teste passou do limite de temperatura, mas houve ').replace(/^0 testes passaram do limite de temperatura e /,'Nenhum teste passou do limite de temperatura, mas ')];
   $('p-testes').innerHTML = `
     <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">O PC aguentou?</h1><p class="sec-sub">Num teste de estresse o AfsBench força uma peça ao máximo por alguns minutos e vigia a temperatura ${q('Toda peça tem uma temperatura máxima segura, definida pelo fabricante. Esquentar abaixo dela é normal.')}.</p></div></div>
