@@ -44,6 +44,17 @@ public sealed class GamesViewTests
     private static readonly GameInfo Gta = new("gta5.exe", "Americas | larp 857 fps 1.2 ms/frame 1 draws/frame", 1920, 1080, 75);
 
     /// <summary>Capa de mentira (um degradê) no tamanho de uma capa pequena.</summary>
+    /// <summary>Para as imagens do README: com AFSBENCH_REALCOVERS=1 usa as capas de verdade do cache local do AfsBench.</summary>
+    private static Avalonia.Media.Imaging.Bitmap? RealCover(string exe)
+    {
+        if (Environment.GetEnvironmentVariable("AFSBENCH_REALCOVERS") != "1") return null;
+        var e = exe.ToLowerInvariant();
+        var arquivo = e.Contains("cs2") ? "counter-strike-2" : e.Contains("fortnite") ? "fortnite" : null;
+        if (arquivo is null) return null;
+        var caminho = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AfsBench", "capas", arquivo + ".jpg");
+        return File.Exists(caminho) ? new Avalonia.Media.Imaging.Bitmap(caminho) : null;
+    }
+
     private static Avalonia.Media.Imaging.WriteableBitmap Capa(Color cor)
     {
         var bmp = new Avalonia.Media.Imaging.WriteableBitmap(new PixelSize(60, 80), new Vector(96, 96), Avalonia.Platform.PixelFormat.Bgra8888, Avalonia.Platform.AlphaFormat.Opaque);
@@ -79,7 +90,7 @@ public sealed class GamesViewTests
         {
             var (jogo, mn, md, mx, lo, min, gargalo) = partidas[i];
             var ini = agora.AddDays(-i - 1);
-            store.Save(new GameSessionRecord("s" + i, jogo, "RTX 5060", "Xeon E5-2667 v4", ini, ini.AddMinutes(min),
+            store.Save(new GameSessionRecord("s" + i, jogo, "RTX 5060", "Ryzen 7 5700X", ini, ini.AddMinutes(min),
                 new FpsSummary(mn, md, mx, lo, lo - 10, TimeSpan.FromMinutes(min)), [], gargalo));
         }
         var notas = new[] { "Baixo, sem MSAA", "Alto, MSAA 4x", null, "Épico, DLSS Qualidade", "Muito alto" };
@@ -87,7 +98,7 @@ public sealed class GamesViewTests
         for (var i = 0; i < 5; i++)
         {
             var ini = agora.AddHours(-30 * (i + 1));
-            store.Save(new CaptureRecord("g" + i, jogos[i], notas[i], "RTX 5060", "Xeon E5-2667 v4", ini, ini.AddSeconds(60),
+            store.Save(new CaptureRecord("g" + i, jogos[i], notas[i], "RTX 5060", "Ryzen 7 5700X", ini, ini.AddSeconds(60),
                 new FpsSummary(60 + i * 20, 100 + i * 45, 140 + i * 70, 70 + i * 18, 60, TimeSpan.FromMinutes(1))));
         }
     }
@@ -99,7 +110,7 @@ public sealed class GamesViewTests
         var tracker = new GameTracker(new Frames(), new NoWindows(), store, settings.Load, () => (null, null), new FakeTimeProvider());
         var vm = new GamesViewModel(tracker, store, settings, a => a()) { RamMode = RamModeViewTests.Vm(temp, settings) };
         GravarHistorico(store);
-        vm.FindArt = g => g.ExeName == "gta5.exe" ? null : new GameArtImage(Capa(g.ExeName == "cs2.exe" ? Color.Parse("#c07a2a") : Color.Parse("#2a5bd0")), true);
+        vm.FindArt = g => RealCover(g.ExeName) is { } real ? new GameArtImage(real, true) : g.ExeName == "gta5.exe" ? null : new GameArtImage(Capa(g.ExeName == "cs2.exe" ? Color.Parse("#c07a2a") : Color.Parse("#2a5bd0")), true);
         vm.Start();
         vm.Tab = "agora";
         vm.Apply(new LiveGameState(Cs2, 287, 3.5, Resumo, null, null)
@@ -107,7 +118,7 @@ public sealed class GamesViewTests
             Warning = new BottleneckVerdict(Bottleneck.Cpu, "LIMITADO PELA CPU", "UMA THREAD NO MÁXIMO"),
         });
         for (var i = 0; i < 8; i++)
-            vm.OnCaptureSaved(new CaptureRecord("c" + i, Cs2, null, "RTX 5060", "Xeon E5-2667 v4", DateTimeOffset.Now.AddHours(-i - 1), DateTimeOffset.Now.AddHours(-i - 1).AddSeconds(60), Resumo));
+            vm.OnCaptureSaved(new CaptureRecord("c" + i, Cs2, null, "RTX 5060", "Ryzen 7 5700X", DateTimeOffset.Now.AddHours(-i - 1), DateTimeOffset.Now.AddHours(-i - 1).AddSeconds(60), Resumo));
         var sorte = new Random(3);
         for (var i = 0; i < GamesViewModel.LastMinutePoints; i++)
             vm.FpsSpark.Push(260 + sorte.Next(-40, 90));

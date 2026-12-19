@@ -133,19 +133,21 @@ public sealed class DnsSwitcher
     /// <summary>Deixa uma conexão como na anotação; null ou o erro.</summary>
     private string? Restore(DnsBackup b)
     {
+        // O arquivo de backup é editável: só endereços IP válidos chegam ao netsh.
+        var s4 = b.Servers.Where(s => Ipv4(s) is not null).ToList();
         string? error;
-        if (b.Automatic || b.Servers.Count == 0)
+        if (b.Automatic || s4.Count == 0)
             error = Netsh($"interface ipv4 set dnsservers name={b.Index} source=dhcp");
         else
         {
-            error = Netsh($"interface ipv4 set dnsservers name={b.Index} source=static address={b.Servers[0]} register=primary validate=no");
-            for (var i = 1; error is null && i < b.Servers.Count; i++)
-                error = Netsh($"interface ipv4 add dnsservers name={b.Index} address={b.Servers[i]} index={i + 1} validate=no");
+            error = Netsh($"interface ipv4 set dnsservers name={b.Index} source=static address={s4[0]} register=primary validate=no");
+            for (var i = 1; error is null && i < s4.Count; i++)
+                error = Netsh($"interface ipv4 add dnsservers name={b.Index} address={s4[i]} index={i + 1} validate=no");
         }
         if (b.Index6 > 0)
         {
             string? error6;
-            var s6 = b.Servers6 ?? [];
+            var s6 = (b.Servers6 ?? []).Where(s => Ipv6(s) is not null).ToList();
             if (b.Automatic6 || s6.Count == 0)
                 error6 = Netsh($"interface ipv6 set dnsservers name={b.Index6} source=dhcp");
             else

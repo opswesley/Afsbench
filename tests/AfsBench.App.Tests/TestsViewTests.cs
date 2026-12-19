@@ -34,7 +34,7 @@ internal sealed class FakeGpuLoad : IGpuLoad
 
 /// <summary>
 /// Testes > Ao vivo dentro do programa (ShellView), com o teste "Padrão: PC inteiro" rodando no minuto 6 de 14 no PC
-/// do Lucas (Xeon E5-2667 v4 e RTX 5060). As cargas são falsas: nada é estressado de verdade.
+/// do Lucas (Ryzen 7 5700X e RTX 5060). As cargas são falsas: nada é estressado de verdade.
 /// </summary>
 [Collection("Headless")]
 public sealed class TestsViewTests

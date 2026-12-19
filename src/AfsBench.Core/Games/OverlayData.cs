@@ -28,7 +28,7 @@ public static partial class OverlayDataBuilder
     }
 
     /// <summary>Números do mockup aprovado, para a prévia.</summary>
-    public static OverlayData Sample { get; } = new("RTX 5060", "XEON E5-2667 V4", 142, 7.0,
+    public static OverlayData Sample { get; } = new("RTX 5060", "RYZEN 7 5700X", 142, 7.0,
         new FpsSummary(97, 131, 168, 88, 70, TimeSpan.FromSeconds(42)), null,
         74, 98, 145, 2580, 1450, null, 58, 41, 3.6, 9.8, 5.1, 61, new GameInfo("jogo", "Jogo de exemplo", 1920, 1080, 144),
         new BottleneckVerdict(Bottleneck.Gpu, "LIMITADO PELA GPU", "A PLACA ESTÁ NO MÁXIMO"),

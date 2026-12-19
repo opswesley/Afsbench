@@ -19,7 +19,7 @@ internal sealed class FakeBenchEngine(Func<double> score) : IBenchmarkEngine
     public void Dispose() { }
 }
 
-/// <summary>O histórico de benchmarks do PC do Lucas (Xeon E5-2667 v4, RTX 5060, 24 GB DDR4 a 2400, SSD Gigabyte em C:).</summary>
+/// <summary>O histórico de benchmarks do PC do Lucas (Ryzen 7 5700X, RTX 5060, 24 GB DDR4 a 2400, SSD Gigabyte em C:).</summary>
 internal static class BenchSamples
 {
     internal static readonly DateTimeOffset T0 = new(2026, 11, 1, 21, 0, 0, TimeSpan.FromHours(-3));
@@ -71,7 +71,7 @@ internal static class BenchSamples
 
     internal static HardwareInventory Inventory() => MemoryViewModelTests.Inv() with
     {
-        Cpus = [new CpuInfo("Intel(R) Xeon(R) CPU E5-2667 v4 @ 3.20GHz", "GenuineIntel", 8, 16, 3200, 3600, 2048, 25600, "SOCKET 0", ["AVX2"])],
+        Cpus = [new CpuInfo("AMD Ryzen 7 5700X 8-Core Processor", "AuthenticAMD", 8, 16, 3200, 3600, 2048, 25600, "SOCKET 0", ["AVX2"])],
         Disks =
         [
             new DiskInfo("GIGABYTE GP-GSTFS31480GNTD", null, 480_103_981_056, "SSD", "SATA", "Saudável", 34, 9120, null),
@@ -246,8 +246,8 @@ public sealed class BenchmarksViewModelTests : IDisposable
         BenchSamples.Seed(store);
         var vm = Vm();
         vm.RefreshParts();
-        Assert.Equal("Xeon E5-2667 v4", vm.Parts[0].Model.Replace("Intel ", ""));
-        Assert.Equal(["8 núcleos, 16 threads", "3,2 GHz (até 3,6 GHz)", "LGA 2011-3", "87 °C", "2.558 pontos"], vm.Parts[0].Spec.Select(s => s.Value));
+        Assert.Equal("Ryzen 7 5700X", vm.Parts[0].Model.Replace("Intel ", ""));
+        Assert.Equal(["8 núcleos, 16 threads", "3,2 GHz (até 3,6 GHz)", "AM4", "87 °C", "2.558 pontos"], vm.Parts[0].Spec.Select(s => s.Value));
         Assert.Equal("24 GB DDR4 a 2400", vm.Parts[1].Model);
         Assert.Equal(["3 de 8 GB (B1, C1, D1)", "2400 MT/s (aceitam 2667 e 3200)", "A1", "41,2 GB/s"], vm.Parts[1].Spec.Select(s => s.Value));
         Assert.Equal("RTX 5060, 8 GB", vm.Parts[2].Model);

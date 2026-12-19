@@ -8,11 +8,9 @@ public sealed class WingetInstaller : IProgramInstaller
     // 0x8A150061: o winget avisa que o programa já está instalado.
     private const int AlreadyInstalledCode = unchecked((int)0x8A150061);
 
-    private static string? Exe()
-    {
-        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WindowsApps", "winget.exe");
-        return File.Exists(path) ? path : null;
-    }
+    // Só o winget da pasta protegida do Windows (o atalho em %LocalAppData% qualquer programa comum pode trocar,
+    // e este instalador roda como administrador).
+    private static string? Exe() => AfsBench.Windows.Apps.WingetLocator.Located;
 
     public bool IsAvailable() => Exe() is not null;
 

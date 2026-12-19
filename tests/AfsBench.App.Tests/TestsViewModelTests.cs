@@ -128,10 +128,10 @@ public sealed class TestsViewModelTests : IDisposable
         Assert.Contains(vm.Result.Rows, r => r.Name == "Temperatura do processador");
     }
 
-    private static SensorReading Cpu(SensorKind kind, string name, double? v, string unit) => new($"/intelcpu/0/{kind}/{name}", "/intelcpu/0", "Intel Xeon E5-2667 v4", "CPU", kind, name, v, unit);
+    private static SensorReading Cpu(SensorKind kind, string name, double? v, string unit) => new($"/intelcpu/0/{kind}/{name}", "/intelcpu/0", "Ryzen 7 5700X", "CPU", kind, name, v, unit);
     private static SensorReading Gpu(SensorKind kind, string name, double? v, string unit) => new($"/gpu-nvidia/0/{kind}/{name}", "/gpu-nvidia/0", "NVIDIA GeForce RTX 5060", "GPU", kind, name, v, unit);
 
-    /// <summary>Uma leitura do PC do Lucas (Xeon E5-2667 v4 e RTX 5060) no meio do teste "Padrão: PC inteiro".</summary>
+    /// <summary>Uma leitura do PC do Lucas (Ryzen 7 5700X e RTX 5060) no meio do teste "Padrão: PC inteiro".</summary>
     internal static SensorSnapshot Leitura(DateTimeOffset at, double cpuT, double gpuT, double cpuU = 100, double gpuU = 99,
         double cpuW = 112, double gpuW = 138, double cpuMhz = 3180, double gpuMhz = 2805) => new(at,
     [

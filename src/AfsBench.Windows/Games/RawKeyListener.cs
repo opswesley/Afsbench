@@ -71,7 +71,11 @@ public sealed unsafe partial class RawKeyListener : IDisposable
                 if (input.Message is WmKeyDown or WmSysKeyDown)
                 {
                     if (filter.Down(vk, (input.Flags & RiKeyE0) != 0, Environment.TickCount64))
-                        KeyDown?.Invoke(vk);
+                    {
+                        // Erro de quem ouve a tecla não pode atravessar a janela nativa e derrubar o programa.
+                        try { KeyDown?.Invoke(vk); }
+                        catch (Exception) { }
+                    }
                 }
                 else if (input.Message is WmKeyUp or WmSysKeyUp)
                 {

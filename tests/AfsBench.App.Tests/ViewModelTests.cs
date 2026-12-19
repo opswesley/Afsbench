@@ -501,7 +501,7 @@ public class SensorsViewModelTests
     [Fact]
     public void Sensors_GroupsByComponent()
     {
-        vm.Apply(Samples.Snapshot(Samples.Reading("a", 1), Samples.Reading("x", 1, component: "Intel Xeon E5-2667 v4")));
+        vm.Apply(Samples.Snapshot(Samples.Reading("a", 1), Samples.Reading("x", 1, component: "Ryzen 7 5700X")));
         Assert.Equal(2, vm.Groups.Count);
     }
 
@@ -567,16 +567,16 @@ public class SensorsViewModelTests
     public void Pecas_CadaTipoNoSeuCartaoEAsLeiturasPorTipo()
     {
         vm.Apply(Samples.Snapshot(
-            new SensorReading("c/t", "/cpu", "Intel Xeon E5-2667 v4", "CPU", SensorKind.Temperature, "CPU Package", 46, "°C"),
-            new SensorReading("c/c", "/cpu", "Intel Xeon E5-2667 v4", "CPU", SensorKind.Clock, "CPU Core #1", 3400, "MHz"),
-            new SensorReading("c/l", "/cpu", "Intel Xeon E5-2667 v4", "CPU", SensorKind.Load, "CPU Total", 7, "%"),
+            new SensorReading("c/t", "/cpu", "Ryzen 7 5700X", "CPU", SensorKind.Temperature, "CPU Package", 46, "°C"),
+            new SensorReading("c/c", "/cpu", "Ryzen 7 5700X", "CPU", SensorKind.Clock, "CPU Core #1", 3400, "MHz"),
+            new SensorReading("c/l", "/cpu", "Ryzen 7 5700X", "CPU", SensorKind.Load, "CPU Total", 7, "%"),
             new SensorReading("d0/t", "/hdd/0", "SSD Gigabyte", "Disco", SensorKind.Temperature, "Temperature", 38, "°C"),
             new SensorReading("d1/t", "/hdd/1", "ST2000DM008", "Disco", SensorKind.Temperature, "Temperature", 34, "°C"),
             new SensorReading("n/d", "/nic", "Ethernet", "Rede", SensorKind.Throughput, "Download Speed", 150_000, "B/s"),
             new SensorReading("m/f", "/mb", "X99-H9S", "Placa-mãe", SensorKind.Fan, "Fan #1", 1120, "RPM")));
 
         Assert.Equal(["Temperaturas", "Clocks", "Uso"], vm.Cpu.Sections.Select(s => s.Title));
-        Assert.Equal("Intel Xeon E5-2667 v4", vm.Cpu.Model);
+        Assert.Equal("Ryzen 7 5700X", vm.Cpu.Model);
         Assert.Equal("Pacote", vm.Cpu.Sections[0].Rows[0].DisplayName); // o nome do LHM em português
         Assert.Equal("CPU Package", vm.Cpu.Sections[0].Rows[0].Name);
         Assert.Equal("46", vm.Cpu.Sections[0].Rows[0].ValueNumber);

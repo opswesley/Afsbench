@@ -50,7 +50,7 @@ internal static class Samples
         new DateTimeOffset(2026, 11, 13, 12, 0, 0, TimeSpan.Zero),
         new OsInfo("Microsoft Windows 11 Pro", "10.0.26200", "26200", "64 bits"),
         new MotherboardInfo("INTEL", "X99-H9S", "American Megatrends Inc.", "5.11", new DateOnly(2024, 11, 26)),
-        [new CpuInfo("Intel(R) Xeon(R) CPU E5-2667 v4 @ 3.20GHz", "GenuineIntel", 8, 16, 3201, null, 2048, 25600, "SOCKET 0", ["SSE4.2", "AVX", "AVX2", "FMA"])],
+        [new CpuInfo("AMD Ryzen 7 5700X 8-Core Processor", "AuthenticAMD", 8, 16, 3201, null, 2048, 25600, "SOCKET 0", ["SSE4.2", "AVX", "AVX2", "FMA"])],
         [new MemoryModule("DIMM_B1", 8L << 30, "DDR4", 2400, 2400, null, "TEAMGROUP-UD4-3200", "01A2DFB2")],
         [new DiskInfo("GIGABYTE GP-GSTFS31480GNTD", "SN224408910509", 480_103_981_056, "SSD", "SATA", "Saudável", null, null, null)],
         [new GpuInfo("NVIDIA GeForce RTX 5060", "PCI-VEN_10DE-DEV_2D05", 8L << 30, "32.0.16.1088", new DateOnly(2026, 7, 22))],

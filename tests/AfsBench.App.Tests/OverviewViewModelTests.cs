@@ -13,7 +13,7 @@ internal static class HomeSamples
     public static HardwareInventory Desktop() => new(Now,
         new OsInfo("Microsoft Windows 11 Pro", "10.0.26200", "26200", "64 bits"),
         new MotherboardInfo("INTEL", "X99-H9S", "American Megatrends Inc.", "5.11", new DateOnly(2024, 11, 26)),
-        [new CpuInfo("Intel(R) Xeon(R) CPU E5-2667 v4 @ 3.20GHz", "GenuineIntel", 8, 16, 3201, null, 2048, 25600, "SOCKET 0", [])],
+        [new CpuInfo("AMD Ryzen 7 5700X 8-Core Processor", "AuthenticAMD", 8, 16, 3201, null, 2048, 25600, "SOCKET 0", [])],
         [
             new MemoryModule("DIMM_B1", 8L << 30, "DDR4", 3200, 2400, null, "TEAMGROUP-UD4-3200", null),
             new MemoryModule("DIMM_C1", 8L << 30, "DDR4", 2667, 2400, null, "RM-D4-2667", null),
@@ -111,9 +111,9 @@ public class OverviewViewModelTests
         Assert.Contains("no A1, vira quad channel", vm.ChannelHint.Text);
 
         Assert.Equal("x8", vm.BoardSpec.GpuWidth);
-        Assert.Equal("chipset Intel X99", vm.BoardTag);
+        Assert.Equal("chipset AMD X99", vm.BoardTag);
         Assert.Contains(vm.BoardFacts, f => f == new FactRow("Placa de vídeo", "RTX 5060, PCIe x8 de x16"));
-        Assert.Contains(vm.BoardFacts, f => f == new FactRow("Soquete", "LGA 2011-3"));
+        Assert.Contains(vm.BoardFacts, f => f == new FactRow("Soquete", "AM4"));
 
         Assert.Equal(["2 em uso", "3 em uso", "1 Gbps"], vm.Connected.Select(c => c.Value));
         Assert.Equal([true, true, false, false], vm.Connected[0].Pips);

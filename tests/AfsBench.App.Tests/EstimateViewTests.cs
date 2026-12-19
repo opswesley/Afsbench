@@ -24,7 +24,7 @@ public sealed class EstimateViewTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 11, 21, 20, 0, 0, TimeSpan.Zero);
 
-    // O PC do Lucas: Xeon E5-2667 v4, RTX 5060 8 GB e o AOC 24G2 a 60 de 75 Hz (DisplayPort).
+    // O PC do Lucas: Ryzen 7 5700X, RTX 5060 8 GB e o AOC 24G2 a 60 de 75 Hz (DisplayPort).
     private static HardwareInventory Inv() => BenchSamples.Inventory() with
     {
         Gpus = [new GpuInfo("NVIDIA GeForce RTX 5060", null, 8L << 30, "32.0.15.8157", null)],

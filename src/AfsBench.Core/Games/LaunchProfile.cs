@@ -69,7 +69,7 @@ public sealed partial record LaunchProfile
         return s.Length <= MaxExtra && ExtraChars().IsMatch(s) ? s : null;
     }
 
-    [GeneratedRegex(@"^[A-Za-z0-9 +\-_=.:,/]*$")]
+    [GeneratedRegex(@"^[A-Za-z0-9 +\-_=.:,/]*\z")]
     private static partial Regex ExtraChars();
 }
 

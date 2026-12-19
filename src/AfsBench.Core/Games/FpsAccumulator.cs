@@ -175,7 +175,7 @@ public sealed class FpsAccumulator(TimeSpan ignoreFirst)
         }
         if (keptSeconds == 0 || frames == 0)
             return null;
-        return new FpsSummary(min, frames * 1000 / totalMs, max, LowFps(frames, 0.01), LowFps(frames, 0.001),
+        return new FpsSummary(min, frames * 1000.0 / totalMs, max, LowFps(frames, 0.01), LowFps(frames, 0.001),
             TimeSpan.FromMilliseconds(elapsedMs) - TimeSpan.FromSeconds(complete - keptSeconds), TimeSpan.FromSeconds(complete - keptSeconds));
     }
 

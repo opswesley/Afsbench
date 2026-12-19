@@ -18,7 +18,7 @@ public sealed class SensorsViewTests
     // [tipo, dispositivo, nome do dispositivo, leitura, tipo da leitura, unidade, agora, mín., máx.]
     private sealed record L(string Type, string Dev, string DevName, string Name, SensorKind Kind, string Unit, double? Now, double? Min, double? Max);
 
-    private const string Cpu = "Intel Xeon E5-2667 v4", Gpu = "NVIDIA GeForce RTX 5060", Mb = "X99-H9S";
+    private const string Cpu = "Ryzen 7 5700X", Gpu = "NVIDIA GeForce RTX 5060", Mb = "X99-H9S";
 
     // Os nomes que o LibreHardwareMonitor 0.9.6 entrega de verdade; a tela traduz (SensorNames.Pt).
     private static IEnumerable<L> PcDoLucas()

@@ -33,7 +33,7 @@ public sealed class BackgroundApps : IBackgroundApps
                 var path = procs.Select(SafePath).FirstOrDefault(p => p is not null);
                 if (path is null || path.StartsWith(windows, StringComparison.OrdinalIgnoreCase))
                     continue;
-                var window = procs.FirstOrDefault(p => p.MainWindowHandle != 0);
+                var window = procs.FirstOrDefault(p => { try { return p.MainWindowHandle != 0; } catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { return false; } });
                 var suggested = BackgroundAppRules.Suggested.TryGetValue(name, out var why);
                 if (window is null && !suggested)
                     continue;

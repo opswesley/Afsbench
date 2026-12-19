@@ -8,7 +8,7 @@ using AfsBench.Core.Storage;
 namespace AfsBench.App.Tests;
 
 /// <summary>
-/// Antes e depois de subir a memória do PC do Lucas de 2400 para 2667 (Xeon E5-2667 v4, RTX 5060 8 GB, 24 GB DDR4,
+/// Antes e depois de subir a memória do PC do Lucas de 2400 para 2667 (Ryzen 7 5700X, RTX 5060 8 GB, 24 GB DDR4,
 /// SSD Gigabyte em C:), com os 9 benchmarks e 3 jogos.
 /// </summary>
 internal static class ResultSamples
@@ -164,7 +164,7 @@ public sealed class CompareViewModelTests : IDisposable
         Assert.Equal([false, true, false, false], vm.RightSide!.Parts.Select(p => p.Changed));
         Assert.Equal("24 GB DDR4 2400", vm.LeftSide.Parts[1].Value);
         Assert.Equal("24 GB DDR4 2667", vm.RightSide.Parts[1].Value);
-        Assert.Equal("Xeon E5-2667 v4", vm.RightSide.Parts[0].Value);
+        Assert.Equal("Ryzen 7 5700X", vm.RightSide.Parts[0].Value);
         Assert.Equal("RTX 5060 8 GB", vm.RightSide.Parts[2].Value);
         Assert.Equal("SSD Gigabyte 480 GB +2", vm.RightSide.Parts[3].Value);
     }

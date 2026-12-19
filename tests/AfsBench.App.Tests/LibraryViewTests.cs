@@ -74,6 +74,9 @@ public sealed class LibraryViewTests
         var Jogos = LibraryViewTests.Jogos.ToList();
         // Só entram jogos com capa real (nada de capa inventada na imagem de divulgação).
         if (reais) Jogos = Jogos.Where(j => CapaReal(j.Nome) is not null).ToList();
+        // Logo do GTA VI (PNG transparente, fora do repositório): AFSBENCH_GTA6LOGO aponta o arquivo.
+        var logoGta6 = Environment.GetEnvironmentVariable("AFSBENCH_GTA6LOGO");
+        if (reais && logoGta6 is not null && File.Exists(logoGta6)) Jogos.Insert(0, ("Grand Theft Auto VI", "Epic Games", null, false, false));
         var jogos = Jogos.Select(j => new LibraryGame(@"C:\Jogos\" + j.Nome, j.Nome, j.Loja, j.Manual ? @"C:\Jogos\" + j.Nome + @"\x.exe" : "steam://rungameid/" + j.Nome.Length, j.Manual)).ToList();
         foreach (var (g, j) in jogos.Zip(Jogos).Where(t => t.Second.Perfil))
             perfis[LaunchProfile.KeyOf(g)] = new LaunchProfile { Priority = "high", HighPerfPlan = true, WinMode = "full", Res = "1920x1080", Hz = 75, Extra = "-novid -high", Helpers = [new HelperProgram(@"C:\Discord\Discord.exe")] };
@@ -94,7 +97,8 @@ public sealed class LibraryViewTests
             LoadGridKey = () => "", SaveGridKey = _ => { },
             DetectStyle = g => g.Name == "Counter-Strike 2" ? "source" : "generic",
             // Valorant, Minecraft e Hollow Knight ficam com o ícone do jogo; os outros com capa.
-            LoadArt = g => reais && CapaReal(g.Name) is { } real ? new GameArtImage(real, true) : g.Name switch
+            LoadArt = g => reais && g.Name == "Grand Theft Auto VI" && logoGta6 is not null ? new GameArtImage(new Avalonia.Media.Imaging.Bitmap(logoGta6), false, new Rgb(214, 62, 160), true)
+                : reais && CapaReal(g.Name) is { } real ? new GameArtImage(real, true) : g.Name switch
             {
                 "Valorant" => new GameArtImage(Capa(Color.Parse("#ff4655")), false),
                 "Minecraft" => new GameArtImage(Capa(Color.Parse("#3fae4a")), true, new Rgb(63, 174, 74), true), // PNG transparente (logo)

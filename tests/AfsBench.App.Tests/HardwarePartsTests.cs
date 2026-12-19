@@ -69,7 +69,7 @@ public sealed class HardwarePartsTests : IDisposable
         await Ready(vm);
 
         Assert.Equal(["ram.speed", "gpu.pcie", "monitor.hz:AOC 24G2", "disk.free:D"], vm.HotKeys);
-        Assert.Equal("Intel Xeon E5-2667 v4", vm.CpuCard.Model);
+        Assert.Equal("AMD Ryzen 7 5700X", vm.CpuCard.Model);
         Assert.Equal(["Básico", "Velocidade", "Recursos"], vm.CpuCard.Sections.Select(s => s.Title));
 
         // Memória: B1 sozinho e C1 com D1 juntos, as velocidades em laranja.
@@ -91,7 +91,7 @@ public sealed class HardwarePartsTests : IDisposable
         Assert.True(c.HasBar);
         Assert.False(c.Full);
         Assert.Contains(new PartRow("Ligação", "cabo, 1 Gbps"), vm.NetCard.Sections[0].Rows);
-        Assert.Contains(new PartRow("Chipset", "Intel X99"), vm.BoardCard.Sections[0].Rows);
+        Assert.Contains(new PartRow("Chipset", "AMD X99"), vm.BoardCard.Sections[0].Rows);
     }
 
     [Fact]

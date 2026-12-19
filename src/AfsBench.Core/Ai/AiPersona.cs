@@ -93,7 +93,7 @@ public static partial class AiActions
     /// <summary>Texto para o pedido: o que a IA pode sugerir.</summary>
     public static string Catalog => string.Join("\n", All.Select(a => $"- {a.Id}: {a.Label} ({a.Help})"));
 
-    [GeneratedRegex(@"\[\[\s*acao\s*:\s*([a-z_]+)\s*\]\]", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\[\[\s*acao\s*:\s*([a-z0-9_]+)\s*\]\]", RegexOptions.IgnoreCase)]
     private static partial Regex Tag();
 
     /// <summary>Tira as marcas do texto e devolve só as ações da lista (sem repetir, no máximo <see cref="MaxPerAnswer"/>).</summary>

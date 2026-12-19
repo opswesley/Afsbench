@@ -22,18 +22,19 @@
 ## Sumário
 
 1. [O que é](#o-que-é)
-2. [Destaques](#destaques)
-3. [Tour pelas telas](#tour-pelas-telas)
+2. [A história do projeto](#a-história-do-projeto)
+3. [Destaques](#destaques)
+4. [Tour pelas telas](#tour-pelas-telas)
    - [Início](#início) · [Hardware](#hardware) · [Testes](#testes) · [Benchmarks](#benchmarks)
    - [Jogos](#jogos) · [Overlay](#overlay-81-modelos) · [Ferramentas](#ferramentas) · [Relatórios](#relatórios)
    - [Ajustes: temas, skins e modo leve](#ajustes-temas-skins-e-modo-leve)
-4. [Assistente de IA (opcional)](#assistente-de-ia-opcional)
-5. [Como baixar e usar](#como-baixar-e-usar)
-6. [Atualizações](#atualizações)
-7. [Segurança e privacidade](#segurança-e-privacidade)
-8. [Estado atual e compatibilidade](#estado-atual-e-compatibilidade)
-9. [Para quem quer compilar](#para-quem-quer-compilar)
-10. [Licença](#licença) · [Créditos](#créditos)
+5. [Assistente de IA (opcional)](#assistente-de-ia-opcional)
+6. [Como baixar e usar](#como-baixar-e-usar)
+7. [Atualizações](#atualizações)
+8. [Segurança e privacidade](#segurança-e-privacidade)
+9. [Estado atual e compatibilidade](#estado-atual-e-compatibilidade)
+10. [Para quem quer compilar](#para-quem-quer-compilar)
+11. [Licença](#licença) · [Créditos](#créditos)
 
 ## O que é
 
@@ -44,6 +45,22 @@ fazer live. Opcionalmente, ele traz um **assistente de IA** que explica os resul
 
 Foi pensado para quem **não é técnico**: textos em português claro, avisos antes de qualquer coisa que mude o Windows,
 tudo que muda **se desfaz sozinho** ao desligar, e **proteção de temperatura ligada de fábrica**.
+
+## A história do projeto
+
+O AfsBench **começou localmente, sem nenhum registro de git**: era apenas uma ferramenta em **PowerShell (`.ps1`)**,
+inspirada no [SupportWard](https://github.com/opswesley/SupportWard), a ferramenta de suporte do próprio autor. A ideia
+era que ele fosse o **oposto** do SupportWard. Por isso o histórico de commits deste repositório não mostra o começo:
+o primeiro commit é de **13/11/2026**, quando o programa já estava sendo reescrito em C#.
+
+Depois, o **Claude (Anthropic) reescreveu o programa para transformá-lo num `.exe`** (C#, .NET e Avalonia), e seguiu
+trabalhando nele em parceria com o autor: **implementações novas, correções de bugs e validação de QA**. As ideias, o
+rumo do produto, os testes no PC de verdade e a decisão final de cada função são do autor.
+
+O **[ResetExplode](https://github.com/GustavoReset/ResetExplode)** (licença MIT) entrou no meio do caminho como **ponte e
+referência**: algumas funções foram adaptadas a partir dele, e **transcrever e converter essas partes para o modelo
+atual do AfsBench deu bastante trabalho**. Por isso o crédito está nos arquivos adaptados e em
+[TERCEIROS.md](TERCEIROS.md), como exige a licença dele.
 
 ## Destaques
 
@@ -267,7 +284,7 @@ Organização do código:
 - `src/AfsBench.Windows`: tudo que fala com o Windows (sensores, WMI, registro, DirectX, ETW).
 - `src/AfsBench.App`: as telas (Avalonia 12, C#).
 - `tests/`: testes de cada projeto.
-- `docs/`: [plano de ação](docs/notas/2026-11-27-plano-de-acao.md), notas sobre sensores, [referência do ResetExplode](docs/referencia/resetexplode.md) e os desenhos das telas.
+- `docs/`: [**relatório de QA**](docs/QA.md), [plano de ação](docs/notas/2026-11-27-plano-de-acao.md), notas sobre sensores, [referência do ResetExplode](docs/referencia/resetexplode.md) e os desenhos das telas.
 
 ## Licença
 
