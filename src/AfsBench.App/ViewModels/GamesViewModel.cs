@@ -173,8 +173,27 @@ public sealed class SessionRow : ArtRow
     /// <summary>Botão e resposta da IA desta partida (null = sem IA, nos testes).</summary>
     public AiExplainState? Ai { get; init; }
 
-    /// <summary>Dicas do próprio AfsBench (por regra, funcionam sem IA).</summary>
-    public string? Tips { get; init; }
+    /// <summary>Calcula a análise por regra (funciona sem IA). Só roda quando a linha aparece, quando as peças já foram lidas.</summary>
+    public Func<string>? TipsSource { get; init; }
+
+    private string? tips;
+    private bool tipsDone;
+
+    /// <summary>A análise do próprio AfsBench: o que limitou a partida e o que fazer, com os números.</summary>
+    public string? Tips
+    {
+        get
+        {
+            if (!tipsDone && TipsSource is not null)
+            {
+                tipsDone = true;
+                tips = TipsSource();
+            }
+
+            return tips;
+        }
+    }
+
     public bool HasTips => !string.IsNullOrEmpty(Tips);
 
     public SessionRow(string date, string game, string duration, string resolution, string min, string average,
@@ -255,8 +274,26 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     /// <summary>Assistente de IA (opcional); null = sem IA (testes).</summary>
     public AfsBench.Core.Ai.AiService? Ai { get; init; }
 
-    /// <summary>Dicas por regra (sem IA) sobre as peças: o que pode limitar e o que dá para melhorar. Mostradas em cada partida.</summary>
-    public Func<IReadOnlyList<string>>? Advice { get; init; }
+    /// <summary>As peças do PC (para a análise ligar o resultado da partida às peças). Montado no App.</summary>
+    public Func<AfsBench.Core.Hardware.HardwareInventory?>? Inventory { get; init; }
+
+    // As partidas gravadas, para comparar uma com as outras do mesmo jogo.
+    private readonly List<GameSessionRecord> records = [];
+
+    private AfsBench.Core.Games.GameDiagnosis Diagnose(GameSessionRecord r) =>
+        GameDiagnoser.Analyze(r, [.. records.Where(o => o.Id != r.Id && string.Equals(o.Game.ExeName, r.Game.ExeName, StringComparison.OrdinalIgnoreCase))], Inventory?.Invoke());
+
+    /// <summary>O que o programa já sabe desta partida, entregue à IA: diagnóstico por regra, peças, anotação de configuração.</summary>
+    private string ExtraFor(GameSessionRecord r)
+    {
+        var inv = Inventory?.Invoke();
+        var parts = new List<string> { "DIAGNÓSTICO CALCULADO PELO AFSBENCH (números reais desta partida):", Diagnose(r).ToText() };
+        if (settings.Load().GameNotes.TryGetValue(r.Game.ExeName, out var note) && !string.IsNullOrWhiteSpace(note))
+            parts.Add("Configuração gráfica anotada pelo usuário: " + note.Trim());
+        if (inv is not null)
+            parts.Add("PEÇAS DO PC:\n" + AfsBench.Core.Ai.AiContext.Build(inv, null, null, []));
+        return string.Join("\n", parts);
+    }
 
     /// <summary>Liga ou desliga o botão de IA nas partidas conforme os Ajustes de agora.</summary>
     private void RefreshAi()
@@ -714,11 +751,15 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         foreach (var c in store.LoadCaptures())
             Captures.Add(ToRow(c));
         foreach (var s in store.LoadSessions())
+        {
+            records.Add(s);
             Sessions.Add(ToRow(s));
+        }
+
         UpdateLastSession();
         tracker.Updated += live => post(() => Apply(live));
         tracker.CaptureSaved += r => post(() => OnCaptureSaved(r));
-        tracker.SessionSaved += r => post(() => { Sessions.Insert(0, ToRow(r)); UpdateLastSession(); RefreshRowArt(); RefreshReportGames(); });
+        tracker.SessionSaved += r => post(() => { records.Add(r); Sessions.Insert(0, ToRow(r)); UpdateLastSession(); RefreshRowArt(); RefreshReportGames(); });
         // A captura caiu no meio e não voltou: avisa na tela, em vez de ficar sem FPS calado.
         tracker.FramesStopped += reason => post(() =>
         {
@@ -952,14 +993,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         return (SessionRow)Wire(new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), NameOf(r.Game),
             d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
             Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
-            string.Join(" · ", r.Bottlenecks ?? []), r.Game) { Tips = TipsText(), Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeAsync(r, NameOf(r.Game)), "Explicar esta partida com IA") { Enabled = svc.Enabled } : null });
-    }
-
-    /// <summary>Até 3 dicas das peças, uma por linha, para o fim da partida (vazio quando está tudo certo).</summary>
-    private string? TipsText()
-    {
-        var tips = Advice?.Invoke();
-        return tips is { Count: > 0 } ? string.Join("\n", tips.Take(3).Select(t => "• " + t)) : null;
+            string.Join(" · ", r.Bottlenecks ?? []), r.Game) { TipsSource = () => Diagnose(r).ToShortText(), Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeAsync(r, NameOf(r.Game), ExtraFor(r)), "Explicar esta partida com IA") { Enabled = svc.Enabled } : null });
     }
 
     private CaptureRow ToRow(CaptureRecord r)

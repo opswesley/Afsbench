@@ -758,7 +758,7 @@
                       </Grid>
                       <!-- Dicas por regra (funcionam sem IA): o que pode limitar e o que dá para melhorar -->
                       <StackPanel Spacing="2" Margin="0,6,0,0" IsVisible="{Binding HasTips}">
-                        <TextBlock Classes="small" Text="Dicas do AfsBench" FontWeight="SemiBold" />
+                        <TextBlock Classes="small" Text="Análise do AfsBench" FontWeight="SemiBold" />
                         <TextBlock Classes="small" Text="{Binding Tips}" TextWrapping="Wrap" />
                       </StackPanel>
                       <!-- Assistente de IA (opcional, ligado nos Ajustes): explica a partida em texto simples -->

@@ -49,8 +49,9 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
 {
     public bool Enabled => load().Ai.Enabled;
 
-    public Task<AiReply> AnalyzeAsync(GameSessionRecord r, string displayName, CancellationToken ct = default) =>
-        AskAsync(GameAiAnalysis.System, GameAiAnalysis.BuildPrompt(r, displayName), ct);
+    /// <param name="extra">O que o programa já calculou e sabe do PC (diagnóstico por regra, peças, histórico do jogo), para a IA analisar com base nisso.</param>
+    public Task<AiReply> AnalyzeAsync(GameSessionRecord r, string displayName, string? extra = null, CancellationToken ct = default) =>
+        AskAsync(GameAiAnalysis.System, GameAiAnalysis.BuildPrompt(r, displayName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct);
 
     public Task<AiReply> AnalyzeBenchmarkAsync(AfsBench.Core.Benchmarks.BenchmarkResult r, IReadOnlyList<string> hints, string testName, CancellationToken ct = default) =>
         AskAsync(AiPersona.Analysis, AfsBench.Core.Benchmarks.BenchmarkHints.BuildPrompt(r, hints, testName), ct);
