@@ -22,7 +22,7 @@
 ## Sumário
 
 1. [O que é](#o-que-é)
-2. [A história do projeto](#a-história-do-projeto)
+2. [A história do projeto](#a-história-do-projeto) · [Comunidade e suporte](#comunidade-e-suporte)
 3. [Destaques](#destaques)
 4. [Tour pelas telas](#tour-pelas-telas)
    - [Início](#início) · [Hardware](#hardware) · [Testes](#testes) · [Benchmarks](#benchmarks)
@@ -48,19 +48,35 @@ tudo que muda **se desfaz sozinho** ao desligar, e **proteção de temperatura l
 
 ## A história do projeto
 
-O AfsBench **começou localmente, sem nenhum registro de git**: era apenas uma ferramenta em **PowerShell (`.ps1`)**,
-inspirada no [SupportWard](https://github.com/opswesley/SupportWard), a ferramenta de suporte do próprio autor. A ideia
-era que ele fosse o **oposto** do SupportWard. Por isso o histórico de commits deste repositório não mostra o começo:
-o primeiro commit é de **13/11/2026**, quando o programa já estava sendo reescrito em C#.
+O AfsBench foi feito **inspirado no [SupportWard](https://github.com/opswesley/SupportWard)**, a ferramenta de suporte do
+próprio autor, com a ideia de ser o oposto dela: um programa para **usar em lives**, testar componentes, rodar
+benchmarks e testar a estabilidade do PC.
 
-Depois, o **Claude (Anthropic) reescreveu o programa para transformá-lo num `.exe`** (C#, .NET e Avalonia), e seguiu
-trabalhando nele em parceria com o autor: **implementações novas, correções de bugs e validação de QA**. As ideias, o
-rumo do produto, os testes no PC de verdade e a decisão final de cada função são do autor.
+Tudo começou localmente, sem nenhum registro de git, **em PowerShell (`.ps1`)**. Algumas coisas não tinham
+compatibilidade desse jeito, e foi aí que o **[ResetExplode](https://github.com/GustavoReset/ResetExplode)** (licença
+MIT) apareceu, **facilitando algumas funções** e servindo de ponte. Transcrever e converter essas partes para o modelo
+atual do AfsBench deu bastante trabalho, e o crédito está nos arquivos adaptados e em [TERCEIROS.md](TERCEIROS.md).
 
-O **[ResetExplode](https://github.com/GustavoReset/ResetExplode)** (licença MIT) entrou no meio do caminho como **ponte e
-referência**: algumas funções foram adaptadas a partir dele, e **transcrever e converter essas partes para o modelo
-atual do AfsBench deu bastante trabalho**. Por isso o crédito está nos arquivos adaptados e em
-[TERCEIROS.md](TERCEIROS.md), como exige a licença dele.
+Depois o **Claude (Anthropic) reescreveu o programa para transformá-lo num `.exe`** (C#, .NET e Avalonia) e seguiu
+ajudando nas implementações, correções de bugs e validação de QA. Por isso o histórico deste repositório não mostra o
+começo: o primeiro commit é de **13/11/2026**, quando o programa já estava sendo reescrito.
+
+Era um software **para uso próprio nas lives**. Os viewers começaram a pedir acesso e, depois de alguns dias e semanas,
+veio a decisão de publicar, já com várias melhorias: **IA no projeto**, novos overlays, mais compatibilidade em diversas
+funções, novos temas e cores, avaliações com IA e diagnósticos. O programa tem um overlay que mede o **FPS em tempo
+real**, com vários temas personalizados (bonitos, na opinião do autor).
+
+**Sobre atualizações:** não há uma frequência definida. Elas dependem do uso das pessoas e dos problemas relatados.
+
+> **O nome "AfsBench" pode mudar em breve.** Quando mudar, será avisado aqui.
+
+## Comunidade e suporte
+
+Para relatar qualquer problema, sugerir algo ou só entrar na comunidade, o Discord é:
+
+**[discord.gg/K3wMa8Dqsg](https://discord.gg/K3wMa8Dqsg)**
+
+Também dá para abrir uma [Issue](https://github.com/opswesley/Afsbench/issues) aqui no GitHub.
 
 ## Destaques
 
