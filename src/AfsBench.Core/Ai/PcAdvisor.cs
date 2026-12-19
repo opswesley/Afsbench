@@ -146,6 +146,72 @@ public static partial class PcAdvisor
         return parts.Count == 0 ? "" : "Conferência para os ports de GTA 6: " + string.Join("; ", parts) + ".";
     }
 
+    /// <summary>Veredito dos ports de GTA 6 para as peças deste PC, por regra: uma linha por peça e uma conclusão.</summary>
+    public sealed record PortsVerdict(string Overall, IReadOnlyList<string> Lines);
+
+    public static PortsVerdict? PortsCheck(HardwareInventory? inv)
+    {
+        if (inv is null || (inv.Cpus.Count == 0 && inv.Gpus.Count == 0 && inv.Memory.Count == 0))
+            return null;
+        var lines = new List<string>();
+        var worst = 0; // 0 ok, 1 no limite ou experimental, 2 não roda
+
+        if (inv.Cpus.FirstOrDefault() is { } c)
+        {
+            if (c.InstructionSets.Count == 0)
+                lines.Add("Processador: não consegui ver se tem AVX2 (precisa ter).");
+            else if (!c.InstructionSets.Contains("AVX2"))
+            {
+                lines.Add("Processador: SEM AVX2, não roda.");
+                worst = 2;
+            }
+            else if (c.Cores < 6)
+            {
+                lines.Add($"Processador: tem AVX2, mas só {c.Cores} núcleos. Roda no limite e tende a ser o gargalo.");
+                worst = Math.Max(worst, 1);
+            }
+            else
+                lines.Add($"Processador: ok (tem AVX2, {c.Cores} núcleos).");
+        }
+
+        // Vale a melhor placa (a integrada de um notebook não conta quando há uma dedicada).
+        var gpuClasses = inv.Gpus.Select(g => (g, k: GpuClass(g.Name))).ToList();
+        var best = gpuClasses.OrderBy(x => x.k switch { PortGpu.Ok => 0, PortGpu.Marginal => 1, PortGpu.Experimental => 2, PortGpu.IntelArc => 3, PortGpu.TooOld => 4, _ => 5 }).FirstOrDefault();
+        if (best.g is not null && best.k != PortGpu.Unknown)
+        {
+            var n = Short(best.g.Name);
+            switch (best.k)
+            {
+                case PortGpu.Ok: lines.Add($"Placa de vídeo: ok ({n}). Confira se tem 8 GB ou mais de VRAM."); break;
+                case PortGpu.Marginal: lines.Add($"Placa de vídeo: {n} está abaixo de 8 GB (se for a de 6 GB), mas há relatos de que roda. Espere stutter."); worst = Math.Max(worst, 1); break;
+                case PortGpu.Experimental: lines.Add($"Placa de vídeo: {n} (AMD RX 6000 ou mais nova) é experimental. Comece com FSR e sem geração de quadros."); worst = Math.Max(worst, 1); break;
+                case PortGpu.IntelArc: lines.Add($"Placa de vídeo: {n} (Intel Arc) sem verificação oficial. Não dá para garantir."); worst = Math.Max(worst, 1); break;
+                default: lines.Add($"Placa de vídeo: {n} não roda (sem ray tracing e mesh shaders em hardware)."); worst = 2; break;
+            }
+        }
+        else if (inv.Gpus.Count > 0)
+            lines.Add("Placa de vídeo: não consegui classificar. Precisa de RTX 20 ou mais nova (ou RX 6000 ou mais nova) com 8 GB ou mais de VRAM.");
+
+        var gb = inv.Memory.Sum(m => m.CapacityBytes) / (1024.0 * 1024 * 1024);
+        if (gb > 0)
+        {
+            var text = string.Create(CultureInfo.InvariantCulture, $"{gb:0}");
+            if (gb < 12) { lines.Add($"Memória: {text} GB não roda (o piso prático é 16 GB)."); worst = 2; }
+            else if (gb < 16) { lines.Add($"Memória: {text} GB fica abaixo do piso de 16 GB. Não recomendo."); worst = Math.Max(worst, 1); }
+            else if (gb < 24) { lines.Add($"Memória: {text} GB é o piso: roda no limite e pede um arquivo de paginação (pagefile) grande em SSD."); worst = Math.Max(worst, 1); }
+            else if (gb < 31) lines.Add($"Memória: {text} GB roda com mais folga que 16 GB, ainda abaixo dos 32 GB recomendados.");
+            else lines.Add($"Memória: {text} GB, o recomendado.");
+        }
+
+        var overall = worst switch
+        {
+            2 => "Pelas peças, este PC NÃO roda os ports de GTA 6.",
+            1 => "Este PC pode rodar os ports de GTA 6, mas no limite.",
+            _ => "Pelas peças, este PC roda os ports de GTA 6.",
+        };
+        return new PortsVerdict(overall, lines);
+    }
+
     private static string Short(string name) =>
         name.Replace("NVIDIA ", "", StringComparison.OrdinalIgnoreCase).Replace("AMD ", "", StringComparison.OrdinalIgnoreCase).Trim();
 

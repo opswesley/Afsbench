@@ -120,7 +120,7 @@
 
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <!-- Os cartões ficam do tamanho da ficha e as colunas alinhadas em cima, como no modelo aprovado -->
-    <Grid Name="Root" RowDefinitions="Auto,*" RowSpacing="14" Margin="0,0,12,8">
+    <Grid Name="Root" RowDefinitions="Auto,*,Auto" RowSpacing="14" Margin="0,0,12,8">
       <!-- Topo: a situação da leitura e os botões Copiar ficha e Ler de novo -->
       <DockPanel Margin="0,2,0,0">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
@@ -273,6 +273,21 @@
           </Border>
         </Grid>
       </Grid>
+
+      <!-- Dicas do AfsBench por regra (funcionam sem IA): o que pode limitar o PC e se ele roda os ports de GTA 6 -->
+      <Border Grid.Row="2" Classes="fc" IsVisible="{Binding HasAdvice}">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="pname" Text="Dicas do AfsBench" />
+          <StackPanel Spacing="4" IsVisible="{Binding AdviceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="small" Text="O que pode limitar o PC e o que dá para melhorar" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding AdviceText}" TextWrapping="Wrap" />
+          </StackPanel>
+          <StackPanel Spacing="4" IsVisible="{Binding PortsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <TextBlock Classes="small" Text="Ports de GTA 6 (conferido em 18/12/2026, pode mudar)" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding PortsText}" TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
     </Grid>
   </ScrollViewer>
 </UserControl>

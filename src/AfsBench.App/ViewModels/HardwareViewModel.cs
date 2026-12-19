@@ -243,8 +243,22 @@ public sealed partial class HardwareViewModel(
         }
     }
 
+    /// <summary>Dicas do AfsBench por regra (sem IA): o que pode limitar o PC e o que dá para melhorar.</summary>
+    [ObservableProperty] public partial string? AdviceText { get; private set; }
+
+    /// <summary>Veredito dos ports de GTA 6 para as peças deste PC.</summary>
+    [ObservableProperty] public partial string? PortsText { get; private set; }
+
+    public bool HasAdvice => !string.IsNullOrEmpty(AdviceText) || !string.IsNullOrEmpty(PortsText);
+
+    partial void OnAdviceTextChanged(string? value) => OnPropertyChanged(nameof(HasAdvice));
+    partial void OnPortsTextChanged(string? value) => OnPropertyChanged(nameof(HasAdvice));
+
     private void Show(HardwareInventory inventory)
     {
+        var tips = AfsBench.Core.Ai.PcAdvisor.Advise(inventory);
+        AdviceText = tips.Count == 0 ? "Não encontrei nada nas peças que limite o PC. Está tudo certo por aqui." : string.Join("\n", tips.Select(t => "• " + t));
+        PortsText = AfsBench.Core.Ai.PcAdvisor.PortsCheck(inventory) is { } v ? v.Overall + "\n" + string.Join("\n", v.Lines.Select(l => "• " + l)) : null;
         Inventory = inventory;
         Sections = InventoryPresenter.Build(inventory);
         Refresh();

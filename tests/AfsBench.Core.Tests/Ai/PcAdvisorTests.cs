@@ -88,4 +88,30 @@ public class PcAdvisorTests
         Assert.Contains("PORTS NÃO OFICIAIS", AiKnowledge.For("meu pc roda gta 6?"));
         Assert.DoesNotContain("http", AiKnowledge.Gta6Ports);
     }
+
+    [Fact]
+    public void Ports_PcBom_Roda()
+    {
+        var v = PcAdvisor.PortsCheck(Inv(cpus: [Cpu(8, "AVX2")], gpus: [new GpuInfo("NVIDIA GeForce RTX 4070", null, 12 * Gb, null, null)], mem: [Ram(16), Ram(16)]))!;
+        Assert.Contains("roda os ports", v.Overall);
+        Assert.DoesNotContain("NÃO", v.Overall);
+        Assert.Equal(3, v.Lines.Count);
+    }
+
+    [Fact]
+    public void Ports_GtxOuSemAvx2_NaoRoda_EMemoria16FicaNoLimite()
+    {
+        Assert.Contains("NÃO roda", PcAdvisor.PortsCheck(Inv(cpus: [Cpu(8, "AVX2")], gpus: [new GpuInfo("NVIDIA GeForce GTX 1060 6GB", null, 6 * Gb, null, null)], mem: [Ram(16), Ram(16)]))!.Overall);
+        Assert.Contains("NÃO roda", PcAdvisor.PortsCheck(Inv(cpus: [Cpu(4, "AVX")], gpus: [new GpuInfo("NVIDIA GeForce RTX 4070", null, 12 * Gb, null, null)], mem: [Ram(16), Ram(16)]))!.Overall);
+        Assert.Contains("no limite", PcAdvisor.PortsCheck(Inv(cpus: [Cpu(8, "AVX2")], gpus: [new GpuInfo("NVIDIA GeForce RTX 4070", null, 12 * Gb, null, null)], mem: [Ram(16)]))!.Overall);
+    }
+
+    [Fact]
+    public void Ports_NotebookComIntegradaEDedicada_ValeADedicada_ESemPecasFicaNulo()
+    {
+        var v = PcAdvisor.PortsCheck(Inv(cpus: [Cpu(8, "AVX2")], gpus: [new GpuInfo("Intel(R) UHD Graphics 630", null, Gb, null, null), new GpuInfo("NVIDIA GeForce RTX 4060 Laptop GPU", null, 8 * Gb, null, null)], mem: [Ram(16), Ram(16)]))!;
+        Assert.Contains(v.Lines, l => l.Contains("RTX 4060"));
+        Assert.Null(PcAdvisor.PortsCheck(null));
+        Assert.Null(PcAdvisor.PortsCheck(Inv()));
+    }
 }
