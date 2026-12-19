@@ -1,0 +1,35 @@
+# O que mudou
+
+## 0.0.2 beta
+
+
+**Segurança**
+- A instalação de programas usa só o `winget` da pasta protegida do Windows.
+- O relatório em HTML protege o título e as anotações contra código malicioso.
+- Ao voltar o DNS ao original, os endereços salvos são conferidos antes de serem usados.
+
+**Estabilidade**
+- O FPS médio não sai mais errado em partidas ou transmissões muito longas.
+- A lista de programas em segundo plano não falha quando um programa fecha durante a leitura.
+- Um erro ao tratar as teclas de atalho não derruba mais o programa.
+- Modo RAM: a configuração do Explorer é anotada antes de ser alterada, para ser devolvida mesmo se faltar energia.
+
+**Assistente de IA**
+- Com a IA desligada, nada é enviado ao provedor e os botões antigos do chat se apagam.
+- Quando uma ação pedida no chat falha, o assistente avisa.
+- O botão "Instalar 7-Zip" agora aparece.
+- Nos Ajustes, uma bolinha verde mostra **Conectado**: quem já tem a chave salva é verificado sozinho, sem precisar clicar em "Testar conexão".
+
+**Jogos**
+- Saíram as chaves "Overlay ao jogar" e "Modo jogo ao jogar" da Biblioteca: o botão JOGAR só abre o jogo.
+- Os argumentos extras de um jogo não aceitam mais quebra de linha no fim.
+
+**Outros**
+- Novo botão **Verificar atualização** em Ajustes > Geral.
+- A chave do SteamGridDB agora fica protegida pelo Windows.
+- Arquivos de resultado ou de histórico danificados não quebram mais as telas.
+- O teste de DNS não conta mais resposta recusada como sucesso.
+- A pasta temporária dos instaladores de driver ficou mais protegida.
+- Os modelos de overlay passaram a ser numerados de 1 a 81 (os de número 66 em diante mudaram uma posição).
+
+Detalhes técnicos da revisão em [docs/QA.md](docs/QA.md).

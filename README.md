@@ -284,7 +284,7 @@ Organização do código:
 - `src/AfsBench.Windows`: tudo que fala com o Windows (sensores, WMI, registro, DirectX, ETW).
 - `src/AfsBench.App`: as telas (Avalonia 12, C#).
 - `tests/`: testes de cada projeto.
-- `docs/`: [**relatório de QA**](docs/QA.md), [plano de ação](docs/notas/2026-11-27-plano-de-acao.md), notas sobre sensores, [referência do ResetExplode](docs/referencia/resetexplode.md) e os desenhos das telas.
+- `docs/`: [**o que mudou**](CHANGELOG.md), [**relatório de QA**](docs/QA.md), [plano de ação](docs/notas/2026-11-27-plano-de-acao.md), notas sobre sensores, [referência do ResetExplode](docs/referencia/resetexplode.md) e os desenhos das telas.
 
 ## Licença
 

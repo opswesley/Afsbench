@@ -94,6 +94,35 @@ public class AiSettingsViewModelTests
     }
 
     [Fact]
+    public async Task ComChaveSalva_VerificaSozinho_UmaVezPorExecucao()
+    {
+        var salvo = new AppSettings { Ai = new AiSettings(true, "gemini", "", new Prot().Protect("K")) };
+        var memo = new AiConnectionMemo();
+        var (vm, _, http) = Make(salvo);
+        await vm.StartAutoCheckAsync(memo);
+        Assert.True(vm.TestedOk);
+        Assert.Equal("Conectado", vm.ConnectionText);
+        Assert.Equal(1, http.Calls);
+
+        // Abrir os Ajustes de novo não gasta outra chamada.
+        var (outro, _, http2) = Make(salvo);
+        await outro.StartAutoCheckAsync(memo);
+        Assert.True(outro.TestedOk);
+        Assert.Equal(0, http2.Calls);
+    }
+
+    [Fact]
+    public async Task SemChave_OuDesligada_NaoVerificaNada()
+    {
+        var (semChave, _, h1) = Make(new AppSettings { Ai = new AiSettings(true, "gemini", "", "") });
+        await semChave.StartAutoCheckAsync(new AiConnectionMemo());
+        var (desligada, _, h2) = Make(new AppSettings { Ai = new AiSettings(false, "gemini", "", new Prot().Protect("K")) });
+        await desligada.StartAutoCheckAsync(new AiConnectionMemo());
+        Assert.Equal(0, h1.Calls + h2.Calls);
+        Assert.False(desligada.TestedOk);
+    }
+
+    [Fact]
     public void ErroAoGravar_ViraAviso()
     {
         var prot = new Prot();

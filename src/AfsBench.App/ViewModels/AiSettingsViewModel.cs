@@ -39,13 +39,83 @@ public sealed partial class AiSettingsViewModel : ObservableObject
     public event Action? Changed;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ModeText))]
+    [NotifyPropertyChangedFor(nameof(ConnectionText), nameof(Disconnected), nameof(Failed))]
     public partial bool TestedOk { get; set; }
 
-    /// <summary>Como está ligado: API na nuvem ou local, e se a conexão já foi testada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConnectionText), nameof(Disconnected), nameof(Failed))]
+    public partial bool Checking { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConnectionText), nameof(Failed))]
+    public partial bool CheckFailed { get; set; }
+
+    public bool Disconnected => !TestedOk;
+    public bool Failed => CheckFailed && !TestedOk && !Checking;
+
+    /// <summary>Texto ao lado da bolinha: verde conectado, vermelha sem conexão.</summary>
+    public string ConnectionText =>
+        TestedOk ? "Conectado" : Checking ? "Verificando a conexão..." : CheckFailed ? "Sem conexão" : "Não conectado";
+
+    // ---- Verificação automática: quem já tem chave não precisa clicar em "Testar conexão" ----
+    private AiConnectionMemo? memo;
+
+    private string Signature
+    {
+        get
+        {
+            var ai = load().Ai;
+            return ai.ProviderId + "|" + ai.Model + "|" + ai.ProtectedKey;
+        }
+    }
+
+    private bool CanCheck => Enabled && (!NeedsKey || HasSavedKey);
+
+    /// <summary>Liga a verificação automática (o programa chama ao montar o painel; os testes só quando querem).</summary>
+    public Task StartAutoCheckAsync(AiConnectionMemo connectionMemo)
+    {
+        memo = connectionMemo;
+        return CheckConnectionAsync();
+    }
+
+    /// <summary>Confere a conexão em silêncio. Uma conexão que já deu certo nesta execução não é testada de novo (poupa a cota).</summary>
+    public async Task CheckConnectionAsync()
+    {
+        if (memo is null || Checking || Busy || !CanCheck)
+            return;
+        var checking = Signature;
+        if (memo.Connected == checking)
+        {
+            TestedOk = true;
+            return;
+        }
+
+        Checking = true;
+        CheckFailed = false;
+        try
+        {
+            var reply = await service.TestAsync();
+            if (checking != Signature || !CanCheck)
+                return; // trocaram o provedor ou a chave no meio do caminho
+            TestedOk = reply.Ok;
+            CheckFailed = !reply.Ok;
+            if (reply.Ok)
+                memo.Connected = checking;
+            else
+                Status = reply.Error;
+        }
+        finally
+        {
+            Checking = false;
+        }
+
+        if (checking != Signature)
+            await CheckConnectionAsync();
+    }
+
+    /// <summary>Como está ligado: API na nuvem ou local.</summary>
     public string ModeText =>
-        (NeedsKey ? "Modo: API na nuvem (" + SelectedProvider.Name.Replace(" (recomendado)", "") + ")" : "Modo: local (roda neste PC)")
-        + (TestedOk ? " · conexão testada" : " · ainda não testado");
+        NeedsKey ? "Modo: API na nuvem (" + SelectedProvider.Name.Replace(" (recomendado)", "") + ")" : "Modo: local (roda neste PC)";
 
     [ObservableProperty] public partial bool Enabled { get; set; }
 
@@ -72,6 +142,8 @@ public sealed partial class AiSettingsViewModel : ObservableObject
                 // O nome do modelo é de cada provedor: ao trocar, volta ao padrão dele.
                 Model = "";
                 Persist();
+                CheckFailed = false;
+                _ = CheckConnectionAsync();
             }
         }
     }
@@ -101,8 +173,13 @@ public sealed partial class AiSettingsViewModel : ObservableObject
 
     partial void OnEnabledChanged(bool value)
     {
-        if (!loading)
-            Persist();
+        if (loading)
+            return;
+        Persist();
+        if (value)
+            _ = CheckConnectionAsync();
+        else
+            TestedOk = false;
     }
 
     partial void OnModelChanged(string value)
@@ -112,6 +189,7 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         // Outro modelo: o teste anterior não vale mais.
         TestedOk = false;
         Persist();
+        _ = CheckConnectionAsync();
     }
 
     private void Persist()
@@ -153,6 +231,8 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         HasSavedKey = true;
         EditingKey = false;
         Status = "Chave salva neste PC, protegida pelo Windows.";
+        CheckFailed = false;
+        _ = CheckConnectionAsync();
     }
 
     [RelayCommand]
@@ -164,6 +244,9 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         if (!TrySave(ai => ai with { ProtectedKey = "" }))
             return;
         TestedOk = false;
+        CheckFailed = false;
+        if (memo is not null)
+            memo.Connected = null;
         HasSavedKey = false;
         EditingKey = false;
         Status = "Chave apagada deste PC.";
@@ -179,21 +262,28 @@ public sealed partial class AiSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task TestAsync()
     {
-        if (Busy)
+        if (Busy || Checking)
             return;
         if (!string.IsNullOrWhiteSpace(KeyText))
         {
+            var auto = memo;
+            memo = null; // o teste daqui já confere a chave nova
             SaveKey();
+            memo = auto;
             if (!string.IsNullOrEmpty(KeyText))
                 return; // não deu para salvar: o aviso já está na tela
         }
         Persist();
         Busy = true;
+        CheckFailed = false;
         Status = "Testando...";
         try
         {
             var reply = await service.TestAsync();
             TestedOk = reply.Ok;
+            CheckFailed = !reply.Ok;
+            if (reply.Ok && memo is not null)
+                memo.Connected = Signature;
             Status = reply.Ok ? "Funcionando. A IA respondeu: " + reply.Text : reply.Error;
         }
         finally
@@ -201,4 +291,10 @@ public sealed partial class AiSettingsViewModel : ObservableObject
             Busy = false;
         }
     }
+}
+
+/// <summary>Lembra, enquanto o programa está aberto, qual conexão já deu certo.</summary>
+public sealed class AiConnectionMemo
+{
+    public string? Connected { get; set; }
 }

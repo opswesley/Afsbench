@@ -73,6 +73,8 @@ public partial class App
     // As redes do Início pelo Explorer (abre o navegador padrão como o usuário, não como administrador). Só os
     // endereços fixos do SocialLinks passam; o endereço vai como um argumento só, sem montar linha de comando.
     /// <summary>Ajustes da IA; ligar ou desligar mostra ou esconde o balão do assistente na hora.</summary>
+    private readonly AiConnectionMemo aiConnection = new();
+
     private AiSettingsViewModel MakeAiSettings()
     {
         var vm = new AiSettingsViewModel(settingsStore.Load, settingsStore.Save, aiProtector, aiService, OpenAiHelpUrl);
@@ -81,6 +83,7 @@ public partial class App
             assistantVm.Refresh();
             games?.RamMode?.RefreshStatus(); // IA desligada: a análise antiga do Modo RAM some na hora
         };
+        _ = vm.StartAutoCheckAsync(aiConnection);
         return vm;
     }
 

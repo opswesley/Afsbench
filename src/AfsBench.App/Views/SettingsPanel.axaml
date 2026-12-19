@@ -351,6 +351,14 @@
               </ComboBox>
               <TextBlock Classes="small" Text="{Binding Ai.ProviderNote}" TextWrapping="Wrap" />
               <TextBlock Text="{Binding Ai.ModeText}" FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <StackPanel Name="AiConnection" Orientation="Horizontal" Spacing="8" IsVisible="{Binding Ai.Enabled}">
+                <Panel Width="10" Height="10" VerticalAlignment="Center">
+                  <Ellipse Fill="{DynamicResource Afs.Muted}" IsVisible="{Binding Ai.Disconnected}" />
+                  <Ellipse Fill="#e5484d" IsVisible="{Binding Ai.Failed}" />
+                  <Ellipse Fill="#30c067" IsVisible="{Binding Ai.TestedOk}" />
+                </Panel>
+                <TextBlock Text="{Binding Ai.ConnectionText}" FontSize="12.5" VerticalAlignment="Center" />
+              </StackPanel>
               <StackPanel Spacing="8" IsVisible="{Binding Ai.NeedsKey}">
                 <!-- Chave já salva: só uma faixa borrada com pontinhos fixos (não mostra a chave nem o tamanho dela) -->
                 <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="14,12" IsVisible="{Binding Ai.ShowKeyMask}">
@@ -377,7 +385,7 @@
                 </StackPanel>
               </Expander>
               <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Classes="ghost" Command="{Binding Ai.TestCommand}" IsEnabled="{Binding !Ai.Busy}"><TextBlock Text="Testar conexão" /></Button>
+                <Button Classes="ghost" Command="{Binding Ai.TestCommand}" IsEnabled="{Binding !Ai.Busy}" IsVisible="{Binding Ai.Disconnected}"><TextBlock Text="Testar conexão" /></Button>
                 <TextBlock Classes="small" Text="{Binding Ai.Status}" TextWrapping="Wrap" VerticalAlignment="Center" MaxWidth="320" />
               </StackPanel>
             </StackPanel>
