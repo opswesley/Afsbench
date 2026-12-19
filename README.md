@@ -48,8 +48,8 @@ tudo que muda **se desfaz sozinho** ao desligar, e **proteção de temperatura l
 
 ## A história do projeto
 
-O AfsBench foi feito **inspirado no [SupportWard](https://github.com/opswesley/SupportWard)**, a ferramenta de suporte do
-próprio autor, com a ideia de ser o oposto dela: um programa para **usar em lives**, testar componentes, rodar
+O AfsBench foi feito **inspirado no [SupportWard](https://github.com/opswesley/SupportWard)**, a minha ferramenta de suporte feita por
+[@opswesley](https://github.com/opswesley), com a ideia de ser o oposto dela: um programa para **usar em lives**, testar componentes, rodar
 benchmarks e testar a estabilidade do PC.
 
 Tudo começou localmente, sem nenhum registro de git, **em PowerShell (`.ps1`)**. Algumas coisas não tinham
@@ -64,7 +64,7 @@ começo: o primeiro commit é de **13/11/2026**, quando o programa já estava se
 Era um software **para uso próprio nas lives**. Os viewers começaram a pedir acesso e, depois de alguns dias e semanas,
 veio a decisão de publicar, já com várias melhorias: **IA no projeto**, novos overlays, mais compatibilidade em diversas
 funções, novos temas e cores, avaliações com IA e diagnósticos. O programa tem um overlay que mede o **FPS em tempo
-real**, com vários temas personalizados (bonitos, na opinião do autor).
+real**, com vários temas personalizados (bonitos, na opinião de [@opswesley](https://github.com/opswesley)).
 
 **Sobre atualizações:** não há uma frequência definida. Elas dependem do uso das pessoas e dos problemas relatados.
 
@@ -74,7 +74,7 @@ real**, com vários temas personalizados (bonitos, na opinião do autor).
 
 Para relatar qualquer problema, sugerir algo ou só entrar na comunidade, o Discord é:
 
-**[discord.gg/K3wMa8Dqsg](https://discord.gg/K3wMa8Dqsg)**
+[![Discord](https://img.shields.io/badge/Discord-entrar%20na%20comunidade-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/K3wMa8Dqsg)
 
 Também dá para abrir uma [Issue](https://github.com/opswesley/Afsbench/issues) aqui no GitHub.
 

@@ -38,6 +38,17 @@ public class UpdateCheckerTests
     }
 
     [Fact]
+    public async Task ListaComVersaoBeta_PegaAMaior_EIgnoraRascunho()
+    {
+        var lista = """[{"tag_name":"v0.0.2-b","prerelease":true},{"tag_name":"v0.0.3-beta","prerelease":true,"html_url":"https://github.com/opswesley/AfsBench/releases/tag/v0.0.3-beta"},{"tag_name":"v9.0.0","draft":true}]""";
+        var r = await UpdateChecker.CheckAsync(Rede(lista), new Version(0, 0, 2));
+        Assert.Equal(UpdateState.Available, r.State);
+        Assert.Equal("0.0.3", r.Version);
+        var vazia = await UpdateChecker.CheckAsync(Rede("[]"), new Version(0, 0, 2));
+        Assert.Equal(UpdateState.Failed, vazia.State);
+    }
+
+    [Fact]
     public async Task RedeQueLancaExcecao_ViraFalha()
     {
         var r = await UpdateChecker.CheckAsync((_, _) => throw new HttpRequestException("sem internet"), new Version(1, 0, 0));
@@ -49,7 +60,7 @@ public class UpdateCheckerTests
     {
         var r = await UpdateChecker.CheckAsync(Rede("""{"tag_name":"v2.0.0","html_url":"https://site-malicioso.com/baixar"}"""), new Version(1, 0, 0));
         Assert.Equal(UpdateState.Available, r.State);
-        Assert.Equal(UpdateChecker.ReleasesPage + "/latest", r.Url);
+        Assert.Equal(UpdateChecker.ReleasesPage, r.Url);
         Assert.False(UpdateChecker.IsAllowedUrl("https://github.com/outro/repo/releases"));
         Assert.False(UpdateChecker.IsAllowedUrl("http://github.com/opswesley/AfsBench/releases"));
     }

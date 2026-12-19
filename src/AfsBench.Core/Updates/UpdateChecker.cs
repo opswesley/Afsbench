@@ -16,7 +16,8 @@ public sealed record UpdateResult(UpdateState State, string Message, string? Url
 public static class UpdateChecker
 {
     public const string Repo = "opswesley/AfsBench";
-    public static string ApiUrl => $"https://api.github.com/repos/{Repo}/releases/latest";
+    // A lista inteira, e não "releases/latest": o GitHub deixa as versões beta (pre-release) fora do "latest".
+    public static string ApiUrl => $"https://api.github.com/repos/{Repo}/releases?per_page=30";
     public static string ReleasesPage => $"https://github.com/{Repo}/releases";
 
     /// <summary>Só endereços do repositório do AfsBench podem ser abertos pelo botão.</summary>
@@ -48,13 +49,29 @@ public static class UpdateChecker
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
+            // Lista de releases: fica a de maior versão (rascunho não conta).
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                var best = new Version(0, 0);
+                JsonElement? chosen = null;
+                foreach (var item in root.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object || item.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True
+                        || !item.TryGetProperty("tag_name", out var n) || n.ValueKind != JsonValueKind.String
+                        || !TryParseVersion(n.GetString(), out var v) || chosen is not null && v <= best)
+                        continue;
+                    best = v;
+                    chosen = item;
+                }
+                root = chosen ?? default;
+            }
             string? Field(string name) => root.ValueKind == JsonValueKind.Object && root.TryGetProperty(name, out var e)
                 && e.ValueKind == JsonValueKind.String ? e.GetString() : null;
             var tag = Field("tag_name");
             if (!TryParseVersion(tag, out var latest))
                 return new(UpdateState.Failed, "Ainda não existe nenhuma versão publicada para comparar.");
             var page = Field("html_url");
-            var url = IsAllowedUrl(page) ? page : ReleasesPage + "/latest";
+            var url = IsAllowedUrl(page) ? page : ReleasesPage;
             var shown = latest.ToString(latest.Build >= 0 ? 3 : 2);
             if (Full(latest) > Full(current))
                 return new(UpdateState.Available, $"Tem uma versão nova: {shown}. Você está na {Format(current)}.", url, shown);

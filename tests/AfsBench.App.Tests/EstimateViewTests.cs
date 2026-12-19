@@ -74,7 +74,15 @@ public sealed class EstimateViewTests
             SaveView = salvar,
             LoadView = ler,
             // A metade dos jogos tem capa, uns têm só o ícone e o resto fica com a letra grande.
-            LoadArt = comArte
+            // Para as imagens do README: AFSBENCH_REALCOVERS=1 usa as capas de verdade do cache local do AfsBench.
+            LoadArt = Environment.GetEnvironmentVariable("AFSBENCH_REALCOVERS") == "1"
+                ? name =>
+                {
+                    var arquivo = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AfsBench", "capas",
+                        Path.ChangeExtension(AfsBench.Core.Games.GameCovers.FileName(name), ".jpg"));
+                    return File.Exists(arquivo) ? new GameArtImage(new Avalonia.Media.Imaging.Bitmap(arquivo), true) : null;
+                }
+                : comArte
                 ? name => (Math.Abs(name.GetHashCode()) % 4) switch
                 {
                     0 or 1 => new GameArtImage(Capa(Color.Parse(cores[Math.Abs(name.GetHashCode()) % cores.Length])), true),
