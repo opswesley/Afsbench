@@ -1,5 +1,10 @@
 # O que mudou
 
+## 0.0.3 beta
+
+- O botão **Verificar atualização** agora enxerga versões marcadas como beta. Na 0.0.2 ele não avisava sobre elas.
+- Número da versão atualizado.
+
 ## 0.0.2 beta
 
 

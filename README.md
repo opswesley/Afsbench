@@ -5,7 +5,7 @@
 **Monitor de hardware, testes de estresse, benchmarks, FPS com overlay, biblioteca de jogos, ajustes do Windows e um assistente de IA opcional, tudo num programa só, para Windows.**
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0a8fb8)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.2%20(beta)-3ed6ff)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.3%20(beta)-3ed6ff)
 ![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Idioma](https://img.shields.io/badge/idioma-portugu%C3%AAs%20(BR)-green)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-uso%20pessoal%20e%20n%C3%A3o%20comercial-lightgrey)
@@ -14,7 +14,7 @@
 
 </div>
 
-> **Beta (0.0.2).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
+> **Beta (0.0.3).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
 > mais estáveis. Leia [Estado atual e compatibilidade](#estado-atual-e-compatibilidade) antes de usar.
 > Parte dos prints abaixo vem do teste automático do programa, com **dados de exemplo** (nomes de jogos, FPS e
 > temperaturas inventados); o Início e a Placa de vídeo são prints reais de um PC de verdade.
