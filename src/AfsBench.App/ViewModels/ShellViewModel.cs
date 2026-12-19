@@ -758,7 +758,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ReportMenuOpen = false;
         if (MakeReport is null)
             return;
-        ShowReportText("Gerando o relatório...", stays: true);
+        ShowReportText(Assistant is { Enabled: true } ? "Gerando o relatório com a análise da IA, leva alguns segundos..." : "Gerando o relatório...", stays: true);
         try
         {
             var file = await Task.Run(MakeReport);

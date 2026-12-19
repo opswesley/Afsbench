@@ -194,6 +194,7 @@
               <!-- Análise da IA da memória: só existe com a IA ligada nos Ajustes -->
               <StackPanel Spacing="8" IsVisible="{Binding AiVisible}">
                 <TextBlock Text="Análise da IA" FontWeight="Bold" />
+                <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding AiMemoryBusy}" />
                 <TextBlock Text="{Binding AiMemory}" TextWrapping="Wrap" IsVisible="{Binding HasAiMemory}" />
                 <Button Classes="soft" HorizontalAlignment="Left" Content="Analisar a memória com IA" Command="{Binding AnalyzeMemoryWithAiCommand}"
                         IsEnabled="{Binding !AiMemoryBusy}" Padding="12,7"

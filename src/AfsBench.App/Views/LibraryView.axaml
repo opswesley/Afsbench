@@ -316,6 +316,7 @@
                           Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AskAiNameCommand}"
                           IsEnabled="{Binding !$parent[UserControl].((vm:LibraryViewModel)DataContext).AiNameBusy}"
                           ToolTip.Tip="A IA tenta descobrir o nome oficial do jogo. É só uma sugestão e pode errar." />
+                  <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AiNameBusy}" />
                   <TextBlock Classes="small" Text="A IA está pensando..." IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AiNameBusy}" />
                 </StackPanel>
                 <StackPanel Spacing="6" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).HasAiSuggestion}">

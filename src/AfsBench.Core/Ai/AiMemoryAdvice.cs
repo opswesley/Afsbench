@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Text;
 using AfsBench.Core.Games;
 using AfsBench.Core.RamMode;
@@ -39,7 +40,36 @@ public static class AiMemoryAdvice
         if (ramPercent is { } p)
             sb.AppendLine(string.Create(Pt, $"A RAM está em {p:0}% de uso agora."));
         sb.AppendLine("Revise esta lista e recomende.");
+        sb.AppendLine("No FINAL, em uma linha só, escreva MANTER: seguida dos nomes EXATOS (como aparecem em \"O MODO RAM VAI FECHAR\") que você recomenda deixar abertos, separados por vírgula. Se nenhum, escreva MANTER: nenhum.");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Separa a linha "MANTER: a, b" do texto. Só valem nomes que estão na lista do Modo RAM (a IA não inventa programa) e nunca mais do que
+    /// existe nela; a pessoa ainda precisa clicar para eles irem para "Deixar aberto".
+    /// </summary>
+    public static (string Text, IReadOnlyList<string> Keep) ParseKeep(string? reply, IEnumerable<string> allowed)
+    {
+        var allowedList = allowed.Select(RamModeRules.Normalize).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var text = new List<string>();
+        var keep = new List<string>();
+        foreach (var line in (reply ?? "").Replace("\r\n", "\n").Split('\n'))
+        {
+            if (Regex.Match(line, @"^\s*(?:[-*•]\s*)?MANTER\s*:\s*(.*)$", RegexOptions.IgnoreCase) is not { Success: true } m)
+            {
+                text.Add(line);
+                continue;
+            }
+
+            foreach (var raw in m.Groups[1].Value.Split([',', ';']))
+            {
+                var name = RamModeRules.Normalize(raw.Trim().Trim('.', '"', '\''));
+                if (name.Length > 0 && allowedList.FirstOrDefault(a => a.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } found && !keep.Contains(found, StringComparer.OrdinalIgnoreCase))
+                    keep.Add(found);
+            }
+        }
+
+        return (string.Join("\n", text).Trim(), keep);
     }
 
     public static string PromptForNow(IReadOnlyList<ProcessMemory> hogs, IReadOnlyList<string> keepOpen, double? ramPercent, string? standby)

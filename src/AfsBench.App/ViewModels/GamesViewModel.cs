@@ -586,7 +586,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         if (MakeGamesReport is null)
             return;
         var label = choice?.Label ?? "Todos os jogos";
-        ReportText = $"Gerando o relatório ({label})...";
+        ReportText = Ai?.Enabled == true ? $"Gerando o relatório ({label}) com a análise da IA, leva alguns segundos..." : $"Gerando o relatório ({label})...";
         try
         {
             var file = await Task.Run(() => MakeGamesReport(choice?.Exe));

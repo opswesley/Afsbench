@@ -12,6 +12,7 @@
       </Button>
       <TextBlock Classes="small" Text="Analisando..." VerticalAlignment="Center" IsVisible="{Binding Busy}" />
     </StackPanel>
+    <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding Busy}" />
     <TextBlock Classes="small" Text="{Binding Error}" TextWrapping="Wrap" IsVisible="{Binding HasError}" />
     <StackPanel Spacing="3" IsVisible="{Binding HasText}">
       <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />

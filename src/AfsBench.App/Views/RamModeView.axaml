@@ -113,7 +113,13 @@
           <Border Classes="orow" IsVisible="{Binding AiVisible}">
             <StackPanel Spacing="8">
               <TextBlock Text="Análise da IA" FontWeight="Bold" />
+              <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding AiAdviceBusy}" />
               <TextBlock Text="{Binding AiAdvice}" TextWrapping="Wrap" IsVisible="{Binding HasAiAdvice}" />
+              <StackPanel Spacing="6" IsVisible="{Binding HasAiKeep}">
+                <TextBlock Text="{Binding AiKeepText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                <Button Classes="rprimary" HorizontalAlignment="Left" Content="Deixar abertos e atualizar a prévia" Command="{Binding ApplyAiKeepCommand}" Padding="14,8"
+                        ToolTip.Tip="Põe esses programas na lista Deixar aberto e refaz a prévia. Nada fecha agora." />
+              </StackPanel>
               <TextBlock Classes="small" Text="Toque em Atualizar prévia: a IA analisa o que seria fechado." IsVisible="{Binding !HasAiAdvice}" />
               <Button Classes="soft" HorizontalAlignment="Left" Content="Analisar de novo com a IA" Command="{Binding AnalyzeWithAiCommand}"
                       IsEnabled="{Binding !AiAdviceBusy}" Padding="12,7" />

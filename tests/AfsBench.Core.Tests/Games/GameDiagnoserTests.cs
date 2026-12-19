@@ -219,4 +219,19 @@ public class GameDiagnoserTests
         Assert.Contains("NUNCA entra numa sugestão de fechar", AfsBench.Core.Ai.AiMemoryAdvice.System);
         Assert.Contains("Você só recomenda", AfsBench.Core.Ai.AiMemoryAdvice.System);
     }
+
+    [Fact]
+    public void SugestaoDeManterAberto_SoValeParaProgramasDaListaDoModoRam_ESaiDoTexto()
+    {
+        var reply = "O Chrome pesa muito, mas o Discord você usa.\nFechar os outros é seguro.\nMANTER: discord, Photoshop, DISCORD, Chrome.";
+        var (text, keep) = AfsBench.Core.Ai.AiMemoryAdvice.ParseKeep(reply, ["chrome", "discord", "spotify"]);
+        Assert.DoesNotContain("MANTER", text);
+        Assert.Contains("Fechar os outros é seguro.", text);
+        Assert.Equal(["discord", "chrome"], keep);            // Photoshop não está na lista: a IA não inventa programa
+        Assert.Empty(AfsBench.Core.Ai.AiMemoryAdvice.ParseKeep("Tudo certo.\nMANTER: nenhum", ["chrome"]).Keep);
+        Assert.Empty(AfsBench.Core.Ai.AiMemoryAdvice.ParseKeep("sem a linha", ["chrome"]).Keep);
+        Assert.Equal(["Chrome"], AfsBench.Core.Ai.AiMemoryAdvice.ParseKeep("- MANTER: chrome.exe", ["Chrome"]).Keep);
+        var plan = new AfsBench.Core.RamMode.RamPlan([new("chrome", @"C:\c.exe", 1, 1L << 30, false)], [], [], []);
+        Assert.Contains("MANTER:", AfsBench.Core.Ai.AiMemoryAdvice.PromptForPlan(plan, [], null));
+    }
 }

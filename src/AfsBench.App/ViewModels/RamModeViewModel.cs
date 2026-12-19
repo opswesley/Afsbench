@@ -52,6 +52,40 @@ public sealed partial class RamModeViewModel : ObservableObject
     [ObservableProperty] public partial bool AiAdviceBusy { get; private set; }
     public bool HasAiAdvice => AiAdvice is not null;
 
+    /// <summary>Programas que a IA recomenda deixar abertos (só os que estão na lista do Modo RAM). Nada muda até a pessoa clicar.</summary>
+    public ObservableCollection<string> AiKeep { get; } = [];
+    public bool HasAiKeep => AiKeep.Count > 0;
+    public string AiKeepText => "Deixar abertos os que a IA sugeriu: " + string.Join(", ", AiKeep);
+
+    private void SetAiKeep(IEnumerable<string> names)
+    {
+        AiKeep.Clear();
+        foreach (var n in names.Where(n => !Exceptions.Any(e => e.Equals(n, StringComparison.OrdinalIgnoreCase))))
+            AiKeep.Add(n);
+        OnPropertyChanged(nameof(HasAiKeep));
+        OnPropertyChanged(nameof(AiKeepText));
+    }
+
+    /// <summary>Põe os programas sugeridos pela IA em "Deixar aberto" e atualiza a prévia (o "Vai fechar" encolhe). Só roda quando a pessoa clica.</summary>
+    [RelayCommand]
+    private async Task ApplyAiKeepAsync()
+    {
+        if (AiKeep.Count == 0)
+            return;
+        var names = AiKeep.ToList();
+        foreach (var n in names.Where(n => !Exceptions.Any(e => e.Equals(n, StringComparison.OrdinalIgnoreCase))))
+            Exceptions.Add(n);
+        SaveExceptions();
+        SetAiKeep([]);
+        await ScreenOperation.RunAsync(async () =>
+        {
+            var plan = await Task.Run(session.Preview);
+            RefreshStatus();
+            ApplyPlan(plan);
+        }, ShowError, "atualizar a prévia", busy => PreviewBusy = busy);
+        AiAdvice = (AiAdvice is null ? "" : AiAdvice + "\n\n") + $"Pronto: {string.Join(", ", names)} {(names.Count == 1 ? "fica" : "ficam")} aberto(s). A prévia foi atualizada.";
+    }
+
     private RamPlan? lastPlan;
 
     /// <summary>A IA revisa o que o Modo RAM vai fechar: o que é seguro, o que pode fazer falta, o que pôr em "Deixar aberto".</summary>
@@ -64,8 +98,16 @@ public sealed partial class RamModeViewModel : ObservableObject
         AiAdvice = "A IA está analisando a prévia... pode levar alguns segundos.";
         try
         {
+            SetAiKeep([]);
             var reply = await ai.AdviseMemoryAsync(AfsBench.Core.Ai.AiMemoryAdvice.PromptForPlan(plan, [.. Exceptions], null));
-            AiAdvice = reply.Ok ? reply.Text + "\n\n" + "Análise de IA: ela só recomenda. Quem fecha é o Modo RAM, pelas regras dele, e só quando você liga. Pode errar: confira antes." : reply.Error;
+            if (reply.Ok)
+            {
+                var (text, keep) = AfsBench.Core.Ai.AiMemoryAdvice.ParseKeep(reply.Text, plan.Close.Select(c => c.Name));
+                SetAiKeep(keep);
+                AiAdvice = text + "\n\n" + "Análise de IA: ela só recomenda. Quem fecha é o Modo RAM, pelas regras dele, e só quando você liga. Pode errar: confira antes.";
+            }
+            else
+                AiAdvice = reply.Error;
         }
         finally
         {
