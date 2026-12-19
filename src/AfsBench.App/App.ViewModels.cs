@@ -126,6 +126,7 @@ public partial class App
         games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview)
         {
             Ai = aiService,
+            Advice = () => AfsBench.Core.Ai.PcAdvisor.Advise(hardware.Inventory),
             RamMode = new RamModeViewModel(ramMode, settingsStore, ramMemory, Post, ramStart, LogRamMode),
             // Relatório só de jogos (um ou todos), salvo junto com os outros relatórios.
             MakeGamesReport = exe => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,

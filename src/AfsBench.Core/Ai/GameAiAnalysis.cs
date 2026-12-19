@@ -66,7 +66,7 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
         foreach (var (fromUser, text) in history.TakeLast(6))
             sb.AppendLine((fromUser ? "Pessoa: " : "AfsBench: ") + (text.Length > 600 ? text[..600] : text));
         sb.AppendLine("Pessoa: " + (question.Length > 600 ? question[..600] : question));
-        return AskAsync(AiPersona.Chat + AiActions.Catalog, sb.ToString(), ct);
+        return AskAsync(AiPersona.Chat + AiActions.Catalog + "\n\n" + AiKnowledge.For(question), sb.ToString(), ct);
     }
 
     /// <summary>Botão "Testar conexão": uma pergunta curta e barata.</summary>

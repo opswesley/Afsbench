@@ -173,6 +173,10 @@ public sealed class SessionRow : ArtRow
     /// <summary>Botão e resposta da IA desta partida (null = sem IA, nos testes).</summary>
     public AiExplainState? Ai { get; init; }
 
+    /// <summary>Dicas do próprio AfsBench (por regra, funcionam sem IA).</summary>
+    public string? Tips { get; init; }
+    public bool HasTips => !string.IsNullOrEmpty(Tips);
+
     public SessionRow(string date, string game, string duration, string resolution, string min, string average,
         string max, string low, string hardware, string bottlenecks = "", GameInfo? info = null)
     {
@@ -250,6 +254,9 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
 
     /// <summary>Assistente de IA (opcional); null = sem IA (testes).</summary>
     public AfsBench.Core.Ai.AiService? Ai { get; init; }
+
+    /// <summary>Dicas por regra (sem IA) sobre as peças: o que pode limitar e o que dá para melhorar. Mostradas em cada partida.</summary>
+    public Func<IReadOnlyList<string>>? Advice { get; init; }
 
     /// <summary>Liga ou desliga o botão de IA nas partidas conforme os Ajustes de agora.</summary>
     private void RefreshAi()
@@ -945,7 +952,14 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         return (SessionRow)Wire(new SessionRow(r.StartedAt.ToLocalTime().ToString("dd/MM HH:mm", CultureInfo.InvariantCulture), NameOf(r.Game),
             d.TotalHours >= 1 ? $"{(int)d.TotalHours}h{d.Minutes:00}" : $"{(int)d.TotalMinutes} min", ResolutionText(r.Game),
             Whole(r.Fps.Min), Whole(r.Fps.Average), Whole(r.Fps.Max), Whole(r.Fps.OnePercentLow), HardwareText(r.Gpu, r.Cpu),
-            string.Join(" · ", r.Bottlenecks ?? []), r.Game) { Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeAsync(r, NameOf(r.Game)), "Explicar esta partida com IA") { Enabled = svc.Enabled } : null });
+            string.Join(" · ", r.Bottlenecks ?? []), r.Game) { Tips = TipsText(), Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeAsync(r, NameOf(r.Game)), "Explicar esta partida com IA") { Enabled = svc.Enabled } : null });
+    }
+
+    /// <summary>Até 3 dicas das peças, uma por linha, para o fim da partida (vazio quando está tudo certo).</summary>
+    private string? TipsText()
+    {
+        var tips = Advice?.Invoke();
+        return tips is { Count: > 0 } ? string.Join("\n", tips.Take(3).Select(t => "• " + t)) : null;
     }
 
     private CaptureRow ToRow(CaptureRecord r)

@@ -45,6 +45,10 @@ public static class AiContext
 
         foreach (var x in benchmarks.Where(b => b.Score is not null).OrderByDescending(b => b.StartedAt).Take(5))
             sb.AppendLine(string.Create(CultureInfo.InvariantCulture, $"Benchmark: {Clip(x.Name, 50)}, nota {x.Score:0.##}"));
+        if (PcAdvisor.PortsLine(inv) is { Length: > 0 } ports)
+            sb.AppendLine(ports);
+        foreach (var tip in PcAdvisor.Advise(inv).Take(4))
+            sb.AppendLine("Observação do AfsBench: " + Clip(tip, 220));
         if (Live(live) is { Length: > 0 } now)
             sb.AppendLine(now);
         return sb.ToString().Trim();

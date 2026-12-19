@@ -44,7 +44,14 @@ public sealed class ChatMessage(bool fromUser, string text, IReadOnlyList<ChatAc
 public sealed partial class AssistantViewModel(AiService ai, Func<string> context, Func<AiAction, string?> runAction) : ObservableObject
 {
     public const string Welcome =
-        "Oi! Eu sou o AfsBench. Pergunte sobre o seu PC, as suas partidas ou os benchmarks, que eu respondo com o que medi.";
+        "Oi! Eu sou o AfsBench.\n\n" +
+        "O que eu faço por você:\n" +
+        "- Explico o seu PC, os sensores, as partidas e os benchmarks, e digo o que pode estar limitando.\n" +
+        "- Dou dicas de upgrade e de ajuste (memória, XMP, monitor, disco).\n" +
+        "- Digo se o seu PC roda os ports de GTA 6.\n" +
+        "- Abro telas, ligo e desligo o overlay e o Modo leve, inicio o teste de estresse, limpo a memória e instalo programas da minha lista.\n" +
+        "- Tudo que muda algo eu só faço depois do seu Sim.\n\n" +
+        "Pergunte, por exemplo: \"meu PC roda GTA 6?\" ou \"o que limitou a minha última partida?\"";
 
     public ObservableCollection<ChatMessage> Messages { get; } = [new ChatMessage(false, Welcome)];
 
