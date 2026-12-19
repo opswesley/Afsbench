@@ -93,4 +93,58 @@ public class GameDiagnoserTests
         Assert.Contains("cite os números reais", AfsBench.Core.Ai.AiPersona.Analysis);
         Assert.DoesNotContain("2 ou 3 sugestões práticas e seguras", AfsBench.Core.Ai.AiPersona.Analysis);
     }
+
+    private static GameSessionRecord RamFull(params ProcessMemory[] hogs) =>
+        Session(new FpsSummary(30, 60, 90, 40, 25, TimeSpan.FromMinutes(20)), null, M("RamLoad", 60, 85, 96), M("GpuLoad", 20, 50, 80)) with { RamHogs = hogs };
+
+    [Fact]
+    public void RamCheia_ComListaDeProgramas_DizQuemFecharEOQueESistema()
+    {
+        var d = GameDiagnoser.Analyze(RamFull(new("chrome", 3100, 12), new("discord", 900, 6), new("svchost", 700, 20), new("MsMpEng", 400, 1)), [], Inv());
+        Assert.Contains(d.Findings, f => f.Contains("Google Chrome 3,0 GB") && f.Contains("12 processos"));
+        var close = Assert.Single(d.Actions, a => a.StartsWith("Feche "));
+        Assert.Contains("Google Chrome", close);
+        Assert.Contains("Discord", close);
+        Assert.DoesNotContain("svchost", close);
+        Assert.DoesNotContain("MsMpEng", close);
+    }
+
+    [Fact]
+    public void RamCheia_SoProgramasDoSistema_DizQueFecharNaoAjuda_ESemListaPrometeAnotarNaProxima()
+    {
+        var sys = GameDiagnoser.Analyze(RamFull(new("svchost", 900, 30), new("dwm", 400, 1)), [], Inv());
+        Assert.Contains(sys.Actions, a => a.Contains("fechar programas não vai ajudar"));
+        var none = GameDiagnoser.Analyze(RamFull(), [], Inv());
+        Assert.Contains(none.Actions, a => a.Contains("vai anotar quais programas"));
+    }
+
+    [Fact]
+    public void ProcessadorLimitandoComUsoTotalBaixo_ExplicaQueEOlimiteDeUmNucleo()
+    {
+        var s = Session(new FpsSummary(30, 60, 90, 40, 30, TimeSpan.FromMinutes(20)), ["Limitado pela CPU em 60% do tempo"], M("CpuLoad", 10, 40, 100), M("GpuLoad", 20, 45, 80));
+        Assert.Contains(GameDiagnoser.Analyze(s, [], Inv()).Findings, f => f.Contains("poucos núcleos") && f.Contains("40%"));
+    }
+
+    [Fact]
+    public void Travadas_ComTudoSaudavel_ListaOQueNaoEOProblema()
+    {
+        var s = Session(new FpsSummary(20, 60, 90, 25, 10, TimeSpan.FromMinutes(20)), null,
+            M("CpuTemp", 50, 60, 70), M("GpuTemp", 40, 55, 65), M("RamLoad", 40, 50, 60), M("VramUsedMb", 3000, 4000, 5000));
+        var f = GameDiagnoser.Analyze(s, [], Inv()).Findings;
+        var ok = Assert.Single(f, x => x.StartsWith("O que NÃO é o problema"));
+        Assert.Contains("calor", ok);
+        Assert.Contains("memória de vídeo", ok);
+        Assert.Contains("memória RAM", ok);
+    }
+
+    [Fact]
+    public void MemoriaDeVideo_ComTotalErradoDoWindows_UsaOTetoQueAsPartidasSempreBatem()
+    {
+        // O Windows disse 4 GB (limite antigo), mas as partidas sempre batem em ~8 GB: a capacidade é 8 GB.
+        var inv = new HardwareInventory(T0, null!, null!, [], [], [], [new GpuInfo("NVIDIA GeForce RTX 5060", null, 4095 * Mb, null, null)], []);
+        GameSessionRecord Past(double vram) => Session(new FpsSummary(30, 60, 90, 40, 30, TimeSpan.FromMinutes(20)), null, M("VramUsedMb", 3000, 6000, vram));
+        var s = Session(new FpsSummary(30, 60, 90, 40, 30, TimeSpan.FromMinutes(20)), null, M("VramUsedMb", 3000, 6000, 8040));
+        var d = GameDiagnoser.Analyze(s, [Past(8031), Past(8066), Past(8033)], inv);
+        Assert.Contains(d.Findings, f => f.Contains("memória de vídeo encheu") && f.Contains("estimado"));
+    }
 }

@@ -99,7 +99,7 @@ public partial class App
         gameStore = new GameStore(paths);
         gameWindows = new GameWindowInfo();
         gameTracker = new GameTracker(new EtwFrameSource(), gameWindows, gameStore, settingsStore.Load,
-            GamePartNames, TimeProvider.System);
+            GamePartNames, TimeProvider.System) { MemoryHogs = pid => AfsBench.Windows.Processes.ProcessMemoryReader.Top(pid) };
         gpuProfileFile = Path.Combine(paths.Root, "gpu-perfil.txt");
         gameLog = loggerFactory.CreateLogger<GameTracker>();
         gameTracker.SessionSaved += r => gameLog.LogInformation("Partida salva: {Game}, {Min:0}/{Avg:0}/{Max:0} FPS, {Secs:0} s medidos",
@@ -173,6 +173,7 @@ public partial class App
         {
             Stability = stabilityRunner,
             Ai = aiService,
+            PcParts = () => hardware.Inventory,
             StabilityOptions = () => new RunOptions(GpuProtected: tests.GpuProtected, GpuAdapterName: GpuTarget.Pick(hardware.Inventory)?.Name, ThermalProtection: settingsStore.Load().ThermalProtection),
             MemoryCheck = (passes, progress, ct) => new MemoryCheck(MemoryStatus.AvailablePhysicalBytes).RunAsync(passes, progress, ct),
             SaveMemoryCheck = memoryChecks.Save,
@@ -609,6 +610,7 @@ public partial class App
             EnableLightMode = EnableLightModeFromAi,
             DisableLightMode = DisableLightModeFromAi,
             SetTheme = SetThemeFromAi,
+            ReadMemoryHogs = () => AfsBench.Windows.Processes.ProcessMemoryReader.Top(0, 10),
             ProgramInstaller = new AfsBench.Windows.Processes.WingetInstaller(),
             BubbleX = settingsStore.Load().AiBubbleX,
             BubbleY = settingsStore.Load().AiBubbleY,

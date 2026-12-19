@@ -360,6 +360,9 @@ public sealed partial class ShellViewModel : ObservableObject
     /// <summary>Muda o tema do programa ("escuro", "claro" ou "sistema"), grava e aplica. Montado no App.</summary>
     public Func<string, string>? SetTheme { get; init; }
 
+    /// <summary>Lê agora quais programas mais ocupam memória (montado no App).</summary>
+    public Func<IReadOnlyList<AfsBench.Core.Games.ProcessMemory>>? ReadMemoryHogs { get; init; }
+
     /// <summary>Instala programas da lista fechada (winget). Montado no App; nulo nos testes.</summary>
     public AfsBench.Core.Programs.IProgramInstaller? ProgramInstaller { get; init; }
 
@@ -402,6 +405,11 @@ public sealed partial class ShellViewModel : ObservableObject
                     return "O componente dos sensores já está instalado.";
                 _ = InstallPawnIoCommand.ExecuteAsync(null);
                 return "Abri a instalação. Siga a janela do instalador. Quando terminar, feche e abra o AfsBench de novo.";
+            case "analisar_memoria":
+                if (ReadMemoryHogs is null)
+                    return "Não consigo ver os programas abertos neste PC.";
+                _ = AnalyzeMemoryAsync();
+                return "Certo, estou olhando quais programas estão usando a memória agora.";
             case "tema_escuro":
                 return SetTheme?.Invoke("escuro") ?? "Não consegui mudar o tema agora.";
             case "tema_claro":
@@ -514,6 +522,31 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private static string Tile(string label, TileRow t) =>
         t.Value is null ? $"{label}: sem leitura" : $"{label}: {t.Value} {t.Unit}" + (string.IsNullOrEmpty(t.Sub) ? "" : $" ({t.Sub})");
+
+    private async Task AnalyzeMemoryAsync()
+    {
+        IReadOnlyList<AfsBench.Core.Games.ProcessMemory> hogs;
+        try
+        {
+            hogs = await Task.Run(ReadMemoryHogs!);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            Assistant?.Post("Não consegui ler os programas abertos agora.");
+            return;
+        }
+
+        if (hogs.Count == 0)
+        {
+            Assistant?.Post("Não achei programas ocupando memória para mostrar.");
+            return;
+        }
+
+        Assistant?.Post("Programas que mais usam a memória agora:\n" + string.Join("\n", AfsBench.Core.Games.RamPrograms.Lines(hogs).Select(l => "- " + l)));
+        if (Assistant is not null)
+            await Assistant.EvaluateAsync(AfsBench.Core.Games.RamPrograms.ForAi(hogs),
+                "Analise esta lista junto com o uso de memória de agora: diga quais programas vale fechar (com o tamanho) e quais são do sistema e não devem ser fechados. Se fechar não resolver, diga que o caso é mais RAM.");
+    }
 
     private string StartNetworkTest()
     {

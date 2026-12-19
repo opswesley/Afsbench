@@ -96,6 +96,11 @@ public sealed class GameTracker(
         public DateTimeOffset StartedAt { get; } = startedAt;
         public FpsAccumulator Fps { get; private set; } = fps;
         public SessionStats Stats { get; private set; } = new();
+
+        /// <summary>O ponto mais cheio da RAM visto até agora e quem ocupava memória nesse momento.</summary>
+        public double PeakRam { get; set; }
+        public IReadOnlyList<ProcessMemory>? RamHogs { get; set; }
+        public DateTimeOffset LastHogSample { get; set; }
         public string? Note { get; init; }
         public BottleneckAnalyzer Bottlenecks { get; private set; } = new(game.RefreshHz, game.MaxRefreshHz, game.DesktopRefreshHz);
 
@@ -129,6 +134,9 @@ public sealed class GameTracker(
 
     /// <summary>Diagnóstico a cada 5 s enquanto não há jogo (primeiro plano e quem mais entrega quadros).</summary>
     public event Action<string>? Trace;
+
+    /// <summary>Os programas que mais usam memória agora (sem o jogo). Montado no App; null = não mede.</summary>
+    public Func<int, IReadOnlyList<ProcessMemory>>? MemoryHogs { get; set; }
 
     /// <summary>A placa está cortando clock por calor agora? (NVIDIA pela NVML; null quando não dá para saber.)</summary>
     public Func<bool?>? GpuThermalThrottle { get; set; }
@@ -200,6 +208,46 @@ public sealed class GameTracker(
             if (session is not null)
                 session.Bottlenecks.Add(Sample(s, perPid.TryGetValue(activePid, out var p) ? p.LastFps : 0, throttle, powerLimited));
             capture?.Stats.Add(s);
+        }
+
+        SampleRamHogs(s);
+    }
+
+    /// <summary>
+    /// Quando a RAM passa de 85% e é o ponto mais cheio da partida, guarda quais programas ocupavam memória (no máximo uma
+    /// olhada a cada 15 s, para não pesar). Assim a análise diz quem fechar, em vez de um conselho solto.
+    /// </summary>
+    private void SampleRamHogs(SensorSnapshot s)
+    {
+        var read = MemoryHogs;
+        Run? run;
+        int pid;
+        lock (gate)
+        {
+            run = session;
+            pid = activePid;
+        }
+
+        if (read is null || run is null)
+            return;
+        var ram = s.Readings.Where(r => r.ComponentType == "Memória" && r.Kind == SensorKind.Load && r.Value is > 0 and <= 100)
+            .Select(r => r.Value!.Value).DefaultIfEmpty(0).Max();
+        var now = time.GetUtcNow();
+        if (ram < 85 || ram <= run.PeakRam || now - run.LastHogSample < TimeSpan.FromSeconds(15))
+            return;
+        run.LastHogSample = now;
+        try
+        {
+            var hogs = read(pid);
+            lock (gate)
+            {
+                run.PeakRam = ram;
+                run.RamHogs = hogs;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException)
+        {
+            // Sem a lista, a análise só não cita os programas.
         }
     }
 
@@ -398,7 +446,7 @@ public sealed class GameTracker(
             run.StartedAt, time.GetUtcNow(), fps,
             Enum.GetValues<Metric>().Where(m => run.Stats[m].Count > 0)
                 .Select(m => new MetricRecord(m.ToString(), run.Stats[m].Min, run.Stats[m].Average, run.Stats[m].Max)).ToList(),
-            run.Bottlenecks.Summary());
+            run.Bottlenecks.Summary()) { RamHogs = run.RamHogs };
     }
 
     private CaptureRecord? FinishCapture()

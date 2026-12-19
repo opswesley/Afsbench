@@ -95,6 +95,25 @@ public sealed class GameTrackerTests : IDisposable
     }
 
     [Fact]
+    public void RamAcima85_GuardaQuemUsavaMemoria_ERamTranquilaNaoGuardaNada()
+    {
+        tracker.MemoryHogs = _ => [new ProcessMemory("chrome", 3000, 12)];
+        Play(10, 60);
+        tracker.OnSnapshot(Snap(R("m", "Memória", SensorKind.Load, "Memory", 93)));
+        Play(70, 60);
+        Play(13, 0);
+        var hogs = Assert.Single(sessions).RamHogs;
+        Assert.Equal("chrome", Assert.Single(hogs!).Name);
+
+        sessions.Clear();
+        Play(10, 60);
+        tracker.OnSnapshot(Snap(R("m", "Memória", SensorKind.Load, "Memory", 60)));
+        Play(70, 60);
+        Play(13, 0);
+        Assert.Null(Assert.Single(sessions).RamHogs);
+    }
+
+    [Fact]
     public void ResetStats_NoGame_ReturnsFalse()
     {
         var updates = 0;

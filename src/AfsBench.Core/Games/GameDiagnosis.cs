@@ -111,6 +111,8 @@ public static partial class GameDiagnoser
             causes.Add("o processador");
             if (gpuAvg is < 60)
                 findings.Add($"Enquanto isso a placa de vídeo ficou folgada ({N(gpuAvg.Value)}% de uso médio): o gargalo não é ela.");
+            if (cpuPct >= 30 && cpuAvg is < 70)
+                findings.Add($"O uso total do processador foi de só {N(cpuAvg!.Value)}% e mesmo assim ele limitou o FPS: o jogo depende de poucos núcleos (um núcleo trabalhando no máximo). Para este jogo importa mais a força de um núcleo (clock) do que a quantidade de núcleos.");
             actions.Add("Baixe as opções que pesam no processador (quantidade de NPCs e multidão, distância de visão, sombras e simulação). Baixar a resolução NÃO ajuda quando o processador é o limite.");
         }
 
@@ -126,10 +128,24 @@ public static partial class GameDiagnoser
         // 5) Memória de vídeo.
         var vramMax = Max("VramUsedMb");
         var vramTotalMb = inv?.Gpus.Select(g => g.VramBytes ?? 0).DefaultIfEmpty(0).Max() / (1024.0 * 1024);
+        var vramEstimated = false;
+        // O Windows às vezes informa a memória de vídeo errada (trava em 4 GB). Se o total não bate com o que foi usado, vale o teto
+        // que as suas partidas sempre batem: se vários jogos param no mesmo valor, é a capacidade da placa.
+        if (vramMax is { } seen && (vramTotalMb is null or < 2048 || seen > vramTotalMb * 1.02))
+        {
+            var maxes = others.Select(o => o.Metrics.FirstOrDefault(m => m.Metric == "VramUsedMb")?.Max ?? 0).Append(seen).ToList();
+            var top = maxes.Max();
+            if (top >= 3000 && maxes.Count(m => m >= top * 0.97) >= 3)
+            {
+                vramTotalMb = top;
+                vramEstimated = true;
+            }
+        }
+
         var vramFull = vramMax is { } used && vramTotalMb is >= 2048 && used <= vramTotalMb * 1.02 && used / vramTotalMb >= 0.95;
         if (vramFull)
         {
-            findings.Add($"A memória de vídeo encheu: usou até {N(vramMax!.Value)} MB de {N(vramTotalMb!.Value)} MB (média {N(Avg("VramUsedMb") ?? 0)} MB). Quando ela enche, o jogo troca dados com a memória do PC e dá travadas.");
+            findings.Add($"A memória de vídeo encheu: usou até {N(vramMax!.Value)} MB de {N(vramTotalMb!.Value)} MB{(vramEstimated ? " (total estimado pelo teto das suas partidas)" : "")} (média {N(Avg("VramUsedMb") ?? 0)} MB). Quando ela enche, o jogo troca dados com a memória do PC e dá travadas.");
             causes.Add("a memória de vídeo cheia");
             actions.Add("Baixe a qualidade das texturas um nível (é a opção que mais usa memória de vídeo) ou use DLSS/FSR em desempenho.");
         }
@@ -141,7 +157,7 @@ public static partial class GameDiagnoser
         {
             findings.Add($"A memória RAM chegou a {N(ramMax!.Value)}% de uso (média {N(Avg("RamLoad") ?? 0)}%). Com pouca folga o Windows passa a usar o disco e o jogo engasga.");
             causes.Add("a memória RAM quase cheia");
-            actions.Add("Feche navegador e programas de chat antes de jogar e mantenha o arquivo de paginação (pagefile) grande em SSD. Para resolver de vez, 32 GB de RAM.");
+            RamPrograms.Explain(r.RamHogs, findings, actions);
         }
 
         // 7) Temperatura.
@@ -157,6 +173,20 @@ public static partial class GameDiagnoser
             findings.Add($"A placa de vídeo chegou a {N(gt)} °C (média {N(Avg("GpuTemp") ?? 0)} °C): perto do limite, pode estar reduzindo o clock.");
             causes.Insert(0, "a temperatura da placa de vídeo");
             actions.Add("Melhore a ventilação do gabinete ou ajuste a curva das ventoinhas da placa.");
+        }
+
+        // Descartes: o que NÃO está atrapalhando, para a pessoa não perder tempo com isso.
+        if (stutter || hardStutter || cpuBound || gpuBound)
+        {
+            var ok = new List<string>();
+            if (Max("CpuTemp") is { } c2 && Max("GpuTemp") is { } g2 && c2 < 85 && g2 < 80)
+                ok.Add($"calor (processador no máximo {N(c2)} °C, placa {N(g2)} °C)");
+            if (vramMax is not null && !vramFull && vramTotalMb is >= 2048)
+                ok.Add($"memória de vídeo (pico {N(vramMax.Value)} de {N(vramTotalMb.Value)} MB)");
+            if (ramMax is { } rm && !ramPressure)
+                ok.Add($"memória RAM (pico {N(rm)}%)");
+            if (ok.Count >= 1)
+                findings.Add("O que NÃO é o problema: " + string.Join("; ", ok) + ".");
         }
 
         // 8) Comparação com as outras partidas do mesmo jogo.
@@ -189,6 +219,64 @@ public static partial class GameDiagnoser
         var headline = causes.Count == 0
             ? (stutter || hardStutter ? "A média está boa, mas houve travadas e os números não apontam uma causa clara." : "Nada limitou esta partida de forma clara: ela rodou bem.")
             : $"O que mais limitou esta partida: {string.Join(", e depois ", causes.Take(2))}.";
-        return new GameDiagnosis(headline, [.. findings.Take(7)], [.. actions.Distinct().Take(5)]);
+        return new GameDiagnosis(headline, [.. findings.Take(8)], [.. actions.Distinct().Take(5)]);
     }
+}
+
+/// <summary>Quem ocupava a memória no pico da RAM: o que dá para fechar e o que é do sistema.</summary>
+public static class RamPrograms
+{
+    private static readonly CultureInfo Pt = CultureInfo.GetCultureInfo("pt-BR");
+
+    private static readonly HashSet<string> System = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "svchost", "dwm", "csrss", "explorer", "MsMpEng", "MemCompression", "Memory Compression", "Registry", "services", "lsass", "winlogon",
+        "fontdrvhost", "SearchHost", "SearchIndexer", "StartMenuExperienceHost", "ShellExperienceHost", "RuntimeBroker", "sihost", "taskhostw",
+        "audiodg", "WmiPrvSE", "spoolsv", "ctfmon", "dasHost", "smss", "TextInputHost", "SecurityHealthService", "NisSrv", "conhost", "System",
+        "Idle", "vmmem", "nvcontainer", "NVDisplay.Container", "RtkAudUService64", "AggregatorHost", "WUDFHost", "dllhost", "unsecapp", "lsm",
+    };
+
+    private static readonly Dictionary<string, string> Friendly = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["chrome"] = "Google Chrome", ["msedge"] = "Microsoft Edge", ["firefox"] = "Firefox", ["brave"] = "Brave", ["opera"] = "Opera",
+        ["discord"] = "Discord", ["spotify"] = "Spotify", ["steamwebhelper"] = "Steam", ["steam"] = "Steam", ["EpicGamesLauncher"] = "Epic Games",
+        ["obs64"] = "OBS Studio", ["ms-teams"] = "Microsoft Teams", ["Teams"] = "Microsoft Teams", ["WhatsApp"] = "WhatsApp", ["Telegram"] = "Telegram",
+        ["OneDrive"] = "OneDrive", ["Code"] = "VS Code", ["slack"] = "Slack", ["Zoom"] = "Zoom", ["vlc"] = "VLC", ["msedgewebview2"] = "componentes de web dos programas",
+    };
+
+    public static bool IsSystem(string name) => System.Contains(name);
+
+    private static string Show(string name) => Friendly.TryGetValue(name, out var f) ? f : name;
+
+    private static string Gb(int mb) => (mb / 1024.0).ToString("0.0", Pt) + " GB";
+
+    public static void Explain(IReadOnlyList<ProcessMemory>? hogs, List<string> findings, List<string> actions)
+    {
+        if (hogs is not { Count: > 0 })
+        {
+            actions.Add("Mantenha o arquivo de paginação (pagefile) grande em SSD e, se puder, vá para 32 GB de RAM. Na próxima partida o AfsBench vai anotar quais programas ocupam a memória, e a análise passa a dizer quais fechar.");
+            return;
+        }
+
+        var shown = hogs.Take(5).Select(h => $"{Show(h.Name)} {Gb(h.Mb)}" + (h.Count > 1 ? $" ({h.Count} processos)" : "")).ToList();
+        findings.Add("No pico da RAM, quem mais ocupava memória (fora o jogo): " + string.Join(", ", shown) + ".");
+        var closable = hogs.Where(h => !IsSystem(h.Name) && h.Mb >= 200).Take(3).ToList();
+        if (closable.Count > 0)
+        {
+            var total = closable.Sum(h => h.Mb);
+            actions.Add($"Feche {string.Join(", ", closable.Select(h => Show(h.Name)))} antes de jogar: libera cerca de {Gb(total)} de RAM.");
+        }
+        else
+            actions.Add("O que ocupa a memória é do próprio Windows ou de componentes pequenos: fechar programas não vai ajudar muito. O caminho é mais RAM (32 GB) e o arquivo de paginação grande em SSD.");
+    }
+
+    /// <summary>Linhas para mostrar à pessoa: cada programa com o tamanho e se pode ser fechado.</summary>
+    public static IEnumerable<string> Lines(IReadOnlyList<ProcessMemory> hogs) =>
+        hogs.Take(8).Select(h => $"{Show(h.Name)}: {Gb(h.Mb)}" + (h.Count > 1 ? $" ({h.Count} processos)" : "") + (IsSystem(h.Name) ? " - do sistema, não feche" : ""));
+
+    /// <summary>A lista inteira em texto, para a IA decidir o que vale fechar e o que é do sistema.</summary>
+    public static string ForAi(IReadOnlyList<ProcessMemory>? hogs) =>
+        hogs is not { Count: > 0 } ? "" :
+            "PROGRAMAS QUE MAIS OCUPAVAM MEMÓRIA NO PICO DA RAM (nome, memória, se é do sistema): " +
+            string.Join("; ", hogs.Select(h => $"{Show(h.Name)} {Gb(h.Mb)}{(h.Count > 1 ? $" em {h.Count} processos" : "")}{(IsSystem(h.Name) ? " [sistema]" : "")}")) + ".";
 }

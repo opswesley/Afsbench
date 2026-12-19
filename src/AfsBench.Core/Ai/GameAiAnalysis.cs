@@ -53,8 +53,8 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
     public Task<AiReply> AnalyzeAsync(GameSessionRecord r, string displayName, string? extra = null, CancellationToken ct = default) =>
         AskAsync(GameAiAnalysis.System, GameAiAnalysis.BuildPrompt(r, displayName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct);
 
-    public Task<AiReply> AnalyzeBenchmarkAsync(AfsBench.Core.Benchmarks.BenchmarkResult r, IReadOnlyList<string> hints, string testName, CancellationToken ct = default) =>
-        AskAsync(AiPersona.Analysis, AfsBench.Core.Benchmarks.BenchmarkHints.BuildPrompt(r, hints, testName), ct);
+    public Task<AiReply> AnalyzeBenchmarkAsync(AfsBench.Core.Benchmarks.BenchmarkResult r, IReadOnlyList<string> hints, string testName, string? extra = null, CancellationToken ct = default) =>
+        AskAsync(AiPersona.Analysis, AfsBench.Core.Benchmarks.BenchmarkHints.BuildPrompt(r, hints, testName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct);
 
     /// <summary>Conversa: contexto do PC + últimas falas + a pergunta. Só texto; a resposta pode trazer [[acao:id]] (ver <see cref="AiActions"/>).</summary>
     public Task<AiReply> ChatAsync(IReadOnlyList<(bool FromUser, string Text)> history, string question, string context, CancellationToken ct = default)

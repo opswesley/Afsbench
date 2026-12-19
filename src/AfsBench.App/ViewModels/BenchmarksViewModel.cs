@@ -224,6 +224,9 @@ public sealed partial class BenchmarksViewModel : ObservableObject
     /// <summary>Assistente de IA (opcional); null = sem IA (testes).</summary>
     public AfsBench.Core.Ai.AiService? Ai { get; init; }
 
+    /// <summary>As peças do PC, para ligar a nota ao que pode explicá-la. Montado no App.</summary>
+    public Func<AfsBench.Core.Hardware.HardwareInventory?>? PcParts { get; init; }
+
     /// <summary>Liga ou desliga o botão de IA nos resultados conforme os Ajustes de agora.</summary>
     public void RefreshAi()
     {

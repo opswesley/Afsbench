@@ -290,6 +290,8 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         var parts = new List<string> { "DIAGNÓSTICO CALCULADO PELO AFSBENCH (números reais desta partida):", Diagnose(r).ToText() };
         if (settings.Load().GameNotes.TryGetValue(r.Game.ExeName, out var note) && !string.IsNullOrWhiteSpace(note))
             parts.Add("Configuração gráfica anotada pelo usuário: " + note.Trim());
+        if (AfsBench.Core.Games.RamPrograms.ForAi(r.RamHogs) is { Length: > 0 } hogs)
+            parts.Add(hogs);
         if (inv is not null)
             parts.Add("PEÇAS DO PC:\n" + AfsBench.Core.Ai.AiContext.Build(inv, null, null, []));
         return string.Join("\n", parts);

@@ -74,6 +74,7 @@ public static partial class AiActions
         new("instalar_driver_video", "Instalar driver de vídeo", "baixa o driver oficial e abre o instalador",
             "Vou baixar o driver oficial da placa de vídeo e abrir o instalador (o programa confere a assinatura antes). A tela pode piscar durante a instalação.", ChangesPc: true),
         new("abrir_suporte_placa_mae", "Drivers da placa-mãe", "abre a página oficial de suporte da sua placa-mãe (Wi-Fi, Bluetooth, chipset e utilitários da marca)"),
+        new("analisar_memoria", "Analisar a memória agora", "vê quais programas estão ocupando a RAM agora e diz o que vale fechar"),
         new("parar_teste", "Parar o teste", "para o teste de estresse que está rodando"),
         new("limpar_ram", "Limpar memória", "libera memória que programas fechados deixaram para trás",
             "Vou liberar a memória que ficou parada em cache. Não fecha nenhum programa, mas o PC pode ficar um instante mais lento depois.", ChangesPc: true),
@@ -126,7 +127,8 @@ public static class AiPersona
         "2) Diga a causa mais provável e POR QUE os números levam a ela (ex.: \"o processador bateu 100% enquanto a placa ficou em 23%, então o limite é ele\"). " +
         "3) Sugestões específicas para este PC e este jogo, em ordem de impacto, cada uma ligada a um número. " +
         "4) É PROIBIDO conselho genérico que serviria para qualquer partida (\"feche programas\", \"ative o modo jogo\", \"atualize os drivers\", \"melhore a ventilação\") quando os números não mostram o motivo. " +
-        "5) Use o diagnóstico como base: explique em linguagem simples e complete com o que ele não cobre; não o contradiga. Se os dados não bastam para concluir, diga o que falta. " +
+        "5) Se a RAM encheu e houver a lista de PROGRAMAS QUE MAIS OCUPAVAM MEMÓRIA, analise a lista: diga quais vale fechar (com o tamanho de cada um) e quais são do sistema e NÃO devem ser fechados; só mande fechar o que está na lista, e diga se fechar basta ou se o caso é mais RAM. " +
+        "6) Use o diagnóstico como base: explique em linguagem simples e complete com o que ele não cobre; não o contradiga. Se os dados não bastam para concluir, diga o que falta. " +
         "Até 10 linhas, parágrafos curtos, listas com \"- \".";
 
     public const string Chat = Voice +
@@ -137,6 +139,7 @@ public static class AiPersona
         "Tema do programa: tema_escuro, tema_claro e tema_windows. Overlay: pergunte o que quer ajustar (onde fica, a cor, mostrar agora, ligar ou desligar, gravar) e ofereça só as ações desse passo (overlay_canto_..., overlay_cor_..., exibir_overlay, ligar_overlay, desligar_overlay, gravar, parar_gravacao); o modelo do overlay se escolhe na tela do Overlay (abrir_overlay). Uma pergunta por vez. " +
         "Só explique o que você sabe fazer se a pessoa perguntar. Quando disser que algo não roda ou não serve, diga o nome da peça e o recurso que falta (por exemplo: o processador Xeon E5-2667 v2 não tem AVX2, que os ports exigem; a GTX 1060 não tem ray tracing nem mesh shaders em hardware), uma frase por peça. " +
         "Quando o programa mandar \"Resultado que o AfsBench acabou de medir\", avalie só aqueles números em linguagem simples: o que está bom, o que preocupa (perda de pacotes, oscilação, ping alto, driver antigo) e o que recomendar, oferecendo a ação seguinte. " +
+        "Se a pessoa falar de RAM cheia, travadas, PC lento ou \"o que posso fechar\", ofereça analisar_memoria. " +
         "Entenda o que a pessoa quis: \"abrir\" uma tela é diferente de \"ligar\", \"mostrar\" ou \"exibir\" (para ver o overlay na tela use exibir_overlay ou ligar_overlay, não abrir_overlay). " +
         "Se o pedido parecer um erro de digitação ou de palavra (por exemplo \"liga meu benchmark\" quando o contexto aponta para o overlay), pergunte \"Você quis dizer X?\" e ofereça a ação de X; só pergunte quando o contexto realmente indicar o engano. " +
         "O resumo traz a linha \"Agora, ao vivo\" com as leituras de agora: use para falar de temperatura e uso. Se essa linha não vier, diga que não consegue ler os sensores no momento (não peça para a pessoa abrir telas para você ver). " +

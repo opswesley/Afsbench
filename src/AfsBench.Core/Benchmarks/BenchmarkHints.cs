@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using AfsBench.Core.Ai;
+using AfsBench.Core.Hardware;
 using AfsBench.Core.Testing;
 
 namespace AfsBench.Core.Benchmarks;
@@ -12,7 +14,8 @@ public static class BenchmarkHints
     public const double WorseThanBestPct = 10;
 
     /// <param name="sameTest">Todas as execuções do mesmo teste (para comparar com a melhor nota).</param>
-    public static IReadOnlyList<string> For(BenchmarkResult r, IReadOnlyList<BenchmarkResult>? sameTest = null)
+    /// <param name="inventory">As peças do PC: ligam a nota ao que pode explicá-la (memória em 1 pente, XMP desligado, HD, driver antigo).</param>
+    public static IReadOnlyList<string> For(BenchmarkResult r, IReadOnlyList<BenchmarkResult>? sameTest = null, HardwareInventory? inventory = null)
     {
         var inv = CultureInfo.InvariantCulture;
         var hints = new List<string>();
@@ -46,7 +49,34 @@ public static class BenchmarkHints
                 hints.Add(string.Create(inv, $"Esta nota ficou {worsePct:0}% pior que a sua melhor. Pode ter sido calor, programa aberto em segundo plano ou driver."));
         }
 
+        // O que nas peças pode explicar a nota deste tipo de teste.
+        if (inventory is not null && BenchmarkCatalog.Find(r.TestId) is { } def)
+            hints.AddRange(PartHints(def.Part, inventory, r));
         return hints;
+    }
+
+    private static IEnumerable<string> PartHints(BenchmarkPart part, HardwareInventory inv, BenchmarkResult r)
+    {
+        var tips = PcAdvisor.Advise(inv);
+        switch (part)
+        {
+            case BenchmarkPart.Memoria:
+                foreach (var t in tips.Where(t => System.Text.RegularExpressions.Regex.IsMatch(t, "XMP|EXPO|canal único|dual channel|3 pentes|4 pentes|pentes de memória são diferentes|MT/s", System.Text.RegularExpressions.RegexOptions.IgnoreCase)).Take(2))
+                    yield return "Pode explicar a nota da memória: " + t;
+                break;
+            case BenchmarkPart.Disco:
+                foreach (var t in tips.Where(t => t.Contains("é HD", StringComparison.Ordinal)).Take(1))
+                    yield return "Pode explicar a nota do disco: " + t;
+                break;
+            case BenchmarkPart.Gpu:
+                if (inv.Gpus.Select(g => g.DriverDate).Where(d => d is not null).Max() is { } date && date.AddMonths(9) < DateOnly.FromDateTime(r.StartedAt.LocalDateTime))
+                    yield return $"O driver da placa de vídeo é de {date:dd/MM/yyyy} (mais de 9 meses). Vale ver se há um novo na aba Drivers e rodar de novo para comparar.";
+                break;
+            case BenchmarkPart.Cpu:
+                if (inv.Cpus.FirstOrDefault() is { Cores: > 0 and < 6 } cpu)
+                    yield return $"O processador tem {cpu.Cores} núcleos: em notas de todos os núcleos ele fica atrás de modelos com 6 ou mais.";
+                break;
+        }
     }
 
     /// <summary>Texto que vai para a IA: só números do resultado e os avisos acima. Nada pessoal.</summary>

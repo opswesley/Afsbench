@@ -124,12 +124,13 @@ public sealed partial class BenchmarksViewModel
         var mine = history.Where(h => h.TestId == Selected.Test.Id && OnShownDrive(h)).OrderByDescending(h => h.StartedAt).ToList();
         foreach (var r in mine)
         {
-            var hints = BenchmarkHints.For(r, mine);
+            var inventory = PcParts?.Invoke();
+            var hints = BenchmarkHints.For(r, mine, inventory);
             var test = Selected.Test.Name;
             History.Add(new BenchmarkHistoryRow(r, BenchmarkComparison.Of(r, mine), SaveNote)
             {
                 Hints = hints,
-                Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeBenchmarkAsync(r, hints, test)) { Enabled = svc.Enabled } : null,
+                Ai = Ai is { } svc ? new AiExplainState(() => svc.AnalyzeBenchmarkAsync(r, hints, test, inventory is null ? null : "PEÇAS DO PC:\n" + AfsBench.Core.Ai.AiContext.Build(inventory, null, null, []))) { Enabled = svc.Enabled } : null,
             });
         }
 
