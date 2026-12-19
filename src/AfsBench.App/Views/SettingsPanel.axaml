@@ -317,9 +317,9 @@
             </Border>
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
               <StackPanel VerticalAlignment="Center" Spacing="2">
-                <TextBlock Text="Explicar partidas com IA" TextWrapping="Wrap" />
+                <TextBlock Text="Ligar o assistente de IA (chat, explicar partidas e benchmarks)" TextWrapping="Wrap" />
                 <TextBlock Classes="small" TextWrapping="Wrap"
-                           Text="Só vai para a IA o resumo da partida (FPS, temperaturas, gargalos e o nome das peças). Nada pessoal. A resposta pode errar. O limite e as regras de privacidade são do provedor que você escolher." />
+                           Text="Só vai para a IA o que ajuda a responder: as peças do PC (modelos, marcas, drivers, BIOS), as leituras dos sensores de agora, a última partida, os benchmarks, os resultados dos testes de rede e de driver, e a sua conversa. Não vai serial, nome de usuário nem caminhos de pasta. Ela só sugere ações: tudo que muda algo no PC pede o seu Sim (e um segundo aviso nas mudanças mais sérias). A resposta pode errar. O limite e as regras de privacidade são do provedor que você escolher." />
               </StackPanel>
               <ToggleSwitch Grid.Column="1" Classes="rtoggle" IsChecked="{Binding Ai.Enabled}" OnContent="" OffContent="" VerticalAlignment="Center" />
             </Grid>

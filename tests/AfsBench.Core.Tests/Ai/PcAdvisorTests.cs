@@ -127,4 +127,40 @@ public class PcAdvisorTests
         Assert.Contains("Observação do AfsBench", up);
         Assert.DoesNotContain("ports de GTA VI", up);
     }
+
+    [Fact]
+    public void Contexto_TrazMarcaEModeloDosPentesDeMemoria_SemSerial()
+    {
+        var inv = Inv(mem: [new MemoryModule("DIMM_A1", 8 * Gb, "DDR4", 3200, 2667, "Kingston", "KHX3200C16D4/8GX", "SERIAL-SECRETO-123")]);
+        var ctx = AiContext.Build(inv, null, null, []);
+        Assert.Contains("Pente de memória: 8 GB DDR4 de 3200 MT/s, rodando a 2667 MT/s, marca Kingston, modelo KHX3200C16D4/8GX", ctx);
+        Assert.DoesNotContain("SERIAL-SECRETO", ctx);
+    }
+
+    [Fact]
+    public void Tidy_SeparaBlocoUnicoEmParagrafos_ETiraMarkdown_EMantemTextoJaFormatado()
+    {
+        var bloco = "E aí! Seu processador está a 53 graus e a placa de vídeo a 48 graus, tudo tranquilo agora. O monitor está em 60 Hz, mas aceita 75 Hz. " +
+                    "Vale aumentar isso nas configurações do Windows para ver o jogo mais fluido. Se quiser, eu abro a tela para você conferir os sensores ao vivo.";
+        var t = AiFormat.Tidy("**" + bloco + "**");
+        Assert.DoesNotContain("**", t);
+        Assert.StartsWith("E aí!\n\n", t);
+        Assert.True(t.Split("\n\n").Length >= 3);
+        var pronto = "Oi!\n\nTudo bem por aqui.\n- item um\n- item dois";
+        Assert.Equal(pronto, AiFormat.Tidy(pronto));
+        Assert.Equal("curto", AiFormat.Tidy("curto"));
+    }
+
+    [Fact]
+    public void AcoesNovas_RedeDnsDrivers_Existem_ETrocaDeDnsEInstalacaoPedemConfirmacaoDupla()
+    {
+        foreach (var id in new[] { "aplicar_dns_melhor", "voltar_dns", "instalar_driver_video" })
+        {
+            var a = AiActions.Find(id)!;
+            Assert.True(a.NeedsConfirm && a.ChangesPc, id);
+        }
+
+        foreach (var id in new[] { "testar_rede", "testar_dns", "verificar_driver_video", "abrir_suporte_placa_mae", "abrir_rede", "abrir_drivers" })
+            Assert.False(AiActions.Find(id)!.NeedsConfirm, id);
+    }
 }

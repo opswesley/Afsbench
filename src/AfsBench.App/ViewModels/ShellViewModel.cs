@@ -9,6 +9,8 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IDriverInstaller? pawnIo;
     private readonly GamesViewModel? games;
     private readonly OptimizationViewModel? optimization;
+    private readonly NetworkViewModel? network;
+    private readonly DriversViewModel? drivers;
     private readonly OverviewViewModel? overview;
     // Última aba aberta em cada área: voltar para a área abre onde estava.
     private readonly Dictionary<NavArea, NavTab> lastTab = new(ReferenceEqualityComparer.Instance);
@@ -32,6 +34,8 @@ public sealed partial class ShellViewModel : ObservableObject
         }
         this.games = games;
         this.optimization = optimization;
+        this.network = network;
+        this.drivers = drivers;
         this.overview = overview;
         Hardware = hardware;
         Sensors = sensors;
@@ -366,6 +370,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ["abrir_resultados"] = ("Benchmarks", "Resultados"), ["abrir_jogos"] = ("Jogos", "Agora"),
         ["abrir_historico_jogos"] = ("Jogos", "Histórico"), ["abrir_overlay"] = ("Jogos", "Overlay"),
         ["abrir_fps_esperado"] = ("Jogos", "FPS esperado"), ["abrir_otimizacao"] = ("Ferramentas", "Otimização"),
+        ["abrir_rede"] = ("Ferramentas", "Rede"), ["abrir_drivers"] = ("Ferramentas", "Drivers"),
     };
 
     /// <summary>
@@ -410,6 +415,36 @@ public sealed partial class ShellViewModel : ObservableObject
                     return games.IsRecording ? "Já estou gravando." : "Não tem gravação rodando.";
                 games.ToggleCaptureCommand.Execute(null);
                 return action.Id == "gravar" ? "Pedi para começar a gravar. Isso só funciona com um jogo aberto." : "Pedi para parar a gravação.";
+            case "testar_rede":
+                return StartNetworkTest();
+            case "testar_dns":
+                return StartDnsTest();
+            case "aplicar_dns_melhor":
+                if (network?.DnsList.FirstOrDefault(d => d.IsBest) is not { } best)
+                    return "Ainda não testei os DNS. Quer que eu teste agora?";
+                if (best.IsCurrent)
+                    return $"O {best.Name} já é o DNS em uso.";
+                GoTo("Ferramentas", "Rede");
+                network.ApplyCommand.Execute(best);
+                return network.Message ?? $"Pedi para trocar o DNS para {best.Name}.";
+            case "voltar_dns":
+                if (network is null || !network.CanRestore)
+                    return "Não tenho um DNS anterior guardado para voltar.";
+                network.RestoreOriginalCommand.Execute(null);
+                return network.Message ?? "Pedi para voltar o DNS.";
+            case "verificar_driver_video":
+                return StartDriverCheck();
+            case "instalar_driver_video":
+                if (drivers?.Main is not { CanInstall: true } main)
+                    return "Primeiro preciso verificar o driver. Peça para eu verificar o driver de vídeo.";
+                GoTo("Ferramentas", "Drivers");
+                _ = drivers.InstallCommand.ExecuteAsync(main);
+                return "Estou baixando o driver oficial e abrindo o instalador. Acompanhe na tela Drivers.";
+            case "abrir_suporte_placa_mae":
+                if (drivers is null)
+                    return "A tela de Drivers não está disponível neste PC.";
+                _ = OpenBoardSupportAsync();
+                return "Abrindo a página de suporte da sua placa-mãe.";
             case "iniciar_teste":
                 if (Tests is null)
                     return "O teste de estresse não está disponível neste PC.";
@@ -475,6 +510,109 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         return "Não conheço essa opção do overlay.";
+    }
+
+    private static string Tile(string label, TileRow t) =>
+        t.Value is null ? $"{label}: sem leitura" : $"{label}: {t.Value} {t.Unit}" + (string.IsNullOrEmpty(t.Sub) ? "" : $" ({t.Sub})");
+
+    private string StartNetworkTest()
+    {
+        if (network is null)
+            return "A tela de Rede não está disponível neste PC.";
+        GoTo("Ferramentas", "Rede");
+        if (!network.TestConnectionCommand.CanExecute(null))
+            return "Já tem um teste de rede rodando. Espere ele terminar.";
+        _ = RunNetworkTestAsync();
+        return "Certo, estou testando a conexão. Leva uns 25 segundos.";
+    }
+
+    private async Task RunNetworkTestAsync()
+    {
+        await network!.TestConnectionCommand.ExecuteAsync(null);
+        if (!network.HasResult)
+        {
+            Assistant?.Post(network.Message ?? "O teste de conexão não terminou.");
+            return;
+        }
+
+        var data = string.Join("\n", $"{network.VerdictTitle}: {network.VerdictHeadline}", Tile("Ping", network.PingTile), Tile("Oscilação (jitter)", network.JitterTile),
+            Tile("Perda de pacotes", network.LossTile), Tile("Download", network.DownloadTile), Tile("Upload", network.UploadTile), Tile("Ping com a internet cheia", network.LoadedTile));
+        Assistant?.Post("Terminei o teste da conexão:\n" + data);
+        if (Assistant is not null)
+            await Assistant.EvaluateAsync(data, "Avalie este teste de conexão para jogar online e fazer live. Se fizer sentido, ofereça testar os DNS.");
+    }
+
+    private string StartDnsTest()
+    {
+        if (network is null)
+            return "A tela de Rede não está disponível neste PC.";
+        GoTo("Ferramentas", "Rede");
+        if (!network.TestAllDnsCommand.CanExecute(null))
+            return "Já tem um teste de rede rodando. Espere ele terminar.";
+        _ = RunDnsTestAsync();
+        return "Certo, estou testando todos os DNS um por um. Leva um minutinho.";
+    }
+
+    private async Task RunDnsTestAsync()
+    {
+        await network!.TestAllDnsCommand.ExecuteAsync(null);
+        var tested = network.DnsList.Where(d => d.Ms is not null).Take(6).ToList();
+        if (tested.Count == 0)
+        {
+            Assistant?.Post(network.Message ?? "Nenhum DNS respondeu. Confira a conexão.");
+            return;
+        }
+
+        var data = "DNS do mais rápido ao mais lento: " + string.Join("; ", tested.Select(d => $"{d.Name} {d.Result}" + (d.IsCurrent ? " (em uso agora)" : ""))) + ".";
+        Assistant?.Post("Terminei o teste dos DNS:\n" + string.Join("\n", tested.Select((d, i) => $"{i + 1}. {d.Name}: {d.Result}" + (d.IsCurrent ? " (em uso)" : ""))));
+        if (Assistant is not null)
+            await Assistant.EvaluateAsync(data, "Recomende o DNS: diga qual é o mais rápido, se vale trocar do que está em uso e ofereça aplicar o mais rápido.");
+    }
+
+    private string StartDriverCheck()
+    {
+        if (drivers is null)
+            return "A tela de Drivers não está disponível neste PC.";
+        GoTo("Ferramentas", "Drivers");
+        _ = CheckDriverAsync();
+        return "Certo, estou vendo o driver da sua placa de vídeo.";
+    }
+
+    private async Task CheckDriverAsync()
+    {
+        await drivers!.LoadAsync();
+        if (drivers.Main is not { } main)
+        {
+            Assistant?.Post("Não achei uma placa de vídeo NVIDIA ou AMD para consultar. Use o site oficial do fabricante da placa.");
+            return;
+        }
+
+        if (!main.CanCheck)
+        {
+            Assistant?.Post($"A {main.Name} não tem consulta automática. Use o site oficial do fabricante.");
+            return;
+        }
+
+        await drivers.CheckCommand.ExecuteAsync(main);
+        var data = $"Placa: {main.Name}. Driver instalado: {main.InstalledVersion}" + (main.InstalledDate is { } d ? $" de {d}" : "") + ". " +
+                   (main.Latest is { } l ? $"Mais novo disponível: {l}. " : "") +
+                   (main.UpdateAvailable ? "Há versão nova." : main.UpToDate ? "O driver está em dia." : main.Message ?? "Não consegui confirmar a versão mais nova.");
+        Assistant?.Post("Terminei de ver o driver:\n" + data);
+        if (Assistant is not null)
+            await Assistant.EvaluateAsync(data, "Diga se vale atualizar o driver da placa de vídeo e por quê. Se houver versão nova, ofereça instalar o driver de vídeo.");
+    }
+
+    private async Task OpenBoardSupportAsync()
+    {
+        await drivers!.LoadAsync();
+        if (drivers.SupportUrl is null)
+        {
+            Assistant?.Post("Não achei a página de suporte da sua placa-mãe. Procure pelo modelo dela no site do fabricante.");
+            return;
+        }
+
+        drivers.OpenSupportCommand.Execute(null);
+        Assistant?.Post($"Abri a página de suporte da {drivers.BoardText}. Lá ficam os drivers de Wi-Fi, Bluetooth e chipset, e os utilitários da marca.");
     }
 
     private string StartInstall(AfsBench.Core.Programs.Installable program)

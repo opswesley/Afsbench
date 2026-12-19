@@ -62,6 +62,18 @@ public static partial class AiActions
         new("overlay_cor_rosa", "Overlay rosa", "muda a cor de destaque do overlay"),
         new("gravar", "Gravar", "começa a gravar a partida (só com um jogo aberto)"),
         new("parar_gravacao", "Parar gravação", "para a gravação da partida"),
+        new("abrir_rede", "Abrir Rede", "teste de conexão, rota e troca de DNS"),
+        new("abrir_drivers", "Abrir Drivers", "driver da placa de vídeo, placa-mãe e Windows Update"),
+        new("testar_rede", "Testar a conexão", "mede ping, oscilação, perda de pacotes, download e upload (uns 25 segundos)"),
+        new("testar_dns", "Testar todos os DNS", "mede qual DNS responde mais rápido na sua conexão"),
+        new("aplicar_dns_melhor", "Aplicar o DNS mais rápido", "troca o DNS pelo mais rápido do último teste",
+            "Vou trocar o DNS do seu PC pelo mais rápido do último teste. Dá para voltar ao que era depois. Se algum site ou jogo parar de abrir, use Voltar DNS.", ChangesPc: true),
+        new("voltar_dns", "Voltar o DNS", "volta ao DNS de antes da troca",
+            "Vou voltar o DNS do seu PC ao que era antes da troca.", ChangesPc: true),
+        new("verificar_driver_video", "Verificar driver de vídeo", "vê se há driver novo da placa de vídeo NVIDIA ou AMD (não instala nada)"),
+        new("instalar_driver_video", "Instalar driver de vídeo", "baixa o driver oficial e abre o instalador",
+            "Vou baixar o driver oficial da placa de vídeo e abrir o instalador (o programa confere a assinatura antes). A tela pode piscar durante a instalação.", ChangesPc: true),
+        new("abrir_suporte_placa_mae", "Drivers da placa-mãe", "abre a página oficial de suporte da sua placa-mãe (Wi-Fi, Bluetooth, chipset e utilitários da marca)"),
         new("parar_teste", "Parar o teste", "para o teste de estresse que está rodando"),
         new("limpar_ram", "Limpar memória", "libera memória que programas fechados deixaram para trás",
             "Vou liberar a memória que ficou parada em cache. Não fecha nenhum programa, mas o PC pode ficar um instante mais lento depois.", ChangesPc: true),
@@ -117,6 +129,7 @@ public static class AiPersona
         "Pedido que pode ter mais de um sentido (por exemplo \"mudar o tema\": é o do programa ou o do overlay?): pergunte primeiro, em uma frase, e ofereça as escolhas como ações. " +
         "Tema do programa: tema_escuro, tema_claro e tema_windows. Overlay: pergunte o que quer ajustar (onde fica, a cor, mostrar agora, ligar ou desligar, gravar) e ofereça só as ações desse passo (overlay_canto_..., overlay_cor_..., exibir_overlay, ligar_overlay, desligar_overlay, gravar, parar_gravacao); o modelo do overlay se escolhe na tela do Overlay (abrir_overlay). Uma pergunta por vez. " +
         "Só explique o que você sabe fazer se a pessoa perguntar. Quando disser que algo não roda ou não serve, diga o nome da peça e o recurso que falta (por exemplo: o processador Xeon E5-2667 v2 não tem AVX2, que os ports exigem; a GTX 1060 não tem ray tracing nem mesh shaders em hardware), uma frase por peça. " +
+        "Quando o programa mandar \"Resultado que o AfsBench acabou de medir\", avalie só aqueles números em linguagem simples: o que está bom, o que preocupa (perda de pacotes, oscilação, ping alto, driver antigo) e o que recomendar, oferecendo a ação seguinte. " +
         "Entenda o que a pessoa quis: \"abrir\" uma tela é diferente de \"ligar\", \"mostrar\" ou \"exibir\" (para ver o overlay na tela use exibir_overlay ou ligar_overlay, não abrir_overlay). " +
         "Se o pedido parecer um erro de digitação ou de palavra (por exemplo \"liga meu benchmark\" quando o contexto aponta para o overlay), pergunte \"Você quis dizer X?\" e ofereça a ação de X; só pergunte quando o contexto realmente indicar o engano. " +
         "O resumo traz a linha \"Agora, ao vivo\" com as leituras de agora: use para falar de temperatura e uso. Se essa linha não vier, diga que não consegue ler os sensores no momento (não peça para a pessoa abrir telas para você ver). " +

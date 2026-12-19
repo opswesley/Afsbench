@@ -44,7 +44,7 @@ public sealed class ChatMessage(bool fromUser, string text, IReadOnlyList<ChatAc
 public sealed partial class AssistantViewModel(AiService ai, Func<string> context, Func<AiAction, string?> runAction, Func<string, string>? extra = null) : ObservableObject
 {
     public const string Welcome =
-        "Oi! Eu sou o AfsBench. Pergunte sobre o seu PC, as suas partidas ou os benchmarks, que eu respondo com o que medi.";
+        "Oi!\nEu sou o AfsBench, um assistente de IA.\nQual é a sua dúvida? Pode me perguntar.";
 
     public ObservableCollection<ChatMessage> Messages { get; } = [new ChatMessage(false, Welcome)];
 
@@ -79,11 +79,12 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
         return AskAsync(question);
     }
 
-    private async Task AskAsync(string question)
+    private async Task AskAsync(string question, bool showQuestion = true, string? data = null)
     {
         Notice = null;
         var history = Messages.Skip(1).Select(m => (m.FromUser, m.Text)).ToList();
-        Messages.Add(new ChatMessage(true, question));
+        if (showQuestion)
+            Messages.Add(new ChatMessage(true, question));
         // Balãozinho de "digitando" enquanto a IA pensa: a espera parece menor e a conversa já desce até ele.
         var typing = new ChatMessage(false, "Digitando...");
         Messages.Add(typing);
@@ -93,6 +94,8 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
             var ctx = context();
             if (extra?.Invoke(question) is { Length: > 0 } more)
                 ctx += "\n" + more;
+            if (data is not null)
+                ctx += "\n" + data;
             var reply = await ai.ChatAsync(history, question, ctx);
             Messages.Remove(typing);
             if (reply.Ok)
@@ -155,6 +158,10 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
         ];
         Messages.Add(new ChatMessage(false, text, rows));
     }
+
+    /// <summary>O programa acabou de medir algo (teste de rede, DNS, driver): a IA avalia os números e recomenda, sem aparecer uma pergunta sua.</summary>
+    public Task EvaluateAsync(string data, string instruction) =>
+        Enabled && !Busy ? AskAsync(instruction, showQuestion: false, data: "Resultado que o AfsBench acabou de medir (use só estes números):\n" + data) : Task.CompletedTask;
 
     /// <summary>Uma mensagem do AfsBench que chega depois (por exemplo "terminei de instalar").</summary>
     public void Post(string text) => Messages.Add(new ChatMessage(false, text));

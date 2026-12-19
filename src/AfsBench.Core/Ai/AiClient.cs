@@ -36,7 +36,7 @@ public sealed class AiClient(IAiHttp http)
         var text = Parse(provider.Kind, reply.Body);
         if (string.IsNullOrWhiteSpace(text))
             return AiReply.Fail("A IA respondeu vazio. Tente de novo ou troque o modelo.");
-        text = text.Trim();
+        text = AiFormat.Tidy(text.Trim());
         return new AiReply(true, text.Length > MaxAnswerChars ? text[..MaxAnswerChars].TrimEnd() + "..." : text);
     }
 
