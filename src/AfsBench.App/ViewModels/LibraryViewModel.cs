@@ -151,7 +151,7 @@ public sealed partial class LibraryViewModel : ObservableObject
     /// <summary>A IA (opcional): só aparece o botão "achar o nome com IA" quando ela está ligada nos Ajustes.</summary>
     public AfsBench.Core.Ai.AiService? Ai { get; init; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsRenaming), nameof(CleanSuggestion), nameof(HasCleanSuggestion), nameof(AiNameVisible))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsRenaming), nameof(CleanSuggestion), nameof(HasCleanSuggestion), nameof(AiNameVisible), nameof(HasCustomName))]
     public partial LibraryRow? Renaming { get; private set; }
 
     [ObservableProperty] public partial string RenameText { get; set; } = "";
@@ -159,21 +159,13 @@ public sealed partial class LibraryViewModel : ObservableObject
     [ObservableProperty] public partial bool AiNameBusy { get; private set; }
 
     public bool IsRenaming => Renaming is not null;
+
+    /// <summary>O jogo já tem um nome escolhido por você (aparece o "Voltar ao nome original").</summary>
+    public bool HasCustomName => Renaming is { } r && Names?.Invoke().ContainsKey(LaunchProfile.KeyOf(r.Game)) == true;
     public string? CleanSuggestion => Renaming is { } r && GameTitleCleaner.Clean(r.Name) is var c && !string.Equals(c, r.Name, StringComparison.Ordinal) ? c : null;
     public bool HasCleanSuggestion => CleanSuggestion is not null;
     public bool HasAiSuggestion => AiSuggestion is not null;
     public bool AiNameVisible => Renaming is not null && Ai?.Enabled == true;
-
-    [RelayCommand]
-    private void BeginRename(LibraryRow row)
-    {
-        Renaming = row;
-        RenameText = row.Name;
-        AiSuggestion = null;
-    }
-
-    [RelayCommand]
-    private void CancelRename() => Renaming = null;
 
     [RelayCommand]
     private void UseSuggestion(string? name)
@@ -183,34 +175,14 @@ public sealed partial class LibraryViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task SaveRenameAsync()
-    {
-        if (Renaming is not { } row || SaveName is null)
-            return;
-        var name = RenameText.Trim();
-        if (name.Length == 0)
-        {
-            Message = "Escreva o nome do jogo.";
-            return;
-        }
-
-        var key = LaunchProfile.KeyOf(row.Game);
-        SaveName(key, name);
-        Renaming = null;
-        await RefreshAsync();
-        Message = $"Nome mudado para {name}. Procurando a capa com o nome novo...";
-        if (all.FirstOrDefault(r => string.Equals(LaunchProfile.KeyOf(r.Game), key, StringComparison.OrdinalIgnoreCase)) is { } fresh)
-            await RefreshCoverAsync(fresh);
-    }
-
-    [RelayCommand]
     private async Task ResetNameAsync()
     {
         if (Renaming is not { } row || SaveName is null)
             return;
         SaveName(LaunchProfile.KeyOf(row.Game), null);
         Renaming = null;
-        await RefreshAsync();
+        Editor = null;
+        await RefreshNowAsync();
         Message = "O nome voltou ao que o AfsBench achou na pasta.";
     }
 
@@ -531,6 +503,10 @@ public sealed partial class LibraryViewModel : ObservableObject
                     .GroupBy(g => g.InstallDir, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                     // O nome escolhido pelo usuário vale em tudo (cartão, busca da capa, partidas ligadas ao jogo).
                     .Select(g => names is not null && names.TryGetValue(LaunchProfile.KeyOf(g), out var n) && !string.IsNullOrWhiteSpace(n) ? g with { Name = n } : g)
+                    // O mesmo jogo achado em duas pastas pela mesma loja ou launcher (original e cópia, por exemplo) fica uma vez só;
+                    // vale o que tem perfil de abertura.
+                    .GroupBy(g => StoreCoverService.NormalizeName(g.Name) + "|" + (g.Store ?? "").Trim().ToLowerInvariant())
+                    .Select(grp => grp.OrderByDescending(g => GetProfile?.Invoke(g) is { IsDefault: false }).First())
                     .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
                     .Select(g => new LibraryRow(g, Measured(g, played), GetProfile?.Invoke(g) is { IsDefault: false }, Fps: AverageFps(g, played)))];
                 RefreshStoreOptions();
@@ -593,10 +569,26 @@ public sealed partial class LibraryViewModel : ObservableObject
         if (GetProfile is null)
             return;
         Editor = new LaunchProfileEditor(row, GetProfile(row.Game), DetectStyle?.Invoke(row.Game) ?? "generic");
+        // O nome fica no mesmo lugar do perfil: editar aqui e apertar Salvar perfil.
+        Renaming = row;
+        RenameText = row.Name;
+        AiSuggestion = null;
     }
 
     [RelayCommand]
-    private void CloseProfile() => Editor = null;
+    private void CloseProfile()
+    {
+        Editor = null;
+        Renaming = null;
+    }
+
+    /// <summary>Espera uma leitura da biblioteca em andamento terminar (até 10 s) e lê de novo, para o nome e a capa novos aparecerem de verdade.</summary>
+    private async Task RefreshNowAsync()
+    {
+        for (var i = 0; IsBusy && i < 100; i++)
+            await Task.Delay(100);
+        await RefreshAsync();
+    }
 
     [RelayCommand]
     private async Task SaveProfileAsync()
@@ -615,11 +607,20 @@ public sealed partial class LibraryViewModel : ObservableObject
             Message = "Não deu para salvar o perfil agora. Tente de novo.";
             return;
         }
+
+        var key = LaunchProfile.KeyOf(ed.Row.Game);
+        var newName = RenameText.Trim();
+        var renamed = SaveName is not null && newName.Length > 0 && !string.Equals(newName, ed.Row.Name, StringComparison.Ordinal);
+        if (renamed)
+            SaveName!(key, newName);
         Editor = null;
-        await RefreshAsync();
-        Message = profile.IsDefault
-            ? $"{ed.Row.Name} volta a abrir do jeito normal."
+        Renaming = null;
+        await RefreshNowAsync();
+        Message = renamed ? $"Nome mudado para {newName}. Procurando a capa com o nome novo..."
+            : profile.IsDefault ? $"{ed.Row.Name} volta a abrir do jeito normal."
             : $"Perfil de {ed.Row.Name} salvo. Vale no próximo Jogar.";
+        if (renamed && all.FirstOrDefault(r => string.Equals(LaunchProfile.KeyOf(r.Game), key, StringComparison.OrdinalIgnoreCase)) is { } fresh)
+            await RefreshCoverAsync(fresh);
     }
 
     [RelayCommand]
@@ -630,6 +631,7 @@ public sealed partial class LibraryViewModel : ObservableObject
         try { SaveProfile(ed.Row.Game, new LaunchProfile()); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não deu para salvar agora."; return; }
         Editor = null;
+        Renaming = null;
         await RefreshAsync();
         Message = $"{ed.Row.Name} volta a abrir do jeito normal (placa e tela cheia do Windows voltaram também).";
     }

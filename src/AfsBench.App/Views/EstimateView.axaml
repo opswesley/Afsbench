@@ -57,7 +57,7 @@
     <Style Selector="Border.cv:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource Afs.AccentA}" /></Style>
   </UserControl.Styles>
 
-  <Grid Name="Root" RowDefinitions="Auto,Auto,Auto,*" Margin="0,0,12,8" TextElement.FontFamily="{DynamicResource Afs.Font}">
+  <Grid Name="Root" RowDefinitions="Auto,Auto,*" Margin="0,0,12,8" TextElement.FontFamily="{DynamicResource Afs.Font}">
     <!-- Busca, quantos jogos, Capas / Tabela e o banco de FPS -->
     <Grid Name="Bar" ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="12" Margin="0,0,0,12">
       <Border Classes="field" Width="300" Height="40" VerticalAlignment="Center">
@@ -177,34 +177,7 @@
       </Grid>
     </Border>
 
-    <!-- Estimar com IA: pesquisa na internet. Só aparece com a IA ligada nos Ajustes e o Google Gemini escolhido. -->
-    <Border Grid.Row="2" Classes="rcard" Padding="18,14" Margin="0,0,0,12" IsVisible="{Binding AiVisible}">
-      <StackPanel Spacing="10">
-        <TextBlock Text="Procurar um jogo que não está na lista (IA)" FontWeight="Bold" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox Text="{Binding AiGame, Mode=TwoWay}" PlaceholderText="Nome do jogo, ex.: Black Myth Wukong" MaxLength="80">
-            <TextBox.KeyBindings>
-              <KeyBinding Gesture="Enter" Command="{Binding AskAiCommand}" />
-            </TextBox.KeyBindings>
-          </TextBox>
-          <Button Grid.Column="1" Classes="soft" Padding="14,8" Command="{Binding AskAiCommand}" IsEnabled="{Binding !AiBusy}"
-                  ToolTip.Tip="A IA pesquisa na internet o FPS deste jogo para as peças e a configuração escolhidas aqui. É uma estimativa e pode errar.">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <Path Classes="ic" Data="{StaticResource Icon.search}" Stroke="{DynamicResource Afs.Text}" Width="16" Height="16" />
-              <TextBlock Text="Pesquisar com IA" />
-            </StackPanel>
-          </Button>
-        </Grid>
-        <TextBlock Text="{Binding AiResult}" TextWrapping="Wrap" IsVisible="{Binding HasAiResult}" />
-        <Button Classes="soft" HorizontalAlignment="Left" Content="Reanalisar com a configuração de agora" IsVisible="{Binding HasAiResult}"
-                Command="{Binding AskAiCommand}" IsEnabled="{Binding !AiBusy}"
-                ToolTip.Tip="Pesquisa de novo com as peças, a resolução, a qualidade e o upscaling escolhidos aqui" />
-        <TextBlock Classes="small" TextWrapping="Wrap"
-                   Text="Estimativa feita por IA com pesquisa na internet: não é uma nota oficial, pode errar e só aparece com a IA ligada nos Ajustes (Google Gemini)." />
-      </StackPanel>
-    </Border>
-
-    <Grid Grid.Row="3" ColumnDefinitions="420,*" ColumnSpacing="14">
+    <Grid Grid.Row="2" ColumnDefinitions="420,*" ColumnSpacing="14">
       <!-- Simular com -->
       <Border Classes="rcard" Padding="20,18">
         <!-- As seções se espalham pela altura (as linhas * entre elas): sem buraco no meio e, em tela baixa, a coluna rola -->

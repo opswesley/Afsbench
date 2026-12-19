@@ -51,10 +51,10 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
 
     /// <param name="extra">O que o programa já calculou e sabe do PC (diagnóstico por regra, peças, histórico do jogo), para a IA analisar com base nisso.</param>
     public Task<AiReply> AnalyzeAsync(GameSessionRecord r, string displayName, string? extra = null, CancellationToken ct = default) =>
-        AskAsync(GameAiAnalysis.System, GameAiAnalysis.BuildPrompt(r, displayName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct);
+        AskAsync(GameAiAnalysis.System, GameAiAnalysis.BuildPrompt(r, displayName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct, deep: true);
 
     public Task<AiReply> AnalyzeBenchmarkAsync(AfsBench.Core.Benchmarks.BenchmarkResult r, IReadOnlyList<string> hints, string testName, string? extra = null, CancellationToken ct = default) =>
-        AskAsync(AiPersona.Analysis, AfsBench.Core.Benchmarks.BenchmarkHints.BuildPrompt(r, hints, testName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct);
+        AskAsync(AiPersona.Analysis, AfsBench.Core.Benchmarks.BenchmarkHints.BuildPrompt(r, hints, testName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct, deep: true);
 
     /// <summary>Conversa: contexto do PC + últimas falas + a pergunta. Só texto; a resposta pode trazer [[acao:id]] (ver <see cref="AiActions"/>).</summary>
     public Task<AiReply> ChatAsync(IReadOnlyList<(bool FromUser, string Text)> history, string question, string context, CancellationToken ct = default)
@@ -78,22 +78,8 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
     public Task<AiReply> TestAsync(CancellationToken ct = default) =>
         AskAsync("Responda em português, em uma frase curta.", "Diga apenas: conexão funcionando.", ct);
 
-    /// <summary>A IA está ligada e o provedor escolhido pesquisa na internet (só o Google Gemini).</summary>
-    public bool CanSearchWeb => Enabled && AiClient.CanSearchWeb(load().Ai.Provider);
-
-    /// <summary>Pergunta o FPS esperado de um jogo à IA, com pesquisa na internet. Devolve a estimativa ou a mensagem de erro (nunca os dois).</summary>
-    public async Task<(AiFpsEstimate? Estimate, string? Error)> EstimateFpsAsync(string game, string? cpu, string? gpu, double? ramGb,
-        string resolution, string preset, string upscaling, CancellationToken ct = default)
-    {
-        var reply = await AskAsync(AiFps.System, AiFps.Prompt(game, cpu, gpu, ramGb, resolution, preset, upscaling), ct, searchWeb: true);
-        if (!reply.Ok)
-            return (null, reply.Error);
-        return AiFps.Parse(reply.Text, reply.Sources) is { } est
-            ? (est, null)
-            : (null, "A IA não achou dados suficientes na internet para estimar esse jogo. Tente outro nome ou confira a escrita.");
-    }
-
-    public Task<AiReply> AskAsync(string system, string user, CancellationToken ct, bool searchWeb = false)
+    /// <param name="deep">Análise de verdade (partida, benchmark): pede mais raciocínio ao modelo. Custa alguns segundos e um pouco mais da cota, e responde melhor do que a resposta quase instantânea.</param>
+    public Task<AiReply> AskAsync(string system, string user, CancellationToken ct, bool deep = false)
     {
         var ai = load().Ai;
         var provider = ai.Provider;
@@ -107,6 +93,6 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
                     : "Não consegui abrir a chave salva. Cole a chave de novo nos Ajustes."));
         }
 
-        return client.AskAsync(provider, ai.EffectiveModel, key, system, user, ct, searchWeb);
+        return client.AskAsync(provider, ai.EffectiveModel, key, system, user, ct, deep ? "medium" : null);
     }
 }

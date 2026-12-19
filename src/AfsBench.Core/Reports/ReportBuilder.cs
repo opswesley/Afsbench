@@ -22,7 +22,8 @@ public sealed record ReportData(
     DateTimeOffset GeneratedAt, HardwareInventory? Inventory, IReadOnlyList<TestRecord> Tests,
     IReadOnlyList<GameSessionRecord> Sessions, IReadOnlyList<CaptureRecord> Captures, IReadOnlyList<BenchmarkResult>? Benchmarks = null,
     IReadOnlyDictionary<string, string>? GraphicsNotes = null, OcGuideResult? Oc = null,
-    ReportKind Kind = ReportKind.Completo, string? OnlyExe = null, IReadOnlyDictionary<string, string>? GameNames = null);
+    ReportKind Kind = ReportKind.Completo, string? OnlyExe = null, IReadOnlyDictionary<string, string>? GameNames = null,
+    IReadOnlyDictionary<string, string>? AiNotes = null);
 
 /// <summary>
 /// Relatório em HTML de arquivo único (abre em qualquer navegador; sem internet usa as fontes do Windows), para
@@ -122,7 +123,8 @@ public static class ReportBuilder
             Name(c.Game), c.Note, Date(c.StartedAt), Math.Round((c.EndedAt - c.StartedAt).TotalSeconds),
             R(c.Fps.Min), R(c.Fps.Average), R(c.Fps.Max), R(c.Fps.OnePercentLow), R(c.Fps.PointOnePercentLow), c.Fps.Excluded is not null,
             $"{c.Game.Width}x{c.Game.Height}"))],
-        games ? [] : Benchmarks(d.Benchmarks ?? []));
+        games ? [] : Benchmarks(d.Benchmarks ?? []),
+        d.AiNotes is { Count: > 0 } ? d.AiNotes.Where(kv => !string.IsNullOrWhiteSpace(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value.Trim().Length > 3000 ? kv.Value.Trim()[..3000] : kv.Value.Trim()) : null);
     }
 
     /// <summary>Força da placa e do processador para o FPS esperado (tabela; senão os benchmarks do AfsBench; senão um palpite).</summary>
@@ -195,7 +197,8 @@ public static class ReportBuilder
 #pragma warning disable IDE1006
 internal sealed record ReportJson(string geradoEm, string modo, string? jogoUnico, PcJson pc, BalanceJson equilibrio, OcJson? overclock,
     IReadOnlyList<TestJson> testesDeEstresse,
-    IReadOnlyList<SessionJson> partidas, IReadOnlyList<CaptureJson> gravacoes, IReadOnlyList<BenchJson> benchmarks);
+    IReadOnlyList<SessionJson> partidas, IReadOnlyList<CaptureJson> gravacoes, IReadOnlyList<BenchJson> benchmarks,
+    IReadOnlyDictionary<string, string>? analisesIa = null);
 internal sealed record BenchJson(string teste, string config, string unidade, double nota, string inicio, bool confiavel,
     string? comparacao, string? mudanca, string? anotacao, int vezes);
 internal sealed record PcJson(IReadOnlyList<CpuJson> cpu, IReadOnlyList<GpuJson> gpu, double ramGb, IReadOnlyList<RamJson> ram,

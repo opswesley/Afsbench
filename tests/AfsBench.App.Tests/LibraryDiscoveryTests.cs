@@ -84,43 +84,69 @@ public sealed class LibraryDiscoveryTests
         Assert.Equal([("A", true)], calls);
     }
 
+    private static LibraryViewModel NomeVm(IReadOnlyList<LibraryGame> games, Dictionary<string, string> names, List<string>? coverNames = null, Func<LibraryGame, LaunchProfile>? profile = null) =>
+        new(() => games, () => [], _ => null, () => { }, null)
+        {
+            Names = () => names,
+            SaveName = (k, n) => { if (n is null) names.Remove(k); else names[k] = n; },
+            FetchCover = (g, _) => { coverNames?.Add(g.Name); return Task.FromResult(true); },
+            GetProfile = profile ?? (_ => new LaunchProfile()), SaveProfile = (_, _) => { }, DetectStyle = _ => "generic",
+        };
+
     [Fact]
-    public async Task EditarNome_GuardaOQueFoiEscolhido_UsaNaBuscaDaCapa_EVoltaAoOriginal()
+    public async Task EditarNome_FicaNoPerfil_SalvaJuntoComOPerfil_BuscaACapaComONomeNovo_EVoltaAoOriginal()
     {
         var game = new LibraryGame(@"C:\g", "1111EA SPORTS FC 27-Insane Ram Zes", "Pasta", @"C:\g\fc.exe");
         var names = new Dictionary<string, string>();
         var coverNames = new List<string>();
-        var vm = new LibraryViewModel(() => [game], () => [], _ => null, () => { }, null)
-        {
-            Names = () => names,
-            SaveName = (k, n) => { if (n is null) names.Remove(k); else names[k] = n; },
-            FetchCover = (g, _) => { coverNames.Add(g.Name); return Task.FromResult(true); },
-        };
+        var vm = NomeVm([game], names, coverNames);
         await vm.RefreshAsync();
-        vm.BeginRenameCommand.Execute(vm.Games[0]);
+        vm.EditProfileCommand.Execute(vm.Games[0]);
         Assert.True(vm.IsRenaming);
         Assert.Equal("EA SPORTS FC 27-Insane Ram Zes", vm.CleanSuggestion);
+        Assert.False(vm.HasCustomName);
         vm.RenameText = "EA SPORTS FC 27";
-        await vm.SaveRenameCommand.ExecuteAsync(null);
+        await vm.SaveProfileCommand.ExecuteAsync(null);
         Assert.False(vm.IsRenaming);
+        Assert.False(vm.IsEditing);
         Assert.Equal("EA SPORTS FC 27", vm.Games[0].Name);
         Assert.Equal(["EA SPORTS FC 27"], coverNames); // a capa foi procurada com o nome novo
         Assert.Equal("EA SPORTS FC 27", Assert.Single(names).Value);
 
-        vm.BeginRenameCommand.Execute(vm.Games[0]);
+        vm.EditProfileCommand.Execute(vm.Games[0]);
+        Assert.True(vm.HasCustomName);
         await vm.ResetNameCommand.ExecuteAsync(null);
         Assert.Equal("1111EA SPORTS FC 27-Insane Ram Zes", vm.Games[0].Name);
         Assert.Empty(names);
     }
 
     [Fact]
-    public async Task EditarNome_BotaoDaIa_SoApareceComIaLigada()
+    public async Task EditarNome_SemMudarNada_NaoMexeNoNomeNemBuscaCapa()
     {
         var game = new LibraryGame(@"C:\g", "Jogo", "Pasta", @"C:\g\g.exe");
-        var vm = new LibraryViewModel(() => [game], () => [], _ => null, () => { }, null) { Names = () => new Dictionary<string, string>(), SaveName = (_, _) => { } };
+        var names = new Dictionary<string, string>();
+        var coverNames = new List<string>();
+        var vm = NomeVm([game], names, coverNames);
         await vm.RefreshAsync();
-        vm.BeginRenameCommand.Execute(vm.Games[0]);
-        Assert.False(vm.AiNameVisible); // sem IA configurada: o botão não existe
+        vm.EditProfileCommand.Execute(vm.Games[0]);
+        await vm.SaveProfileCommand.ExecuteAsync(null);
+        Assert.Empty(names);
+        Assert.Empty(coverNames);
+        Assert.False(vm.AiNameVisible);
+    }
+
+    [Fact]
+    public async Task JogoIgualNaMesmaLoja_FicaUmaVezSo_ComPerfilTemPrioridade_ELojasDiferentesFicam()
+    {
+        var a = new LibraryGame(@"C:\a", "EA SPORTS FC 27", "Pasta", @"C:\a\fc.exe");
+        var b = new LibraryGame(@"C:\b", "EA SPORTS FC 27-Insane", "Pasta", @"C:\b\fc.exe");
+        var steam = new LibraryGame(@"C:\c", "EA SPORTS FC 27", "Steam", "steam://rungameid/4080220");
+        var names = new Dictionary<string, string> { [LaunchProfile.KeyOf(b)] = "ea sports fc 27" };
+        var vm = NomeVm([a, b, steam], names, null, g => g.InstallDir == b.InstallDir ? new LaunchProfile { HighPerfPlan = true } : new LaunchProfile());
+        await vm.RefreshAsync();
+        Assert.Equal(2, vm.Games.Count);                       // Pasta (uma só) + Steam
+        Assert.Contains(vm.Games, r => r.Game.InstallDir == b.InstallDir);           // a que tem perfil foi a escolhida
+        Assert.DoesNotContain(vm.Games, r => r.Game.InstallDir == a.InstallDir);
     }
 
     [Fact]

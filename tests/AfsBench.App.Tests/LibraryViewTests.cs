@@ -301,18 +301,13 @@ public sealed class LibraryViewTests
         Assert.All(geradas, g => Assert.NotNull(g.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GeneratedName").Text));
         // Texto grande do nome: 22 px.
         Assert.All(geradas, g => Assert.Equal(22, g.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "GeneratedName").FontSize));
-        // Os botões de capa existem em todo cartão (só os mostra o passar do mouse).
-        var botoes = view.GetVisualDescendants().OfType<Button>().ToList();
-        Assert.Equal(14, botoes.Count(b => b.Command == vm.ChangeCoverCommand));
-        Assert.Equal(14, botoes.Count(b => b.Command == vm.RefreshCoverCommand));
-        // Deixa as ações à mostra só para o PNG de conferência.
-        foreach (var g in view.GetVisualDescendants().OfType<Grid>().Where(g => g.Classes.Contains("acts")).ToList())
-            g.Classes.Remove("acts");
+        // Nome e capa ficam dentro do Perfil (não soltos no cartão): o cartão só tem Jogar e Perfil.
+        var cartoes = view.GetVisualDescendants().OfType<Border>().Where(x => x.Classes.Contains("cv")).ToList();
+        Assert.NotEmpty(cartoes);
+        Assert.All(cartoes, c => Assert.DoesNotContain(c.GetVisualDescendants().OfType<Button>(), b => b.Command == vm.ChangeCoverCommand || b.Command == vm.RefreshCoverCommand || b.Command == vm.RemoveCoverCommand));
+        Assert.All(cartoes, c => Assert.Contains(c.GetVisualDescendants().OfType<Button>(), b => b.Command == vm.EditProfileCommand));
         Dispatcher.UIThread.RunJobs();
         janela.UpdateLayout();
-        var textos = view.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
-        Assert.Contains("Trocar capa", textos);
-        Assert.Contains("Atualizar capa", textos);
         var (bmp, _) = MachineArtTests.Renderizar(janela, 1920, 1040);
         MachineArtTests.Salvar(bmp, "jogos-biblioteca-capas-geradas");
         bmp.Dispose();

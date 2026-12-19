@@ -95,4 +95,24 @@ public sealed class ReportScriptSyntaxTests
         // Um jogo só com aquele título: sem sufixo.
         Assert.DoesNotContain("(larp)", ReportBuilder.Json(Sample(ReportKind.Completo) with { Sessions = [S("larp")] }));
     }
+
+    [Theory]
+    [InlineData(ReportKind.Completo)]
+    [InlineData(ReportKind.Jogos)]
+    public void RelatorioTemIconeNaAba_EAnaliseDaIaSoEntraQuandoFoiFeita(ReportKind kind)
+    {
+        var t0 = new DateTimeOffset(2026, 12, 5, 21, 0, 0, TimeSpan.FromHours(-3));
+        var game = new GameInfo("larp", "Americas", 1920, 1080, 60);
+        var session = new GameSessionRecord("a", game, "RTX", "CPU", t0, t0.AddMinutes(20), new FpsSummary(30, 60, 90, 40, 30, TimeSpan.FromMinutes(20)), [], null);
+        var data = Sample(kind) with { Sessions = [session] };
+        var sem = ReportBuilder.Html(data);
+        Assert.Contains("<link rel=\"icon\"", sem);
+        Assert.Contains("data:image/svg+xml", sem);
+        Assert.Contains("\"analisesIa\":null", sem);
+
+        var com = ReportBuilder.Html(data with { AiNotes = new Dictionary<string, string> { ["larp"] = "O processador limitou." } });
+        Assert.Contains("\"analisesIa\":{\"larp\":\"O processador limitou.\"}", com);
+        Assert.Contains("Análise da IA", com);
+        Assert.Contains("pode errar", com);
+    }
 }

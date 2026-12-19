@@ -169,37 +169,6 @@
       <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontWeight="SemiBold" Foreground="{DynamicResource Afs.Text}" />
     </Border>
 
-    <!-- Editar o nome do jogo: para cópias com nome sujo. A IA só aparece quando está ligada nos Ajustes. -->
-    <Border Classes="rcard" Padding="18,14" IsVisible="{Binding IsRenaming}">
-      <StackPanel Spacing="10">
-        <TextBlock Text="Nome do jogo" FontWeight="Bold" />
-        <TextBlock Classes="small" TextWrapping="Wrap"
-                   Text="O nome certo ajuda a achar a capa na loja Steam e a ligar as partidas ao jogo. Isso muda só aqui no AfsBench, não mexe nos arquivos do jogo." />
-        <TextBox Text="{Binding RenameText, Mode=TwoWay}" MaxLength="100" />
-        <StackPanel Spacing="6" IsVisible="{Binding HasCleanSuggestion}">
-          <TextBlock Classes="small" Text="{Binding CleanSuggestion, StringFormat='Sem as marcas da cópia: {0}'}" TextWrapping="Wrap" />
-          <Button Classes="soft" HorizontalAlignment="Left" Content="Usar este nome"
-                  Command="{Binding UseSuggestionCommand}" CommandParameter="{Binding CleanSuggestion}" />
-        </StackPanel>
-        <StackPanel Spacing="6" IsVisible="{Binding AiNameVisible}">
-          <Button Classes="soft" HorizontalAlignment="Left" Command="{Binding AskAiNameCommand}" IsEnabled="{Binding !AiNameBusy}"
-                  ToolTip.Tip="A IA tenta descobrir o nome oficial do jogo. É só uma sugestão e pode errar.">
-            <TextBlock Text="Achar o nome com IA" />
-          </Button>
-          <TextBlock Classes="small" Text="A IA está pensando..." IsVisible="{Binding AiNameBusy}" />
-        </StackPanel>
-        <StackPanel Spacing="6" IsVisible="{Binding HasAiSuggestion}">
-          <TextBlock Classes="small" Text="{Binding AiSuggestion, StringFormat='Sugestão da IA: {0}. É só uma sugestão e pode errar, confira.'}" TextWrapping="Wrap" />
-          <Button Classes="soft" HorizontalAlignment="Left" Content="Usar o nome da IA"
-                  Command="{Binding UseSuggestionCommand}" CommandParameter="{Binding AiSuggestion}" />
-        </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Classes="rprimary" Content="Salvar nome" Command="{Binding SaveRenameCommand}" />
-          <Button Classes="soft" Content="Voltar ao nome original" Command="{Binding ResetNameCommand}" />
-          <Button Classes="soft" Content="Cancelar" Command="{Binding CancelRenameCommand}" />
-        </StackPanel>
-      </StackPanel>
-    </Border>
     </StackPanel>
 
     <!-- As capas: só as visíveis existem (VirtualGrid). Colunas inteiras, sem sobra à direita: o tamanho mínimo da
@@ -244,13 +213,7 @@
                     </LinearGradientBrush>
                   </Border.Background>
                   <StackPanel Spacing="6">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
-                      <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" />
-                      <Button Grid.Column="1" Classes="ghost" Padding="6,4" ToolTip.Tip="Editar o nome do jogo (para cópias com nome sujo)"
-                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).BeginRenameCommand}" CommandParameter="{Binding}">
-                        <Path Classes="ic" Data="{DynamicResource Icon.pencil}" Stroke="White" Width="14" Height="14" />
-                      </Button>
-                    </Grid>
+                    <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="14" Foreground="White" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                     <TextBlock Text="{Binding Store}" FontSize="11.5" Foreground="#B8C2E0" TextTrimming="CharacterEllipsis" />
                     <TextBlock Text="{Binding Measured}" FontSize="11" Foreground="#B8C2E0" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Measured}" />
                     <Grid Classes="acts" ColumnDefinitions="*,*" ColumnSpacing="6">
@@ -265,32 +228,12 @@
                       <Button Grid.Column="1" Classes="soft" Padding="0,8" HorizontalAlignment="Stretch"
                               IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CanProfile}"
                               Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).EditProfileCommand}" CommandParameter="{Binding}"
-                              ToolTip.Tip="Jeito de abrir este jogo: prioridade, plano de energia, tela, resolução, extras e programas junto.">
+                              ToolTip.Tip="Nome e capa do jogo, e o jeito de abrir: prioridade, plano de energia, tela, resolução, extras e programas junto.">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                           <Path Classes="ic" Data="{DynamicResource Icon.pencil}" Stroke="{DynamicResource Afs.Text}" />
                           <TextBlock Text="Perfil" />
                         </StackPanel>
                       </Button>
-                    </Grid>
-                    <!-- Capa: escolher uma imagem, procurar de novo na loja, e tirar a escolhida -->
-                    <Grid Classes="acts" RowDefinitions="Auto,Auto" RowSpacing="6">
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CanCover}">
-                      <Button Classes="soft" Padding="0,6" FontSize="11.5" HorizontalAlignment="Stretch"
-                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ChangeCoverCommand}" CommandParameter="{Binding}"
-                              ToolTip.Tip="Escolher uma imagem sua (PNG, JPG ou WebP) para a capa deste jogo">
-                        <TextBlock Text="Trocar capa" TextTrimming="CharacterEllipsis" />
-                      </Button>
-                      <Button Grid.Column="1" Classes="soft" Padding="0,6" FontSize="11.5" HorizontalAlignment="Stretch"
-                              Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RefreshCoverCommand}" CommandParameter="{Binding}"
-                              ToolTip.Tip="Procura de novo a capa deste jogo na loja Steam (só o nome do jogo é consultado)">
-                        <TextBlock Text="Atualizar capa" TextTrimming="CharacterEllipsis" />
-                      </Button>
-                    </Grid>
-                    <Button Grid.Row="1" Classes="soft" Padding="0,5" FontSize="11.5" HorizontalAlignment="Stretch" IsVisible="{Binding HasCustomCover}"
-                            Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveCoverCommand}" CommandParameter="{Binding}"
-                            ToolTip.Tip="Tira a imagem que você escolheu e volta à capa da loja ou à gerada">
-                      <TextBlock Text="Remover capa" />
-                    </Button>
                     </Grid>
                   </StackPanel>
                 </Border>
@@ -346,6 +289,46 @@
                            TextWrapping="Wrap" Classes="small" />
               </StackPanel>
             </Grid>
+
+            <TextBlock Classes="sec" Text="Nome e capa" />
+            <Border Classes="opt">
+              <StackPanel Spacing="8">
+                <TextBlock Classes="small" TextWrapping="Wrap"
+                           Text="O nome certo ajuda a achar a capa na loja Steam e a ligar as partidas ao jogo. Muda só aqui no AfsBench, não mexe nos arquivos do jogo. Vale quando você aperta Salvar perfil." />
+                <TextBox Text="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RenameText, Mode=TwoWay}" MaxLength="100" />
+                <StackPanel Spacing="6" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).HasCleanSuggestion}">
+                  <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CleanSuggestion, StringFormat='Sem as marcas da cópia: {0}'}" />
+                  <Button Classes="soft" HorizontalAlignment="Left" Content="Usar este nome"
+                          Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).UseSuggestionCommand}"
+                          CommandParameter="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CleanSuggestion}" />
+                </StackPanel>
+                <StackPanel Spacing="6" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AiNameVisible}">
+                  <Button Classes="soft" HorizontalAlignment="Left" Content="Achar o nome com IA"
+                          Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AskAiNameCommand}"
+                          IsEnabled="{Binding !$parent[UserControl].((vm:LibraryViewModel)DataContext).AiNameBusy}"
+                          ToolTip.Tip="A IA tenta descobrir o nome oficial do jogo. É só uma sugestão e pode errar." />
+                  <TextBlock Classes="small" Text="A IA está pensando..." IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AiNameBusy}" />
+                </StackPanel>
+                <StackPanel Spacing="6" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).HasAiSuggestion}">
+                  <TextBlock Classes="small" TextWrapping="Wrap"
+                             Text="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AiSuggestion, StringFormat='Sugestão da IA: {0}. É só uma sugestão e pode errar, confira.'}" />
+                  <Button Classes="soft" HorizontalAlignment="Left" Content="Usar o nome da IA"
+                          Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).UseSuggestionCommand}"
+                          CommandParameter="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).AiSuggestion}" />
+                </StackPanel>
+                <Button Classes="soft" HorizontalAlignment="Left" Content="Voltar ao nome original" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).HasCustomName}"
+                        Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ResetNameCommand}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8" IsVisible="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).CanCover}">
+                  <Button Classes="soft" HorizontalAlignment="Stretch" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).ChangeCoverCommand}" CommandParameter="{Binding Row}"
+                          ToolTip.Tip="Escolher uma imagem sua (PNG, JPG ou WebP) para a capa deste jogo"><TextBlock Text="Trocar capa" TextTrimming="CharacterEllipsis" /></Button>
+                  <Button Grid.Column="1" Classes="soft" HorizontalAlignment="Stretch" Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RefreshCoverCommand}" CommandParameter="{Binding Row}"
+                          ToolTip.Tip="Procura de novo a capa deste jogo na loja Steam (só o nome do jogo é consultado)"><TextBlock Text="Atualizar capa" TextTrimming="CharacterEllipsis" /></Button>
+                  <Button Grid.Column="2" Classes="soft" HorizontalAlignment="Stretch" IsVisible="{Binding Row.HasCustomCover}"
+                          Command="{Binding $parent[UserControl].((vm:LibraryViewModel)DataContext).RemoveCoverCommand}" CommandParameter="{Binding Row}"
+                          ToolTip.Tip="Tira a imagem que você escolheu e volta à capa da loja ou à gerada"><TextBlock Text="Remover capa" TextTrimming="CharacterEllipsis" /></Button>
+                </Grid>
+              </StackPanel>
+            </Border>
 
             <TextBlock Classes="sec" Text="Desempenho" />
             <Border Classes="opt">

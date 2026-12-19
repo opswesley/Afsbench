@@ -88,6 +88,43 @@ public partial class App
         return "Pronto, liguei o Modo leve. Para desligar: Configurações > Geral > Modo leve.";
     }
 
+    /// <summary>
+    /// Análise da IA de cada jogo do relatório (só com a IA ligada nos Ajustes): automática ao gerar. Pega a partida mais recente com 3 minutos ou mais
+    /// de cada jogo (até 8 jogos, os mais jogados), pergunta em paralelo e espera no máximo 75 segundos. Quem não respondeu fica sem análise: o relatório sai do mesmo jeito.
+    /// </summary>
+    private IReadOnlyDictionary<string, string>? AiReportNotes(IReadOnlyList<GameSessionRecord> sessions)
+    {
+        if (!aiService.Enabled || sessions.Count == 0)
+            return null;
+        try
+        {
+            var s = settingsStore.Load();
+            var inv = hardware.Inventory ?? new InventoryStore(paths).Load();
+            var picks = sessions.GroupBy(x => x.Game.ExeName, StringComparer.OrdinalIgnoreCase)
+                .Select(g => (Total: g.Sum(x => x.Fps.Measured.TotalMinutes),
+                    Pick: g.Where(x => x.Fps.Measured.TotalMinutes >= 3).OrderByDescending(x => x.StartedAt).FirstOrDefault() ?? g.OrderByDescending(x => x.Fps.Measured).First()))
+                .OrderByDescending(x => x.Total).Take(8).Select(x => x.Pick).ToList();
+            var jobs = picks.Select(r =>
+            {
+                s.GameNotes.TryGetValue(r.Game.ExeName, out var note);
+                var name = AfsBench.Core.Games.GameNaming.Display(r.Game.ExeName, r.Game.Name, s.GameNames);
+                var extra = AfsBench.Core.Ai.GameAiContext.Build(r, sessions, inv, s.RamMode.Exceptions, note);
+                return (r.Game.ExeName, Task: aiService.AnalyzeAsync(r, name, extra));
+            }).ToList();
+            Task.WaitAll([.. jobs.Select(j => (Task)j.Task)], TimeSpan.FromSeconds(75));
+            var notes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (exe, task) in jobs)
+                if (task.IsCompletedSuccessfully && task.Result is { Ok: true } reply)
+                    notes[exe] = reply.Text;
+            return notes.Count > 0 ? notes : null;
+        }
+        catch (Exception ex) when (ex is AggregateException or InvalidOperationException or IOException)
+        {
+            log.LogWarning(ex, "Não consegui gerar a análise da IA do relatório");
+            return null;
+        }
+    }
+
     /// <summary>"Tema escuro/claro/igual ao Windows" pedido pela IA e clicado pela pessoa: grava e aplica na hora.</summary>
     private string SetThemeFromAi(string mode)
     {

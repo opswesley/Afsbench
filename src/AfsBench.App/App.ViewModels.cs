@@ -129,10 +129,15 @@ public partial class App
             Inventory = () => hardware.Inventory,
             RamMode = new RamModeViewModel(ramMode, settingsStore, ramMemory, Post, ramStart, LogRamMode),
             // Relatório só de jogos (um ou todos), salvo junto com os outros relatórios.
-            MakeGamesReport = exe => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
-                hardware.Inventory ?? new InventoryStore(paths).Load(), [],
-                [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
-                new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, Kind: ReportKind.Jogos, OnlyExe: exe, GameNames: settingsStore.Load().GameNames)),
+            MakeGamesReport = exe =>
+            {
+                var sessions = gameStore.LoadSessions().Where(x => IsGame(x.Game) && (exe is null || string.Equals(x.Game.ExeName, exe, StringComparison.OrdinalIgnoreCase))).ToList();
+                return ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
+                    hardware.Inventory ?? new InventoryStore(paths).Load(), [],
+                    [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
+                    new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, Kind: ReportKind.Jogos, OnlyExe: exe, GameNames: settingsStore.Load().GameNames,
+                    AiNotes: AiReportNotes(sessions)));
+            },
             RevealFile = RevealInExplorer,
             LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório de jogos"),
         };
@@ -572,7 +577,6 @@ public partial class App
         var covers = new GameCoverProvider(name => library.ArtFor(name), new CoverCache(paths.CoversDir), new WebCoverDownloader());
         estimate = new EstimateViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), benchStore.LoadAll, () => [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))])
             {
-                Ai = aiService,
                 Database = fpsDb.Load,
                 // Capas ou tabela: a escolha fica nas configurações.
                 LoadView = () => settingsStore.Load().EstimateView,
@@ -632,7 +636,8 @@ public partial class App
             MakeReport = () => ReportBuilder.Save(paths, new ReportData(DateTimeOffset.Now,
                 hardware.Inventory ?? new InventoryStore(paths).Load(), results.LoadAll(),
                 [.. gameStore.LoadSessions().Where(x => IsGame(x.Game))], [.. gameStore.LoadCaptures().Where(x => IsGame(x.Game))],
-                new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, OcReport(), GameNames: settingsStore.Load().GameNames)),
+                new BenchmarkStore(paths).LoadAll(), settingsStore.Load().GameNotes, OcReport(), GameNames: settingsStore.Load().GameNames,
+                AiNotes: AiReportNotes([.. gameStore.LoadSessions().Where(x => IsGame(x.Game))]))),
             RevealFile = RevealInExplorer,
             LogReportError = ex => log.LogError(ex, "Erro ao gerar o relatório"),
             // Painel de Configurações: a prévia troca o tema na hora; Aplicar grava só o que o painel cuida, por

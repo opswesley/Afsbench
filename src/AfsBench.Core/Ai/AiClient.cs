@@ -16,8 +16,6 @@ public interface IAiHttp
 /// <param name="Error">Mensagem em português para mostrar ao usuário; nunca contém a chave.</param>
 public sealed record AiReply(bool Ok, string Text, string? Error = null)
 {
-    /// <summary>Páginas da internet que a IA consultou (só quando a pesquisa na internet foi usada). Só o endereço e o título.</summary>
-    public IReadOnlyList<string>? Sources { get; init; }
 
     public static AiReply Fail(string error) => new(false, "", error);
 }
@@ -27,71 +25,44 @@ public sealed class AiClient(IAiHttp http)
 {
     public const int MaxAnswerChars = 5000;
 
-    /// <summary>Só o Gemini pesquisa na internet pela própria IA (ferramenta "Google Search" da API).</summary>
-    public static bool CanSearchWeb(AiProvider provider) => provider.Kind == AiApiKind.Gemini;
-
-    public async Task<AiReply> AskAsync(AiProvider provider, string model, string? key, string system, string user, CancellationToken ct = default, bool searchWeb = false)
+    /// <param name="thinking">Esforço de raciocínio nos modelos Gemini 3 ("low", "medium" ou "high"). null = o padrão do modelo, que é mínimo e responde quase na hora, mas analisa menos.</param>
+    public async Task<AiReply> AskAsync(AiProvider provider, string model, string? key, string system, string user, CancellationToken ct = default, string? thinking = null)
     {
         if (provider.NeedsKey && string.IsNullOrWhiteSpace(key))
             return AiReply.Fail("Cole a chave do " + provider.Name + " nos Ajustes.");
-        if (searchWeb && !CanSearchWeb(provider))
-            return AiReply.Fail("A pesquisa na internet só funciona com o Google Gemini. Troque o provedor nos Ajustes.");
 
-        var (url, json, headers) = BuildRequest(provider, model, key?.Trim(), system, user, searchWeb);
+        var (url, json, headers) = BuildRequest(provider, model, key?.Trim(), system, user, thinking);
         var reply = await http.PostJsonAsync(url, json, headers, ct).ConfigureAwait(false);
+        // O modelo não aceita esse campo (versões que não são a 3): refaz sem ele em vez de dar erro.
+        if (reply.Status == 400 && thinking is not null && reply.Body?.Contains("think", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            (url, json, headers) = BuildRequest(provider, model, key?.Trim(), system, user);
+            reply = await http.PostJsonAsync(url, json, headers, ct).ConfigureAwait(false);
+        }
+
         if (reply.Status is < 200 or >= 300)
             return AiReply.Fail(ErrorFor(provider, reply.Status, reply.Body));
         var text = Parse(provider.Kind, reply.Body);
         if (string.IsNullOrWhiteSpace(text))
             return AiReply.Fail("A IA respondeu vazio. Tente de novo ou troque o modelo.");
         text = AiFormat.Tidy(text.Trim());
-        return new AiReply(true, text.Length > MaxAnswerChars ? text[..MaxAnswerChars].TrimEnd() + "..." : text) { Sources = searchWeb ? ParseSources(reply.Body) : null };
-    }
-
-    /// <summary>Os sites que o Gemini consultou na pesquisa (título e endereço, no máximo 5).</summary>
-    internal static IReadOnlyList<string> ParseSources(string? body)
-    {
-        var list = new List<string>();
-        if (string.IsNullOrWhiteSpace(body))
-            return list;
-        try
-        {
-            using var doc = JsonDocument.Parse(body);
-            if (doc.RootElement.TryGetProperty("candidates", out var c) && c.ValueKind == JsonValueKind.Array && c.GetArrayLength() > 0
-                && c[0].TryGetProperty("groundingMetadata", out var gm) && gm.TryGetProperty("groundingChunks", out var chunks) && chunks.ValueKind == JsonValueKind.Array)
-                foreach (var ch in chunks.EnumerateArray())
-                    if (ch.TryGetProperty("web", out var web))
-                    {
-                        var title = web.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-                        var uri = web.TryGetProperty("uri", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
-                        if (!string.IsNullOrWhiteSpace(title ?? uri) && !list.Contains(title ?? uri!))
-                            list.Add((title ?? uri)!);
-                        if (list.Count >= 5)
-                            break;
-                    }
-        }
-        catch (JsonException)
-        {
-            // Sem fontes: a resposta vale do mesmo jeito, só não cita onde achou.
-        }
-
-        return list;
+        return new AiReply(true, text.Length > MaxAnswerChars ? text[..MaxAnswerChars].TrimEnd() + "..." : text);
     }
 
     internal static (string Url, string Json, Dictionary<string, string> Headers) BuildRequest(
-        AiProvider p, string model, string? key, string system, string user, bool searchWeb = false)
+        AiProvider p, string model, string? key, string system, string user, string? thinking = null)
     {
         var headers = new Dictionary<string, string>();
         if (p.Kind == AiApiKind.Gemini)
         {
             // A chave vai no cabeçalho (não no endereço), para não aparecer em registros de rede.
             headers["x-goog-api-key"] = key ?? "";
-            var generation = new { maxOutputTokens = 2500, temperature = 0.4 };
             var contents = new[] { new { role = "user", parts = new[] { new { text = user } } } };
             var instruction = new { parts = new[] { new { text = system } } };
-            var json = searchWeb
-                ? JsonSerializer.Serialize(new { systemInstruction = instruction, contents, generationConfig = generation, tools = new[] { new { google_search = new { } } } })
-                : JsonSerializer.Serialize(new { systemInstruction = instruction, contents, generationConfig = generation });
+            // Raciocínio só vai para a família Gemini 3 (as outras usam outro campo e dariam erro).
+            var json = thinking is not null && model.StartsWith("gemini-3", StringComparison.OrdinalIgnoreCase)
+                ? JsonSerializer.Serialize(new { systemInstruction = instruction, contents, generationConfig = new { maxOutputTokens = 4000, temperature = 0.4, thinkingConfig = new { thinkingLevel = thinking } } })
+                : JsonSerializer.Serialize(new { systemInstruction = instruction, contents, generationConfig = new { maxOutputTokens = 2500, temperature = 0.4 } });
             return ($"{p.BaseUrl}/models/{Uri.EscapeDataString(model)}:generateContent", json, headers);
         }
 

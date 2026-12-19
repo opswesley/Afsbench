@@ -286,15 +286,9 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
     /// <summary>O que o programa já sabe desta partida, entregue à IA: diagnóstico por regra, peças, anotação de configuração.</summary>
     private string ExtraFor(GameSessionRecord r)
     {
-        var inv = Inventory?.Invoke();
-        var parts = new List<string> { "DIAGNÓSTICO CALCULADO PELO AFSBENCH (números reais desta partida):", Diagnose(r).ToText() };
-        if (settings.Load().GameNotes.TryGetValue(r.Game.ExeName, out var note) && !string.IsNullOrWhiteSpace(note))
-            parts.Add("Configuração gráfica anotada pelo usuário: " + note.Trim());
-        if (AfsBench.Core.Games.RamPrograms.ForAi(r.RamHogs, settings.Load().RamMode.Exceptions) is { Length: > 0 } hogs)
-            parts.Add(hogs);
-        if (inv is not null)
-            parts.Add("PEÇAS DO PC:\n" + AfsBench.Core.Ai.AiContext.Build(inv, null, null, []));
-        return string.Join("\n", parts);
+        var s = settings.Load();
+        s.GameNotes.TryGetValue(r.Game.ExeName, out var note);
+        return AfsBench.Core.Ai.GameAiContext.Build(r, records, Inventory?.Invoke(), s.RamMode.Exceptions, note);
     }
 
     /// <summary>Liga ou desliga o botão de IA nas partidas conforme os Ajustes de agora.</summary>

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatório de jogos</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a8fb8'/%3E%3Cpath d='M5 17h5l3-8 5 15 3-9h6' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /*AFSBENCH_FONTE*/
 :root{
@@ -92,6 +93,7 @@ footer{margin-top:28px;color:var(--ink3);font-size:12.5px}
   <h2>Resumo por jogo</h2>
   <p class="sub">A média de cada jogo vem de todas as partidas, pesada pelo tempo jogado. "Esperado" é o que a tabela do AfsBench calcula para estas peças com gráficos Alto: serve de referência.</p>
   <div class="card scroll" id="resumo"></div>
+  <div id="analiseIa"></div>
   <div class="legend"><span><b class="t-good">●</b> 60 FPS ou mais</span><span><b class="t-ok">●</b> 45 a 59</span><span><b class="t-warn">●</b> 30 a 44</span><span><b class="t-bad">●</b> abaixo de 30</span><span>1% low: média dos momentos mais lentos (quanto mais perto da média, mais estável)</span></div>
 
   <h2>Gravações de benchmark</h2>
@@ -184,6 +186,15 @@ $('resumo').innerHTML = withSessions.length ? `<table><thead><tr>
     <td class="n">${fps(g.fps)}</td><td class="n">${fmt(g.low)}</td><td class="n">${fmt(g.low01)}</td>
     <td class="n">${espCell(g)}</td><td class="n">${g.sessoes.length}</td><td class="n">${tempo(g.min)}</td>
   </tr>`).join('')}</tbody></table>` : `<div class="empty">Nenhuma partida medida ainda.</div>`;
+
+/* Análise da IA (só quando a IA estava ligada ao gerar o relatório) */
+(function(){
+  const m = DATA.analisesIa; if (!m) return;
+  const items = games.filter(g=>g.sessoes.length && typeof m[g.sessoes[0].exe]==='string' && m[g.sessoes[0].exe].trim());
+  if (!items.length) return;
+  $('analiseIa').innerHTML = `<h2>Análise da IA</h2><div class="card">${items.map(g=>`<p><b>${esc(g.nome)}</b><br>${esc(m[g.sessoes[0].exe]).replace(/\n/g,'<br>')}</p>`).join('')}
+    <p class="muted">Feita por IA a partir dos números medidos e das suas anotações: não é uma nota oficial e pode errar.</p></div>`;
+})();
 
 /* Gravações: uma tabela por jogo, com a diferença para a melhor */
 const comRec = games.filter(g=>g.recs.length);

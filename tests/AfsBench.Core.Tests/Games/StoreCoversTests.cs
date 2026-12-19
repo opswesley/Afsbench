@@ -125,7 +125,20 @@ public sealed class StoreCoversTests
         http.Replies[StoreCoverService.HeaderUrl(7)] = new CoverHttpReply(200, Png);
         var file = await svc.ResolveAsync(new CoverRequest("k", "X", 7));
         Assert.EndsWith(".png", file);
-        Assert.Equal([StoreCoverService.PortraitUrl(7), StoreCoverService.HeaderUrl(7)], http.Urls);
+        Assert.Equal([StoreCoverService.PortraitUrl(7), GameCovers.SteamRequestUrl([7]), StoreCoverService.HeaderUrl(7)], http.Urls);
+    }
+
+    [Fact]
+    public async Task NewSteamGame_PortraitGives404_UsesTheAddressFromTheStoreApi()
+    {
+        // Jogos novos da Steam (FC 27, Forza Horizon 6...) não têm mais o endereço antigo: o certo vem da API, com um código no caminho.
+        var (svc, http, _) = Make();
+        http.Replies[GameCovers.SteamRequestUrl([4080220])] = new CoverHttpReply(200, Encoding.UTF8.GetBytes(
+            """{"response":{"store_items":[{"appid":4080220,"assets":{"asset_url_format":"steam/apps/4080220/${FILENAME}?t=1","library_capsule":"abc123/library_600x900.jpg"}}]}}"""));
+        http.Replies["https://shared.steamstatic.com/store_item_assets/steam/apps/4080220/abc123/library_600x900.jpg?t=1"] = new CoverHttpReply(200, Jpg);
+        var file = await svc.ResolveAsync(new CoverRequest("k", "EA SPORTS FC 27", 4080220));
+        Assert.EndsWith(".jpg", file);
+        Assert.Equal(3, http.Urls.Count); // retrato antigo (404), API e a capa certa; o cabeçalho nem é pedido
     }
 
     [Fact]

@@ -214,8 +214,28 @@ public sealed partial class StoreCoverService(ICoverHttp http, ICoverFiles files
             }
         }
         var offline = false;
-        foreach (var url in new[] { PortraitUrl(appId.Value), HeaderUrl(appId.Value) })
+        // Jogos novos da Steam não ficam mais no endereço antigo (dá 404): o endereço certo vem da API de lojas, com um código no caminho.
+        // Ordem: o endereço antigo (rápido, vale para os jogos antigos), o da API, e por último o cabeçalho horizontal.
+        for (var step = 0; step < 3; step++)
         {
+            string? url;
+            if (step == 0)
+                url = PortraitUrl(appId.Value);
+            else if (step == 2)
+                url = HeaderUrl(appId.Value);
+            else
+            {
+                var api = await http.GetAsync(GameCovers.SteamRequestUrl([appId.Value]), ct).ConfigureAwait(false);
+                if (api.Status == 0)
+                    offline = true;
+                url = null;
+                if (api.Ok && api.Body is { Length: > 0 })
+                    try { url = GameCovers.SteamCoverUrls(Encoding.UTF8.GetString(api.Body)).GetValueOrDefault(appId.Value); }
+                    catch (JsonException) { }
+                if (url is null)
+                    continue;
+            }
+
             var img = await http.GetAsync(url, ct).ConfigureAwait(false);
             if (img.Status == 0)
             {
@@ -484,7 +504,8 @@ public sealed class WebCoverHttp : ICoverHttp
 
     private static bool Allowed(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps
-        && (u.Host == "store.steampowered.com" || u.Host == "cdn.cloudflare.steamstatic.com"
+        && (u.Host == "store.steampowered.com" || u.Host == "api.steampowered.com" || u.Host == "cdn.cloudflare.steamstatic.com"
+            || u.Host == "shared.steamstatic.com" || u.Host == "shared.akamai.steamstatic.com"
             || u.Host == "steamgriddb.com" || u.Host.EndsWith(".steamgriddb.com", StringComparison.Ordinal));
 
     public async Task<CoverHttpReply> GetAsync(string url, CancellationToken ct = default, string? bearer = null)

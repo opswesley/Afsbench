@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Relatório do PC</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a8fb8'/%3E%3Cpath d='M5 17h5l3-8 5 15 3-9h6' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233ed6ff'/%3E%3Cstop offset='1' stop-color='%230a8fb8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M13 44l13-15 10 10 10-17 9 22' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>
 (function(){var t=null;try{var u=new URLSearchParams(location.search).get('tema');if(u==='escuro')t='dark';else if(u==='claro')t='light';if(!t)t=localStorage.getItem('afs-tema');}catch(e){}
@@ -686,6 +687,15 @@ function sessHTML(g){
   <details class="tech"><summary>Números técnicos ${q('Para quem entende: 1% low e 0,1% low são as médias dos momentos mais lentos. Mín e máx são instantes isolados e podem pegar telas de carregamento, por isso não entram no resumo.')}</summary><div class="tech-b"><table class="tt"><thead><tr><th>Quando</th><th>Média</th><th>1% low</th><th>0,1% low</th><th>Mín</th><th>Máx</th></tr></thead><tbody>${g.sessoes.map(s=>`<tr><td>${esc(curto(s.inicio))}</td><td>${s.fpsMedio}</td><td>${s.low1}</td><td>${s.low01}</td><td>${s.fpsMin}</td><td>${s.fpsMax}</td></tr>`).join('')}</tbody></table></div></details>`;
 }
 
+/* Análise escrita pela IA (só existe quando a IA estava ligada ao gerar o relatório): o que travou, o que está certo e o que melhorar. */
+function iaTexto(exe){ const m = DATA.analisesIa; return m && exe && typeof m[exe]==='string' && m[exe].trim() ? m[exe] : ''; }
+function iaHTML(txt){
+  if (!txt) return '';
+  return `<div class="blk"><h3>${IC.chip(20)} Análise da IA</h3>
+    <div class="say" style="margin:0 0 8px">${esc(txt).replace(/\n/g,'<br>')}</div>
+    <p class="sub" style="margin:0">Feita por IA a partir dos números medidos e das suas anotações: não é uma nota oficial e pode errar.</p></div>`;
+}
+
 /* Configuração gráfica anotada e o que a tabela do AfsBench previa para este PC. */
 function extraHTML(g, f){
   const s = g.sessoes[0];
@@ -698,8 +708,9 @@ function extraHTML(g, f){
     espTxt = trav ? `A tabela do AfsBench previa cerca de <b>${esp}</b> FPS neste PC (gráficos Alto). O FPS deste jogo parece <b>travado num limite</b> (V-Sync ou limite de FPS), então a comparação não vale.`
       : `A tabela do AfsBench previa cerca de <b>${esp}</b> FPS neste PC (gráficos Alto, na sua resolução). Você mediu <b>${f}</b>: ${Math.abs(d)<=10?'dentro do esperado':d>0?`${d}% acima do esperado`:`${-d}% abaixo do esperado`}.`;
   }
-  if (!cfg && !espTxt) return '';
-  return `<div class="blk"><h3>${IC.chip(20)} Configuração e comparação ${q('A configuração gráfica é a que você anotou na aba Jogos do AfsBench. O esperado vem da tabela do AfsBench para estas peças: serve de referência, não é uma medida.')}</h3>
+  const ia = iaTexto(s.exe);
+  if (!cfg && !espTxt && !ia) return '';
+  return iaHTML(ia) + `<div class="blk"><h3>${IC.chip(20)} Configuração e comparação ${q('A configuração gráfica é a que você anotou na aba Jogos do AfsBench. O esperado vem da tabela do AfsBench para estas peças: serve de referência, não é uma medida.')}</h3>
     ${cfg?`<p class="say" style="margin:0 0 10px"><span style="color:var(--ink3)">Configuração gráfica anotada:</span> <b>${esc(cfg)}</b></p>`:''}
     ${espTxt?`<p class="sub" style="margin:0">${espTxt}</p>`:''}</div>`;
 }
