@@ -205,6 +205,13 @@ Em **Ajustes** você deixa o programa com a sua cara:
 - **Modo leve (PC fraco):** uma chave só desliga brilho, desfoque, sombras e animações das telas e do overlay, na hora.
 - **Teclas de atalho** (gravar, ligar o overlay, zerar estatísticas), **intervalo de leitura dos sensores**, avisos de pendrive e HD externo, **componentes protegidos** nos testes e a **proteção de temperatura**.
 
+O ambiente **Vidro** deixa a janela transparente, mostrando o fundo da sua área de trabalho (é o do print no topo desta página).
+
+<div align="center">
+<img src="docs/imagens/ajustes-temas.png" alt="Escolha de ambientes nos Ajustes" width="340">
+<img src="docs/imagens/ajustes-vidro.png" alt="Skin Vidro" width="420">
+</div>
+
 <img src="docs/imagens/temas.png" alt="Alguns dos ambientes de cor do AfsBench" width="900">
 
 ## Assistente de IA (opcional)
@@ -212,6 +219,28 @@ Em **Ajustes** você deixa o programa com a sua cara:
 O AfsBench funciona **100% sem IA**. Se quiser, nos **Ajustes** você liga o **Assistente de IA (experimental)** e cola
 **a sua própria chave** de um provedor (a chave fica salva só no seu PC, protegida pelo Windows). **Sem chave, nada disso
 aparece e nada é enviado.**
+
+### O botão da IA
+
+Com a IA ligada, aparece um **balãozinho redondo** no canto da tela (dá para arrastar para onde quiser). Clicando nele
+abre a conversa: **"Oi! Eu sou o AfsBench, um assistente de IA. Qual é a sua dúvida? Pode me perguntar."**
+
+<div align="center">
+<img src="docs/imagens/assistente-ia.png" alt="Janela do assistente de IA do AfsBench" width="380">
+</div>
+
+**O que dá para perguntar (exemplos):**
+
+| Sobre o seu PC | Sobre jogos | Pedindo para fazer (com confirmação) |
+|---|---|---|
+| "Meu PC está esquentando?" | "Por que meu FPS caiu?" | "Muda o tema para Oceano" |
+| "O que está limitando meu PC?" | "Meu PC roda o jogo X?" | "Muda o overlay de lugar e de cor" |
+| "Faz um diagnóstico completo" | "Como foi minha última partida?" | "Grava o FPS" |
+| "Minha memória está cheia, o que fecho?" | "O que devo baixar nos gráficos?" | "Testa minha internet e o DNS" |
+| "Vale a pena trocar alguma peça?" | "Quando sai o GTA VI para PC?" | "Verifica o driver da placa de vídeo" |
+
+Para responder, vai só o **resumo do que o programa mediu** (peças, sensores, última partida, benchmarks e a conversa).
+Não vão número de série, nome de usuário nem caminhos de pastas. A IA pode errar.
 
 **O que a IA faz quando ligada:**
 
