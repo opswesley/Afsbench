@@ -41,4 +41,22 @@ public class QaRegressionTests
         Assert.NotNull(s);
         Assert.InRange(s!.Average, 130, 150);
     }
+
+    private sealed class FixoHttp(int status, string body) : IAiHttp
+    {
+        public Task<AiHttpReply> PostJsonAsync(string url, string json, IReadOnlyDictionary<string, string> headers, CancellationToken ct = default) =>
+            Task.FromResult(new AiHttpReply(status, body));
+    }
+
+    [Fact]
+    public async Task Gemini403_SemPlanoGratis_NaoDizQueAChaveEstaErrada()
+    {
+        var gemini = AiProviders.Find("gemini");
+        var semPlano = await new AiClient(new FixoHttp(403, """{"error":{"code":403,"message":"The Gemini API free tier is not available for this project. Please set up billing"}}"""))
+            .AskAsync(gemini, "m", "k", "s", "u");
+        Assert.Contains("plano grátis", semPlano.Error);
+        Assert.DoesNotContain("não foi aceita", semPlano.Error);
+        var comum = await new AiClient(new FixoHttp(403, "{}")).AskAsync(gemini, "m", "k", "s", "u");
+        Assert.Contains("não foi aceita", comum.Error);
+    }
 }

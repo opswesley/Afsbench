@@ -4,6 +4,7 @@
 
 - O botão **Verificar atualização** agora enxerga versões marcadas como beta. Na 0.0.2 ele não avisava sobre elas.
 - Número da versão atualizado.
+- Quando o Google não libera o plano grátis do Gemini para a sua conta, o programa agora diz isso (antes dizia "a chave não foi aceita") e sugere outro provedor.
 
 ## 0.0.2 beta
 

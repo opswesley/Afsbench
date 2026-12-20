@@ -129,6 +129,10 @@ public sealed class AiClient(IAiHttp http)
     internal static string ErrorFor(AiProvider p, int status, string? body = null)
     {
         // O Gemini devolve 400 (e não 401) quando a chave é inválida, e 400 também quando o plano grátis não vale no país.
+        // O plano grátis do projeto pode ser recusado também com 403 (a chave está certa, o projeto é que não tem o plano grátis).
+        if (status == 403 && body is not null
+            && (body.Contains("free tier is not available", StringComparison.OrdinalIgnoreCase) || body.Contains("set up billing", StringComparison.OrdinalIgnoreCase)))
+            return "O Google não liberou o plano grátis para o projeto desta chave (a chave está certa). Crie uma chave em outro projeto, ative o pagamento no Google AI Studio ou escolha outro provedor, como o Groq.";
         if (status == 400 && body is not null)
         {
             if (body.Contains("API_KEY_INVALID", StringComparison.Ordinal) || body.Contains("API key not valid", StringComparison.OrdinalIgnoreCase))

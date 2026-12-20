@@ -44,7 +44,7 @@ jogos** com um overlay bonito, **organizar a biblioteca de jogos** e **deixar o 
 fazer live. Opcionalmente, ele traz um **assistente de IA** que explica os resultados em português simples.
 
 Foi pensado para quem **não é técnico**: textos em português claro, avisos antes de qualquer coisa que mude o Windows,
-tudo que muda **se desfaz sozinho** ao desligar, e **proteção de temperatura ligada de fábrica**.
+as mudanças no Windows **se desfazem sozinhas** ao desligar, e **proteção de temperatura ligada de fábrica**.
 
 ## A história do projeto
 
@@ -86,7 +86,7 @@ Também dá para abrir uma [Issue](https://github.com/opswesley/Afsbench/issues)
 - **FPS de qualquer jogo, sem injetar nada** no jogo, com **81 modelos de overlay**.
 - **Histórico de partidas com análise:** diz **o que limitou** o seu jogo (processador, placa, memória, temperatura, travadas), com números.
 - **Biblioteca de jogos** (Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot...) com capas, perfil por jogo e botão JOGAR.
-- **Modo RAM e Modo jogo:** liberam o PC para o jogo e **desfazem tudo ao desligar**.
+- **Modo RAM e Modo jogo:** liberam o PC para o jogo e **desfazem as mudanças do Windows ao desligar** (no Modo RAM, os programas fechados não reabrem sozinhos).
 - **Temas, skins e modo leve:** 12 ambientes de cor + um personalizado, 5 skins, claro/escuro, e um modo para PC fraco.
 - **Assistente de IA opcional (BYOK):** chat, "Explicar com IA", análise de partidas e da memória, e análise dentro dos relatórios. Só funciona se **você** ligar e colocar a sua chave.
 - **Relatórios em HTML** (abrem no PC e no celular).
@@ -151,10 +151,10 @@ A área mais completa do programa, com seis abas:
 
 #### Modo RAM
 
-Fecha os programas pesados, o Explorer e serviços do Windows que não fazem falta, para o PC rodar **só o jogo**, e **volta
-tudo ao desligar**. Antes de ligar, a **Prévia** mostra exatamente o que vai fechar, o que vai parar e o que fica aberto, **sem
-fazer nada**. Nunca mexe na sua live e no áudio dela, em lojas e anticheat, em driver e sensores, em acesso remoto, nem no
-Windows; você ainda pode marcar programas para **"Deixar aberto"**. Se o Explorer travar, há um botão para recarregá-lo.
+Fecha os programas pesados, o Explorer e serviços do Windows que não fazem falta, para o PC rodar **só o jogo**. Ao
+desligar, o Explorer e os serviços **voltam sozinhos**; os programas fechados **não reabrem sozinhos** (você abre cada um quando quiser). Antes de ligar, a **Prévia** mostra exatamente o que vai fechar, o que vai parar e o que fica aberto, **sem
+fazer nada**. Fecha lojas, launchers e o Discord (e o anticheat de outro jogo, como o Vanguard). Nunca mexe na sua live e no áudio dela, em
+driver e sensores, em acesso remoto, nem no Windows; você ainda pode marcar programas para **"Deixar aberto"**. Se o Explorer travar, há um botão para recarregá-lo.
 Com a IA ligada, ela revisa a lista e **sugere** programas para manter abertos (você confirma com um clique).
 
 <img src="docs/imagens/jogos-modo-ram.png" alt="Modo RAM" width="860">
@@ -233,7 +233,7 @@ abre a conversa: **"Oi! Eu sou o AfsBench, um assistente de IA. Qual é a sua d�
 
 | Sobre o seu PC | Sobre jogos | Pedindo para fazer (com confirmação) |
 |---|---|---|
-| "Meu PC está esquentando?" | "Por que meu FPS caiu?" | "Muda o tema para Oceano" |
+| "Meu PC está esquentando?" | "Por que meu FPS caiu?" | "Deixa o programa no tema escuro" |
 | "O que está limitando meu PC?" | "Meu PC roda o jogo X?" | "Muda o overlay de lugar e de cor" |
 | "Faz um diagnóstico completo" | "Como foi minha última partida?" | "Grava o FPS" |
 | "Minha memória está cheia, o que fecho?" | "O que devo baixar nos gráficos?" | "Testa minha internet e o DNS" |
@@ -245,7 +245,7 @@ Não vão número de série, nome de usuário nem caminhos de pastas. A IA pode 
 **O que a IA faz quando ligada:**
 
 - **Chat flutuante** (um balãozinho que você arrasta pela tela): pergunta qualquer coisa sobre o seu PC e o programa. Ela responde só o que foi perguntado, em português simples.
-- **Faz ações por você, sempre com confirmação:** trocar tema, mudar posição e cor do overlay, gravar, rodar um teste, liberar a memória, desligar o modo jogo, mexer em DNS, instalar programas de uma lista fechada e analisar a memória. Ações que mudam o PC pedem uma **segunda confirmação** ("Tem certeza mesmo?").
+- **Faz ações por você, sempre com confirmação:** trocar o tema (claro, escuro ou igual ao Windows), mudar posição e cor do overlay, gravar, rodar um teste, liberar a memória, desligar o modo jogo, mexer em DNS, instalar programas de uma lista fechada e analisar a memória. Ações que mudam o PC pedem uma **segunda confirmação** ("Tem certeza mesmo?").
 - **"Explicar com IA"** nos resultados de testes, benchmarks e partidas.
 - **Análise da memória** no Modo RAM e em "Liberar agora": ela diz o que pode fechar e **sugere** o que manter aberto. Ela **nunca fecha nada sozinha**.
 - **Análise automática de cada jogo dentro do relatório**.
@@ -255,7 +255,7 @@ Não vão número de série, nome de usuário nem caminhos de pastas. A IA pode 
 
 | Provedor | Custo | Onde pegar a chave |
 |---|---|---|
-| **Google Gemini** (recomendado) | plano grátis com limite | https://aistudio.google.com/apikey |
+| **Google Gemini** (recomendado) | plano grátis com limite; em algumas contas o Google não libera o grátis e pede faturamento (aí use outro provedor) | https://aistudio.google.com/apikey |
 | **Groq** | plano grátis com limite | https://console.groq.com/keys |
 | **NVIDIA** (build.nvidia.com) | créditos grátis para testar | https://build.nvidia.com (entre, escolha um modelo e clique em "Get API Key") |
 | **OpenRouter** | pago por uso (alguns modelos grátis) | https://openrouter.ai/keys |
@@ -293,8 +293,8 @@ pela antiga. Seus dados (histórico, resultados, configurações) ficam em `%Loc
 ## Segurança e privacidade
 
 - O AfsBench **não injeta nada dentro dos jogos**.
-- Recursos que mudam o Windows (Modo RAM, Modo jogo, DNS, drivers) **avisam antes** e **desfazem ao desligar**. Os testes de estresse colocam o PC em carga máxima: a proteção de temperatura vem ligada, e desligá-la é por sua conta e risco.
-- O programa só usa a internet para: baixar capas (loja Steam e, se você colocar a chave, SteamGridDB, enviando só o nome do jogo), teste de velocidade (Cloudflare), instalação opcional do PawnIO, **verificar atualização (GitHub, só quando você clica)** e a IA, **se você ligar**.
+- Recursos que mudam o Windows (Modo RAM, Modo jogo, DNS, drivers) **avisam antes** e **desfazem as mudanças ao desligar** (programas fechados pelo Modo RAM não reabrem sozinhos). Os testes de estresse colocam o PC em carga máxima: a proteção de temperatura vem ligada, e desligá-la é por sua conta e risco.
+- O programa só usa a internet para: baixar capas (loja Steam e, se você colocar a chave, SteamGridDB, enviando só o nome do jogo), teste de velocidade (Cloudflare), instalação opcional do PawnIO, consulta da versão do driver de vídeo (NVIDIA e AMD, na aba Drivers), capas da Microsoft Store, instalação de programas pelo `winget` (aba Programas), **verificar atualização (GitHub, só quando você clica)** e a IA, **se você ligar**.
 - Histórico e configurações ficam **só no seu computador**. A chave de IA fica guardada criptografada pelo Windows.
 
 ## Estado atual e compatibilidade
