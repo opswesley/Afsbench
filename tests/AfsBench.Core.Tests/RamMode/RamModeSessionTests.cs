@@ -37,6 +37,35 @@ public sealed class RamModeSessionTests : IDisposable
     private RamModeSession NewSession() => new(store, pc, pc, pc, pc, () => settings, () => game, time);
 
     [Fact]
+    public void TurnOnAndOff_ReportTheCurrentStep_InOrder()
+    {
+        using var s = NewSession();
+        var steps = new List<string>();
+        s.Progress = steps.Add;
+        s.TurnOn();
+        Assert.Equal("Analisando o que dá para fechar...", steps[0]);
+        Assert.Contains(steps, t => t.StartsWith("Fechando programas (1 de 3): ", StringComparison.Ordinal));
+        Assert.Contains(steps, t => t.StartsWith($"Parando serviços (1 de {RamModeRules.Services.Count}", StringComparison.Ordinal));
+        Assert.True(steps.FindIndex(t => t.StartsWith("Fechando programas", StringComparison.Ordinal)) < steps.FindIndex(t => t.StartsWith("Parando serviços", StringComparison.Ordinal)));
+        steps.Clear();
+        s.TurnOff();
+        Assert.Equal("Devolvendo o Explorer...", steps[0]);
+        Assert.Contains(steps, t => t.StartsWith("Devolvendo serviços (1 de ", StringComparison.Ordinal));
+        Assert.Equal("Terminando...", steps[^1]);
+    }
+
+    [Fact]
+    public void ProgressThatThrows_DoesNotBreakTheMode()
+    {
+        using var s = NewSession();
+        s.Progress = _ => throw new InvalidOperationException("tela fechada");
+        s.TurnOn();
+        Assert.True(s.IsOn);
+        s.TurnOff();
+        Assert.False(s.IsOn);
+    }
+
+    [Fact]
     public void TurnOn_ClosesAppsExplorerAndServices_AndKeepsTheKeepList()
     {
         using var s = NewSession();

@@ -28,6 +28,8 @@ Também: tirar o seletor de **Tema** repetido da aba Geral, e acabar com a aba "
 
 ## 2. Modo RAM: mostrar que está carregando
 
+> **Feito no código em 21/12/2026 (commit local, ainda não enviado ao GitHub nem testado pelo Lucas):** barra de carregamento e texto da etapa ao ligar e desligar ("Fechando programas (3 de 8): chrome", "Parando serviços...", "Devolvendo serviços...").
+
 **Problema:** ao ligar ou desligar o Modo RAM a tela parece travar, e só resta esperar. Os botões ficam desligados, mas não aparece nada dizendo o que está acontecendo.
 
 **Como fazer:**
@@ -39,6 +41,8 @@ Também: tirar o seletor de **Tema** repetido da aba Geral, e acabar com a aba "
 ---
 
 ## 2b. Bug no Modo RAM: o programa continua na lista depois de "Deixar aberto"
+
+> **Consertado no código em 21/12/2026 (commit local, ainda não enviado nem testado pelo Lucas):** a caixa se atualiza ao adicionar e ao remover.
 
 **O que acontece (relato do Lucas):** ele faz a análise (Prévia), escolhe na caixa "Escolher da prévia" um programa que não quer que feche (exemplo: Spotify) e confirma. O programa aparece corretamente na lista "Deixar aberto". Mas, ao abrir a caixa de novo, **o mesmo programa continua lá** para adicionar. Acontece com qualquer programa, não só o Spotify.
 

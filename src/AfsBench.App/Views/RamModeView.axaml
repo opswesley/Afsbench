@@ -53,6 +53,13 @@
           <TextBlock Text="{Binding Title}" FontSize="24" FontWeight="Bold" />
           <TextBlock Text="{Binding Subtitle}" FontSize="14.5" TextWrapping="Wrap" Foreground="{DynamicResource Afs.Muted}" />
           <TextBlock Classes="small" FontWeight="SemiBold" Text="Este é um modo à parte: não liga nem desliga o Modo jogo de Ferramentas > Otimização." />
+          <!-- Ligando ou desligando: barra e a etapa de agora, para mostrar que não travou -->
+          <StackPanel Name="ProgressArea" Spacing="6" Margin="0,6,0,0" MaxWidth="560"
+                      IsVisible="{Binding ProgressText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" />
+            <TextBlock Name="ProgressLine" Text="{Binding ProgressText}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Classes="small" Text="Pode levar alguns segundos. Não feche o AfsBench agora." />
+          </StackPanel>
           <TextBlock Text="{Binding Message}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"
                      IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="small" Text="{Binding Warnings}" TextWrapping="Wrap"

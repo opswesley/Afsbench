@@ -132,6 +132,9 @@ public sealed partial class RamModeViewModel : ObservableObject
     public partial bool IsOn { get; private set; }
 
     [ObservableProperty] public partial bool IsBusy { get; private set; }
+
+    /// <summary>O que o modo está fazendo agora (aparece com a barra de carregando ao ligar ou desligar).</summary>
+    [ObservableProperty] public partial string? ProgressText { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
     [ObservableProperty] public partial string? Warnings { get; private set; }
     [ObservableProperty] public partial string FreeNowText { get; private set; } = "-";
@@ -198,7 +201,15 @@ public sealed partial class RamModeViewModel : ObservableObject
     private Task ToggleAsync() => ScreenOperation.RunAsync(async () =>
     {
         var wasOn = session.IsOn;
-        var report = await Task.Run(() => wasOn ? session.TurnOff() : session.TurnOn());
+        ProgressText = wasOn ? "Desligando o Modo RAM..." : "Ligando o Modo RAM...";
+        session.Progress = text => Avalonia.Threading.Dispatcher.UIThread.Post(() => ProgressText = text);
+        RamModeReport report;
+        try { report = await Task.Run(() => wasOn ? session.TurnOff() : session.TurnOn()); }
+        finally
+        {
+            session.Progress = null;
+            ProgressText = null;
+        }
         log?.Invoke(wasOn ? "Modo RAM desligado" : "Modo RAM ligado", report);
         Show(report, wasOn ? "Modo RAM desligado. " : "Modo RAM ligado. ");
         RefreshStatus();
@@ -232,8 +243,19 @@ public sealed partial class RamModeViewModel : ObservableObject
         StopLine = stop.Count == 0 ? "Vai parar: nenhum serviço." : $"Vai parar: {Compact(stop, 14)}.";
         var keep = plan.Kept.Where(k => k.Kind != RamKeepKind.System).Select(k => k.Name).ToList();
         KeepLine = keep.Count == 0 ? "Fica aberto: só o Windows." : $"Fica aberto: {Compact(keep, 18)}, e o Windows.";
+        previewNames = close;
+        RebuildRunningNames();
+    }
+
+    private List<string> previewNames = [];
+
+    /// <summary>A caixa "Escolher da prévia" só mostra o que ainda não está em "Deixar aberto" (e volta a mostrar se a pessoa tirar de lá).</summary>
+    private void RebuildRunningNames()
+    {
+        var free = previewNames.Where(n => !Exceptions.Any(e => e.Equals(n, StringComparison.OrdinalIgnoreCase)))
+            .Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         RunningNames.Clear();
-        foreach (var name in close.Order(StringComparer.CurrentCultureIgnoreCase))
+        foreach (var name in free)
             RunningNames.Add(name);
     }
 
@@ -254,6 +276,7 @@ public sealed partial class RamModeViewModel : ObservableObject
             return;
         Exceptions.Add(name);
         SaveExceptions();
+        RebuildRunningNames();
     }
 
     [RelayCommand]
@@ -262,6 +285,7 @@ public sealed partial class RamModeViewModel : ObservableObject
         if (name is null || !Exceptions.Remove(name))
             return;
         SaveExceptions();
+        RebuildRunningNames();
     }
 
     private bool SaveExceptions()

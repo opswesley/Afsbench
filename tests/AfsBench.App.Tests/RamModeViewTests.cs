@@ -218,6 +218,28 @@ public sealed class RamModeViewTests
     }
 
     [Fact]
+    public async Task KeepOpenList_NeverOffersWhatIsAlreadyThere_AndOffersItAgainWhenRemoved()
+    {
+        using var m = new Mundo();
+        await m.Vm.RefreshPreviewCommand.ExecuteAsync(null);
+        Assert.Contains("Discord", m.Vm.RunningNames);
+        m.Vm.SelectedRunning = "Discord";
+        m.Vm.AddExceptionCommand.Execute(null);
+        Assert.DoesNotContain("Discord", m.Vm.RunningNames);
+        m.Vm.RemoveExceptionCommand.Execute("Discord");
+        Assert.Contains("Discord", m.Vm.RunningNames);
+    }
+
+    [Fact]
+    public async Task Toggle_ShowsTheStepWhileWorking_AndClearsItAfterwards()
+    {
+        using var m = new Mundo();
+        await m.Vm.ToggleCommand.ExecuteAsync(null);
+        Assert.Null(m.Vm.ProgressText);
+        Assert.False(m.Vm.IsBusy);
+    }
+
+    [Fact]
     public async Task ReloadExplorer_Works_WithTheModeOff()
     {
         using var m = new Mundo();

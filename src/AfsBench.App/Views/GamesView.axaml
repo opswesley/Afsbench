@@ -559,7 +559,7 @@
             </Grid>
             <TextBlock Name="HistoryNoticeText" Classes="small" FontSize="13" Margin="14,0,0,4" Text="{Binding HistoryNotice}" TextWrapping="Wrap"
                        IsVisible="{Binding HistoryNotice, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <Grid ColumnDefinitions="96,190,90,*,60,60,60,84,48" ColumnSpacing="14" Margin="14,0,26,0">
+            <Grid ColumnDefinitions="100,190,90,*,60,60,60,84,48" ColumnSpacing="14" Margin="14,0,26,0">
               <TextBlock Classes="small" FontSize="12" Text="Data" />
               <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
               <TextBlock Grid.Column="2" Classes="small" FontSize="12" Text="Resolução" />
@@ -583,7 +583,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:CaptureRow">
                     <Border Classes="tr" Margin="0,0,12,6">
-                      <Grid ColumnDefinitions="96,190,90,*,60,60,60,84,48" ColumnSpacing="14">
+                      <Grid ColumnDefinitions="100,190,90,*,60,60,60,84,48" ColumnSpacing="14">
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                           <Border Classes="cov" Width="30" Height="40">
@@ -667,7 +667,7 @@
                         Command="{Binding AskClearSessionsCommand}" ToolTip.Tip="Apaga todas as partidas (pede confirmação antes)" />
               </StackPanel>
             </Grid>
-            <Grid Grid.Row="1" ColumnDefinitions="96,170,80,90,56,56,56,80,*" ColumnSpacing="14" Margin="14,0,26,0">
+            <Grid Grid.Row="1" ColumnDefinitions="100,170,80,90,56,56,56,80,*" ColumnSpacing="14" Margin="14,0,26,0">
               <TextBlock Classes="small" FontSize="12" Text="Data" />
               <TextBlock Grid.Column="1" Classes="small" FontSize="12" Text="Jogo" />
               <TextBlock Grid.Column="2" Classes="small" FontSize="12" Text="Duração" />
@@ -694,7 +694,7 @@
                   <DataTemplate x:DataType="vm:SessionRow">
                     <Border Classes="tr" Margin="0,0,12,6">
                       <StackPanel Spacing="8">
-                      <Grid ColumnDefinitions="96,170,80,90,56,56,56,80,*" ColumnSpacing="14">
+                      <Grid ColumnDefinitions="100,170,80,90,56,56,56,80,*" ColumnSpacing="14">
                         <TextBlock Classes="num" Text="{Binding Date}" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="10">
                           <Border Classes="cov" Width="30" Height="40">

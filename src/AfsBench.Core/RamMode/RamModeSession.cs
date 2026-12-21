@@ -188,6 +188,18 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
     /// <summary>O que o modo faria agora, sem fazer nada (a prévia da tela).</summary>
     public RamPlan Preview() => BuildPlan(withServices: true);
 
+    /// <summary>
+    /// Recebe o que o modo está fazendo agora ("Fechando programas (3 de 8): chrome"), para a tela mostrar que não travou.
+    /// Pode ser chamado de outra thread; quem escuta cuida de levar o texto para a tela.
+    /// </summary>
+    public Action<string>? Progress { get; set; }
+
+    private void Report(string text)
+    {
+        try { Progress?.Invoke(text); }
+        catch (Exception) { /* o aviso na tela nunca pode atrapalhar o modo */ }
+    }
+
     public RamModeReport TurnOn()
     {
         lock (gate)
@@ -208,6 +220,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         var warnings = new List<string>();
         var journal = new RamModeJournal { StartedAt = time.GetUtcNow(), BaselineAvailableBytes = memory.Usage()?.Available ?? 0 };
         store.Save(journal);
+        Report("Analisando o que dá para fechar...");
         RamPlan plan;
         try
         {
@@ -224,8 +237,10 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         store.Save(journal);
         var forced = new List<string>();
         var refused = new List<string>();
+        var closing = 0;
         foreach (var target in plan.Close)
         {
+            Report($"Fechando programas ({++closing} de {plan.Close.Count}): {target.Name}");
             try
             {
                 var outcome = processes.Close(target, GraceWait);
@@ -250,6 +265,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
             warnings.Add("Estes não quiseram fechar: " + string.Join(", ", refused) + ".");
 
         // 2. Explorer.
+        Report("Conferindo o Explorer...");
         try
         {
             if (shell.IsExplorerRunning())
@@ -281,8 +297,10 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
 
         // 3. Serviços (só param; o tipo de início nunca muda).
         var stopped = 0;
+        var stopping = 0;
         foreach (var s in plan.Stop)
         {
+            Report($"Parando serviços ({++stopping} de {plan.Stop.Count}): {s.Display}");
             try
             {
                 journal.StoppedServices.Add(s.Name);
@@ -335,6 +353,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         var done = new List<string>();
         var warnings = new List<string>();
 
+        Report("Devolvendo o Explorer...");
         try
         {
             if (journal.ClosedExplorer && !shell.IsExplorerRunning())
@@ -358,8 +377,10 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         }
 
         var started = 0;
+        var returning = 0;
         foreach (var name in Enumerable.Reverse(journal.StoppedServices))
         {
+            Report($"Devolvendo serviços ({++returning} de {journal.StoppedServices.Count}): {name}");
             try
             {
                 if (services.Start(name) is { } why)
@@ -380,6 +401,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         if (journal.ClosedApps.Count > 0)
             done.Add("Programas fechados ficam fechados até você abrir de novo ou reiniciar o PC");
 
+        Report("Terminando...");
         try
         {
             store.Delete();
