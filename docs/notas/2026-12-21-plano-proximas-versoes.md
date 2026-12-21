@@ -86,7 +86,7 @@ Também: tirar o seletor de **Tema** repetido da aba Geral, e acabar com a aba "
 - Jogos novos e pesados em placas antigas: o Lucas viu relatos de uma **GTX 1060 rodando o GTA 6** (porte não oficial) e de uma configuração **Xeon com memória DDR3 rodando bem**, até com RTX 5060 e 32 GB.
 - Conferir se as estimativas do programa para placas antigas (1060 e parecidas) batem com **relatos reais** e com os requisitos oficiais, jogo por jogo, anotando a fonte de cada número.
 - Isso é trabalho de manutenção do catálogo (pesquisa feita à parte e depois colocada na tabela), **não** uma consulta que o programa faz sozinho na internet.
-- **Dúvida a tirar com o Lucas:** ele citou "outras coisas do faraó" também rodando. Não ficou claro se é um jogo (por exemplo *Pharaoh*) ou outra coisa. Perguntar antes de pesquisar.
+- Sobre "outras coisas do faraó": era brincadeira do Lucas, para dizer "coisas muito antigas rodando". Ou seja, vale conferir também **hardware bem antigo** (placas e processadores de muitos anos atrás) com os jogos novos.
 
 ---
 
@@ -98,3 +98,19 @@ Também: tirar o seletor de **Tema** repetido da aba Geral, e acabar com a aba "
 - 5 overlays escondidos que ainda precisam de ajuste (`geforcelarga`, `nascer`, `fumaca`, `polaroide`, `pilulas`) e 16 overlays técnicos ainda sem teste na janela real.
 - Possível troca de nome do programa (o Lucas avisa quando decidir).
 - Versão em inglês do README e do programa.
+
+---
+
+## Estimativa de trabalho (rascunho de 21/12/2026)
+
+São estimativas do esforço de programar e conferir, **sem contar** o tempo do Lucas para testar no PC dele e a cota de uso do Claude (que costuma ser o limite de verdade). Servem só de guia.
+
+| Item | Esforço estimado |
+|---|---|
+| 2b. Bug da caixa "Escolher da prévia" | pequeno: cerca de meia hora |
+| 2. Aviso de "carregando" no Modo RAM | pequeno a médio: cerca de 1 hora |
+| 1. Reorganizar as Configurações + prints | médio: 1 a 2 horas |
+| 3. Lógica nova do Modo RAM (análise completa, lista vermelha) | **o maior**: de 1 a 2 dias de trabalho, por causa da pesquisa de cada serviço e programa, dos testes com os falsos e da conferência com o Lucas |
+| 4. Conferir o catálogo de FPS na web | médio: depende de quantos jogos; cerca de 2 a 4 horas |
+
+Ordem sugerida: 2b, 2, 3, 1, 4. O Modo RAM (itens 2b, 2 e 3) pode virar a **0.0.4**, e a reorganização e o catálogo a **0.0.5**.
