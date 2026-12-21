@@ -266,6 +266,7 @@ public partial class App
         pciIds = new Lazy<IReadOnlyList<string>>(ChipsetProbe.PciIds);
         // Layout da máquina para os desenhos: lido em segundo plano (começa no passo final da abertura); USB e rede relidos a cada 30 s.
         var layoutLog = loggerFactory.CreateLogger("Layout");
+        RefreshUsbOverrides();
         machineLayout = new MachineLayoutService(MachineLayoutProbe.ReadAsync, MachineLayoutProbe.ReadLiveAsync, TimeSpan.FromSeconds(30));
         machineLayout.Error += ex => layoutLog.LogWarning(ex, "Leitura do layout da máquina falhou");
         // O Início redesenha a placa quando o layout chega ou muda (o aviso vem de outra thread).
@@ -672,7 +673,10 @@ public partial class App
                         OverlayKey = chosen.OverlayKey,
                         ResetStatsKey = chosen.ResetStatsKey,
                         ProtectedComponentIds = chosen.ProtectedComponentIds,
+                        UsbNotCounted = chosen.UsbNotCounted,
+                        UsbCounted = chosen.UsbCounted,
                     });
+                    RefreshUsbOverrides();
                     AfsBench.App.Theme.Ambientes.Custom = chosen.CustomTheme;
                     AfsBench.App.Theme.SkinManager.Apply(chosen.Skin);
                     AfsBench.App.Theme.ThemeManager.Apply(chosen.Ambiente, chosen.Theme, SystemIsLight());
@@ -680,6 +684,7 @@ public partial class App
                 })
             {
                 Ai = MakeAiSettings(),
+                UsbSource = () => layoutService.Current?.UsbDevices ?? [],
                 GetText = GetUpdateText,
                 OpenUrl = OpenUpdateUrl,
                 CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 3),

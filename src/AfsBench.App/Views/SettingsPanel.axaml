@@ -499,6 +499,24 @@
             <ToggleSwitch Grid.Column="1" Classes="rtoggle" IsChecked="{Binding DeviceToasts}" OnContent="" OffContent=""
                           VerticalAlignment="Center" />
           </Grid>
+
+          <!-- Aparelhos USB ligados agora: o que é interno da placa (luzes RGB, Bluetooth, bomba do water cooler) não entra na contagem -->
+          <TextBlock Classes="h4" Text="Aparelhos USB ligados agora" IsVisible="{Binding HasUsbRows}" />
+          <TextBlock Classes="small" TextWrapping="Wrap" IsVisible="{Binding HasUsbRows}"
+                     Text="Marcado: conta na contagem de USB do Início. O programa adivinha o que é peça de dentro do PC, mas você pode corrigir. Vale depois de Aplicar." />
+          <ItemsControl Name="UsbList" ItemsSource="{Binding UsbRows}" IsVisible="{Binding HasUsbRows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:UsbRow">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,4">
+                  <StackPanel VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="small" Text="{Binding Detail}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <ToggleSwitch Grid.Column="1" Classes="rtoggle" IsChecked="{Binding Counts}" OnContent="" OffContent="" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </StackPanel>
       </Panel>
     </ScrollViewer>

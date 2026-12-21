@@ -22,6 +22,26 @@ public sealed class SettingsPanelTests
         new(current ?? new AppSettings(), (a, m) => previews.Add((a, m)), s => saved.Add(s));
 
     [Fact]
+    public void Usb_SoGuardaOQueDifereDoPalpite_EMantemOsQueNaoEstaoLigados()
+    {
+        var devices = new AfsBench.Core.Hardware.UsbDeviceInfo[]
+        {
+            new("3151:502d", "Akko Keyboard", AfsBench.Core.Hardware.UsbKind.Input, false, 2, false, false),
+            new("1462:7c95", "MYSTIC LIGHT", AfsBench.Core.Hardware.UsbKind.Lighting, false, 1, false, false),
+            new("12b7:1001", "USB Display", AfsBench.Core.Hardware.UsbKind.Cooler, false, 1, false, false),
+        };
+        var vm = Vm(new AppSettings { UsbNotCounted = ["aaaa:bbbb"], UsbCounted = ["cccc:dddd"] });
+        vm.LoadUsb(devices);
+        Assert.Equal([true, false, false], vm.UsbRows.Select(r => r.Counts));   // o teclado conta; os dois internos não
+        vm.UsbRows[0].Counts = false;   // o teclado: a pessoa disse "não contar"
+        vm.UsbRows[2].Counts = true;    // a tela: a pessoa disse "contar"
+        vm.ApplyCommand.Execute(null);
+        var s = saved.Last();
+        Assert.Equal(["aaaa:bbbb", "3151:502d"], s.UsbNotCounted);
+        Assert.Equal(["cccc:dddd", "12b7:1001"], s.UsbCounted);
+    }
+
+    [Fact]
     public void Choose_AplicaPrevia_SemSalvar()
     {
         var vm = Vm();

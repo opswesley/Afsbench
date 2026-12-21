@@ -22,7 +22,11 @@ public static partial class MachineLayoutProbe
     private static readonly TimedPart<bool?> LaptopPart = new("chassi", ReadIsLaptop);
     private static readonly TimedPart<PcieInfo> PciePart = new("pcie", ReadPcie);
     private static readonly TimedPart<DiskCount> DisksPart = new("discos", ReadDisks);
-    private static readonly TimedPart<UsbCount> UsbPart = new("usb", ReadUsb);
+    private static readonly TimedPart<UsbSnapshot> UsbPart = new("usb", ReadUsb);
+
+    /// <summary>Chaves "vvvv:pppp" dos aparelhos que a pessoa marcou "não contar" e "contar" (o App liga a isto).</summary>
+    public static Func<IReadOnlySet<string>>? UsbNotCounted { get; set; }
+    public static Func<IReadOnlySet<string>>? UsbCounted { get; set; }
     private static readonly TimedPart<NetLink> NetPart = new("rede", ReadNetwork);
     private static readonly TimedPart<List<MonitorLink>> MonitorsPart = new("monitores", ReadMonitors);
     private static readonly TimedPart<OsDates> OsPart = new("windows", ReadOsDates);
@@ -57,9 +61,10 @@ public static partial class MachineLayoutProbe
             ExtraCards = pcie.Result.Value?.Extra ?? [],
             M2Used = disks.Result.Value?.M2 ?? 0,
             SataUsed = disks.Result.Value?.Sata ?? 0,
-            Usb3InUse = usb.Result.Value?.Usb3 ?? 0,
-            Usb2InUse = usb.Result.Value?.Usb2 ?? 0,
-            Usb2CapableOf3 = usb.Result.Value?.Usb2Capable3 ?? 0,
+            UsbDevices = usb.Result.Value?.Devices ?? [],
+            Usb3InUse = usb.Result.Value?.Count.Usb3 ?? 0,
+            Usb2InUse = usb.Result.Value?.Count.Usb2 ?? 0,
+            Usb2CapableOf3 = usb.Result.Value?.Count.Usb2Capable3 ?? 0,
             UsbSpeedKnown = usb.Result.Value is null ? null : true,
             Network = net.Result.Value,
             Monitors = monitors.Result.Value ?? [],
@@ -87,7 +92,7 @@ public static partial class MachineLayoutProbe
         await Task.WhenAll(usb, net);
         var layout = previous with { FailedParts = Failed((UsbPart.Name, usb.Result.Status), (NetPart.Name, net.Result.Status)) };
         if (usb.Result.Ok && usb.Result.Value is { } u)
-            layout = layout with { Usb3InUse = u.Usb3, Usb2InUse = u.Usb2, Usb2CapableOf3 = u.Usb2Capable3, UsbSpeedKnown = true };
+            layout = layout with { UsbDevices = u.Devices, Usb3InUse = u.Count.Usb3, Usb2InUse = u.Count.Usb2, Usb2CapableOf3 = u.Count.Usb2Capable3, UsbSpeedKnown = true };
         if (net.Result.Ok)
             layout = layout with { Network = net.Result.Value };
         return layout;
@@ -208,8 +213,9 @@ public static partial class MachineLayoutProbe
     /// Pergunta a cada hub USB o que está ligado em cada porta e em que velocidade (o mesmo que o USBView faz).
     /// Hubs não contam como aparelho. Null se nenhum hub respondeu.
     /// </summary>
-    private static UsbCount? ReadUsb()
+    private static UsbSnapshot? ReadUsb()
     {
+        var devices = new List<UsbDeviceInfo>();
         var readings = new List<UsbPortReading>();
         var anyUserPort = false; // o firmware informa pelo menos uma porta "de verdade": dá para ignorar as internas
         int hubsRead = 0;
@@ -237,9 +243,26 @@ public static partial class MachineLayoutProbe
                     continue;
                 var (now, capable) = SuperSpeedFlags(hub, port);
                 readings.Add(new UsbPortReading($"{hubsRead}:{port}", true, info[24] != 0, info[23], now, capable, userPort));
+                if (info[24] == 0) // hub não é aparelho
+                {
+                    // USB_NODE_CONNECTION_INFORMATION_EX: o descritor do aparelho começa no byte 4 (classe 8, fabricante 12, produto 14,
+                    // índices dos textos de fabricante e produto 18 e 19).
+                    int vendor = BitConverter.ToUInt16(info, 12), product = BitConverter.ToUInt16(info, 14), devClass = info[8];
+                    var name = UsbString(hub, port, info[19]);
+                    var maker = UsbString(hub, port, info[18]);
+                    var kind = UsbDeviceNames.Classify(name, maker, vendor, devClass, isHub: false);
+                    var shown = !string.IsNullOrWhiteSpace(name) ? name!.Trim() : !string.IsNullOrWhiteSpace(maker) ? maker!.Trim() + " (aparelho USB)" : "Aparelho USB";
+                    devices.Add(new UsbDeviceInfo(UsbDeviceNames.Key(vendor, product), shown, kind, userPort == false, info[23], now, capable));
+                }
             }
         }
-        return hubsRead == 0 ? null : UsbClassifier.Count(readings, skipInternal: anyUserPort);
+        if (hubsRead == 0)
+            return null;
+        // Porta interna só vale quando o firmware informa as portas de verdade (senão tudo viraria "interno").
+        if (!anyUserPort)
+            devices = [.. devices.Select(d => d with { InternalPort = false })];
+        var count = UsbDeviceNames.Count(devices, UsbNotCounted?.Invoke(), UsbCounted?.Invoke());
+        return new UsbSnapshot(count, devices);
     }
 
     /// <summary>
@@ -253,6 +276,30 @@ public static partial class MachineLayoutProbe
         if (!DeviceIoControl(hub, IoctlUsbGetPortConnectorProperties, buf, buf.Length, buf, buf.Length, out var got, IntPtr.Zero) || got < 12)
             return null;
         return (BitConverter.ToUInt32(buf, 8) & 0x1) != 0; // USB_PORT_CONNECTOR_PROPERTIES: ConnectionIndex, ActualLength, UsbPortProperties
+    }
+
+    /// <summary>
+    /// Texto que o próprio aparelho informa (fabricante ou produto), pelo IOCTL_USB_GET_DESCRIPTOR_FROM_NODE_CONNECTION (como o USBView).
+    /// null se o aparelho não tem o texto ou não respondeu.
+    /// </summary>
+    private static string? UsbString(Microsoft.Win32.SafeHandles.SafeFileHandle hub, int port, byte index)
+    {
+        if (index == 0)
+            return null;
+        var buf = new byte[12 + 255];
+        BitConverter.TryWriteBytes(buf.AsSpan(0, 4), port);
+        buf[4] = 0x80; // IN, padrão, aparelho
+        buf[5] = 0x06; // GET_DESCRIPTOR
+        BitConverter.TryWriteBytes(buf.AsSpan(6, 2), (ushort)((3 << 8) | index)); // texto de número "index"
+        BitConverter.TryWriteBytes(buf.AsSpan(8, 2), (ushort)0x0409);            // inglês (EUA)
+        BitConverter.TryWriteBytes(buf.AsSpan(10, 2), (ushort)255);
+        if (!DeviceIoControl(hub, IoctlUsbGetDescriptorFromNodeConnection, buf, buf.Length, buf, buf.Length, out var got, IntPtr.Zero) || got < 14)
+            return null;
+        int len = Math.Min(buf[12], (int)got - 12);
+        if (len < 4 || buf[13] != 3)
+            return null;
+        var text = System.Text.Encoding.Unicode.GetString(buf, 14, len - 2).Trim('\0', ' ');
+        return text.Length > 0 && text.All(c => !char.IsControl(c)) ? text : null;
     }
 
     // USB_NODE_CONNECTION_INFORMATION_EX_V2: entra ConnectionIndex, Length = 16 e os protocolos (1.1, 2.0 e 3.0);
@@ -409,6 +456,7 @@ public static partial class MachineLayoutProbe
     private const uint IoctlUsbGetNodeInformation = 0x220408;
     private const uint IoctlUsbGetNodeConnectionInformationEx = 0x220448;
     private const uint IoctlUsbGetPortConnectorProperties = 0x220458;
+    private const uint IoctlUsbGetDescriptorFromNodeConnection = 0x220410;
     private const uint IoctlUsbGetNodeConnectionInformationExV2 = 0x22045C;
     private const uint TbsTpmNotFound = 0x8028400F;
     private static readonly IntPtr InvalidHandle = new(-1);

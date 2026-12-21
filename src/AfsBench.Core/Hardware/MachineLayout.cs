@@ -22,6 +22,8 @@ public sealed record MachineLayout
     public int M2Used { get; init; }
     public int? M2Total { get; init; }
     public int SataUsed { get; init; }
+    /// <summary>Todos os aparelhos USB ligados agora, com o nome que informam (a tela deixa marcar quais não contar).</summary>
+    public IReadOnlyList<UsbDeviceInfo> UsbDevices { get; init; } = [];
     public int Usb3InUse { get; init; }
     public int Usb2InUse { get; init; }
     /// <summary>Dos aparelhos em USB 2.0, quantos aguentam SuperSpeed (cabo ou porta limitando).</summary>

@@ -357,6 +357,15 @@ public sealed partial class ConferenciaFinalTests
         var vm = new SettingsPanelViewModel(config, (_, _) => { }, _ => { })
         {
             Ai = new AiSettingsViewModel(() => config, _ => { }, new ProtetorFalso(), servico, _ => { }),
+            UsbSource = () =>
+            [
+                new("12b7:1001", "USB Display", AfsBench.Core.Hardware.UsbKind.Cooler, false, 1, false, false),
+                new("7825:a2a4", "Best USB Device", AfsBench.Core.Hardware.UsbKind.Other, false, 2, false, true),
+                new("3151:502d", "Akko Keyboard", AfsBench.Core.Hardware.UsbKind.Input, false, 2, false, false),
+                new("1462:7c95", "MYSTIC LIGHT", AfsBench.Core.Hardware.UsbKind.Lighting, false, 1, false, false),
+                new("0489:e156", "Wireless_Device", AfsBench.Core.Hardware.UsbKind.Bluetooth, false, 2, false, false),
+                new("1d57:fa60", "2.4G Wireless Device", AfsBench.Core.Hardware.UsbKind.Input, false, 1, false, false),
+            ],
         };
         var janela = NovoShell(mundo, 1100, 900, admin: true, () => vm);
         janela.DataTemplates.Add(new FuncDataTemplate<SettingsPanelViewModel>((_, _) => new SettingsPanel()));

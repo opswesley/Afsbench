@@ -137,6 +137,17 @@ public sealed record AppSettings
     /// <summary>Processos que o usuário marcou como "não é jogo".</summary>
     public IReadOnlyList<string> IgnoredGames { get; init; } = [];
 
+    /// <summary>Aparelhos USB ("vvvv:pppp") que a pessoa marcou para NÃO contar (luzes RGB da placa, Bluetooth, bomba do water cooler...).</summary>
+    public IReadOnlyList<string> UsbNotCounted { get; init; } = [];
+
+    /// <summary>Aparelhos USB que o programa achou que eram internos, mas a pessoa marcou para CONTAR.</summary>
+    public IReadOnlyList<string> UsbCounted { get; init; } = [];
+
+    private static List<string> CleanUsbKeys(IReadOnlyList<string>? keys) =>
+        [.. (keys ?? []).Select(k => (k ?? "").Trim().ToLowerInvariant())
+            .Where(k => k.Length == 9 && k[4] == ':' && k.Where((c, i) => i != 4).All(Uri.IsHexDigit))
+            .Distinct().Take(64)];
+
     /// <summary>As três teclas de atalho válidas e diferentes entre si; a que sobra repetida volta ao padrão (ou a outro livre).</summary>
     private (int Capture, int Overlay, int Reset) NormalizedKeys()
     {
@@ -186,6 +197,8 @@ public sealed record AppSettings
         GameExePaths = Clean(GameExePaths, 400),
         IgnoredGames = (IgnoredGames ?? []).Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim())
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+        UsbNotCounted = CleanUsbKeys(UsbNotCounted),
+        UsbCounted = CleanUsbKeys(UsbCounted),
         Ai = (Ai ?? new()).Normalize(),
         AiBubbleX = double.IsFinite(AiBubbleX) ? Math.Clamp(AiBubbleX, 0, 1) : 1,
         AiBubbleY = double.IsFinite(AiBubbleY) ? Math.Clamp(AiBubbleY, 0, 1) : 0.8,
