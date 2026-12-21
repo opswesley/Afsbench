@@ -1,5 +1,12 @@
 # O que mudou
 
+## Próxima versão (em teste)
+
+- **Modo RAM:** barra de carregamento com a etapa de agora ao ligar e desligar; análise item por item com a memória de cada programa; libera a memória em espera ao ligar e mostra a RAM livre antes e depois; aviso em vermelho para serviços que não voltaram sozinhos.
+- **Modo RAM:** o programa que você adiciona em "Deixar aberto" some da caixa de escolha (e volta se você o tirar da lista).
+- **Ajustes reorganizados:** abas Aparência, **IA**, **Testes**, Teclas e Geral. O Modo leve foi para Aparência, os componentes protegidos para Testes, e o seletor de tema repetido saiu.
+- Histórico: a coluna da data ficou um pouco mais larga (a hora não corta com fonte maior).
+
 ## 0.0.3 beta
 
 - O botão **Verificar atualização** agora enxerga versões marcadas como beta. Na 0.0.2 ele não avisava sobre elas.

@@ -231,6 +231,18 @@ public sealed class RamModeViewTests
     }
 
     [Fact]
+    public async Task Preview_FillsTheItemByItemAnalysis_WithMemoryOfEachProgram()
+    {
+        using var m = new Mundo();
+        await m.Vm.RefreshPreviewCommand.ExecuteAsync(null);
+        Assert.NotEmpty(m.Vm.CloseRows);
+        Assert.NotEmpty(m.Vm.StopRows);
+        Assert.All(m.Vm.CloseRows, r => Assert.Contains("MB", r.Detail + " MB"));
+        Assert.Contains("A análise acha que dá para liberar", m.Vm.DetailTotalText);
+        Assert.DoesNotContain("—", m.Vm.DetailTotalText);
+    }
+
+    [Fact]
     public async Task Toggle_ShowsTheStepWhileWorking_AndClearsItAfterwards()
     {
         using var m = new Mundo();

@@ -137,6 +137,14 @@ public sealed partial class RamModeViewModel : ObservableObject
     [ObservableProperty] public partial string? ProgressText { get; private set; }
     [ObservableProperty] public partial string? Message { get; private set; }
     [ObservableProperty] public partial string? Warnings { get; private set; }
+
+    /// <summary>Serviços que o AfsBench não conseguiu religar ao desligar: só voltam reiniciando o PC (aparece em vermelho).</summary>
+    [ObservableProperty] public partial string? RebootWarning { get; private set; }
+
+    /// <summary>A prévia item por item: o que fecha (com a memória de cada um), o que para e o que fica.</summary>
+    public ObservableCollection<RamDetailRow> CloseRows { get; } = [];
+    public ObservableCollection<RamDetailRow> StopRows { get; } = [];
+    public ObservableCollection<RamDetailRow> KeepRows { get; } = [];
     [ObservableProperty] public partial string FreeNowText { get; private set; } = "-";
     [ObservableProperty] public partial string ReleasedText { get; private set; } = "-";
     [ObservableProperty] public partial string ClosedText { get; private set; } = "-";
@@ -245,9 +253,31 @@ public sealed partial class RamModeViewModel : ObservableObject
         KeepLine = keep.Count == 0 ? "Fica aberto: só o Windows." : $"Fica aberto: {Compact(keep, 18)}, e o Windows.";
         previewNames = close;
         RebuildRunningNames();
+        FillRows(plan);
     }
 
     private List<string> previewNames = [];
+
+    private void FillRows(RamPlan plan)
+    {
+        CloseRows.Clear();
+        foreach (var c in plan.Close)
+            CloseRows.Add(new RamDetailRow(c.Name, $"{Mb(c.MemoryBytes)}" + (c.ProcessCount > 1 ? $" em {c.ProcessCount} processos" : "") + (c.HasWindow ? " · janela aberta (fecha como se você clicasse no X)" : " · em segundo plano")));
+        StopRows.Clear();
+        foreach (var s in plan.Stop)
+            StopRows.Add(new RamDetailRow(s.Display, s.Reason + " Volta sozinho ao desligar o modo."));
+        KeepRows.Clear();
+        foreach (var k in plan.Kept.Where(k => k.Kind != RamKeepKind.System))
+            KeepRows.Add(new RamDetailRow(k.Name, k.Reason));
+        OnPropertyChanged(nameof(DetailTotalText));
+    }
+
+    private static string Mb(long bytes) => bytes >= 1L << 30 ? Gb(bytes) : (bytes / 1024.0 / 1024).ToString("0", Br) + " MB";
+
+    /// <summary>"Vai liberar uns 2,4 GB: 9 programas e 6 serviços" (a conta do que a análise acha).</summary>
+    public string DetailTotalText => CloseRows.Count == 0 && StopRows.Count == 0
+        ? ""
+        : $"A análise acha que dá para liberar uns {Gb(lastPlan?.CloseBytes ?? 0)}: {CloseRows.Count} {(CloseRows.Count == 1 ? "programa" : "programas")} e {StopRows.Count} {(StopRows.Count == 1 ? "serviço" : "serviços")}. Os programas fechados não reabrem sozinhos ao desligar; os serviços voltam.";
 
     /// <summary>A caixa "Escolher da prévia" só mostra o que ainda não está em "Deixar aberto" (e volta a mostrar se a pessoa tirar de lá).</summary>
     private void RebuildRunningNames()
@@ -324,11 +354,18 @@ public sealed partial class RamModeViewModel : ObservableObject
     {
         Message = prefix + string.Join(". ", report.Done) + (report.Done.Count > 0 ? "." : "");
         Warnings = report.Warnings.Count == 0 ? null : string.Join(" ", report.Warnings);
+        RebootWarning = report.NeedsReboot is { Count: > 0 } notBack
+            ? "Atenção: estes serviços não voltaram sozinhos e só funcionam de novo depois de reiniciar o PC: " + string.Join(", ", notBack) + "."
+            : null;
     }
 
     private void ShowError(string text)
     {
         Message = text;
         Warnings = null;
+        RebootWarning = null;
     }
 }
+
+/// <summary>Uma linha da prévia item por item.</summary>
+public sealed record RamDetailRow(string Name, string Detail);

@@ -122,7 +122,8 @@ public sealed class RamModeJournalStore(AppPaths paths)
 }
 
 /// <summary>Resultado de ligar, desligar ou recarregar: o que deu certo e os avisos, em frases para a tela.</summary>
-public sealed record RamModeReport(IReadOnlyList<string> Done, IReadOnlyList<string> Warnings);
+/// <param name="NeedsReboot">Serviços que ficaram parados e o AfsBench não conseguiu religar: só voltam depois de reiniciar o PC (a tela mostra em vermelho).</param>
+public sealed record RamModeReport(IReadOnlyList<string> Done, IReadOnlyList<string> Warnings, IReadOnlyList<string>? NeedsReboot = null);
 
 /// <summary>Números do modo ligado, para a tela.</summary>
 public sealed record RamModeStats(long BaselineAvailableBytes, int ClosedApps, int StoppedServices, int Cleanups, long CleanedBytes, int ReClosed);
@@ -211,6 +212,8 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         lock (gate)
             return TurnOffCore();
     }
+
+    private static string Gb(long bytes) => (bytes / 1024.0 / 1024 / 1024).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + " GB";
 
     private RamModeReport TurnOnCore()
     {
@@ -323,11 +326,31 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         store.Save(journal);
         done.Add($"Serviços parados: {stopped}");
 
+        // 4. Memória em espera: com os programas fechados, devolve de uma vez o que o Windows guardava de reserva.
+        Report("Liberando a memória em espera...");
+        var cleanedNow = 0L;
+        try
+        {
+            var (freed, purgeError) = memory.PurgeStandby();
+            if (purgeError is null)
+                cleanedNow = freed;
+            else
+                warnings.Add($"Memória em espera: não deu para liberar ({purgeError}).");
+        }
+        catch (Exception ex)
+        {
+            warnings.Add($"Memória em espera: não deu para liberar ({ex.Message}).");
+        }
+        if (cleanedNow > 0)
+            done.Add($"Memória em espera liberada: {Gb(cleanedNow)}");
+        if (journal.BaselineAvailableBytes > 0 && memory.Usage() is { } after)
+            done.Add($"RAM livre: de {Gb(journal.BaselineAvailableBytes)} para {Gb(after.Available)}");
+
         lastPurge = null;
         lastReclose = time.GetUtcNow();
-        cleanups = 0;
+        cleanups = cleanedNow > 0 ? 1 : 0;
         reClosed = 0;
-        Interlocked.Exchange(ref cleanedBytes, 0);
+        Interlocked.Exchange(ref cleanedBytes, cleanedNow);
         active = journal;
         timer?.Dispose();
         timer = time.CreateTimer(_ => SafeTick(), null, TickEvery, TickEvery);
@@ -378,19 +401,24 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
 
         var started = 0;
         var returning = 0;
+        var notBack = new List<string>();
         foreach (var name in Enumerable.Reverse(journal.StoppedServices))
         {
             Report($"Devolvendo serviços ({++returning} de {journal.StoppedServices.Count}): {name}");
             try
             {
                 if (services.Start(name) is { } why)
+                {
                     warnings.Add($"{name}: não voltou ({why}). Volta sozinho ao reiniciar o PC.");
+                    notBack.Add(RamModeRules.Services.FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Display ?? name);
+                }
                 else
                     started++;
             }
             catch (Exception ex)
             {
                 warnings.Add($"{name}: não voltou ({ex.Message}). Volta sozinho ao reiniciar o PC.");
+                notBack.Add(RamModeRules.Services.FirstOrDefault(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase))?.Display ?? name);
             }
         }
         if (journal.StoppedServices.Count > 0)
@@ -410,7 +438,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         {
             warnings.Add($"Não deu para apagar o registro do Modo RAM ({ex.Message}).");
         }
-        return new RamModeReport(done, warnings);
+        return new RamModeReport(done, warnings, notBack);
     }
 
     private RamModeSettings SafeSettings()

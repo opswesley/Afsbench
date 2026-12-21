@@ -64,6 +64,9 @@
                      IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="small" Text="{Binding Warnings}" TextWrapping="Wrap"
                      IsVisible="{Binding Warnings, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <!-- Aviso em vermelho: serviços que não voltaram sozinhos e só funcionam de novo reiniciando o PC -->
+          <TextBlock Name="RebootWarningText" Text="{Binding RebootWarning}" TextWrapping="Wrap" FontWeight="Bold" Foreground="#e5484d"
+                     IsVisible="{Binding RebootWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
         <Panel Grid.Column="1" VerticalAlignment="Center">
           <Button Classes="rprimary" Content="{Binding ToggleText}" Command="{Binding ToggleCommand}" IsVisible="{Binding !IsOn}"
@@ -116,6 +119,36 @@
           <Border Classes="orow"><TextBlock Text="{Binding CloseLine}" TextWrapping="Wrap" /></Border>
           <Border Classes="orow"><TextBlock Text="{Binding StopLine}" TextWrapping="Wrap" /></Border>
           <Border Classes="orow"><TextBlock Text="{Binding KeepLine}" TextWrapping="Wrap" /></Border>
+          <!-- A análise item por item: cada programa com a memória que usa, os serviços e o que fica -->
+          <Expander Name="DetailExpander" Header="Ver tudo, item por item" IsVisible="{Binding DetailTotalText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <StackPanel Spacing="6" Margin="0,6,0,0">
+              <TextBlock Text="{Binding DetailTotalText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+              <TextBlock Classes="qt" Text="Vão fechar" Margin="0,6,0,0" />
+              <ItemsControl ItemsSource="{Binding CloseRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RamDetailRow">
+                    <StackPanel Margin="0,2"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" /><TextBlock Classes="small" Text="{Binding Detail}" TextWrapping="Wrap" /></StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="qt" Text="Vão parar (voltam sozinhos ao desligar)" Margin="0,6,0,0" />
+              <ItemsControl ItemsSource="{Binding StopRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RamDetailRow">
+                    <StackPanel Margin="0,2"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" /><TextBlock Classes="small" Text="{Binding Detail}" TextWrapping="Wrap" /></StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Classes="qt" Text="Ficam abertos (protegidos ou escolhidos por você)" Margin="0,6,0,0" />
+              <ItemsControl ItemsSource="{Binding KeepRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:RamDetailRow">
+                    <StackPanel Margin="0,2"><TextBlock Text="{Binding Name}" FontWeight="SemiBold" /><TextBlock Classes="small" Text="{Binding Detail}" TextWrapping="Wrap" /></StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Expander>
           <!-- Análise da IA da prévia: só existe com a IA ligada nos Ajustes -->
           <Border Classes="orow" IsVisible="{Binding AiVisible}">
             <StackPanel Spacing="8">

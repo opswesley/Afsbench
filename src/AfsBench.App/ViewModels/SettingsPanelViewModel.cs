@@ -140,12 +140,12 @@ public sealed record CustomSwatch(string Hex, IBrush Brush);
 /// <summary>
 /// Painel de Configurações (gaveta do pincel no dock). Escolher ambiente ou modo mostra a prévia na hora
 /// (<c>preview</c>), sem salvar; Aplicar salva tudo de uma vez (<c>save</c>), Cancelar volta ao que estava. As outras
-/// abas (Geral, Teclas e Avisos) também só valem no Aplicar.
+/// abas (IA, Testes, Teclas e Geral) também só valem no Aplicar.
 /// </summary>
 public sealed partial class SettingsPanelViewModel : ObservableObject
 {
     private static readonly string[] Modes = ["escuro", "claro", "sistema"];
-    private static readonly string[] Tabs = ["aparencia", "geral", "teclas", "avisos"];
+    private static readonly string[] Tabs = ["aparencia", "ia", "testes", "teclas", "geral"];
 
     private static readonly Dictionary<string, string> Descriptions = new()
     {
@@ -224,13 +224,14 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     // ---- Abas ----
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAparencia), nameof(IsGeral), nameof(IsTeclas), nameof(IsAvisos))]
+    [NotifyPropertyChangedFor(nameof(IsAparencia), nameof(IsIa), nameof(IsTestes), nameof(IsTeclas), nameof(IsGeral))]
     public partial string Tab { get; set; } = "aparencia";
 
     public bool IsAparencia => Tab == "aparencia";
+    public bool IsIa => Tab == "ia";
+    public bool IsTestes => Tab == "testes";
     public bool IsGeral => Tab == "geral";
     public bool IsTeclas => Tab == "teclas";
-    public bool IsAvisos => Tab == "avisos";
 
     [RelayCommand]
     private void ShowTab(string tab)

@@ -11,6 +11,8 @@ Regras que valem para tudo abaixo:
 
 ## 1. Reorganizar as Configurações (Ajustes)
 
+> **Feito no código em 21/12/2026 (commit local, ainda não enviado nem testado pelo Lucas).**
+
 Hoje a aba **Geral** virou depósito e a **IA** ficou grande demais dentro dela.
 
 | Aba nova | O que vai nela |
@@ -58,6 +60,8 @@ Também: tirar o seletor de **Tema** repetido da aba Geral, e acabar com a aba "
 
 ## 3. Modo RAM e "Liberar agora": ganhar mais memória, com segurança
 
+> **Feito em parte em 21/12/2026 (local):** análise item por item com a memória de cada um, limpeza da memória em espera ao ligar, mostrador "RAM livre: de X para Y" e aviso vermelho dos serviços que não voltaram. **Falta:** pesquisar e classificar mais serviços (o grupo "só volta reiniciando" hoje só aparece quando um serviço realmente falha ao religar; nenhum serviço da lista atual foi marcado como "não volta", porque não achei nenhum que não volte) e mais itens a parar, conferidos um por um.
+
 **Problema:** muitas vezes libera só 1 GB, às vezes menos, às vezes 3 GB, sem ajudar muito.
 
 **O que já se sabe sobre isso (para a conversa ser honesta):**
@@ -86,6 +90,8 @@ Também: tirar o seletor de **Tema** repetido da aba Geral, e acabar com a aba "
 ---
 
 ## 4. Validar o catálogo de FPS esperado com a internet
+
+> **Pesquisa feita em 21/12/2026:** veja `docs/notas/2026-12-21-validacao-fps.md`. Nada foi alterado no catálogo, porque só havia uma fonte medida (são necessárias duas que concordem).
 
 - Jogos novos e pesados em placas antigas: o Lucas viu relatos de uma **GTX 1060 rodando o GTA 6** (porte não oficial) e de uma configuração **Xeon com memória DDR3 rodando bem**, até com RTX 5060 e 32 GB.
 - Conferir se as estimativas do programa para placas antigas (1060 e parecidas) batem com **relatos reais** e com os requisitos oficiais, jogo por jogo, anotando a fonte de cada número.

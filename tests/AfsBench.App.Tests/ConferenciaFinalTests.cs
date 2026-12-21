@@ -337,6 +337,46 @@ public sealed partial class ConferenciaFinalTests
         Assert.True(falhas.Count == 0, $"{falhas.Count} problema(s):\n" + string.Join("\n", falhas.Take(400)));
     }
 
+    private sealed class ProtetorFalso : AfsBench.Core.Ai.IKeyProtector
+    {
+        public string Protect(string plain) => "dpapi:" + plain;
+        public string? Unprotect(string stored) => stored.StartsWith("dpapi:", StringComparison.Ordinal) ? stored[6..] : null;
+    }
+
+    // Ajustes (a gaveta): as cinco abas desenham sem cortar e cabem na largura da gaveta.
+    [Fact]
+    public Task Ajustes_AsCincoAbas_Desenham() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        using var mundo = NovoMundo(semLeitura: false);
+        var config = new AfsBench.Core.Settings.AppSettings { Ai = new AfsBench.Core.Ai.AiSettings(true, "groq", "", "dpapi:chave") };
+        var servico = new AfsBench.Core.Ai.AiService(new AfsBench.Core.Ai.AiClient(new AfsBench.Core.Ai.AiHttp()), () => config, new ProtetorFalso())
+        {
+            Usage = new AfsBench.Core.Ai.AiUsage(),
+        };
+        servico.Usage!.Record("groq", new AfsBench.Core.Ai.AiRateInfo(Remaining: 2, Limit: 30));
+        var vm = new SettingsPanelViewModel(config, (_, _) => { }, _ => { })
+        {
+            Ai = new AiSettingsViewModel(() => config, _ => { }, new ProtetorFalso(), servico, _ => { }),
+        };
+        var janela = NovoShell(mundo, 1100, 900, admin: true, () => vm);
+        janela.DataTemplates.Add(new FuncDataTemplate<SettingsPanelViewModel>((_, _) => new SettingsPanel()));
+        try
+        {
+            ((ShellViewModel)janela.DataContext!).OpenSettingsCommand.Execute(null);
+            Atualizar(janela);
+            foreach (var aba in new[] { "aparencia", "ia", "testes", "teclas", "geral" })
+            {
+                vm.ShowTabCommand.Execute(aba);
+                Atualizar(janela);
+                var (bmp, pintados) = MachineArtTests.Renderizar(janela, 1100, 900);
+                Assert.True(pintados > 1100 * 900 / 2, $"aba {aba}: só {pintados} pixels pintados");
+                MachineArtTests.Salvar(bmp, $"ajustes/{aba}");
+                bmp.Dispose();
+            }
+        }
+        finally { janela.Close(); }
+    }), TestContext.Current.CancellationToken);
+
     // Tela "Carregando" da abertura: desenha por cima de tudo, com a barra e a etapa que falta.
     [Fact]
     public Task Abertura_TelaDeCarregamento_Desenha() => TileTests.Sessao.Dispatch(() => ComRework(() =>

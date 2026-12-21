@@ -155,6 +155,10 @@ Fecha os programas pesados, o Explorer e serviços do Windows que não fazem fal
 desligar, o Explorer e os serviços **voltam sozinhos**; os programas fechados **não reabrem sozinhos** (você abre cada um quando quiser). Antes de ligar, a **Prévia** mostra exatamente o que vai fechar, o que vai parar e o que fica aberto, **sem
 fazer nada**. Fecha lojas, launchers e o Discord (e o anticheat de outro jogo, como o Vanguard). Nunca mexe na sua live e no áudio dela, em
 driver e sensores, em acesso remoto, nem no Windows; você ainda pode marcar programas para **"Deixar aberto"**. Se o Explorer travar, há um botão para recarregá-lo.
+Ao ligar e desligar, uma **barra de carregamento** mostra a etapa de agora ("Fechando programas (3 de 8)...").
+Em **"Ver tudo, item por item"** a análise lista cada programa com a **memória que usa**, os serviços que param e o que fica
+aberto. Ao ligar, o modo também libera a memória em espera e mostra **quanta RAM ficou livre** (de tanto para tanto). Se algum
+serviço **não voltar sozinho** ao desligar, um **aviso em vermelho** cita cada um e diz que só volta reiniciando o PC.
 Com a IA ligada, ela revisa a lista e **sugere** programas para manter abertos (você confirma com um clique).
 
 <img src="docs/imagens/jogos-modo-ram.png" alt="Modo RAM" width="860">
@@ -261,7 +265,7 @@ Não vão número de série, nome de usuário nem caminhos de pastas. A IA pode 
 | **OpenRouter** | pago por uso (alguns modelos grátis) | https://openrouter.ai/keys |
 | **Ollama** | grátis, roda no seu PC, sem chave | https://ollama.com (instale e baixe um modelo) |
 
-**Como colocar:** Ajustes > Geral > Assistente de IA, escolha o provedor e cole a chave. O programa confere a conexão sozinho e acende uma **bolinha verde "Conectado"**.
+**Como colocar:** Ajustes > IA, escolha o provedor e cole a chave. O programa confere a conexão sozinho e acende uma **bolinha verde "Conectado"**.
 
 **Limite de uso:** os planos grátis têm limite por dia. Em Ajustes uma **barrinha** mostra quanto do limite do dia já foi usado e **fica vermelha nos últimos 10%**, com aviso. O Groq informa o limite sozinho; nos outros, você pode informar o limite do seu plano em "Avançado". Se o limite acabar, ele diz em quanto tempo tentar de novo, quando o provedor informa, e sugere trocar de provedor.
 

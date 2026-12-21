@@ -94,14 +94,17 @@
         <Button Classes="tab" Classes.on="{Binding IsAparencia}" Command="{Binding ShowTabCommand}" CommandParameter="aparencia">
           <TextBlock Text="Aparência" />
         </Button>
-        <Button Classes="tab" Classes.on="{Binding IsGeral}" Command="{Binding ShowTabCommand}" CommandParameter="geral">
-          <TextBlock Text="Geral" />
+        <Button Classes="tab" Classes.on="{Binding IsIa}" Command="{Binding ShowTabCommand}" CommandParameter="ia">
+          <TextBlock Text="IA" />
+        </Button>
+        <Button Classes="tab" Classes.on="{Binding IsTestes}" Command="{Binding ShowTabCommand}" CommandParameter="testes">
+          <TextBlock Text="Testes" />
         </Button>
         <Button Classes="tab" Classes.on="{Binding IsTeclas}" Command="{Binding ShowTabCommand}" CommandParameter="teclas">
           <TextBlock Text="Teclas" />
         </Button>
-        <Button Classes="tab" Classes.on="{Binding IsAvisos}" Command="{Binding ShowTabCommand}" CommandParameter="avisos">
-          <TextBlock Text="Avisos" />
+        <Button Classes="tab" Classes.on="{Binding IsGeral}" Command="{Binding ShowTabCommand}" CommandParameter="geral">
+          <TextBlock Text="Geral" />
         </Button>
       </StackPanel>
     </Border>
@@ -120,7 +123,7 @@
 
     <ScrollViewer>
       <Panel Margin="18,16">
-        <!-- Aparência: modo e ambiente -->
+        <!-- Aparência: modo, ambiente, cores, skin e modo leve -->
         <StackPanel Spacing="12" IsVisible="{Binding IsAparencia}">
           <TextBlock Classes="h4" Text="Modo" />
           <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="3">
@@ -280,10 +283,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <TextBlock Classes="small" Text="{Binding Note}" TextWrapping="Wrap" />
-        </StackPanel>
 
-        <!-- Geral: intervalo de leitura e avisos de USB -->
-        <StackPanel Spacing="12" IsVisible="{Binding IsGeral}">
           <!-- Modo leve: uma chave só liga tudo (sem brilho, desfoque, sombras e animações), na hora -->
           <TextBlock Classes="h4" Text="Desempenho" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -295,37 +295,10 @@
             <ToggleSwitch Name="LightModeSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding LightMode}" OnContent="" OffContent=""
                           VerticalAlignment="Center" />
           </Grid>
+        </StackPanel>
 
-          <!-- Proteção de temperatura dos testes e benchmarks -->
-          <TextBlock Classes="h4" Text="Testes e benchmarks" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <StackPanel VerticalAlignment="Center" Spacing="2">
-              <TextBlock Text="Proteção de temperatura" TextWrapping="Wrap" />
-              <TextBlock Classes="small" TextWrapping="Wrap"
-                         Text="Ligada: o teste para sozinho se a CPU ou a placa chegar no limite de calor. Desligada: o teste usa 100% até o fim (ou até você parar) e só mostra o aviso. Sem a proteção o PC pode esquentar demais: use com bom resfriamento e fique de olho." />
-            </StackPanel>
-            <ToggleSwitch Name="ThermalProtectionSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding ThermalProtection}" OnContent="" OffContent=""
-                          VerticalAlignment="Center" />
-          </Grid>
-
-          <!-- Atualizações: só confere no GitHub se há versão nova; baixar e trocar é com a pessoa -->
-          <StackPanel Name="UpdateBlock" Spacing="8" IsVisible="{Binding CanCheckUpdate}">
-            <TextBlock Classes="h4" Text="Atualizações" />
-            <TextBlock Classes="small" Text="{Binding CurrentVersionText}" />
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <Button Name="CheckUpdateButton" Classes="soft" Padding="14,8" Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding !UpdateBusy}">
-                <TextBlock Text="Verificar atualização" />
-              </Button>
-              <Button Name="OpenUpdateButton" Classes="soft" Padding="14,8" Command="{Binding OpenUpdateCommand}" IsVisible="{Binding HasUpdate}">
-                <TextBlock Text="Abrir a página da versão nova" />
-              </Button>
-            </StackPanel>
-            <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding UpdateBusy}" />
-            <TextBlock Classes="small" Text="{Binding UpdateText}" TextWrapping="Wrap" IsVisible="{Binding UpdateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Classes="small" TextWrapping="Wrap"
-                       Text="O AfsBench só consulta o GitHub quando você clica. Nada é baixado nem instalado sozinho: baixe a pasta nova e troque pela antiga (seus dados ficam em Documentos e não se perdem)." />
-          </StackPanel>
-
+        <!-- IA: assistente opcional, desligado de fábrica; cada pessoa usa a própria chave -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsIa}">
           <!-- Assistente de IA: opcional, desligado de fábrica; cada pessoa usa a própria chave -->
           <StackPanel Spacing="10" IsVisible="{Binding Ai, Converter={x:Static ObjectConverters.IsNotNull}}">
             <TextBlock Classes="h4" Text="Assistente de IA (experimental)" />
@@ -363,9 +336,10 @@
                          IsVisible="{Binding Ai.UsageText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               <!-- Barrinha do limite do dia: enche conforme usa e fica vermelha nos últimos 10% -->
               <ProgressBar Name="AiUsageBar" Minimum="0" Maximum="1" Value="{Binding Ai.UsageFraction}" Height="6" IsVisible="{Binding Ai.HasUsageBar}"
-                           Foreground="{DynamicResource Afs.AccentA}" Classes.near="{Binding Ai.UsageNear}">
+                           Classes.near="{Binding Ai.UsageNear}">
                 <ProgressBar.Styles>
-                  <Style Selector="ProgressBar.near"><Setter Property="Foreground" Value="#e5484d" /></Style>
+                  <Style Selector="ProgressBar#AiUsageBar"><Setter Property="Foreground" Value="{DynamicResource Afs.AccentA}" /></Style>
+                  <Style Selector="ProgressBar#AiUsageBar.near"><Setter Property="Foreground" Value="#e5484d" /></Style>
                 </ProgressBar.Styles>
               </ProgressBar>
               <TextBlock Classes="small" Text="{Binding Ai.UsageWarning}" TextWrapping="Wrap" Foreground="#e8a23c" FontWeight="SemiBold"
@@ -403,22 +377,48 @@
               </StackPanel>
             </StackPanel>
           </StackPanel>
+        </StackPanel>
 
-          <!-- O mesmo seletor de tema da aba Aparência (mesmos comandos e estado), para achar sem abrir o pincel de novo -->
-          <TextBlock Classes="h4" Text="Tema" />
-          <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="3">
-            <UniformGrid Columns="3">
-              <Button Classes="seg" Classes.on="{Binding IsDark}" Command="{Binding SetModeCommand}" CommandParameter="escuro">
-                <TextBlock Text="Escuro" />
-              </Button>
-              <Button Classes="seg" Classes.on="{Binding IsLight}" Command="{Binding SetModeCommand}" CommandParameter="claro">
-                <TextBlock Text="Claro" />
-              </Button>
-              <Button Classes="seg" Classes.on="{Binding IsSystem}" Command="{Binding SetModeCommand}" CommandParameter="sistema">
-                <TextBlock Text="Igual ao Windows" />
-              </Button>
-            </UniformGrid>
-          </Border>
+        <!-- Testes: proteção de temperatura, componentes protegidos e leitura dos sensores -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsTestes}">
+          <!-- Proteção de temperatura dos testes e benchmarks -->
+          <TextBlock Classes="h4" Text="Testes e benchmarks" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Proteção de temperatura" TextWrapping="Wrap" />
+              <TextBlock Classes="small" TextWrapping="Wrap"
+                         Text="Ligada: o teste para sozinho se a CPU ou a placa chegar no limite de calor. Desligada: o teste usa 100% até o fim (ou até você parar) e só mostra o aviso. Sem a proteção o PC pode esquentar demais: use com bom resfriamento e fique de olho." />
+            </StackPanel>
+            <ToggleSwitch Name="ThermalProtectionSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding ThermalProtection}" OnContent="" OffContent=""
+                          VerticalAlignment="Center" />
+          </Grid>
+
+          <TextBlock Classes="h4" Text="Componentes protegidos" />
+          <TextBlock Classes="small" TextWrapping="Wrap"
+                     Text="O teste de estresse fica bloqueado nestas peças. Para proteger a placa de vídeo, marque na tela Testes." />
+          <TextBlock Classes="small" Text="Nenhum componente protegido." IsVisible="{Binding !HasProtected}" />
+          <ItemsControl ItemsSource="{Binding Protected}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProtectedRow">
+                <Border Classes="field" Padding="12,8">
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                    <Path Data="{StaticResource Icon.shield}" Stroke="{DynamicResource Afs.AccentA}" StrokeThickness="1.8"
+                          StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding Id}" />
+                    <Button Grid.Column="2" Classes="soft" Padding="12,6"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsPanelViewModel)DataContext).RemoveProtectedCommand}"
+                            CommandParameter="{Binding}">
+                      <TextBlock Text="Tirar a proteção" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
 
           <TextBlock Classes="h4" Text="Leitura dos sensores" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -435,16 +435,6 @@
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
-          </Grid>
-
-          <TextBlock Classes="h4" Text="Pendrive e HD externo" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-            <StackPanel VerticalAlignment="Center" Spacing="2">
-              <TextBlock Text="Avisar quando um dispositivo USB entra ou sai" />
-              <TextBlock Classes="small" Text="Mostra um aviso pequeno no canto da tela." TextWrapping="Wrap" />
-            </StackPanel>
-            <ToggleSwitch Grid.Column="1" Classes="rtoggle" IsChecked="{Binding DeviceToasts}" OnContent="" OffContent=""
-                          VerticalAlignment="Center" />
           </Grid>
         </StackPanel>
 
@@ -480,34 +470,35 @@
           </Border>
         </StackPanel>
 
-        <!-- Avisos: componentes protegidos -->
-        <StackPanel Spacing="12" IsVisible="{Binding IsAvisos}">
-          <TextBlock Classes="h4" Text="Componentes protegidos" />
-          <TextBlock Classes="small" TextWrapping="Wrap"
-                     Text="O teste de estresse fica bloqueado nestas peças. Para proteger a placa de vídeo, marque na tela Testes." />
-          <TextBlock Classes="small" Text="Nenhum componente protegido." IsVisible="{Binding !HasProtected}" />
-          <ItemsControl ItemsSource="{Binding Protected}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:ProtectedRow">
-                <Border Classes="field" Padding="12,8">
-                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                    <Path Data="{StaticResource Icon.shield}" Stroke="{DynamicResource Afs.AccentA}" StrokeThickness="1.8"
-                          StrokeLineCap="Round" StrokeJoin="Round" Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                               ToolTip.Tip="{Binding Id}" />
-                    <Button Grid.Column="2" Classes="soft" Padding="12,6"
-                            Command="{Binding $parent[ItemsControl].((vm:SettingsPanelViewModel)DataContext).RemoveProtectedCommand}"
-                            CommandParameter="{Binding}">
-                      <TextBlock Text="Tirar a proteção" />
-                    </Button>
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
+        <!-- Geral: atualizações e avisos de USB -->
+        <StackPanel Spacing="12" IsVisible="{Binding IsGeral}">
+          <!-- Atualizações: só confere no GitHub se há versão nova; baixar e trocar é com a pessoa -->
+          <StackPanel Name="UpdateBlock" Spacing="8" IsVisible="{Binding CanCheckUpdate}">
+            <TextBlock Classes="h4" Text="Atualizações" />
+            <TextBlock Classes="small" Text="{Binding CurrentVersionText}" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Name="CheckUpdateButton" Classes="soft" Padding="14,8" Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding !UpdateBusy}">
+                <TextBlock Text="Verificar atualização" />
+              </Button>
+              <Button Name="OpenUpdateButton" Classes="soft" Padding="14,8" Command="{Binding OpenUpdateCommand}" IsVisible="{Binding HasUpdate}">
+                <TextBlock Text="Abrir a página da versão nova" />
+              </Button>
+            </StackPanel>
+            <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding UpdateBusy}" />
+            <TextBlock Classes="small" Text="{Binding UpdateText}" TextWrapping="Wrap" IsVisible="{Binding UpdateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="small" TextWrapping="Wrap"
+                       Text="O AfsBench só consulta o GitHub quando você clica. Nada é baixado nem instalado sozinho: baixe a pasta nova e troque pela antiga (seus dados ficam em Documentos e não se perdem)." />
+          </StackPanel>
+
+          <TextBlock Classes="h4" Text="Pendrive e HD externo" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+            <StackPanel VerticalAlignment="Center" Spacing="2">
+              <TextBlock Text="Avisar quando um dispositivo USB entra ou sai" />
+              <TextBlock Classes="small" Text="Mostra um aviso pequeno no canto da tela." TextWrapping="Wrap" />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" Classes="rtoggle" IsChecked="{Binding DeviceToasts}" OnContent="" OffContent=""
+                          VerticalAlignment="Center" />
+          </Grid>
         </StackPanel>
       </Panel>
     </ScrollViewer>

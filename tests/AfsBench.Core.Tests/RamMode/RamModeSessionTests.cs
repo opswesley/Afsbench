@@ -55,6 +55,34 @@ public sealed class RamModeSessionTests : IDisposable
     }
 
     [Fact]
+    public void TurnOn_ReleasesStandbyMemory_AndReportsFreeRamBeforeAndAfter()
+    {
+        using var s = NewSession();
+        var report = s.TurnOn();
+        Assert.Equal(1, pc.Purges);
+        Assert.Contains(report.Done, d => d.StartsWith("Memória em espera liberada: ", StringComparison.Ordinal));
+        Assert.Contains(report.Done, d => d.StartsWith("RAM livre: de ", StringComparison.Ordinal));
+        Assert.Equal(1, s.Stats.Cleanups);
+    }
+
+    [Fact]
+    public void TurnOff_ListsEachServiceThatDidNotComeBack_ForTheRedWarning()
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        pc.ServiceStartFails.Add("SysMain");
+        pc.ServiceStartFails.Add("Spooler");
+        var report = s.TurnOff();
+        Assert.NotNull(report.NeedsReboot);
+        Assert.Equal(["Impressão", "SysMain (pré-carregamento)"], report.NeedsReboot!.Order());
+        Assert.Contains(report.Warnings, w => w.StartsWith("SysMain: não voltou", StringComparison.Ordinal));
+        // Quando tudo volta, a lista vermelha fica vazia.
+        using var ok = new RamModeSessionTests().NewSession();
+        ok.TurnOn();
+        Assert.Empty(ok.TurnOff().NeedsReboot ?? []);
+    }
+
+    [Fact]
     public void ProgressThatThrows_DoesNotBreakTheMode()
     {
         using var s = NewSession();
@@ -362,25 +390,27 @@ public sealed class RamModeSessionTests : IDisposable
     public void Purge_OnlyBelowTheThreshold_AndAtMostEvery30Seconds()
     {
         using var s = NewSession();
-        s.TurnOn();
+        s.TurnOn();               // ao ligar já faz uma limpeza da memória em espera (conta à parte)
+        var inicio = pc.Purges;
+        var limpezasInicio = s.Stats.Cleanups;
         pc.Total = 16 * FakeRamPc.Gb;
         pc.PurgeFreesBytes = 0;
 
         pc.Available = 4 * FakeRamPc.Gb; // acima de 2 GB e de 10%: não limpa
         s.Tick();
-        Assert.Equal(0, pc.Purges);
+        Assert.Equal(inicio, pc.Purges);
 
         pc.Available = FakeRamPc.Gb; // abaixo
         s.Tick();
-        Assert.Equal(1, pc.Purges);
+        Assert.Equal(inicio + 1, pc.Purges);
 
         s.Tick(); // mesmo instante: limitado
         time.Advance(TimeSpan.FromSeconds(25));
-        Assert.Equal(1, pc.Purges);
+        Assert.Equal(inicio + 1, pc.Purges);
 
         time.Advance(TimeSpan.FromSeconds(5)); // 30 s depois
-        Assert.Equal(2, pc.Purges);
-        Assert.Equal(2, s.Stats.Cleanups);
+        Assert.Equal(inicio + 2, pc.Purges);
+        Assert.Equal(limpezasInicio + 2, s.Stats.Cleanups);
     }
 
     [Fact]
