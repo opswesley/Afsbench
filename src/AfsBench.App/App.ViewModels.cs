@@ -122,7 +122,10 @@ public partial class App
             ramStart = "Da última vez o AfsBench fechou com o Modo RAM ligado. Tudo foi voltado ao normal agora.";
         }
         aiProtector = new AfsBench.Windows.Security.DpapiKeyProtector();
-        aiService = new AfsBench.Core.Ai.AiService(new AfsBench.Core.Ai.AiClient(new AfsBench.Core.Ai.AiHttp()), settingsStore.Load, aiProtector);
+        aiService = new AfsBench.Core.Ai.AiService(new AfsBench.Core.Ai.AiClient(new AfsBench.Core.Ai.AiHttp()), settingsStore.Load, aiProtector)
+        {
+            Usage = new AfsBench.Core.Ai.AiUsage(Path.Combine(paths.Root, "ai-uso.json")),
+        };
         games = new GamesViewModel(gameTracker, gameStore, settingsStore, Post, overlay.Refresh, overlay.ShowPreview)
         {
             Ai = aiService,

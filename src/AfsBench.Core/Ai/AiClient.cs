@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace AfsBench.Core.Ai;
 
 /// <summary>Resposta da rede: Status 0 = sem resposta (sem internet, tempo esgotado, endereço recusado).</summary>
-public sealed record AiHttpReply(int Status, string? Body);
+public sealed record AiHttpReply(int Status, string? Body, AiRateInfo? Rate = null);
 
 /// <summary>Rede da IA (trocada por um falsa nos testes). Nunca lança exceção.</summary>
 public interface IAiHttp
@@ -17,6 +17,11 @@ public interface IAiHttp
 /// <param name="Error">Mensagem em português para mostrar ao usuário; nunca contém a chave.</param>
 public sealed record AiReply(bool Ok, string Text, string? Error = null)
 {
+    /// <summary>O pedido chegou a sair para o provedor (conta no contador de uso).</summary>
+    public bool Sent { get; init; }
+
+    /// <summary>O que o provedor disse sobre o limite nesta resposta, quando disse.</summary>
+    public AiRateInfo? Rate { get; init; }
 
     public static AiReply Fail(string error) => new(false, "", error);
 }
@@ -41,13 +46,14 @@ public sealed class AiClient(IAiHttp http)
             reply = await http.PostJsonAsync(url, json, headers, ct).ConfigureAwait(false);
         }
 
+        var sent = reply.Status != 0;
         if (reply.Status is < 200 or >= 300)
-            return AiReply.Fail(ErrorFor(provider, reply.Status, reply.Body));
+            return AiReply.Fail(ErrorFor(provider, reply.Status, reply.Body, reply.Rate)) with { Sent = sent, Rate = reply.Rate };
         var text = Parse(provider.Kind, reply.Body);
         if (string.IsNullOrWhiteSpace(text))
-            return AiReply.Fail("A IA respondeu vazio. Tente de novo ou troque o modelo.");
+            return AiReply.Fail("A IA respondeu vazio. Tente de novo ou troque o modelo.") with { Sent = sent, Rate = reply.Rate };
         text = AiFormat.Tidy(text.Trim());
-        return new AiReply(true, Limit(text));
+        return new AiReply(true, Limit(text)) { Sent = sent, Rate = reply.Rate };
     }
 
     /// <summary>Corta a resposta comprida sem partir um marcador de ação; os que ficariam de fora vão para o fim.</summary>
@@ -126,8 +132,16 @@ public sealed class AiClient(IAiHttp http)
         }
     }
 
-    internal static string ErrorFor(AiProvider p, int status, string? body = null)
+    internal static string ErrorFor(AiProvider p, int status, string? body = null, AiRateInfo? rate = null)
     {
+        if (status == 429)
+        {
+            var wait = rate?.RetryAfterSeconds ?? AiUsage.ParseRetrySeconds(body);
+            return wait is { } s
+                ? $"O limite grátis acabou por agora. Tente de novo {AiUsage.WaitText(s)}, ou escolha outro provedor nos Ajustes."
+                : "O limite grátis acabou por agora. Tente mais tarde (o limite do dia costuma voltar depois de algumas horas) ou escolha outro provedor nos Ajustes.";
+        }
+
         // O Gemini devolve 400 (e não 401) quando a chave é inválida, e 400 também quando o plano grátis não vale no país.
         // O plano grátis do projeto pode ser recusado também com 403 (a chave está certa, o projeto é que não tem o plano grátis).
         if (status == 403 && body is not null
@@ -161,6 +175,17 @@ public sealed class AiClient(IAiHttp http)
 /// <summary>Rede de verdade (HttpClient). Nunca lança; o corpo da resposta fica só em memória.</summary>
 public sealed class AiHttp : IAiHttp
 {
+    private static int? Header(HttpResponseMessage res, string name) =>
+        res.Headers.TryGetValues(name, out var v) && int.TryParse(v.FirstOrDefault(), System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+
+    /// <summary>Cabeçalhos de limite que alguns provedores mandam (Retry-After e x-ratelimit-*); null se nenhum veio.</summary>
+    private static AiRateInfo? ReadRate(HttpResponseMessage res)
+    {
+        var retry = res.Headers.RetryAfter?.Delta is { } d ? (int)Math.Ceiling(d.TotalSeconds) : Header(res, "retry-after");
+        var rate = new AiRateInfo(retry, Header(res, "x-ratelimit-remaining-requests"), Header(res, "x-ratelimit-limit-requests"));
+        return rate.RetryAfterSeconds is null && rate.Remaining is null && rate.Limit is null ? null : rate;
+    }
+
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(45) };
 
     public async Task<AiHttpReply> PostJsonAsync(string url, string json, IReadOnlyDictionary<string, string> headers, CancellationToken ct = default)
@@ -172,7 +197,7 @@ public sealed class AiHttp : IAiHttp
                 req.Headers.TryAddWithoutValidation(k, v);
             using var res = await Client.SendAsync(req, ct).ConfigureAwait(false);
             var body = await res.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
-            return new AiHttpReply((int)res.StatusCode, body.Length > 200_000 ? null : body);
+            return new AiHttpReply((int)res.StatusCode, body.Length > 200_000 ? null : body, ReadRate(res));
         }
         catch (Exception) // o contrato é nunca lançar (endereço inválido, leitura cortada, tempo esgotado...)
         {

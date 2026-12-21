@@ -35,6 +35,10 @@ public sealed record AiSettings(bool Enabled = false, string ProviderId = AiProv
 {
     public const int MaxModelLength = 100;
     public const int MaxKeyLength = 4000;
+    public const int MaxDailyLimit = 1_000_000;
+
+    /// <summary>Limite de chamadas por dia que a pessoa informou (0 = não sei). Só vale para provedores que não dizem o limite sozinhos.</summary>
+    public int DailyLimit { get; init; }
 
     public AiProvider Provider => AiProviders.Find(ProviderId);
     public string EffectiveModel => string.IsNullOrWhiteSpace(Model) ? Provider.DefaultModel : Model.Trim();
@@ -44,6 +48,7 @@ public sealed record AiSettings(bool Enabled = false, string ProviderId = AiProv
         ProviderId = AiProviders.Find(ProviderId).Id,
         Model = (Model ?? "").Trim() is var m && m.Length <= MaxModelLength && m.All(c => !char.IsControl(c)) ? m : "",
         ProtectedKey = (ProtectedKey ?? "").Length <= MaxKeyLength ? (ProtectedKey ?? "").Trim() : "",
+        DailyLimit = Math.Clamp(DailyLimit, 0, MaxDailyLimit),
     };
 }
 

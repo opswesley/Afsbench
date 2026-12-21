@@ -113,6 +113,8 @@ public sealed partial class AssistantViewModel(AiService ai, Func<string> contex
             {
                 var (text, actions) = AiActions.Extract(reply.Text);
                 Messages.Add(new ChatMessage(false, text, [.. actions.Select(a => new ChatActionRow(a, Run))]));
+                // O provedor avisou que o limite do dia está acabando: a pessoa fica sabendo antes de a IA parar.
+                Notice = ai.UsageWarning();
             }
             else
                 Notice = reply.Error;

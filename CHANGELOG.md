@@ -3,6 +3,7 @@
 ## 0.0.3 beta
 
 - O botão **Verificar atualização** agora enxerga versões marcadas como beta. Na 0.0.2 ele não avisava sobre elas.
+- Limite da IA: uma **barrinha** em Ajustes mostra quanto do limite do dia já foi usado e **fica vermelha nos últimos 10%**, com aviso (também no chat). O Groq informa o limite sozinho; nos outros provedores, informe o limite do seu plano em "Avançado". Quando o limite acaba, o programa diz **em quanto tempo tentar de novo**, se o provedor informar.
 - Número da versão atualizado.
 - Quando o Google não libera o plano grátis do Gemini para a sua conta, o programa agora diz isso (antes dizia "a chave não foi aceita") e sugere outro provedor.
 

@@ -49,6 +49,20 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
 {
     public bool Enabled => load().Ai.Enabled;
 
+    /// <summary>Contador de chamadas de hoje (o programa liga; sem ele nada é contado).</summary>
+    public AiUsage? Usage { get; init; }
+
+    private AiProvider CurrentProvider => load().Ai.Provider;
+
+    /// <summary>"Chamadas à IA hoje: 37 · restam 12 de 30" (vazio se ainda não usou).</summary>
+    public string UsageText() => Usage?.Text(CurrentProvider.Id) ?? "";
+
+    /// <summary>Aviso de limite perto ou acabando, quando o provedor informa; null se está tudo certo.</summary>
+    public string? UsageWarning() => Usage?.Warning(CurrentProvider.Id, CurrentProvider.Name.Replace(" (recomendado)", ""), load().Ai.DailyLimit);
+
+    /// <summary>Quanto do limite do dia já foi usado, de 0 a 1 (null quando o limite não é conhecido).</summary>
+    public double? UsageFraction() => Usage?.Fraction(CurrentProvider.Id, load().Ai.DailyLimit);
+
     /// <param name="extra">O que o programa já calculou e sabe do PC (diagnóstico por regra, peças, histórico do jogo), para a IA analisar com base nisso.</param>
     public Task<AiReply> AnalyzeAsync(GameSessionRecord r, string displayName, string? extra = null, CancellationToken ct = default) =>
         AskAsync(GameAiAnalysis.System, GameAiAnalysis.BuildPrompt(r, displayName) + (string.IsNullOrWhiteSpace(extra) ? "" : "\n" + extra), ct, deep: true);
@@ -87,7 +101,16 @@ public sealed class AiService(AiClient client, Func<AppSettings> load, IKeyProte
         // Última barreira: com a IA desligada nos Ajustes nada sai do PC, mesmo que um botão antigo ainda esteja na tela.
         Enabled ? SendToProvider(system, user, ct, deep) : Task.FromResult(AiReply.Fail("A IA está desligada nos Ajustes."));
 
-    private Task<AiReply> SendToProvider(string system, string user, CancellationToken ct, bool deep)
+    private async Task<AiReply> SendToProvider(string system, string user, CancellationToken ct, bool deep)
+    {
+        var provider = load().Ai.Provider;
+        var reply = await SendCore(system, user, ct, deep).ConfigureAwait(false);
+        if (reply.Sent && provider.NeedsKey)
+            Usage?.Record(provider.Id, reply.Rate);
+        return reply;
+    }
+
+    private Task<AiReply> SendCore(string system, string user, CancellationToken ct, bool deep)
     {
         var ai = load().Ai;
         var provider = ai.Provider;

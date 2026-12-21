@@ -261,7 +261,9 @@ Não vão número de série, nome de usuário nem caminhos de pastas. A IA pode 
 | **OpenRouter** | pago por uso (alguns modelos grátis) | https://openrouter.ai/keys |
 | **Ollama** | grátis, roda no seu PC, sem chave | https://ollama.com (instale e baixe um modelo) |
 
-**Como colocar:** Ajustes > Geral > Assistente de IA, escolha o provedor, cole a chave e use **Testar conexão**.
+**Como colocar:** Ajustes > Geral > Assistente de IA, escolha o provedor e cole a chave. O programa confere a conexão sozinho e acende uma **bolinha verde "Conectado"**.
+
+**Limite de uso:** os planos grátis têm limite por dia. Em Ajustes uma **barrinha** mostra quanto do limite do dia já foi usado e **fica vermelha nos últimos 10%**, com aviso. O Groq informa o limite sozinho; nos outros, você pode informar o limite do seu plano em "Avançado". Se o limite acabar, ele diz em quanto tempo tentar de novo, quando o provedor informa, e sugere trocar de provedor.
 
 > **Privacidade:** ao usar IA, os dados enviados (como o resumo de uma partida ou a lista de programas abertos) vão para o
 > provedor que **você** escolheu, sob as regras dele. Com o Ollama, tudo fica no seu PC.

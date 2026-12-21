@@ -30,7 +30,34 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         selectedProvider = ai.Provider;
         Model = ai.Model;
         HasSavedKey = ai.ProtectedKey.Length > 0;
+        DailyLimitText = ai.DailyLimit > 0 ? ai.DailyLimit.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
         loading = false;
+        RefreshUsage();
+    }
+
+    /// <summary>"Chamadas à IA hoje: 37 · restam 12 de 30" e o aviso de limite perto (quando o provedor informa).</summary>
+    [ObservableProperty] public partial string UsageText { get; private set; } = "";
+    [ObservableProperty] public partial string? UsageWarning { get; private set; }
+    public bool HasUsageWarning => !string.IsNullOrEmpty(UsageWarning);
+
+    /// <summary>Barrinha do limite do dia (0 a 1); só aparece quando o limite é conhecido.</summary>
+    [ObservableProperty] public partial double UsageFraction { get; private set; }
+    [ObservableProperty] public partial bool HasUsageBar { get; private set; }
+    /// <summary>Últimos 10%: a barra fica vermelha.</summary>
+    public bool UsageNear => HasUsageBar && UsageFraction >= 0.9;
+
+    /// <summary>Limite por dia que a pessoa informa (opcional; vazio = não sei).</summary>
+    [ObservableProperty] public partial string DailyLimitText { get; set; } = "";
+
+    private void RefreshUsage()
+    {
+        UsageText = service.UsageText();
+        UsageWarning = service.UsageWarning();
+        var fraction = service.UsageFraction();
+        HasUsageBar = fraction is not null;
+        UsageFraction = fraction ?? 0;
+        OnPropertyChanged(nameof(HasUsageWarning));
+        OnPropertyChanged(nameof(UsageNear));
     }
 
     public IReadOnlyList<AiProvider> Providers => AiProviders.All;
@@ -95,6 +122,7 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         try
         {
             var reply = await service.TestAsync();
+            RefreshUsage();
             if (checking != Signature || !CanCheck)
                 return; // trocaram o provedor ou a chave no meio do caminho
             TestedOk = reply.Ok;
@@ -182,6 +210,15 @@ public sealed partial class AiSettingsViewModel : ObservableObject
             TestedOk = false;
     }
 
+    partial void OnDailyLimitTextChanged(string value)
+    {
+        if (loading)
+            return;
+        var n = int.TryParse(value?.Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0;
+        if (TrySave(ai => ai with { DailyLimit = Math.Clamp(n, 0, AiSettings.MaxDailyLimit) }))
+            RefreshUsage();
+    }
+
     partial void OnModelChanged(string value)
     {
         if (loading)
@@ -195,6 +232,7 @@ public sealed partial class AiSettingsViewModel : ObservableObject
     private void Persist()
     {
         TrySave(ai => ai with { Enabled = Enabled, ProviderId = SelectedProvider.Id, Model = Model ?? "" });
+        RefreshUsage();
         Changed?.Invoke();
     }
 
@@ -280,6 +318,7 @@ public sealed partial class AiSettingsViewModel : ObservableObject
         try
         {
             var reply = await service.TestAsync();
+            RefreshUsage();
             TestedOk = reply.Ok;
             CheckFailed = !reply.Ok;
             if (reply.Ok && memo is not null)

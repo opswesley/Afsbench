@@ -359,6 +359,17 @@
                 </Panel>
                 <TextBlock Text="{Binding Ai.ConnectionText}" FontSize="12.5" VerticalAlignment="Center" />
               </StackPanel>
+              <TextBlock Classes="small" Text="{Binding Ai.UsageText}" TextWrapping="Wrap"
+                         IsVisible="{Binding Ai.UsageText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <!-- Barrinha do limite do dia: enche conforme usa e fica vermelha nos últimos 10% -->
+              <ProgressBar Name="AiUsageBar" Minimum="0" Maximum="1" Value="{Binding Ai.UsageFraction}" Height="6" IsVisible="{Binding Ai.HasUsageBar}"
+                           Foreground="{DynamicResource Afs.AccentA}" Classes.near="{Binding Ai.UsageNear}">
+                <ProgressBar.Styles>
+                  <Style Selector="ProgressBar.near"><Setter Property="Foreground" Value="#e5484d" /></Style>
+                </ProgressBar.Styles>
+              </ProgressBar>
+              <TextBlock Classes="small" Text="{Binding Ai.UsageWarning}" TextWrapping="Wrap" Foreground="#e8a23c" FontWeight="SemiBold"
+                         IsVisible="{Binding Ai.HasUsageWarning}" />
               <StackPanel Spacing="8" IsVisible="{Binding Ai.NeedsKey}">
                 <!-- Chave já salva: só uma faixa borrada com pontinhos fixos (não mostra a chave nem o tamanho dela) -->
                 <Border Background="{DynamicResource Afs.Field}" CornerRadius="11" Padding="14,12" IsVisible="{Binding Ai.ShowKeyMask}">
@@ -382,6 +393,8 @@
                 <StackPanel Spacing="6" Margin="0,6,0,0">
                   <TextBlock Classes="small" TextWrapping="Wrap" Text="O AfsBench já escolhe o modelo certo sozinho. Só preencha se souber o que está fazendo; vazio = automático." />
                   <TextBox Text="{Binding Ai.Model, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding Ai.ModelPlaceholder}" MaxLength="100" />
+                  <TextBlock Classes="small" TextWrapping="Wrap" Text="Limite de chamadas por dia do seu plano (opcional). Se o provedor não informa o limite, é com este número que a barrinha e o aviso funcionam. Vazio = não sei." />
+                  <TextBox Text="{Binding Ai.DailyLimitText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" PlaceholderText="ex.: 1000" MaxLength="7" Width="140" HorizontalAlignment="Left" />
                 </StackPanel>
               </Expander>
               <StackPanel Orientation="Horizontal" Spacing="8">
