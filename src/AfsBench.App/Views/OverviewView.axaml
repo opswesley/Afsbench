@@ -451,7 +451,7 @@
                     <DataTemplate x:DataType="vm:ConnectedRow">
                       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="0,0,0,8">
                         <Panel MinWidth="96" VerticalAlignment="Center">
-                          <ItemsControl ItemsSource="{Binding Pips}" IsVisible="{Binding !IsWifi}">
+                          <ItemsControl ItemsSource="{Binding Pips}" IsVisible="{Binding HasPips}">
                             <ItemsControl.ItemsPanel>
                               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
@@ -471,8 +471,8 @@
                             <Border Width="4" Height="16" CornerRadius="1" Background="{DynamicResource Afs.Ok}" VerticalAlignment="Bottom" />
                           </StackPanel>
                         </Panel>
-                        <TextBlock Grid.Column="1" Classes="mut" Text="{Binding Name}" FontSize="12.5" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" FontFeatures="tnum" />
+                        <TextBlock Grid.Column="1" Classes="mut" Text="{Binding Name}" FontSize="12.5" VerticalAlignment="Center" ToolTip.Tip="{Binding Tip}" />
+                        <TextBlock Grid.Column="2" Text="{Binding Value}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" FontFeatures="tnum" ToolTip.Tip="{Binding Tip}" />
                       </Grid>
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>

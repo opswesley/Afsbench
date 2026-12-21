@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using AfsBench.App.Theme;
-using AfsBench.Core.Hardware;
 using AfsBench.Core.Settings;
 using AfsBench.Core.Updates;
 using Avalonia;
@@ -626,51 +625,6 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         OnPropertyChanged(nameof(HasProtected));
     }
 
-    // ---- Aparelhos USB: o que conta e o que não conta ----
-
-    /// <summary>Os aparelhos USB ligados agora, para a pessoa marcar quais contam (o App preenche ao abrir a gaveta).</summary>
-    public ObservableCollection<UsbRow> UsbRows { get; } = [];
-
-    /// <summary>De onde vêm os aparelhos USB de agora; ao ligar, a lista já é montada.</summary>
-    public Func<IReadOnlyList<UsbDeviceInfo>>? UsbSource { init { if (value is not null) LoadUsb(value()); } }
-    public bool HasUsbRows => UsbRows.Count > 0;
-
-    public void LoadUsb(IReadOnlyList<UsbDeviceInfo> devices)
-    {
-        UsbRows.Clear();
-        var not = current.UsbNotCounted.ToHashSet();
-        var yes = current.UsbCounted.ToHashSet();
-        foreach (var d in devices.DistinctBy(d => d.Key))
-        {
-            var counts = !not.Contains(d.Key) && (!d.LooksInternal || yes.Contains(d.Key));
-            UsbRows.Add(new UsbRow(d.Key, d.Name, UsbDetail(d), d.LooksInternal, counts));
-        }
-        OnPropertyChanged(nameof(HasUsbRows));
-    }
-
-    private static string UsbDetail(UsbDeviceInfo d)
-    {
-        var speed = d.SuperSpeed ? "USB 3.0" : d.SuperSpeedCapable ? "USB 2.0 (aguenta 3.0)" : "USB 2.0";
-        return d.LooksInternal ? $"{speed} · parece interno ({(d.KindText.Length > 0 ? d.KindText : "da placa")})" : d.KindText.Length > 0 ? $"{speed} · {d.KindText}" : speed;
-    }
-
-    /// <summary>
-    /// Só guarda o que difere do palpite do programa (interno não conta, o resto conta). Aparelhos que não estão ligados agora
-    /// mantêm o que já estava marcado.
-    /// </summary>
-    private (List<string> NotCounted, List<string> Counted) UsbOverrides()
-    {
-        var shown = UsbRows.Select(r => r.Key).ToHashSet();
-        var notCounted = current.UsbNotCounted.Where(k => !shown.Contains(k)).ToList();
-        var counted = current.UsbCounted.Where(k => !shown.Contains(k)).ToList();
-        foreach (var r in UsbRows)
-        {
-            if (r.Counts && r.GuessInternal) counted.Add(r.Key);
-            else if (!r.Counts && !r.GuessInternal) notCounted.Add(r.Key);
-        }
-        return (notCounted, counted);
-    }
-
     // ---- Aplicar e Cancelar ----
 
     [RelayCommand]
@@ -694,8 +648,6 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
                 OverlayKey = overlayKey,
                 ResetStatsKey = resetStatsKey,
                 ProtectedComponentIds = [.. protectedIds],
-                UsbNotCounted = UsbOverrides().NotCounted,
-                UsbCounted = UsbOverrides().Counted,
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -725,14 +677,4 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         IsFinished = true;
         Closed?.Invoke();
     }
-}
-
-/// <summary>Uma linha da lista de aparelhos USB nos Ajustes: o nome, o que é e se conta na contagem.</summary>
-public sealed partial class UsbRow(string key, string name, string detail, bool guessInternal, bool counts) : ObservableObject
-{
-    public string Key { get; } = key;
-    public string Name { get; } = name;
-    public string Detail { get; } = detail;
-    public bool GuessInternal { get; } = guessInternal;
-    [ObservableProperty] public partial bool Counts { get; set; } = counts;
 }

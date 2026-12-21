@@ -1,5 +1,4 @@
 using AfsBench.Core.Hardware;
-using AfsBench.Core.Settings;
 
 namespace AfsBench.Core.Tests.Hardware;
 
@@ -40,26 +39,9 @@ public class UsbDevicesTests
     }
 
     [Fact]
-    public void AMarcacaoDaPessoaVenceOPalpite()
-    {
-        var naoContar = new HashSet<string> { "3151:502d" };      // o teclado, por exemplo
-        var contar = new HashSet<string> { "12b7:1001" };         // monitor USB de verdade
-        var c = UsbDeviceNames.Count(PcDoLucas, naoContar, contar);
-        Assert.Equal(new UsbCount(0, 3, 1), c); // saiu o teclado, entrou a tela
-    }
-
-    [Fact]
     public void PortaInterna_ContaComoInterna_ETelaSuperSpeedVaiParaUsb3()
     {
         var c = UsbDeviceNames.Count([D("Câmera", 0x04F2, 0xB5CE, port: true), D("HD 3.0", 0x1111, 0x2222, speed: 3, ss: true, capable: true)]);
         Assert.Equal(new UsbCount(1, 0, 0), c);
-    }
-
-    [Fact]
-    public void ChavesDeUsbNasConfiguracoes_SoAceitamOFormatoCerto_SemRepetir()
-    {
-        var s = new AppSettings { UsbNotCounted = ["12B7:1001", "12b7:1001", "lixo", "1234:56789", "zzzz:0000"], UsbCounted = ["0489:e156"] }.Normalize();
-        Assert.Equal(["12b7:1001"], s.UsbNotCounted);
-        Assert.Equal(["0489:e156"], s.UsbCounted);
     }
 }

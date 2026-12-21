@@ -24,9 +24,6 @@ public static partial class MachineLayoutProbe
     private static readonly TimedPart<DiskCount> DisksPart = new("discos", ReadDisks);
     private static readonly TimedPart<UsbSnapshot> UsbPart = new("usb", ReadUsb);
 
-    /// <summary>Chaves "vvvv:pppp" dos aparelhos que a pessoa marcou "não contar" e "contar" (o App liga a isto).</summary>
-    public static Func<IReadOnlySet<string>>? UsbNotCounted { get; set; }
-    public static Func<IReadOnlySet<string>>? UsbCounted { get; set; }
     private static readonly TimedPart<NetLink> NetPart = new("rede", ReadNetwork);
     private static readonly TimedPart<List<MonitorLink>> MonitorsPart = new("monitores", ReadMonitors);
     private static readonly TimedPart<OsDates> OsPart = new("windows", ReadOsDates);
@@ -261,7 +258,7 @@ public static partial class MachineLayoutProbe
         // Porta interna só vale quando o firmware informa as portas de verdade (senão tudo viraria "interno").
         if (!anyUserPort)
             devices = [.. devices.Select(d => d with { InternalPort = false })];
-        var count = UsbDeviceNames.Count(devices, UsbNotCounted?.Invoke(), UsbCounted?.Invoke());
+        var count = UsbDeviceNames.Count(devices);
         return new UsbSnapshot(count, devices);
     }
 

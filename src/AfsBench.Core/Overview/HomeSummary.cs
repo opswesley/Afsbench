@@ -166,21 +166,32 @@ public static partial class HomeSummary
     };
 
     /// <summary>Uma linha de "Conectado agora": nome, quantos e quantos quadradinhos acender.</summary>
-    public sealed record Connected(string Kind, string Name, string Value, int Lit);
+    /// <param name="Tip">Os nomes dos aparelhos desta linha (aparece ao passar o mouse).</param>
+    public sealed record Connected(string Kind, string Name, string Value, int Lit, string? Tip = null);
 
     /// <summary>Linhas de "Conectado agora": USB 3, USB 2 e a rede (cabo ou Wi-Fi). Layout nulo: tudo sem leitura.</summary>
     public static IReadOnlyList<Connected> ConnectedNow(MachineLayout? layout)
     {
         var known = layout?.UsbSpeedKnown;
         var net = layout?.Network;
-        return
-        [
-            new("usb3", "USB 3.0", UsbText(layout?.Usb3InUse ?? 0, known), known is null ? 0 : layout!.Usb3InUse),
-            new("usb2", "USB 2.0", UsbText(layout?.Usb2InUse ?? 0, known) + SlowSuffix(layout?.Usb2CapableOf3 ?? 0, known), known is null ? 0 : layout!.Usb2InUse),
-            net is null
-                ? new("net", "Rede", NoReading, 0)
-                : new(net.Wired ? "cabo" : "wifi", net.Wired ? "Rede por cabo" : "Wi-Fi", LinkSpeed(net.SpeedBps), 1),
-        ];
+        var devices = layout?.UsbDevices ?? [];
+        var outside = devices.Where(d => !d.LooksInternal).ToList();
+        var inside = devices.Where(d => d.LooksInternal).ToList();
+        static string? Names(IEnumerable<string> names) => names.ToList() is { Count: > 0 } l ? string.Join(", ", l) : null;
+        var rows = new List<Connected>
+        {
+            new("usb3", "USB 3.0", UsbText(layout?.Usb3InUse ?? 0, known), known is null ? 0 : layout!.Usb3InUse, Names(outside.Where(d => d.SuperSpeed).Select(d => d.Name))),
+            new("usb2", "USB 2.0", UsbText(layout?.Usb2InUse ?? 0, known) + SlowSuffix(layout?.Usb2CapableOf3 ?? 0, known), known is null ? 0 : layout!.Usb2InUse,
+                Names(outside.Where(d => !d.SuperSpeed).Select(d => d.Name))),
+        };
+        // Peças de dentro do PC que também usam a USB da placa (luzes RGB, Bluetooth, bomba do water cooler): não contam nas portas.
+        if (inside.Count > 0)
+            rows.Add(new("usbint", "Internos da placa", inside.Count.ToString(PtBr), 0,
+                string.Join(", ", inside.Select(d => d.KindText.Length > 0 ? $"{d.Name} ({d.KindText})" : d.Name))));
+        rows.Add(net is null
+            ? new("net", "Rede", NoReading, 0)
+            : new(net.Wired ? "cabo" : "wifi", net.Wired ? "Rede por cabo" : "Wi-Fi", LinkSpeed(net.SpeedBps), 1));
+        return rows;
     }
 
     /// <summary>Nome do plano de energia pelo GUID dos planos do Windows; outro GUID é um plano próprio.</summary>

@@ -210,7 +210,7 @@ public sealed partial class RamModeViewModel : ObservableObject
     {
         var wasOn = session.IsOn;
         ProgressText = wasOn ? "Desligando o Modo RAM..." : "Ligando o Modo RAM...";
-        session.Progress = text => Avalonia.Threading.Dispatcher.UIThread.Post(() => ProgressText = text);
+        session.Progress = text => post(() => ProgressText = text); // o mesmo caminho que as outras telas usam para chegar na thread da tela
         RamModeReport report;
         try { report = await Task.Run(() => wasOn ? session.TurnOff() : session.TurnOn()); }
         finally

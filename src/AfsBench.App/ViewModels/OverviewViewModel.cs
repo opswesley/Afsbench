@@ -27,8 +27,10 @@ public sealed record StickRow(string Label, bool Used, string? Size, string? Bra
 public sealed record FactRow(string Key, string Value);
 
 /// <summary>Uma linha de "Conectado agora" com os quadradinhos das portas (acesos em ordem).</summary>
-public sealed record ConnectedRow(string Kind, string Name, string Value, IReadOnlyList<bool> Pips)
+public sealed record ConnectedRow(string Kind, string Name, string Value, IReadOnlyList<bool> Pips, string? Tip = null)
 {
+    /// <summary>Peças internas ("Internos da placa") só mostram o número, sem quadradinhos de porta.</summary>
+    public bool HasPips => Kind != "usbint" && Kind != "wifi";
     public bool IsUsb3 => Kind == "usb3";
     public bool IsUsb2 => Kind == "usb2";
     public bool IsNet => Kind is "cabo" or "net";
@@ -366,7 +368,7 @@ public sealed partial class OverviewViewModel(
         }
         BoardFacts = facts;
 
-        Connected = [.. HomeSummary.ConnectedNow(layout).Select(c => new ConnectedRow(c.Kind, c.Name, c.Value, Pips(c)))];
+        Connected = [.. HomeSummary.ConnectedNow(layout).Select(c => new ConnectedRow(c.Kind, c.Name, c.Value, Pips(c), c.Tip))];
     }
 
     // Quadradinhos das portas: os do desenho (4 USB 3, 6 USB 2), ou mais se tiver mais em uso.
@@ -374,6 +376,7 @@ public sealed partial class OverviewViewModel(
     {
         "usb3" => [.. Enumerable.Range(0, Math.Max(MotherboardPorts.Usb3, c.Lit)).Select(i => i < c.Lit)],
         "usb2" => [.. Enumerable.Range(0, Math.Max(MotherboardPorts.Usb2, c.Lit)).Select(i => i < c.Lit)],
+        "usbint" => [],
         _ => [c.Lit > 0],
     };
 

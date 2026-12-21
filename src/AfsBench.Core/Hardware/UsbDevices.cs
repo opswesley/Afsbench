@@ -64,15 +64,13 @@ public static class UsbDeviceNames
         return UsbKind.Other;
     }
 
-    /// <summary>Conta os aparelhos de fora, por velocidade. Quem a pessoa marcou "não contar" fica de fora; o que só parece interno também, a não ser que ela tenha marcado "contar".</summary>
-    public static UsbCount Count(IEnumerable<UsbDeviceInfo> devices, IReadOnlySet<string>? notCounted = null, IReadOnlySet<string>? counted = null)
+    /// <summary>Conta os aparelhos de fora (os que parecem peça de dentro do PC ficam de fora), por velocidade.</summary>
+    public static UsbCount Count(IEnumerable<UsbDeviceInfo> devices)
     {
         int usb3 = 0, usb2 = 0, slow = 0;
         foreach (var d in devices)
         {
-            if (notCounted?.Contains(d.Key) == true)
-                continue;
-            if (d.LooksInternal && counted?.Contains(d.Key) != true)
+            if (d.LooksInternal)
                 continue;
             if (d.SuperSpeed)
                 usb3++;

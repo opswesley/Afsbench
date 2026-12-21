@@ -75,18 +75,6 @@ public partial class App
     /// <summary>Ajustes da IA; ligar ou desligar mostra ou esconde o balão do assistente na hora.</summary>
     private readonly AiConnectionMemo aiConnection = new();
 
-    private IReadOnlySet<string> usbNotCounted = new HashSet<string>();
-    private IReadOnlySet<string> usbCounted = new HashSet<string>();
-
-    /// <summary>Passa à leitura de USB o que a pessoa marcou como "não contar" e "contar" (vale na próxima leitura, em poucos segundos).</summary>
-    private void RefreshUsbOverrides()
-    {
-        var s = settingsStore.Load();
-        usbNotCounted = s.UsbNotCounted.ToHashSet();
-        usbCounted = s.UsbCounted.ToHashSet();
-        MachineLayoutProbe.UsbNotCounted = () => usbNotCounted;
-        MachineLayoutProbe.UsbCounted = () => usbCounted;
-    }
 
     private AiSettingsViewModel MakeAiSettings()
     {
