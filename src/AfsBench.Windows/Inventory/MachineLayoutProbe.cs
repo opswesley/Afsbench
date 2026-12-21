@@ -211,6 +211,7 @@ public static partial class MachineLayoutProbe
     private static UsbCount? ReadUsb()
     {
         var readings = new List<UsbPortReading>();
+        var anyUserPort = false; // o firmware informa pelo menos uma porta "de verdade": dá para ignorar as internas
         int hubsRead = 0;
         foreach (var path in InterfacePaths(UsbHubInterface))
         {
@@ -230,13 +231,28 @@ public static partial class MachineLayoutProbe
                     continue;
                 // USB_NODE_CONNECTION_INFORMATION_EX (empacotada): Speed no 23, DeviceIsHub no 24, ConnectionStatus no 31.
                 var connected = BitConverter.ToInt32(info, 31) == 1;
+                var userPort = UserConnectable(hub, port);
+                anyUserPort |= userPort == true;
                 if (!connected)
                     continue;
                 var (now, capable) = SuperSpeedFlags(hub, port);
-                readings.Add(new UsbPortReading($"{hubsRead}:{port}", true, info[24] != 0, info[23], now, capable));
+                readings.Add(new UsbPortReading($"{hubsRead}:{port}", true, info[24] != 0, info[23], now, capable, userPort));
             }
         }
-        return hubsRead == 0 ? null : UsbClassifier.Count(readings);
+        return hubsRead == 0 ? null : UsbClassifier.Count(readings, skipInternal: anyUserPort);
+    }
+
+    /// <summary>
+    /// IOCTL_USB_GET_PORT_CONNECTOR_PROPERTIES (Windows 8 ou mais novo): o bit 0 de UsbPortProperties diz se a porta é uma entrada que
+    /// o usuário vê. Portas de câmera, Bluetooth e leitor de cartão do notebook vêm como "não". null = o Windows não respondeu.
+    /// </summary>
+    private static bool? UserConnectable(Microsoft.Win32.SafeHandles.SafeFileHandle hub, int port)
+    {
+        var buf = new byte[512];
+        BitConverter.TryWriteBytes(buf.AsSpan(0, 4), port);
+        if (!DeviceIoControl(hub, IoctlUsbGetPortConnectorProperties, buf, buf.Length, buf, buf.Length, out var got, IntPtr.Zero) || got < 12)
+            return null;
+        return (BitConverter.ToUInt32(buf, 8) & 0x1) != 0; // USB_PORT_CONNECTOR_PROPERTIES: ConnectionIndex, ActualLength, UsbPortProperties
     }
 
     // USB_NODE_CONNECTION_INFORMATION_EX_V2: entra ConnectionIndex, Length = 16 e os protocolos (1.1, 2.0 e 3.0);
@@ -392,6 +408,7 @@ public static partial class MachineLayoutProbe
     private const uint OpenExisting = 3;
     private const uint IoctlUsbGetNodeInformation = 0x220408;
     private const uint IoctlUsbGetNodeConnectionInformationEx = 0x220448;
+    private const uint IoctlUsbGetPortConnectorProperties = 0x220458;
     private const uint IoctlUsbGetNodeConnectionInformationExV2 = 0x22045C;
     private const uint TbsTpmNotFound = 0x8028400F;
     private static readonly IntPtr InvalidHandle = new(-1);

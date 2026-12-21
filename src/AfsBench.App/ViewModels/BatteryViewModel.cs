@@ -47,7 +47,7 @@ public sealed record BatteryCard(BatteryReport Report)
     // Tempo estimado: só vale fora da tomada.
     public bool HasRuntime => Report.RunMinutes != null && Report.OnAc != true;
     public string RuntimeText => HasRuntime ? $"{Report.RunMinutes / 60}h {Report.RunMinutes % 60:00}min" : NoReading;
-    public string RuntimeSub => HasRuntime ? "autonomia estimada" : Report.OnAc == true ? "na tomada, sem estimativa" : "o Windows não estimou";
+    public string RuntimeSub => HasRuntime ? (Report.RunFromConsumption ? "pelo consumo de agora (muda com o uso)" : "autonomia estimada") : Report.OnAc == true ? "na tomada, sem estimativa" : "o Windows não estimou";
 
     // Na tomada ou na bateria.
     public bool HasPlug => Report.OnAc != null;

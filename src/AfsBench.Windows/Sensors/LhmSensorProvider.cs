@@ -15,6 +15,7 @@ public sealed class LhmSensorProvider : ISensorProvider
     private readonly Lock gate = new();
     private readonly Dictionary<string, double?> tdpCache = [];
     private readonly NicFilter nics;
+    private readonly GpuEngineLoad gpuEngineLoad = new();
 
     public LhmSensorProvider() : this(NicFlags.Read) { }
 
@@ -88,8 +89,24 @@ public sealed class LhmSensorProvider : ISensorProvider
     {
         var readings = new List<SensorReading>(128);
         lock (gate)
+        {
             ReadAll(computer.Hardware, nics, readings, AddTdp);
+            AddGpuLoadFallback(readings);
+        }
         return readings;
+    }
+
+    /// <summary>
+    /// Placa de vídeo sem "uso" lido pelo LibreHardwareMonitor (a integrada do processador, por exemplo): entra o uso pelos
+    /// contadores do Windows. Quando a placa já tem leitura de uso, nada é acrescentado.
+    /// </summary>
+    private void AddGpuLoadFallback(List<SensorReading> readings)
+    {
+        var gpuName = readings.Where(r => r.ComponentType == "GPU").Select(r => r.ComponentName).FirstOrDefault();
+        if (gpuName is null || readings.Any(r => r.ComponentType == "GPU" && r.Kind == SensorKind.Load && r.Name == "GPU Core" && r.Value is not null))
+            return;
+        if (gpuEngineLoad.Latest() is { } load)
+            readings.Add(new SensorReading("windows/gpu-load", "windows/gpu", gpuName, "GPU", SensorKind.Load, "GPU Core", load, "%"));
     }
 
     /// <summary>

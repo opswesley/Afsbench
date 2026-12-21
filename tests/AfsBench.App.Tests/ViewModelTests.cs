@@ -276,7 +276,7 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.False(new ShellViewModel(() => false, Hw(), Sens(), new FakeDriverInstaller { Installed = false }).ShowPawnIoWarning);
 
     [Theory]
-    [InlineData(DriverInstallResult.Installed, "PawnIO instalado. Feche e abra o AfsBench de novo para ler a temperatura do processador.")]
+    [InlineData(DriverInstallResult.Installed, "PawnIO instalado! Falta só reiniciar o AfsBench para ele ler a temperatura do processador e os sensores da placa-mãe.")]
     [InlineData(DriverInstallResult.NotInstalled, "A instalação do PawnIO não foi concluída.")]
     [InlineData(DriverInstallResult.InstallerRejected, "O instalador do PawnIO na pasta do programa não tem a assinatura oficial e não foi executado.")]
     [InlineData(DriverInstallResult.OpenedWebsite, "Abri o site oficial do PawnIO para você baixar e instalar.")]
@@ -286,6 +286,21 @@ public sealed class ShellViewModelTests : IDisposable
         await shell.InstallPawnIoCommand.ExecuteAsync(null);
         Assert.Equal(expected, shell.PawnIoText);
         Assert.False(shell.IsInstallingPawnIo);
+        Assert.Equal(result == DriverInstallResult.Installed, shell.PawnIoJustInstalled);
+        Assert.Equal(result != DriverInstallResult.Installed, shell.CanInstallPawnIo);
+    }
+
+    [Fact]
+    public async Task Shell_AfterInstallingPawnIo_TheRestartButtonRestartsTheApp()
+    {
+        var restarts = 0;
+        var shell = new ShellViewModel(() => true, Hw(), Sens(), new FakeDriverInstaller { Installed = false, Result = DriverInstallResult.Installed }) { RestartApp = () => restarts++ };
+        shell.RestartNowCommand.Execute(null);
+        Assert.Equal(1, restarts); // o botão só aparece depois de instalar, mas o comando funciona sempre
+        await shell.InstallPawnIoCommand.ExecuteAsync(null);
+        Assert.True(shell.PawnIoJustInstalled);
+        shell.RestartNowCommand.Execute(null);
+        Assert.Equal(2, restarts);
     }
 }
 

@@ -183,7 +183,9 @@
             <TextBlock Text="{Binding PawnIoText}" Foreground="{DynamicResource Afs.WarnInk}" FontWeight="SemiBold"
                        VerticalAlignment="Center" TextWrapping="Wrap" />
             <Button Grid.Column="1" Classes="rprimary" Content="Instalar PawnIO" Command="{Binding InstallPawnIoCommand}"
-                    IsEnabled="{Binding !IsInstallingPawnIo}" Margin="16,0,0,0" />
+                    IsEnabled="{Binding !IsInstallingPawnIo}" IsVisible="{Binding CanInstallPawnIo}" Margin="16,0,0,0" />
+            <Button Name="RestartAfterPawnIo" Grid.Column="1" Classes="rprimary" Content="Reiniciar o AfsBench agora" Command="{Binding RestartNowCommand}"
+                    IsVisible="{Binding PawnIoJustInstalled}" Margin="16,0,0,0" />
           </Grid>
         </Border>
 

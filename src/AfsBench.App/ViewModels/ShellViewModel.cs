@@ -100,6 +100,16 @@ public sealed partial class ShellViewModel : ObservableObject
         "Driver PawnIO não instalado: sem temperatura do processador e sem sensores da placa-mãe.";
     [ObservableProperty] public partial bool IsInstallingPawnIo { get; private set; }
 
+    /// <summary>O PawnIO acabou de ser instalado: o aviso passa a pedir para reiniciar o AfsBench (com um botão que faz isso).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanInstallPawnIo))] public partial bool PawnIoJustInstalled { get; private set; }
+    public bool CanInstallPawnIo => !PawnIoJustInstalled;
+
+    /// <summary>Fecha o AfsBench e abre de novo (ligado pelo App; null nos testes).</summary>
+    public Action? RestartApp { get; init; }
+
+    [RelayCommand]
+    private void RestartNow() => RestartApp?.Invoke();
+
     private NavArea selectedArea = null!;
     private NavTab? selectedTab;
 
@@ -831,9 +841,11 @@ public sealed partial class ShellViewModel : ObservableObject
         PawnIoText = "Instalando o PawnIO… siga a janela do instalador.";
         try
         {
-            PawnIoText = await pawnIo.InstallAsync(CancellationToken.None) switch
+            var result = await pawnIo.InstallAsync(CancellationToken.None);
+            PawnIoJustInstalled = result == DriverInstallResult.Installed;
+            PawnIoText = result switch
             {
-                DriverInstallResult.Installed => "PawnIO instalado. Feche e abra o AfsBench de novo para ler a temperatura do processador.",
+                DriverInstallResult.Installed => "PawnIO instalado! Falta só reiniciar o AfsBench para ele ler a temperatura do processador e os sensores da placa-mãe.",
                 DriverInstallResult.InstallerRejected => "O instalador do PawnIO na pasta do programa não tem a assinatura oficial e não foi executado.",
                 DriverInstallResult.OpenedWebsite => "Abri o site oficial do PawnIO para você baixar e instalar.",
                 _ => "A instalação do PawnIO não foi concluída.",

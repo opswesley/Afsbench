@@ -635,6 +635,7 @@ public partial class App
             new OcGuideViewModel(() => hardware.Inventory ?? new InventoryStore(paths).Load(), () => pciIds.Value, BatteryPresence.HasBattery),
             assistantVm)
         {
+            RestartApp = RestartThisApp,
             EnableLightMode = EnableLightModeFromAi,
             DisableLightMode = DisableLightModeFromAi,
             SetTheme = SetThemeFromAi,

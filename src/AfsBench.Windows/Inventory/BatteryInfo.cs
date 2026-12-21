@@ -6,7 +6,8 @@ namespace AfsBench.Windows.Inventory;
 
 /// <summary>Cartão de uma bateria: veredito (Estavel, Atencao, Ruim, SemDado), explicação e números.</summary>
 public sealed record BatteryReport(string Title, string Meta, string Kind, string Label, string Reasons, IReadOnlyList<KeyValuePair<string, string>> Metrics,
-    double? WearPercent = null, int? ChargePercent = null, long? Cycles = null, bool? OnAc = null, int? RunMinutes = null, double? DesignWh = null, double? FullWh = null);
+    double? WearPercent = null, int? ChargePercent = null, long? Cycles = null, bool? OnAc = null, int? RunMinutes = null, double? DesignWh = null, double? FullWh = null,
+    bool RunFromConsumption = false);
 
 /// <summary>
 /// Bateria de notebook: desgaste, ciclos, carga e consumo. Lê o WMI do Windows; nada é alterado. Em PC de mesa a
@@ -62,6 +63,21 @@ public static class BatteryInfo
         6 or 7 or 8 or 9 => "Carregando", 11 => "Parcialmente carregada", _ => "-"
     };
 
+    /// <summary>
+    /// Minutos de bateria que sobram, pela carga de agora e pelo consumo de agora (varia com o que o PC está fazendo).
+    /// null se faltar dado ou se o resultado não fizer sentido (menos de 1 minuto ou mais de 3 dias).
+    /// </summary>
+    /// <param name="fullChargeMwh">Capacidade máxima atual, em mWh.</param>
+    /// <param name="chargePercent">Carga de agora, de 1 a 100.</param>
+    /// <param name="dischargeMw">Consumo de agora, em mW.</param>
+    public static long? EstimateRunMinutes(long? fullChargeMwh, long? chargePercent, long? dischargeMw)
+    {
+        if (fullChargeMwh is not > 0 || chargePercent is not > 0 || dischargeMw is not > 0)
+            return null;
+        var minutes = fullChargeMwh.Value * Math.Min(chargePercent.Value, 100) / 100.0 / dischargeMw.Value * 60;
+        return minutes is >= 1 and <= 3 * 24 * 60 ? (long)minutes : null;
+    }
+
     public static List<BatteryReport> Read()
     {
         var cards = new List<BatteryReport>();
@@ -81,6 +97,7 @@ public static class BatteryInfo
             long? cycles = L(cy, "CycleCount");
             if (cycles == 0) cycles = null; // muitos fabricantes não informam (vem 0)
             long? pct = L(w, "EstimatedChargeRemaining");
+            if (pct > 100) pct = 100; // alguns notebooks informam 101 a 104% na tomada
             long? bstat = L(w, "BatteryStatus");
             bool? ac = B(lv, "PowerOnline");
             bool charging = B(lv, "Charging") == true;
@@ -107,7 +124,14 @@ public static class BatteryInfo
             Add("Carga atual", pct != null ? $"{pct}%" : null);
             Add("Estado", Status(bstat) is var s1 && s1 != "-" ? s1 : (charging ? "Carregando" : discharging ? "Descarregando" : null));
             long? run = L(w, "EstimatedRunTime");
-            if (run is > 0 and < 71582788 && !onAc) Add("Autonomia estimada", $"{run / 60}h {run % 60:00}min");
+            var runFromConsumption = false;
+            if (!(run is > 0 and < 71582788) && discharging && EstimateRunMinutes(fullCap, pct, L(lv, "DischargeRate")) is { } mine)
+            {
+                // O Windows não estimou (acontece em muitos notebooks): a conta é a carga que sobrou dividida pelo consumo de agora.
+                run = mine;
+                runFromConsumption = true;
+            }
+            if (run is > 0 and < 71582788 && !onAc) Add(runFromConsumption ? "Autonomia (pelo consumo de agora)" : "Autonomia estimada", $"{run / 60}h {run % 60:00}min");
             Add("Capacidade de projeto", design != null ? $"{design / 1000.0:0.0} Wh" : null);
             Add("Capacidade máxima atual", fullCap != null ? $"{fullCap / 1000.0:0.0} Wh" : null);
             Add("Desgaste", wear != null ? $"{wear:0.0}%" : null);
@@ -124,7 +148,7 @@ public static class BatteryInfo
             cards.Add(new BatteryReport(count > 1 ? $"Bateria {i + 1}" : "Bateria",
                 (S(st, "ManufactureName") ?? "") + (pct != null ? $" · {pct}% de carga" : ""), verdict, label, string.Join(" ", reasons), m,
                 wear, pct is { } pc ? (int)pc : null, cycles, cardAc, run is > 0 and < 71582788 ? (int)run : null,
-                design is > 0 ? design / 1000.0 : null, fullCap is > 0 ? fullCap / 1000.0 : null));
+                design is > 0 ? design / 1000.0 : null, fullCap is > 0 ? fullCap / 1000.0 : null, runFromConsumption));
         }
 
         return cards;

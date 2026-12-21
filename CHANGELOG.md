@@ -5,6 +5,10 @@
 - **Modo RAM:** barra de carregamento com a etapa de agora ao ligar e desligar; análise item por item com a memória de cada programa; libera a memória em espera ao ligar e mostra a RAM livre antes e depois; aviso em vermelho para serviços que não voltaram sozinhos.
 - **Modo RAM:** o programa que você adiciona em "Deixar aberto" some da caixa de escolha (e volta se você o tirar da lista).
 - **Ajustes reorganizados:** abas Aparência, **IA**, **Testes**, Teclas e Geral. O Modo leve foi para Aparência, os componentes protegidos para Testes, e o seletor de tema repetido saiu.
+- **USB:** a contagem de "em uso" não soma mais os aparelhos presos em portas internas do notebook (câmera, Bluetooth, leitor de cartão), quando o PC informa quais portas são de verdade.
+- **Placa de vídeo integrada** (Intel HD/UHD, por exemplo): agora mostra o **uso** pelos contadores do Windows, e o "0 GB" virou "memória compartilhada", com uma explicação do que fica no processador.
+- **Bateria:** quando o Windows não estima o tempo, o programa calcula pela carga que sobrou e pelo consumo de agora; a carga que passava de 100% (104%) agora para em 100%.
+- **Driver dos sensores (PawnIO):** depois de instalar, o aviso diz que falta reiniciar o AfsBench e traz o botão **"Reiniciar o AfsBench agora"**.
 - Histórico: a coluna da data ficou um pouco mais larga (a hora não corta com fonte maior).
 
 ## 0.0.3 beta

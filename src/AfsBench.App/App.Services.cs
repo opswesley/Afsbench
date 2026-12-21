@@ -187,6 +187,32 @@ public partial class App
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException) { return null; }
     }
 
+    /// <summary>
+    /// Fecha o AfsBench (com a limpeza de sempre) e abre de novo alguns segundos depois. Usado depois de instalar o driver
+    /// dos sensores. Quem abre é um cmd escondido, que espera o programa fechar; se algo falhar, nada é fechado.
+    /// </summary>
+    private void RestartThisApp()
+    {
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
+            return;
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & start \"\" \"{exe}\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return;
+        }
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+            window.Close();
+    }
+
     private void OpenUpdateUrl(string url)
     {
         if (!AfsBench.Core.Updates.UpdateChecker.IsAllowedUrl(url)) return;

@@ -51,4 +51,25 @@ public class UsbClassifierTests
 
     [Fact]
     public void SemPortas_ZeroEmTudo() => Assert.Equal(new UsbCount(0, 0, 0), UsbClassifier.Count([]));
+
+    [Fact]
+    public void NotebookComPortasInternas_ContaSoOQueFoiLigadoNaPorta()
+    {
+        // Câmera, Bluetooth e leitor de cartão ficam em portas internas; só o mouse está numa porta que o usuário vê.
+        UsbPortReading[] portas =
+        [
+            new("camera", true, false, 2, false, false, false), new("bluetooth", true, false, 2, false, false, false),
+            new("cartao", true, false, 2, false, false, false), new("mouse", true, false, 2, false, true, true),
+        ];
+        Assert.Equal(new UsbCount(0, 1, 1), UsbClassifier.Count(portas, skipInternal: true));
+        // Sem a informação do firmware, nada é descartado (comportamento antigo).
+        Assert.Equal(new UsbCount(0, 4, 1), UsbClassifier.Count(portas));
+    }
+
+    [Fact]
+    public void SemInformacaoNaPorta_NuncaDescarta()
+    {
+        UsbPortReading[] portas = [new("a", true, false, 3, true, true, null), new("b", true, false, 2, false, false, null)];
+        Assert.Equal(new UsbCount(1, 1, 0), UsbClassifier.Count(portas, skipInternal: true));
+    }
 }

@@ -145,7 +145,9 @@ public sealed partial class GpuViewModel(
                     ShortName = shortName;
                     Brand = brand;
                     Spec = spec;
-                    Subtitle = gpu is null ? "Nenhuma placa de vídeo encontrada." : "Ao vivo e a ficha completa, no estilo do GPU-Z.";
+                    Subtitle = gpu is null ? "Nenhuma placa de vídeo encontrada."
+                        : vramBytes is < 1L << 30 ? "Placa integrada: ela usa o processador e a memória do PC. Aqui aparece o uso; temperatura, clock e consumo ficam na leitura do processador."
+                        : "Ao vivo e a ficha completa, no estilo do GPU-Z.";
                     Sections = sections;
                 });
               }
@@ -186,7 +188,8 @@ public sealed partial class GpuViewModel(
         var rest = string.Join(' ', words.Where(w => !BrandWords.Contains(w, StringComparer.OrdinalIgnoreCase)));
         if (rest.Length == 0)
             (rest, brand) = (string.Join(' ', words), []);
-        var mem = vramBytes is > 0 ? $"{Math.Round(vramBytes.Value / (double)(1L << 30)):0} GB" : null;
+        // Menos de 1 GB dedicado: é a placa integrada, que usa a memória do PC (o "0 GB" confundia).
+        var mem = vramBytes is >= 1L << 30 ? $"{Math.Round(vramBytes.Value / (double)(1L << 30)):0} GB" : vramBytes is > 0 ? "memória compartilhada" : null;
         var line = string.Join(", ", new[] { brand.Count > 0 ? string.Join(' ', brand) : null, mem }.Where(x => x is not null));
         return (rest, line.Length > 0 ? line : null);
     }
