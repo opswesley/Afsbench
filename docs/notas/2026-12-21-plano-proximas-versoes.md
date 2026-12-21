@@ -38,6 +38,20 @@ Também: tirar o seletor de **Tema** repetido da aba Geral, e acabar com a aba "
 
 ---
 
+## 2b. Bug no Modo RAM: o programa continua na lista depois de "Deixar aberto"
+
+**O que acontece (relato do Lucas):** ele faz a análise (Prévia), escolhe na caixa "Escolher da prévia" um programa que não quer que feche (exemplo: Spotify) e confirma. O programa aparece corretamente na lista "Deixar aberto". Mas, ao abrir a caixa de novo, **o mesmo programa continua lá** para adicionar. Acontece com qualquer programa, não só o Spotify.
+
+**Causa provável (lida no código, ainda não consertada):** a caixa usa a lista `RunningNames`, montada na hora da prévia. Quando se adiciona uma exceção, o programa entra em `Exceptions`, mas a caixa **não é refeita**, e nem na refeita há filtro que tire o que já está em `Exceptions`.
+
+**Correção prevista:**
+- A caixa nunca mostra o que já está na lista "Deixar aberto".
+- Ao adicionar (ou remover) uma exceção, a caixa se atualiza na hora; ao remover, o programa volta a aparecer nela.
+- Teste: adicionar um programa, abrir a caixa e conferir que ele não aparece; remover e conferir que volta.
+- É uma correção pequena e independente: pode ir já numa 0.0.3 corrigida, sem esperar o resto do Modo RAM.
+
+---
+
 ## 3. Modo RAM e "Liberar agora": ganhar mais memória, com segurança
 
 **Problema:** muitas vezes libera só 1 GB, às vezes menos, às vezes 3 GB, sem ajudar muito.
