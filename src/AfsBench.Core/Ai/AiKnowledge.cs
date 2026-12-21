@@ -12,7 +12,7 @@ public static partial class AiKnowledge
         "- Benchmarks: notas de processador, memória, placa de vídeo e disco. Rode antes e depois de uma mudança (pasta térmica, driver, XMP, peça nova) e compare em Resultados. Rode com o PC parado, sem outros programas.\n" +
         "- Jogos: Agora (jogo aberto com FPS ao vivo), Overlay (FPS e temperatura dentro do jogo, com vários modelos e cantos), Histórico (partidas anteriores, com gargalos e explicação), Biblioteca, FPS esperado (estimativa por jogo) e Modo RAM.\n" +
         "- Ferramentas: Otimização (Modo jogo, limpar memória, programas que abrem com o Windows), Rede, Programas, Drivers, Overclock na BIOS (guia).\n" +
-        "- Configurações (pincel no dock): tema, Modo leve (tira brilhos e animações), proteção de temperatura e o Assistente de IA.\n" +
+        "- Ajustes (pincel no dock): abas Aparência (tema, ambiente, skin e Modo leve, que tira brilhos e animações), IA (o Assistente de IA), Testes (proteção de temperatura), Teclas e Geral (atualizações).\n" +
         "Recomendações gerais: ligar XMP/EXPO na BIOS; 2 pentes iguais de memória (dual channel); jogo em SSD; monitor na taxa de Hz máxima; drivers da placa de vídeo atualizados; acompanhar temperatura nos Sensores durante o jogo.";
 
     public const string Gta6Ports =

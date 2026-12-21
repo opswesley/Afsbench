@@ -92,7 +92,7 @@ public partial class App
     {
         settingsStore.Save(settingsStore.Load() with { LightMode = true });
         AfsBench.App.Theme.LightMode.Apply(true);
-        return "Pronto, liguei o Modo leve. Para desligar: Configurações > Geral > Modo leve.";
+        return "Pronto, liguei o Modo leve. Para desligar: Ajustes > Aparência > Modo leve.";
     }
 
     /// <summary>

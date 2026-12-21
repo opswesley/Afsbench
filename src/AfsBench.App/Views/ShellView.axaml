@@ -234,7 +234,7 @@
             <Border Width="1" Height="24" Background="{DynamicResource Afs.Line}" Margin="6,0" VerticalAlignment="Center" />
 
             <!-- Pincel: abre a gaveta de Configurações -->
-            <ToggleButton Classes="dockicon" IsChecked="{Binding IsSettingsOpen}" ToolTip.Tip="Configurações">
+            <ToggleButton Classes="dockicon" IsChecked="{Binding IsSettingsOpen}" ToolTip.Tip="Ajustes">
               <StackPanel Spacing="3"><Path Classes="dockglyph" HorizontalAlignment="Center" Data="{StaticResource Icon.brush}" /><TextBlock Text="Ajustes" FontSize="{Binding DockLabelSize}" HorizontalAlignment="Center" /></StackPanel>
             </ToggleButton>
 
@@ -311,7 +311,7 @@
       </Canvas>
 
       <!-- Gaveta de Configurações (pincel do dock). Fechar sem Aplicar conta como Cancelar. -->
-      <c:Drawer Title="Configurações" IsOpen="{Binding IsSettingsOpen}" Content="{Binding Settings}"
+      <c:Drawer Title="Ajustes" IsOpen="{Binding IsSettingsOpen}" Content="{Binding Settings}"
                 Dismissed="OnSettingsDismissed" />
 
       <!-- Tela de carregamento da abertura: cobre os segundos em que os sensores e as peças ainda estão sendo lidos. -->

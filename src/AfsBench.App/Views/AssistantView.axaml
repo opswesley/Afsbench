@@ -20,7 +20,7 @@
                Text="Respondo com o que medi neste PC. Vai só o resumo das peças e dos resultados. Posso errar." />
 
     <Border Grid.Row="1" Classes="card" Padding="14" IsVisible="{Binding Disabled}">
-      <TextBlock TextWrapping="Wrap" Text="A IA está desligada. Ligue em Configurações > Geral > Assistente de IA e cole a chave grátis do provedor que escolher." />
+      <TextBlock TextWrapping="Wrap" Text="A IA está desligada. Ligue em Ajustes > IA e cole a chave grátis do provedor que escolher." />
     </Border>
 
     <ScrollViewer Name="Rolagem" Grid.Row="1" IsVisible="{Binding Enabled}" HorizontalScrollBarVisibility="Disabled">

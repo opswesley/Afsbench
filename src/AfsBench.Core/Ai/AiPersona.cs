@@ -36,7 +36,7 @@ public static partial class AiActions
         new("abrir_fps_esperado", "Abrir FPS esperado", "estimativa de FPS por jogo"),
         new("abrir_otimizacao", "Abrir Otimização", "ajustes do Windows"),
         new("ligar_modo_leve", "Ligar Modo leve", "tira brilhos e animações para PC mais fraco",
-            "Vou ligar o Modo leve: o programa fica sem brilhos e animações. Dá para desligar depois em Configurações > Geral."),
+            "Vou ligar o Modo leve: o programa fica sem brilhos e animações. Dá para desligar depois em Ajustes > Aparência."),
         new("desligar_modo_leve", "Desligar Modo leve", "volta os brilhos e as animações",
             "Vou desligar o Modo leve: os brilhos e as animações voltam."),
         new("ligar_overlay", "Ligar Overlay", "mostra o FPS e as temperaturas dentro do jogo",
