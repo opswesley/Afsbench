@@ -450,7 +450,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     /// <summary>Lê uma página da internet (null = sem resposta). Null nos testes que não usam rede: o botão some.</summary>
     public Func<string, CancellationToken, Task<string?>>? GetText { get; init; }
     public Action<string>? OpenUrl { get; init; }
-    public Version CurrentVersion { get; init; } = new(0, 0, 4);
+    public Version CurrentVersion { get; init; } = new(0, 0, 4, 2);
     public bool CanCheckUpdate => GetText is not null;
     public string CurrentVersionText => "Versão instalada: " + UpdateChecker.Format(CurrentVersion) + " (beta)";
     [ObservableProperty] public partial string UpdateText { get; private set; } = "";
@@ -461,6 +461,35 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdateNotes))] public partial string? UpdateNotes { get; private set; }
     public bool HasUpdateNotes => !string.IsNullOrWhiteSpace(UpdateNotes);
 
+    // ---- Atualizar por dentro: baixa o .zip da release, troca a pasta do programa e abre de novo ----
+    /// <summary>Baixa o arquivo (endereço, destino, progresso). Null nos testes: o botão some.</summary>
+    public Func<string, string, IProgress<double>?, CancellationToken, Task>? DownloadFile { get; init; }
+    /// <summary>Roda o script de troca e fecha o programa (quem faz isso é o App).</summary>
+    public Action<string>? ApplyUpdate { get; init; }
+    public string? AppFolder { get; init; }
+    public string WorkFolder { get; init; } = Path.GetTempPath();
+    public int ProcessId { get; init; } = Environment.ProcessId;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanInstallUpdate))] public partial string? UpdateAssetUrl { get; private set; }
+    public bool CanInstallUpdate => HasUpdate && UpdateAssetUrl is not null && DownloadFile is not null && ApplyUpdate is not null && AppFolder is not null;
+
+    [RelayCommand]
+    private async Task InstallUpdateAsync()
+    {
+        if (!CanInstallUpdate || UpdateBusy) return;
+        UpdateBusy = true;
+        UpdateText = "Baixando a atualização... 0%";
+        try
+        {
+            var progresso = new Progress<double>(p => UpdateText = $"Baixando a atualização... {(int)(p * 100)}%");
+            var script = await UpdateInstaller.PrepareAsync(UpdateAssetUrl!, AppFolder!, WorkFolder, ProcessId, DownloadFile!, progresso);
+            UpdateText = "Pronto. O AfsBench vai fechar e abrir de novo já atualizado...";
+            ApplyUpdate!(script);
+        }
+        catch (UpdateException ex) { UpdateText = ex.Message; }
+        catch (OperationCanceledException) { UpdateText = "Atualização cancelada."; }
+        finally { UpdateBusy = false; }
+    }
+
     [RelayCommand]
     private async Task CheckUpdateAsync()
     {
@@ -468,6 +497,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         UpdateBusy = true;
         UpdateUrl = null;
         UpdateNotes = null;
+        UpdateAssetUrl = null;
         UpdateText = "Verificando...";
         try
         {
@@ -475,6 +505,8 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             UpdateText = r.Message;
             UpdateUrl = r.State == UpdateState.Available ? r.Url : null;
             UpdateNotes = r.State == UpdateState.Available ? r.Notes : null;
+            UpdateAssetUrl = r.State == UpdateState.Available ? r.AssetUrl : null;
+            OnPropertyChanged(nameof(CanInstallUpdate));
         }
         finally { UpdateBusy = false; }
     }

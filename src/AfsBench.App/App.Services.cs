@@ -214,6 +214,51 @@ public partial class App
             window.Close();
     }
 
+    /// <summary>Baixa um arquivo da release (só do repositório do AfsBench), gravando aos poucos e avisando o progresso.</summary>
+    private static async Task DownloadUpdateFile(string url, string dest, IProgress<double>? progress, CancellationToken ct)
+    {
+        if (!AfsBench.Core.Updates.UpdateInstaller.IsAllowedDownloadUrl(url))
+            throw new AfsBench.Core.Updates.UpdateException("Endereço de download não permitido.");
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("AfsBench");
+        using var r = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+        r.EnsureSuccessStatusCode();
+        var total = r.Content.Headers.ContentLength ?? 0;
+        await using var src = await r.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        await using var dst = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
+        var buf = new byte[81920];
+        long done = 0;
+        int n;
+        while ((n = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
+        {
+            await dst.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
+            done += n;
+            if (total > 0) progress?.Report((double)done / total);
+        }
+        if (total > 0 && done != total)
+            throw new IOException("download incompleto");
+    }
+
+    /// <summary>Roda o script de troca (escondido) e fecha o programa; o script espera o fechamento, troca a pasta e reabre.</summary>
+    private void ApplyUpdateScript(string script)
+    {
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", AfsBench.Core.Updates.UpdateInstaller.LaunchArguments(script))
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            System.Diagnostics.Process.Start(psi)?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            return;
+        }
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
+            window.Close();
+    }
+
     private void OpenUpdateUrl(string url)
     {
         if (!AfsBench.Core.Updates.UpdateChecker.IsAllowedUrl(url)) return;

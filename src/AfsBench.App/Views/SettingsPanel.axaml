@@ -480,6 +480,9 @@
               <Button Name="CheckUpdateButton" Classes="soft" Padding="14,8" Command="{Binding CheckUpdateCommand}" IsEnabled="{Binding !UpdateBusy}">
                 <TextBlock Text="Verificar atualização" />
               </Button>
+              <Button Name="InstallUpdateButton" Classes="rprimary" Padding="14,8" Command="{Binding InstallUpdateCommand}" IsVisible="{Binding CanInstallUpdate}" IsEnabled="{Binding !UpdateBusy}">
+                <TextBlock Text="Baixar e atualizar" />
+              </Button>
               <Button Name="OpenUpdateButton" Classes="soft" Padding="14,8" Command="{Binding OpenUpdateCommand}" IsVisible="{Binding HasUpdate}">
                 <TextBlock Text="Abrir a página da versão nova" />
               </Button>
@@ -495,7 +498,7 @@
               </StackPanel>
             </Border>
             <TextBlock Classes="small" TextWrapping="Wrap"
-                       Text="O AfsBench só consulta o GitHub quando você clica. Nada é baixado nem instalado sozinho: baixe a pasta nova e troque pela antiga (seus dados ficam em Documentos e não se perdem)." />
+                       Text="O AfsBench só consulta o GitHub quando você clica. Só baixa quando você clica em &quot;Baixar e atualizar&quot;: o programa fecha, troca a própria pasta (guardando uma cópia, que volta se algo falhar) e abre de novo. Seus dados ficam em Documentos e não são tocados." />
           </StackPanel>
 
           <TextBlock Classes="h4" Text="Pendrive e HD externo" />

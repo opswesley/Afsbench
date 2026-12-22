@@ -63,6 +63,20 @@ public class UpdateCheckerTests
     }
 
     [Fact]
+    public async Task VersaoComQuartoNumero_EComparadaEMostrada_EOZipVemDosAnexos()
+    {
+        var json = """{"tag_name":"v0.0.4.2-beta","assets":[{"browser_download_url":"https://evil.com/x.zip"},{"browser_download_url":"https://github.com/opswesley/Afsbench/releases/download/v0.0.4.2-beta/AfsBench-0.0.4.2-beta.zip"}]}""";
+        var r = await UpdateChecker.CheckAsync(Rede(json), new Version(0, 0, 4));
+        Assert.Equal(UpdateState.Available, r.State);
+        Assert.Equal("0.0.4.2", r.Version);
+        Assert.EndsWith("AfsBench-0.0.4.2-beta.zip", r.AssetUrl);
+        Assert.Equal("0.0.4.2", UpdateChecker.Format(new Version(0, 0, 4, 2)));
+        Assert.Equal("0.0.4", UpdateChecker.Format(new Version(0, 0, 4, 0)));
+        Assert.Equal(UpdateState.UpToDate, (await UpdateChecker.CheckAsync(Rede(json), new Version(0, 0, 4, 2))).State);
+        Assert.Null((await UpdateChecker.CheckAsync(Rede("""{"tag_name":"v0.0.5"}"""), new Version(0, 0, 4))).AssetUrl);
+    }
+
+    [Fact]
     public async Task RedeQueLancaExcecao_ViraFalha()
     {
         var r = await UpdateChecker.CheckAsync((_, _) => throw new HttpRequestException("sem internet"), new Version(1, 0, 0));

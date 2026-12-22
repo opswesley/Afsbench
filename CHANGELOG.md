@@ -1,5 +1,10 @@
 # O que mudou
 
+## 0.0.4.2 beta
+
+- **Atualização por dentro do programa:** o botão **"Baixar e atualizar"** (Ajustes > Geral) baixa o .zip da release, troca a pasta do programa (com cópia de segurança que volta se a troca falhar) e abre de novo. Só baixa do repositório oficial e recusa arquivos que tentem sair da pasta.
+- O número da versão pode ter 4 partes (0.0.4.2) e aparece inteiro.
+
 ## 0.0.4 beta
 
 - **Atualização com notas:** "Verificar atualização" (Ajustes > Geral) agora mostra **"O que muda na versão nova"** dentro do app, com o texto da release.

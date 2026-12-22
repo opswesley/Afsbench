@@ -5,7 +5,7 @@
 **Monitor de hardware, testes de estresse, benchmarks, FPS com overlay, biblioteca de jogos, ajustes do Windows e um assistente de IA opcional, tudo num programa só, para Windows.**
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0a8fb8)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.4%20(beta)-3ed6ff)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.4.2%20(beta)-3ed6ff)
 ![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Idioma](https://img.shields.io/badge/idioma-portugu%C3%AAs%20(BR)-green)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-uso%20pessoal%20e%20n%C3%A3o%20comercial-lightgrey)
@@ -14,12 +14,12 @@
 
 </div>
 
-> **Beta (0.0.4).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
+> **Beta (0.0.4.2).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
 > mais estáveis. Leia [Estado atual e compatibilidade](#estado-atual-e-compatibilidade) antes de usar.
 > Parte dos prints abaixo vem do teste automático do programa, com **dados de exemplo** (nomes de jogos, FPS e
 > temperaturas inventados); o Início, o Overlay, o chat da IA e a Placa de vídeo são prints reais de um PC de verdade.
 
-## Novidades da 0.0.4 beta
+## Novidades da 0.0.4.2 beta
 
 <div align="center">
 <img src="docs/imagens/modo-ram-analise.png" alt="Modo RAM com barra de carregamento e a análise item por item" width="900">
@@ -30,6 +30,7 @@
 - **Ajustes reorganizados em 5 abas:** Aparência, **IA**, **Testes**, Teclas e Geral. A IA ganhou aba própria, com a **bolinha verde "Conectado"** (confere sozinho) e uma **barrinha do limite** de uso que fica **vermelha nos últimos 10%**.
 - **Placa de vídeo integrada** (Intel HD/UHD): agora mostra o **uso**. **Bateria:** quando o Windows não estima o tempo, o programa calcula pelo consumo de agora.
 - **Driver dos sensores (PawnIO):** depois de instalar, um botão **"Reiniciar o AfsBench agora"** aplica a mudança.
+- **Atualização por dentro do programa:** em Ajustes > Geral, "Verificar atualização" mostra **"O que muda na versão nova"** e o botão **"Baixar e atualizar"**: o AfsBench baixa a versão nova, troca a própria pasta (guardando uma cópia que volta se algo falhar) e abre de novo. Seus dados não são tocados.
 - Correções de segurança e estabilidade: veja o [CHANGELOG](CHANGELOG.md) e o [relatório de QA](docs/QA.md).
 
 **Os Ajustes em 5 abas:**
@@ -315,8 +316,9 @@ Requisitos: **Windows 10 ou 11 de 64 bits**. A skin "Vidro" só funciona no Wind
 ## Atualizações
 
 Em **Ajustes > Geral > Atualizações**, o botão **Verificar atualização** consulta a página de Releases do GitHub e, se houver
-versão nova, mostra o botão para abrir a página dela. **Nada é baixado nem instalado sozinho:** baixe a pasta nova e troque
-pela antiga. Seus dados (histórico, resultados, configurações) ficam em `%LocalAppData%\AfsBench` e em
+versão nova, mostra **o que muda** e o botão **Baixar e atualizar**. Só baixa quando você clica: o programa fecha, troca a
+própria pasta (guardando uma cópia, que volta se algo falhar) e abre de novo. Quem está numa versão anterior à 0.0.4.2 ainda
+precisa trocar a pasta à mão uma vez (o botão passa a existir a partir desta versão). Seus dados (histórico, resultados, configurações) ficam em `%LocalAppData%\AfsBench` e em
 `Documentos\AfsBench`, então não se perdem.
 
 ## Segurança e privacidade

@@ -8,7 +8,8 @@ public enum UpdateState { UpToDate, Available, Failed }
 /// <param name="Message">Texto pronto para mostrar ao usuário (português).</param>
 /// <param name="Url">Página da versão nova no GitHub (só quando há versão nova).</param>
 /// <param name="Notes">Texto das notas da versão nova (o corpo da release, já limpo), para mostrar no app.</param>
-public sealed record UpdateResult(UpdateState State, string Message, string? Url = null, string? Version = null, string? Notes = null);
+public sealed record UpdateResult(UpdateState State, string Message, string? Url = null, string? Version = null, string? Notes = null,
+    string? AssetUrl = null);
 
 /// <summary>
 /// Confere no GitHub se existe uma versão mais nova (só lê a página de "releases", nada é baixado nem instalado).
@@ -74,9 +75,10 @@ public static class UpdateChecker
             var page = Field("html_url");
             var notes = CleanNotes(Field("body"));
             var url = IsAllowedUrl(page) ? page : ReleasesPage;
-            var shown = latest.ToString(latest.Build >= 0 ? 3 : 2);
+            var shown = Format(latest);
+            var asset = FindAsset(root);
             if (Full(latest) > Full(current))
-                return new(UpdateState.Available, $"Tem uma versão nova: {shown}. Você está na {Format(current)}.", url, shown, notes);
+                return new(UpdateState.Available, $"Tem uma versão nova: {shown}. Você está na {Format(current)}.", url, shown, notes, asset);
             return new(UpdateState.UpToDate, $"Você já está na versão mais recente ({Format(current)}).", null, shown);
         }
         catch (JsonException)
@@ -111,5 +113,17 @@ public static class UpdateChecker
     // "1.2" e "1.2.0" são a mesma versão (o Version do .NET trata a parte que falta como menor).
     private static Version Full(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build), Math.Max(0, v.Revision));
 
-    public static string Format(Version v) => v.ToString(v.Build >= 0 ? 3 : 2);
+    public static string Format(Version v) => v.Revision > 0 ? v.ToString(4) : v.ToString(v.Build >= 0 ? 3 : 2);
+
+    /// <summary>O .zip anexado à release (para a atualização por dentro do programa); null se não houver um endereço permitido.</summary>
+    private static string? FindAsset(JsonElement release)
+    {
+        if (release.ValueKind != JsonValueKind.Object || !release.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array)
+            return null;
+        foreach (var a in assets.EnumerateArray())
+            if (a.ValueKind == JsonValueKind.Object && a.TryGetProperty("browser_download_url", out var u) && u.ValueKind == JsonValueKind.String
+                && UpdateInstaller.IsAllowedDownloadUrl(u.GetString()))
+                return u.GetString();
+        return null;
+    }
 }
