@@ -32,11 +32,12 @@
 - **Driver dos sensores (PawnIO):** depois de instalar, um botão **"Reiniciar o AfsBench agora"** aplica a mudança.
 - Correções de segurança e estabilidade: veja o [CHANGELOG](CHANGELOG.md) e o [relatório de QA](docs/QA.md).
 
-<div align="center">
-<img src="docs/imagens/ajustes-ia.png" alt="Ajustes, aba IA, com a bolinha de conectado e a barra de limite" width="330">
-<img src="docs/imagens/ajustes-aparencia.png" alt="Ajustes, aba Aparência" width="330">
-<img src="docs/imagens/ajustes-testes.png" alt="Ajustes, aba Testes" width="330">
-</div>
+**Os Ajustes em 5 abas:**
+
+| Aparência | IA | Testes | Teclas | Geral |
+|---|---|---|---|---|
+| <img src="docs/imagens/ajustes-aparencia.png" alt="Ajustes, aba Aparência"> | <img src="docs/imagens/ajustes-ia.png" alt="Ajustes, aba IA, com a bolinha de conectado e a barra de limite"> | <img src="docs/imagens/ajustes-testes.png" alt="Ajustes, aba Testes"> | <img src="docs/imagens/ajustes-teclas.png" alt="Ajustes, aba Teclas"> | <img src="docs/imagens/ajustes-geral.png" alt="Ajustes, aba Geral"> |
+| modo, ambiente, cores, skin e Modo leve | provedor, chave, conexão e limite | proteção de temperatura e sensores | atalhos | atualizações e avisos de USB |
 
 ## Sumário
 

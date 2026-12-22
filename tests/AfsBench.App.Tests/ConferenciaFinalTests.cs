@@ -357,6 +357,8 @@ public sealed partial class ConferenciaFinalTests
         var vm = new SettingsPanelViewModel(config, (_, _) => { }, _ => { })
         {
             Ai = new AiSettingsViewModel(() => config, _ => { }, new ProtetorFalso(), servico, _ => { }),
+            GetText = (_, _) => Task.FromResult<string?>(null), // só para o bloco "Atualizações" aparecer
+            CurrentVersion = new Version(0, 0, 4),
         };
         // Conexão já confirmada nesta execução: a bolinha fica verde sem precisar de internet.
         vm.Ai!.StartAutoCheckAsync(new AiConnectionMemo { Connected = "groq||dpapi:chave" }).GetAwaiter().GetResult();
