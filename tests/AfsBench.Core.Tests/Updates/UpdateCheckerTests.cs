@@ -49,6 +49,20 @@ public class UpdateCheckerTests
     }
 
     [Fact]
+    public async Task NotasDaRelease_ChegamLimpas_ParaMostrarNoApp()
+    {
+        var json = """{"tag_name":"v0.0.4-beta","body":"## O que mudou\r\n\r\n**Modo RAM**\r\n- Barra de [carregamento](https://x.com) com `etapa`\r\n\r\n**Full Changelog**: https://github.com/a/b"}""";
+        var r = await UpdateChecker.CheckAsync(Rede(json), new Version(0, 0, 3));
+        Assert.Equal(UpdateState.Available, r.State);
+        Assert.NotNull(r.Notes);
+        Assert.Contains("• Barra de carregamento com etapa", r.Notes);
+        Assert.Contains("O QUE MUDOU", r.Notes);
+        Assert.DoesNotContain("**", r.Notes);
+        Assert.DoesNotContain("Full Changelog", r.Notes);
+        Assert.Null((await UpdateChecker.CheckAsync(Rede("""{"tag_name":"v0.0.4"}"""), new Version(0, 0, 3))).Notes);
+    }
+
+    [Fact]
     public async Task RedeQueLancaExcecao_ViraFalha()
     {
         var r = await UpdateChecker.CheckAsync((_, _) => throw new HttpRequestException("sem internet"), new Version(1, 0, 0));

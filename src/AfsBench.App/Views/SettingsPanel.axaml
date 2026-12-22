@@ -486,6 +486,14 @@
             </StackPanel>
             <ProgressBar IsIndeterminate="True" Height="4" Foreground="{DynamicResource Afs.AccentA}" IsVisible="{Binding UpdateBusy}" />
             <TextBlock Classes="small" Text="{Binding UpdateText}" TextWrapping="Wrap" IsVisible="{Binding UpdateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Border IsVisible="{Binding HasUpdateNotes}" CornerRadius="10" Padding="12,10" Background="{DynamicResource Afs.Card}">
+              <StackPanel Spacing="6">
+                <TextBlock Text="O que muda na versão nova" FontWeight="SemiBold" />
+                <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                  <TextBlock Name="UpdateNotesText" Classes="small" Text="{Binding UpdateNotes}" TextWrapping="Wrap" />
+                </ScrollViewer>
+              </StackPanel>
+            </Border>
             <TextBlock Classes="small" TextWrapping="Wrap"
                        Text="O AfsBench só consulta o GitHub quando você clica. Nada é baixado nem instalado sozinho: baixe a pasta nova e troque pela antiga (seus dados ficam em Documentos e não se perdem)." />
           </StackPanel>

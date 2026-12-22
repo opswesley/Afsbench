@@ -457,6 +457,9 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     [ObservableProperty] public partial bool UpdateBusy { get; private set; }
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdate))] public partial string? UpdateUrl { get; private set; }
     public bool HasUpdate => UpdateUrl is not null;
+    /// <summary>"O que muda" na versão nova, vindo das notas da release no GitHub.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdateNotes))] public partial string? UpdateNotes { get; private set; }
+    public bool HasUpdateNotes => !string.IsNullOrWhiteSpace(UpdateNotes);
 
     [RelayCommand]
     private async Task CheckUpdateAsync()
@@ -464,12 +467,14 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         if (GetText is null || UpdateBusy) return;
         UpdateBusy = true;
         UpdateUrl = null;
+        UpdateNotes = null;
         UpdateText = "Verificando...";
         try
         {
             var r = await UpdateChecker.CheckAsync(GetText, CurrentVersion);
             UpdateText = r.Message;
             UpdateUrl = r.State == UpdateState.Available ? r.Url : null;
+            UpdateNotes = r.State == UpdateState.Available ? r.Notes : null;
         }
         finally { UpdateBusy = false; }
     }

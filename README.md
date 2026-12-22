@@ -230,7 +230,7 @@ Em **Ajustes** você deixa o programa com a sua cara:
 - **Ambientes de cor (12 + personalizado):** Noite azul, Grafite e cobre, Vidro, Papel e tinta, Cor por peça, Areia do deserto, Floresta, Rosa neon, Oceano profundo, Vinho e ouro, Preto puro e Ultravioleta, cada um em claro e escuro, mais o **Personalizado**, com as **suas cores**.
 - **Skins (5):** Padrão, Reto, Macio, Contorno e **Vidro** (janela translúcida, só no Windows 11).
 - **Modo leve (PC fraco):** uma chave só desliga brilho, desfoque, sombras e animações das telas e do overlay, na hora.
-- Os Ajustes têm **5 abas**: **Aparência** (modo, ambiente, cores, skin e Modo leve), **IA** (provedor, chave, conexão e limite de uso), **Testes** (proteção de temperatura, componentes protegidos e intervalo dos sensores), **Teclas** (atalhos de gravar, overlay e zerar estatísticas) e **Geral** (atualizações e avisos de pendrive e HD externo).
+- Os Ajustes têm **5 abas**: **Aparência** (modo, ambiente, cores, skin e Modo leve), **IA** (provedor, chave, conexão e limite de uso), **Testes** (proteção de temperatura, componentes protegidos e intervalo dos sensores), **Teclas** (atalhos de gravar, overlay e zerar estatísticas) e **Geral** (atualizações, com **"O que muda na versão nova"** direto no app, e avisos de pendrive e HD externo).
 
 O ambiente **Vidro** deixa a janela transparente, mostrando o fundo da sua área de trabalho (é o do print no topo desta página).
 

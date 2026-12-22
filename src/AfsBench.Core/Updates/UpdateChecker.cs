@@ -7,7 +7,8 @@ public enum UpdateState { UpToDate, Available, Failed }
 
 /// <param name="Message">Texto pronto para mostrar ao usuário (português).</param>
 /// <param name="Url">Página da versão nova no GitHub (só quando há versão nova).</param>
-public sealed record UpdateResult(UpdateState State, string Message, string? Url = null, string? Version = null);
+/// <param name="Notes">Texto das notas da versão nova (o corpo da release, já limpo), para mostrar no app.</param>
+public sealed record UpdateResult(UpdateState State, string Message, string? Url = null, string? Version = null, string? Notes = null);
 
 /// <summary>
 /// Confere no GitHub se existe uma versão mais nova (só lê a página de "releases", nada é baixado nem instalado).
@@ -71,16 +72,40 @@ public static class UpdateChecker
             if (!TryParseVersion(tag, out var latest))
                 return new(UpdateState.Failed, "Ainda não existe nenhuma versão publicada para comparar.");
             var page = Field("html_url");
+            var notes = CleanNotes(Field("body"));
             var url = IsAllowedUrl(page) ? page : ReleasesPage;
             var shown = latest.ToString(latest.Build >= 0 ? 3 : 2);
             if (Full(latest) > Full(current))
-                return new(UpdateState.Available, $"Tem uma versão nova: {shown}. Você está na {Format(current)}.", url, shown);
+                return new(UpdateState.Available, $"Tem uma versão nova: {shown}. Você está na {Format(current)}.", url, shown, notes);
             return new(UpdateState.UpToDate, $"Você já está na versão mais recente ({Format(current)}).", null, shown);
         }
         catch (JsonException)
         {
             return new(UpdateState.Failed, "A resposta do GitHub veio num formato que não entendi. Tente de novo mais tarde.");
         }
+    }
+
+    /// <summary>Deixa o texto da release (markdown) legível no app: tira #, **, `, links e HTML; lista vira "•". Limita o tamanho.</summary>
+    public static string? CleanNotes(string? markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown)) return null;
+        var lines = new List<string>();
+        foreach (var raw in markdown.Replace("\r", "").Split('\n'))
+        {
+            var l = raw.TrimEnd();
+            if (l.StartsWith("**Full Changelog**", StringComparison.OrdinalIgnoreCase)) continue;
+            l = System.Text.RegularExpressions.Regex.Replace(l, @"<[^>]+>", "");
+            l = System.Text.RegularExpressions.Regex.Replace(l, @"!?\[([^\]]*)\]\([^)]*\)", "$1");
+            l = l.Replace("**", "").Replace("`", "");
+            var t = l.TrimStart();
+            if (t.StartsWith('#')) l = t.TrimStart('#').Trim().ToUpperInvariant();
+            else if (t.StartsWith("- ") || t.StartsWith("* ")) l = "• " + t[2..].Trim();
+            if (l.Length == 0 && (lines.Count == 0 || lines[^1].Length == 0)) continue;
+            lines.Add(l);
+        }
+        var text = string.Join("\n", lines).Trim();
+        if (text.Length == 0) return null;
+        return text.Length > 4000 ? text[..4000].TrimEnd() + "..." : text;
     }
 
     // "1.2" e "1.2.0" são a mesma versão (o Version do .NET trata a parte que falta como menor).
