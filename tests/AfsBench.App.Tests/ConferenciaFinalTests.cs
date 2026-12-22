@@ -358,6 +358,8 @@ public sealed partial class ConferenciaFinalTests
         {
             Ai = new AiSettingsViewModel(() => config, _ => { }, new ProtetorFalso(), servico, _ => { }),
         };
+        // Conexão já confirmada nesta execução: a bolinha fica verde sem precisar de internet.
+        vm.Ai!.StartAutoCheckAsync(new AiConnectionMemo { Connected = "groq||dpapi:chave" }).GetAwaiter().GetResult();
         var janela = NovoShell(mundo, 1100, 900, admin: true, () => vm);
         janela.DataTemplates.Add(new FuncDataTemplate<SettingsPanelViewModel>((_, _) => new SettingsPanel()));
         try
@@ -373,6 +375,33 @@ public sealed partial class ConferenciaFinalTests
                 MachineArtTests.Salvar(bmp, $"ajustes/{aba}");
                 bmp.Dispose();
             }
+        }
+        finally { janela.Close(); }
+    }), TestContext.Current.CancellationToken);
+
+    // Imagem do README: Modo RAM com a barra de carregando e a análise item por item aberta.
+    [Fact]
+    public Task Readme_ModoRam_ComBarraEAnaliseItemPorItem() => TileTests.Sessao.Dispatch(() => ComRework(() =>
+    {
+        using var mundo = NovoMundo(semLeitura: false);
+        var janela = NovoShell(mundo, 1920, 1500, admin: true);
+        try
+        {
+            var shell = (ShellViewModel)janela.DataContext!;
+            var area = shell.Areas.First(a => a.Title == "Jogos");
+            shell.SelectedArea = area;
+            shell.SelectedTab = area.Tabs.First(t => t.Title == "Modo RAM");
+            Atualizar(janela);
+            var ram = mundo.Jogos!.RamMode!;
+            Esperar(ram.RefreshPreviewCommand.ExecuteAsync(null));
+            Atualizar(janela);
+            janela.GetVisualDescendants().OfType<RamModeView>().First().FindControl<Expander>("DetailExpander")!.IsExpanded = true;
+            typeof(RamModeViewModel).GetProperty("ProgressText")!.GetSetMethod(true)!.Invoke(ram, ["Fechando programas (3 de 8): chrome"]);
+            Atualizar(janela);
+            var (bmp, pintados) = MachineArtTests.Renderizar(janela, 1920, 1500);
+            Assert.True(pintados > 1920 * 1500 / 2);
+            MachineArtTests.Salvar(bmp, "readme/modo-ram-analise");
+            bmp.Dispose();
         }
         finally { janela.Close(); }
     }), TestContext.Current.CancellationToken);

@@ -1,6 +1,6 @@
 # O que mudou
 
-## Próxima versão (em teste)
+## 0.0.4 beta
 
 - **Modo RAM:** barra de carregamento com a etapa de agora ao ligar e desligar; análise item por item com a memória de cada programa; libera a memória em espera ao ligar e mostra a RAM livre antes e depois; aviso em vermelho para serviços que não voltaram sozinhos.
 - **Modo RAM:** o programa que você adiciona em "Deixar aberto" some da caixa de escolha (e volta se você o tirar da lista).

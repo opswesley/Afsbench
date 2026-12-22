@@ -5,7 +5,7 @@
 **Monitor de hardware, testes de estresse, benchmarks, FPS com overlay, biblioteca de jogos, ajustes do Windows e um assistente de IA opcional, tudo num programa só, para Windows.**
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0a8fb8)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.3%20(beta)-3ed6ff)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.4%20(beta)-3ed6ff)
 ![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Idioma](https://img.shields.io/badge/idioma-portugu%C3%AAs%20(BR)-green)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-uso%20pessoal%20e%20n%C3%A3o%20comercial-lightgrey)
@@ -14,10 +14,29 @@
 
 </div>
 
-> **Beta (0.0.3).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
+> **Beta (0.0.4).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
 > mais estáveis. Leia [Estado atual e compatibilidade](#estado-atual-e-compatibilidade) antes de usar.
 > Parte dos prints abaixo vem do teste automático do programa, com **dados de exemplo** (nomes de jogos, FPS e
-> temperaturas inventados); o Início, o Overlay, os Ajustes, o chat da IA e a Placa de vídeo são prints reais de um PC de verdade.
+> temperaturas inventados); o Início, o Overlay, o chat da IA e a Placa de vídeo são prints reais de um PC de verdade.
+
+## Novidades da 0.0.4 beta
+
+<div align="center">
+<img src="docs/imagens/modo-ram-analise.png" alt="Modo RAM com barra de carregamento e a análise item por item" width="900">
+</div>
+
+- **Modo RAM mais claro:** uma **barra de carregamento** com a etapa de agora ("Fechando programas (3 de 8): chrome") ao ligar e desligar, a análise **item por item** (cada programa com a memória que usa, os serviços que param e o que fica aberto), liberação da memória em espera e **RAM livre de X para Y**. Se um serviço **não voltar sozinho**, um aviso em **vermelho** cita cada um.
+- **USB que faz sentido:** o programa lê o **nome** de cada aparelho e separa o que **você** ligou do que é peça de dentro do PC (luzes RGB da placa, Bluetooth, tela do water cooler). Os internos aparecem numa linha própria: **"Internos da placa"**.
+- **Ajustes reorganizados em 5 abas:** Aparência, **IA**, **Testes**, Teclas e Geral. A IA ganhou aba própria, com a **bolinha verde "Conectado"** (confere sozinho) e uma **barrinha do limite** de uso que fica **vermelha nos últimos 10%**.
+- **Placa de vídeo integrada** (Intel HD/UHD): agora mostra o **uso**. **Bateria:** quando o Windows não estima o tempo, o programa calcula pelo consumo de agora.
+- **Driver dos sensores (PawnIO):** depois de instalar, um botão **"Reiniciar o AfsBench agora"** aplica a mudança.
+- Correções de segurança e estabilidade: veja o [CHANGELOG](CHANGELOG.md) e o [relatório de QA](docs/QA.md).
+
+<div align="center">
+<img src="docs/imagens/ajustes-ia.png" alt="Ajustes, aba IA, com a bolinha de conectado e a barra de limite" width="330">
+<img src="docs/imagens/ajustes-aparencia.png" alt="Ajustes, aba Aparência" width="330">
+<img src="docs/imagens/ajustes-testes.png" alt="Ajustes, aba Testes" width="330">
+</div>
 
 ## Sumário
 
@@ -99,13 +118,16 @@ A visão geral: **processador** (temperatura, uso, clock, consumo e gráfico dos
 no seu slot, velocidade em uso e se está abaixo do que o pente aceita), **placa de vídeo**, **placa-mãe** (desenho com
 os componentes e o que está conectado), **monitores** (resolução, taxa de atualização e aviso se dá para subir),
 **discos** (espaço de cada unidade) e **sistema** (Windows, BIOS, TPM, driver, plano de energia, sensores). No topo, um
-resumo de saúde ("Vale dar uma olhada") que explica o que merece atenção.
+resumo de saúde ("Vale dar uma olhada") que explica o que merece atenção. Em "Conectado agora", a contagem de **USB**
+mostra só o que **você** ligou (a velocidade em que cada aparelho funciona de verdade); as peças de dentro do PC que usam
+a USB da placa (luzes RGB, Bluetooth, tela do water cooler) ficam na linha **"Internos da placa"**, com os nomes ao passar o mouse.
 
 ### Hardware
 
 Três abas: **Peças** (ficha de cada componente), **Sensores** (todos os sensores lidos) e **Placa de vídeo** (dados de
 fábrica, conexão PCIe, VRAM e **perfis de energia** para placas NVIDIA, sempre dentro do que o driver aceita e sem
-mexer em voltagem). Em notebooks aparece também a **Bateria**.
+mexer em voltagem). Em notebooks aparece também a **Bateria** (desgaste, ciclos, carga e **tempo estimado**, que o
+programa calcula pelo consumo quando o Windows não informa). Em placa de vídeo **integrada** (Intel HD/UHD) aparece o uso.
 
 | | |
 |---|---|
@@ -207,7 +229,7 @@ Em **Ajustes** você deixa o programa com a sua cara:
 - **Ambientes de cor (12 + personalizado):** Noite azul, Grafite e cobre, Vidro, Papel e tinta, Cor por peça, Areia do deserto, Floresta, Rosa neon, Oceano profundo, Vinho e ouro, Preto puro e Ultravioleta, cada um em claro e escuro, mais o **Personalizado**, com as **suas cores**.
 - **Skins (5):** Padrão, Reto, Macio, Contorno e **Vidro** (janela translúcida, só no Windows 11).
 - **Modo leve (PC fraco):** uma chave só desliga brilho, desfoque, sombras e animações das telas e do overlay, na hora.
-- **Teclas de atalho** (gravar, ligar o overlay, zerar estatísticas), **intervalo de leitura dos sensores**, avisos de pendrive e HD externo, **componentes protegidos** nos testes e a **proteção de temperatura**.
+- Os Ajustes têm **5 abas**: **Aparência** (modo, ambiente, cores, skin e Modo leve), **IA** (provedor, chave, conexão e limite de uso), **Testes** (proteção de temperatura, componentes protegidos e intervalo dos sensores), **Teclas** (atalhos de gravar, overlay e zerar estatísticas) e **Geral** (atualizações e avisos de pendrive e HD externo).
 
 O ambiente **Vidro** deixa a janela transparente, mostrando o fundo da sua área de trabalho (é o do print no topo desta página).
 

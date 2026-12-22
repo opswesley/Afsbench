@@ -26,7 +26,28 @@ internal static class HomeSamples
             new MonitorInfo(null, null, null, 1920, 1080, 60, 60, "NVIDIA GeForce RTX 5060"),
         ]);
 
-    public static MachineLayout Layout() => new()
+    /// <summary>Para as imagens do README (AFSBENCH_README=1): o Início com os aparelhos USB de um PC de verdade (3 de fora e 3 internos).</summary>
+    public static MachineLayout Layout()
+    {
+        var baseLayout = BaseLayout();
+        if (Environment.GetEnvironmentVariable("AFSBENCH_README") != "1")
+            return baseLayout;
+        return baseLayout with
+        {
+            Usb3InUse = 0, Usb2InUse = 3, Usb2CapableOf3 = 1,
+            UsbDevices =
+            [
+                new("7825:a2a4", "Best USB Device", UsbKind.Other, false, 2, false, true),
+                new("3151:502d", "Akko Keyboard", UsbKind.Input, false, 2, false, false),
+                new("1d57:fa60", "2.4G Wireless Device", UsbKind.Input, false, 1, false, false),
+                new("1462:7c95", "MYSTIC LIGHT", UsbKind.Lighting, false, 1, false, false),
+                new("0489:e156", "Wireless_Device", UsbKind.Bluetooth, false, 2, false, false),
+                new("12b7:1001", "USB Display", UsbKind.Cooler, false, 1, false, false),
+            ],
+        };
+    }
+
+    private static MachineLayout BaseLayout() => new()
     {
         MemorySlots = 4, Gpu = new PcieLink("NVIDIA GeForce RTX 5060", 8, 16), SataUsed = 2, UsbSpeedKnown = true, Usb3InUse = 2,
         Usb2InUse = 3, Network = new NetLink("Realtek PCIe GbE", true, 1_000_000_000),
