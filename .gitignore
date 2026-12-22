@@ -10,6 +10,3 @@ TestResults/
 *.tmp
 .claude/worktrees/
 .claude/settings.local.json
-
-# Instruções locais do assistente (não vão para o GitHub)
-CLAUDE.md
