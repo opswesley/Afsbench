@@ -17,7 +17,7 @@ public partial class App
         {
             if (!settingsStore.Load().AutoUpdate || shutDown)
                 return;
-            var current = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 6);
+            var current = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 5);
             var r = await UpdateChecker.CheckAsync(GetUpdateText, current).ConfigureAwait(false);
             if (r.State != UpdateState.Available || r.AssetUrl is null || r.Version is null)
                 return;
