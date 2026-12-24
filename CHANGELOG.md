@@ -1,9 +1,9 @@
 # O que mudou
 
-## 0.0.4.2 beta
+## 0.0.5 beta
 
+- **Travas na atualização:** o botão "Baixar e atualizar" não roda duas vezes seguidas e "Verificar atualização" espera 30 s entre consultas (o GitHub limita pedidos repetidos).
 - **Atualização por dentro do programa:** o botão **"Baixar e atualizar"** (Ajustes > Geral) baixa o .zip da release, troca a pasta do programa (com cópia de segurança que volta se a troca falhar) e abre de novo. Só baixa do repositório oficial e recusa arquivos que tentem sair da pasta.
-- O número da versão pode ter 4 partes (0.0.4.2) e aparece inteiro.
 
 ## 0.0.4 beta
 

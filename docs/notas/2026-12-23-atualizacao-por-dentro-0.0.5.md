@@ -1,11 +1,11 @@
-# Atualização por dentro do programa (0.0.4.2 beta)
+# Atualização por dentro do programa (0.0.5 beta)
 
-Nota geral sobre a mudança. O texto curto para colar na Release está em `publish/notas-do-release-0.0.4.2-beta.md`.
+Nota geral sobre a mudança. O texto curto para colar na Release está em `publish/notas-do-release-0.0.5-beta.md`.
 
 ## O que mudou
 
 Até a 0.0.4, o botão "Verificar atualização" (Ajustes > Geral) só avisava que havia versão nova e abria a página no
-navegador. Na 0.0.4.2 ele faz o caminho todo:
+navegador. Na 0.0.5 ele faz o caminho todo:
 
 1. Consulta as Releases do GitHub e mostra **"O que muda na versão nova"** (o texto da própria Release, já limpo).
 2. O botão **"Baixar e atualizar"** baixa o `.zip` anexado à Release.
@@ -24,13 +24,11 @@ navegador. Na 0.0.4.2 ele faz o caminho todo:
 ## Limites conhecidos
 
 - Quem está na 0.0.3 ou na 0.0.4 não tem o botão: troca a pasta à mão uma última vez.
-- Um app 0.0.4 que vê a 0.0.4.2 mostra "versão nova: 0.0.4" (ele corta o quarto número). É só o texto; a versão é reconhecida.
 - Não há conferência de hash do arquivo (a Release não publica um). Fica para uma próxima versão, se fizer sentido.
 - A troca foi testada com uma pasta falsa (testes automáticos). O teste real é clicar no botão com a 0.0.4 aberta.
 
 ## Também nesta versão
 
-- O número da versão pode ter 4 partes (0.0.4.2) e aparece inteiro.
 - Notas da Release dentro do app (ver acima).
 
 ## Onde está no código

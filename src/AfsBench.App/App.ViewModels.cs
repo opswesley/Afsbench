@@ -686,7 +686,7 @@ public partial class App
                 ApplyUpdate = ApplyUpdateScript,
                 AppFolder = AppContext.BaseDirectory,
                 WorkFolder = Path.GetTempPath(),
-                CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 4, 2),
+                CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 5),
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,
                 SkinPreview = AfsBench.App.Theme.SkinManager.Apply,
