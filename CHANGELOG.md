@@ -1,5 +1,9 @@
 # O que mudou
 
+## 0.0.6 beta
+
+- **Atualiza sozinho ao abrir:** ao abrir, o programa confere o GitHub e, havendo versão nova, baixa e troca a própria pasta, **sem precisar clicar**. Só faz isso com o programa parado (sem jogo, teste, benchmark, overlay ou Modo RAM) e não repete a mesma versão se a troca voltar atrás. Chave em Ajustes > Geral ("Atualizar sozinho ao abrir"), ligada de fábrica.
+
 ## 0.0.5 beta
 
 - **Travas na atualização:** o botão "Baixar e atualizar" não roda duas vezes seguidas e "Verificar atualização" espera 30 s entre consultas (o GitHub limita pedidos repetidos).

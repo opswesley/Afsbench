@@ -5,7 +5,7 @@
 **Monitor de hardware, testes de estresse, benchmarks, FPS com overlay, biblioteca de jogos, ajustes do Windows e um assistente de IA opcional, tudo num programa só, para Windows.**
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0a8fb8)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.5%20(beta)-3ed6ff)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.6%20(beta)-3ed6ff)
 ![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Idioma](https://img.shields.io/badge/idioma-portugu%C3%AAs%20(BR)-green)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-uso%20pessoal%20e%20n%C3%A3o%20comercial-lightgrey)
@@ -14,12 +14,12 @@
 
 </div>
 
-> **Beta (0.0.5).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
+> **Beta (0.0.6).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
 > mais estáveis. Leia [Estado atual e compatibilidade](#estado-atual-e-compatibilidade) antes de usar.
 > Parte dos prints abaixo vem do teste automático do programa, com **dados de exemplo** (nomes de jogos, FPS e
 > temperaturas inventados); o Início, o Overlay, o chat da IA e a Placa de vídeo são prints reais de um PC de verdade.
 
-## Novidades da 0.0.5 beta
+## Novidades da 0.0.6 beta
 
 <div align="center">
 <img src="docs/imagens/modo-ram-analise.png" alt="Modo RAM com barra de carregamento e a análise item por item" width="900">
@@ -316,9 +316,11 @@ Requisitos: **Windows 10 ou 11 de 64 bits**. A skin "Vidro" só funciona no Wind
 ## Atualizações
 
 Em **Ajustes > Geral > Atualizações**, o botão **Verificar atualização** consulta a página de Releases do GitHub e, se houver
-versão nova, mostra **o que muda** e o botão **Baixar e atualizar**. Só baixa quando você clica: o programa fecha, troca a
-própria pasta (guardando uma cópia, que volta se algo falhar) e abre de novo. Quem está numa versão anterior à 0.0.5 ainda
-precisa trocar a pasta à mão uma vez (o botão passa a existir a partir desta versão). Seus dados (histórico, resultados, configurações) ficam em `%LocalAppData%\AfsBench` e em
+versão nova, mostra **o que muda** e o botão **Baixar e atualizar**: o programa fecha, troca a própria pasta (guardando uma
+cópia, que volta se algo falhar) e abre de novo. Além do botão, o programa **atualiza sozinho ao abrir** (chave em
+Ajustes > Geral, ligada de fábrica), mas só com ele parado: sem jogo, teste, benchmark, overlay ou Modo RAM. Se uma troca
+voltar atrás, ele não tenta a mesma versão de novo sozinho. Quem está numa versão anterior à 0.0.6 ainda precisa atualizar uma vez
+(até a 0.0.5, clicando em "Baixar e atualizar"; antes disso, trocando a pasta à mão). Dali em diante é automático. Seus dados (histórico, resultados, configurações) ficam em `%LocalAppData%\AfsBench` e em
 `Documentos\AfsBench`, então não se perdem.
 
 ## Segurança e privacidade

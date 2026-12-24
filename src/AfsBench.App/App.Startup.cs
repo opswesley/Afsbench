@@ -254,5 +254,7 @@ public partial class App
         Later(TimeSpan.FromMilliseconds(400), DispatcherPriority.Background, devicesStep);
         Later(TimeSpan.FromMilliseconds(600), DispatcherPriority.Background, libraryStep);
         Later(TimeSpan.FromMilliseconds(800), DispatcherPriority.Background, layoutStep);
+        // Atualização sozinha: depois que tudo abriu (e a tela de carregamento saiu), uma vez por abertura.
+        Later(TimeSpan.FromSeconds(20), DispatcherPriority.Background, Once("atualização automática", () => _ = AutoUpdateAsync()));
     }
 }

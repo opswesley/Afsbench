@@ -198,6 +198,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
         Intervals = [.. intervals.OrderBy(i => i.Ms)];
         Interval = Intervals.First(i => i.Ms == this.current.MonitoringIntervalMs);
         DeviceToasts = this.current.DeviceToasts;
+        AutoUpdate = this.current.AutoUpdate;
         // Antes de LightPreview existir (init roda depois do construtor): não dispara a prévia ao abrir.
         LightMode = this.current.LightMode;
         ThermalProtection = this.current.ThermalProtection;
@@ -439,6 +440,8 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     public IReadOnlyList<IntervalChoice> Intervals { get; }
     [ObservableProperty] public partial IntervalChoice Interval { get; set; }
     [ObservableProperty] public partial bool DeviceToasts { get; set; }
+    /// <summary>Atualizar sozinho ao abrir o programa (com ele parado).</summary>
+    [ObservableProperty] public partial bool AutoUpdate { get; set; }
 
     /// <summary>Modo leve (PC fraco). Ligar ou desligar vale na hora (<see cref="LightPreview"/>); Aplicar salva, Cancelar volta.</summary>
     [ObservableProperty] public partial bool LightMode { get; set; }
@@ -450,7 +453,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     /// <summary>Lê uma página da internet (null = sem resposta). Null nos testes que não usam rede: o botão some.</summary>
     public Func<string, CancellationToken, Task<string?>>? GetText { get; init; }
     public Action<string>? OpenUrl { get; init; }
-    public Version CurrentVersion { get; init; } = new(0, 0, 5);
+    public Version CurrentVersion { get; init; } = new(0, 0, 6);
     public bool CanCheckUpdate => GetText is not null;
     public string CurrentVersionText => "Versão instalada: " + UpdateChecker.Format(CurrentVersion) + " (beta)";
     [ObservableProperty] public partial string UpdateText { get; private set; } = "";
@@ -697,6 +700,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
                 Theme = Mode,
                 MonitoringIntervalMs = Interval.Ms,
                 DeviceToasts = DeviceToasts,
+                AutoUpdate = AutoUpdate,
                 LightMode = LightMode,
                 ThermalProtection = ThermalProtection,
                 CaptureKey = captureKey,

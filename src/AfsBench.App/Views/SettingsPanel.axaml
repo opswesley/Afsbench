@@ -497,8 +497,16 @@
                 </ScrollViewer>
               </StackPanel>
             </Border>
+            <Grid ColumnDefinitions="*,Auto" Margin="0,6,0,0">
+              <StackPanel VerticalAlignment="Center" Spacing="2">
+                <TextBlock Text="Atualizar sozinho ao abrir" />
+                <TextBlock Classes="small" TextWrapping="Wrap" Text="Ao abrir o programa, ele confere o GitHub e, se tiver versão nova, baixa e troca a própria pasta. Só faz isso com o programa parado (sem jogo, teste ou Modo RAM). Desligado, só atualiza quando você clica." />
+              </StackPanel>
+              <ToggleSwitch Name="AutoUpdateSwitch" Grid.Column="1" Classes="rtoggle" IsChecked="{Binding AutoUpdate}" OnContent="" OffContent=""
+                            VerticalAlignment="Center" />
+            </Grid>
             <TextBlock Classes="small" TextWrapping="Wrap"
-                       Text="O AfsBench só consulta o GitHub quando você clica. Só baixa quando você clica em &quot;Baixar e atualizar&quot;: o programa fecha, troca a própria pasta (guardando uma cópia, que volta se algo falhar) e abre de novo. Seus dados ficam em Documentos e não são tocados." />
+                       Text="Fora a conferência ao abrir (chave acima), o AfsBench só consulta o GitHub quando você clica. Para atualizar na hora, use &quot;Baixar e atualizar&quot;: o programa fecha, troca a própria pasta (guardando uma cópia, que volta se algo falhar) e abre de novo. Seus dados ficam em Documentos e não são tocados." />
           </StackPanel>
 
           <TextBlock Classes="h4" Text="Pendrive e HD externo" />

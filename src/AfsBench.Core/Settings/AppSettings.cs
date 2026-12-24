@@ -101,6 +101,12 @@ public sealed record AppSettings
     /// <summary>Aviso no canto da tela ao conectar ou desconectar pendrive, HD externo ou dispositivo USB.</summary>
     public bool DeviceToasts { get; init; } = true;
 
+    /// <summary>Atualizar sozinho ao abrir (só com o programa parado). Ligado de fábrica.</summary>
+    public bool AutoUpdate { get; init; } = true;
+
+    /// <summary>Última versão que a atualização automática tentou instalar (evita tentar de novo em laço se a troca voltou atrás).</summary>
+    public string? LastAutoUpdateTry { get; init; }
+
     /// <summary>Modo leve (PC fraco): sem brilho, desfoque, sombras e animações nas telas e no overlay. Desligado por padrão.</summary>
     public bool LightMode { get; init; }
 
