@@ -21,6 +21,60 @@ public sealed class SettingsPanelTests
     private SettingsPanelViewModel Vm(AppSettings? current = null) =>
         new(current ?? new AppSettings(), (a, m) => previews.Add((a, m)), s => saved.Add(s));
 
+    private const string ZipUrl = "https://github.com/opswesley/Afsbench/releases/download/v0.0.9-beta/AfsBench.zip";
+    private static string ReleaseJson => "{\"tag_name\":\"v0.0.9-beta\",\"assets\":[{\"browser_download_url\":\"" + ZipUrl + "\"}]}";
+
+    [Fact]
+    public async Task VerificarAtualizacao_DuasVezesSeguidas_ConsultaOGitHubUmaVezSo()
+    {
+        var chamadas = 0; var agora = new DateTime(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);
+        var vm = new SettingsPanelViewModel(new AppSettings(), (a, m) => { }, s => { })
+        {
+            GetText = (_, _) => { chamadas++; return Task.FromResult<string?>(ReleaseJson); },
+            CurrentVersion = new Version(0, 0, 4, 2),
+            UtcNow = () => agora,
+        };
+        await vm.CheckUpdateCommand.ExecuteAsync(null);
+        await vm.CheckUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(1, chamadas);
+        Assert.True(vm.HasUpdate);                     // o resultado anterior continua na tela
+        agora = agora.AddSeconds(31);
+        await vm.CheckUpdateCommand.ExecuteAsync(null);
+        Assert.Equal(2, chamadas);
+    }
+
+    [Fact]
+    public async Task BaixarEAtualizar_DepoisDeEntregarOScript_NaoRodaDeNovo()
+    {
+        var raiz = Path.Combine(Path.GetTempPath(), "afs-trava-" + Guid.NewGuid().ToString("N"));
+        var app = Path.Combine(raiz, "app"); Directory.CreateDirectory(app); File.WriteAllText(Path.Combine(app, "AfsBench.exe"), "x");
+        var zip = Path.Combine(raiz, "novo.zip");
+        using (var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using var w = new StreamWriter(z.CreateEntry("AfsBench/AfsBench.exe").Open()); w.Write(new string('x', 5000));
+        }
+        int baixou = 0, aplicou = 0;
+        try
+        {
+            var vm = new SettingsPanelViewModel(new AppSettings(), (a, m) => { }, s => { })
+            {
+                GetText = (_, _) => Task.FromResult<string?>(ReleaseJson),
+                CurrentVersion = new Version(0, 0, 4, 2),
+                DownloadFile = (_, dest, _, _) => { baixou++; File.Copy(zip, dest, true); return Task.CompletedTask; },
+                ApplyUpdate = _ => aplicou++,
+                AppFolder = app,
+                WorkFolder = raiz,
+            };
+            await vm.CheckUpdateCommand.ExecuteAsync(null);
+            Assert.True(vm.CanInstallUpdate);
+            await vm.InstallUpdateCommand.ExecuteAsync(null);
+            await vm.InstallUpdateCommand.ExecuteAsync(null);   // segundo clique antes de o programa fechar
+            Assert.Equal(1, baixou);
+            Assert.Equal(1, aplicou);
+        }
+        finally { try { Directory.Delete(raiz, true); } catch (IOException) { } }
+    }
+
     [Fact]
     public void Choose_AplicaPrevia_SemSalvar()
     {

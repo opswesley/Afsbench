@@ -475,7 +475,7 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallUpdateAsync()
     {
-        if (!CanInstallUpdate || UpdateBusy) return;
+        if (!CanInstallUpdate || UpdateBusy || updateApplying) return;
         UpdateBusy = true;
         UpdateText = "Baixando a atualização... 0%";
         try
@@ -483,17 +483,35 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
             var progresso = new Progress<double>(p => UpdateText = $"Baixando a atualização... {(int)(p * 100)}%");
             var script = await UpdateInstaller.PrepareAsync(UpdateAssetUrl!, AppFolder!, WorkFolder, ProcessId, DownloadFile!, progresso);
             UpdateText = "Pronto. O AfsBench vai fechar e abrir de novo já atualizado...";
+            // Trava: depois de entregar o script, o botão não volta a funcionar (um segundo clique apagaria a pasta de trabalho
+            // enquanto o script da troca já está rodando).
+            updateApplying = true;
             ApplyUpdate!(script);
+            return;
         }
         catch (UpdateException ex) { UpdateText = ex.Message; }
         catch (OperationCanceledException) { UpdateText = "Atualização cancelada."; }
-        finally { UpdateBusy = false; }
+        UpdateBusy = false;
     }
+
+    private bool updateApplying;
+    private DateTime lastUpdateCheck = DateTime.MinValue;
+    /// <summary>Relógio (trocável nos testes). Serve para o intervalo mínimo entre duas consultas ao GitHub.</summary>
+    public Func<DateTime> UtcNow { get; init; } = () => DateTime.UtcNow;
+    /// <summary>Intervalo mínimo entre duas verificações: o GitHub limita consultas sem conta, e cliques repetidos não ajudam.</summary>
+    public static readonly TimeSpan UpdateCheckGap = TimeSpan.FromSeconds(30);
 
     [RelayCommand]
     private async Task CheckUpdateAsync()
     {
-        if (GetText is null || UpdateBusy) return;
+        if (GetText is null || UpdateBusy || updateApplying) return;
+        var agora = UtcNow();
+        if (agora - lastUpdateCheck < UpdateCheckGap)
+        {
+            if (!HasUpdate) UpdateText = "Você acabou de verificar. Espere uns segundos para tentar de novo.";
+            return;
+        }
+        lastUpdateCheck = agora;
         UpdateBusy = true;
         UpdateUrl = null;
         UpdateNotes = null;
