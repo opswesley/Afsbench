@@ -327,7 +327,7 @@ voltar atrás, ele não tenta a mesma versão de novo sozinho. Quem está numa v
 
 - O AfsBench **não injeta nada dentro dos jogos**.
 - Recursos que mudam o Windows (Modo RAM, Modo jogo, DNS, drivers) **avisam antes** e **desfazem as mudanças ao desligar** (programas fechados pelo Modo RAM não reabrem sozinhos). Os testes de estresse colocam o PC em carga máxima: a proteção de temperatura vem ligada, e desligá-la é por sua conta e risco.
-- O programa só usa a internet para: baixar capas (loja Steam e, se você colocar a chave, SteamGridDB, enviando só o nome do jogo), teste de velocidade (Cloudflare), instalação opcional do PawnIO, consulta da versão do driver de vídeo (NVIDIA e AMD, na aba Drivers), capas da Microsoft Store, instalação de programas pelo `winget` (aba Programas), **verificar atualização (GitHub, só quando você clica)** e a IA, **se você ligar**.
+- O programa só usa a internet para: baixar capas (loja Steam e, se você colocar a chave, SteamGridDB, enviando só o nome do jogo), teste de velocidade (Cloudflare), instalação opcional do PawnIO, consulta da versão do driver de vídeo (NVIDIA e AMD, na aba Drivers), capas da Microsoft Store, instalação de programas pelo `winget` (aba Programas), **atualização (GitHub: ao abrir o programa, se "Atualizar sozinho ao abrir" estiver ligado, e quando você clica em "Verificar atualização")** e a IA, **se você ligar**.
 - Histórico e configurações ficam **só no seu computador**. A chave de IA fica guardada criptografada pelo Windows.
 
 ## Estado atual e compatibilidade
