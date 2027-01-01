@@ -121,6 +121,9 @@ public static partial class HomeSummary
             var all = slots.Select(s => s.Label[0]).Distinct().Count();
             var inUse = used.Select(s => s.Label[0]).Distinct().Count();
             var perChannel = used.GroupBy(s => s.Label[0]).ToList();
+            // Um canal só em uso nunca é "completo": sem o número de slots, os vazios nem aparecem na lista.
+            if (inUse == 1 && all == 1)
+                return new(HintLevel.Warn, $"{Pentes(used.Count, same)}: single channel. Se a placa-mãe tiver slot de outro canal, confira no manual onde encaixar para virar dual channel.");
             if (inUse >= all && perChannel.Select(g => g.Count()).Distinct().Count() > 1)
                 return new(HintLevel.Warn, $"{Pentes(used.Count, same)}: {Channels(inUse)} desbalanceado ({string.Join(", ", perChannel.Select(g => $"{g.Count()} no canal {g.Key}"))}). " +
                     "Parte da memória roda em canal único; com a mesma quantidade de pentes em cada canal fica mais rápida.");

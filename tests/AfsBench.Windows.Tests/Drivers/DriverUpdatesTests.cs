@@ -81,3 +81,34 @@ public sealed class DriverUpdatesTests
         Assert.Contains("NVIDIA não respondeu", DriverUpdates.NoAnswer("NVIDIA"));
     }
 }
+
+/// <summary>A frase do fim da cópia de drivers, em pastas temporárias: o pnputil não roda.</summary>
+public sealed class DriverBackupResultTests : IDisposable
+{
+    private readonly string root = Path.Combine(Path.GetTempPath(), "afsbench-drv", Guid.NewGuid().ToString("N"));
+
+    public void Dispose() { if (Directory.Exists(root)) Directory.Delete(root, true); }
+
+    private string Copy()
+    {
+        var dir = Path.Combine(root, "20261201-1000");
+        Directory.CreateDirectory(Path.Combine(dir, "driver1"));
+        return dir;
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3010)]
+    public void Finished(int code) => Assert.StartsWith("1 driver salvo em", DriverUpdates.BackupResult(Copy(), code));
+
+    [Fact]
+    public void FailedMidway_SaysIncomplete_AndIsNotTheLastBackup()
+    {
+        var dir = Copy();
+        var text = DriverUpdates.BackupResult(dir, 112);
+        Assert.Contains("incompleta", text);
+        Assert.Contains("112", text);
+        Assert.False(Directory.Exists(dir));
+        Assert.True(Directory.Exists(Path.Combine(dir + "-incompleta", "driver1")));
+    }
+}

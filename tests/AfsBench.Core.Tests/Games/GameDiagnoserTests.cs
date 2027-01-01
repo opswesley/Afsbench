@@ -46,6 +46,17 @@ public class GameDiagnoserTests
     }
 
     [Fact]
+    public void AvisoDeTemperatura_NaoViraGargaloDeProcessadorNemDePlaca()
+    {
+        var s = Session(new FpsSummary(70, 90, 110, 75, 60, TimeSpan.FromMinutes(20)),
+            ["CPU perto do limite de temperatura em 60% do tempo", "GPU perto do limite de temperatura em 55% do tempo"],
+            M("CpuLoad", 10, 30, 60), M("GpuLoad", 30, 55, 80));
+        var d = GameDiagnoser.Analyze(s, [], Inv());
+        Assert.DoesNotContain(d.Findings, f => f.Contains("segurou"));
+        Assert.StartsWith("Nada limitou", d.Headline);
+    }
+
+    [Fact]
     public void PartidaTranquila_NaoInventaProblema()
     {
         var s = Session(new FpsSummary(70, 90, 110, 75, 60, TimeSpan.FromMinutes(20)), null,

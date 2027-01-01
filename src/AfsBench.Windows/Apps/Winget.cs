@@ -238,17 +238,16 @@ public static class Winget
     /// <summary>Linhas da tabela do winget, com as colunas já cortadas pelo cabeçalho (pelo menos <paramref name="minCols"/> colunas).</summary>
     private static List<string[]> ParseTable(string output, int minCols)
     {
-        var lines = output.Replace("\r", "").Split('\n').Select(l => l.TrimEnd()).ToList();
+        // O winget redesenha a barra de progresso com \r na mesma linha: vale o que vem depois do último.
+        var lines = output.Split('\n').Select(l => l.TrimEnd()).Select(l => l[(l.LastIndexOf('\r') + 1)..]).ToList();
         var sep = lines.FindIndex(l => l.Length > 10 && l.All(c => c == '-'));
         if (sep < 1)
             return [];
         var header = lines[sep - 1];
-        // O winget às vezes deixa restos da barra de progresso antes do cabeçalho na mesma linha.
-        var start = header.LastIndexOf('\r') + 1;
         var cols = new List<int>();
-        for (var i = start; i < header.Length; i++)
-            if (header[i] != ' ' && (i == start || header[i - 1] == ' '))
-                cols.Add(i - start);
+        for (var i = 0; i < header.Length; i++)
+            if (header[i] != ' ' && (i == 0 || header[i - 1] == ' '))
+                cols.Add(i);
         if (cols.Count < minCols)
             return [];
         var list = new List<string[]>();

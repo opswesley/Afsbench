@@ -728,6 +728,7 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
             {
                 var n = store.ClearSessions();
                 Sessions.Clear();
+                records.Clear();
                 UpdateLastSession();
                 RefreshReportGames();
                 HistoryNotice = $"{n} partidas apagadas.";
@@ -830,6 +831,13 @@ public sealed partial class GamesViewModel(GameTracker tracker, GameStore store,
         var left = costMeter!.Remaining(Now());
         return $"Medindo: rodada {costMeter.Round + 1} de {OverlayCostMeter.Rounds}, overlay {(costMeter.OverlayOn ? "ligado" : "desligado")}, " +
                $"faltam {Math.Max(0, (int)left.TotalSeconds)} s nesta rodada. Fique parado no mesmo lugar.";
+    }
+
+    /// <summary>Interrompe uma medição em andamento e devolve a chave do overlay (usado ao fechar o programa).</summary>
+    public void StopCostMeasurement()
+    {
+        if (IsMeasuringCost)
+            StopCost("Medição parada.");
     }
 
     private void StopCost(string text)

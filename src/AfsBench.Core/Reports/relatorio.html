@@ -462,7 +462,9 @@ const T_GARG = 'Gargalo é a peça que "segura" o jogo: ela chega no máximo ant
 const pc = DATA.pc;
 const gpuName = pc.gpu[0].Name.replace(/^NVIDIA\s+GeForce\s+|^AMD\s+Radeon\s+|^Intel\(R\)\s+/i,'');
 const cpuName = pc.cpu[0].Name.replace(/^Intel\(R\)\s+Xeon\(R\)\s+CPU\s+/,'Xeon ').replace(/^Intel\(R\)\s+Core\(TM\)\s+/,'').replace(/\s*@.*$/,'').replace(/\(R\)|\(TM\)/g,'').replace(/\s+\d+-Core Processor$/i,'').replace(/\s+(?:Quad|Hexa|Octa|Dual)-Core Processor$/i,'').trim();
-const vram = Math.round(pc.gpu[0].VramGb);
+// Peça sem leitura: a frase sai sem o dado (nada de "null" nem "0 GB").
+const vram = pc.gpu[0].VramGb ? Math.round(pc.gpu[0].VramGb) : null;
+const ramTotal = pc.ramGb > 0 ? `${pc.ramGb} GB` : '';
 
 const groups = {};
 DATA.partidas.forEach(p => {
@@ -561,7 +563,7 @@ function renderResumo(){
   $('p-resumo').innerHTML = `
     <p class="eyebrow">${esc(TITULO)}</p>
     <h1><span class="nw">${esc(gpuName)}</span> + <span class="nw">${esc(cpuName)}</span></h1>
-    <p class="lead">${pc.ramGb} GB de RAM. ${SO_JOGOS ? `FPS de ${games.length} ${plural(games.length,'jogo','jogos')} medidos neste PC, para comparar com outras configurações e outros PCs.` : `Resultado de ${games.length} jogos e ${st.length} testes de estresse, explicado em palavras simples.`}</p>
+    <p class="lead">${ramTotal?`${ramTotal} de RAM. `:''}${SO_JOGOS ? `FPS de ${games.length} ${plural(games.length,'jogo','jogos')} medidos neste PC, para comparar com outras configurações e outros PCs.` : `Resultado de ${games.length} jogos e ${st.length} testes de estresse, explicado em palavras simples.`}</p>
     <div class="summary">${sums.map(([tab,ic,lv,b,s,go])=>`<a class="card sum" href="#${tab}"><span class="sum-ico" style="background:var(--${lv==='accent'?'accent-soft':lv+'-bg'});color:var(--${lv==='accent'?'accent':lv})">${ic}</span><span><b>${b}</b><span class="s">${s}</span><span class="go">${go} →</span></span></a>`).join('')}</div>
     <div class="sec">
       <div class="sec-head"><div><h2>O placar</h2><p class="sec-sub">Do jogo mais leve ao mais pesado. Quanto maior o número, mais lisinha a imagem ${q(T_FPS)}. Toque num jogo para ver tudo sobre ele.</p></div></div>
@@ -656,7 +658,7 @@ function recsHTML(g){
   if (!rs.length) return `<p class="sub" style="margin:0">Nenhuma gravação de benchmark deste jogo.</p>`;
   const labelCount = {};
   rs.forEach(r=>{ const k=r.anotacao||''; labelCount[k]=(labelCount[k]||0)+1; });
-  const nome = r => r.anotacao ? (labelCount[r.anotacao]>1 ? `"${esc(r.anotacao)}" de ${esc(curto(r.inicio))}` : `"${esc(r.anotacao)}"`) : `a de ${curto(r.inicio)}`;
+  const nome = r => r.anotacao ? (labelCount[r.anotacao]>1 ? `"${esc(r.anotacao)}" de ${esc(curto(r.inicio))}` : `"${esc(r.anotacao)}"`) : `a de ${esc(curto(r.inicio))}`;
   const S = Math.max(120, ...rs.map(r=>r.fpsMedio)), p = v=>Math.min(100,v/S*100);
   let o = `<p class="sub">Trechos gravados de propósito para medir. A barra grossa é a média; a fininha escura, os piores momentos.</p><div class="cmp">`;
   o += rs.map(r=>{ const lv = smooth(r.fpsMedio)[0];
@@ -669,7 +671,7 @@ function recsHTML(g){
     const d = A.fpsMedio - Z.fpsMedio;
     let t;
     if (d < 3) t = `As gravações ficaram quase iguais: médias entre <b>${Z.fpsMedio}</b> e <b>${A.fpsMedio}</b> quadros por segundo.`;
-    else t = `A gravação ${esc(nome(A))} foi a melhor: <b>${d} quadros por segundo a mais</b> que a ${esc(nome(Z))} (${A.fpsMedio} contra ${Z.fpsMedio}). Nos piores momentos: ${A.low1} contra ${Z.low1}.`;
+    else t = `A gravação ${nome(A)} foi a melhor: <b>${d} quadros por segundo a mais</b> que a ${nome(Z)} (${A.fpsMedio} contra ${Z.fpsMedio}). Nos piores momentos: ${A.low1} contra ${Z.low1}.`;
     if (A.anotacao && A.anotacao===Z.anotacao && d>=3) t += ` As duas têm a mesma configuração anotada, então a diferença pode vir do trecho do jogo que foi gravado.`;
     else if (!A.anotacao || !Z.anotacao) t += ` Dica: dê um nome às gravações (por exemplo "Alto" ou "Médio") para saber qual configuração rendeu mais.`;
     o += `<div class="verdict-box">${t}</div>`;
@@ -832,14 +834,17 @@ function ocHTML(){
 }
 function renderPC(){
   const ram = pc.ram;
+  const {Cores: cores, Threads: threads} = pc.cpu[0];
+  const sticks = ram.filter(r=>r.Gb);
+  const ramSpeed = ram[0].ConfiguredSpeedMts ? `a ${ram[0].ConfiguredSpeedMts} MT/s` : '';
   const tb = d => d.Gb>=1000?fmt(d.Gb/1000,0)+' TB':Math.round(d.Gb)+' GB';
   const discos = pc.discos.map(d=>`<div class="disk"><div><b>${d.MediaType==='SSD'?'SSD':d.MediaType==='HDD'?'HD':'Disco'} de ${tb(d)}</b><div class="dm">${esc(d.Model)}</div></div><span class="pill v-neutral">${d.TemperatureC!=null?d.TemperatureC+' °C':''}</span>
     ${d.LifePercent!=null?`<div class="life">Vida útil ${q('O SSD se desgasta devagar conforme grava dados. Este número mostra quanto da vida dele ainda resta.')}<span class="track"><i style="width:${d.LifePercent}%"></i></span><b style="color:var(--ink)">${d.LifePercent}% restante</b></div>`:''}</div>`).join('');
   const ssd = pc.discos.find(d=>d.LifePercent!=null);
   const parts = [
-    [IC.gpu(26),'Placa de vídeo (GPU)',gpuName,`Desenha as imagens do jogo na tela. É a peça que mais conta para jogar. Tem ${vram} GB de memória própria ${q('VRAM: a memória da placa de vídeo. Guarda texturas e imagens do jogo.')}.`],
-    [IC.chip(26),'Processador (CPU)',cpuName,`O "cérebro" do PC: cuida da lógica do jogo, da física e dos personagens. Tem ${pc.cpu[0].Cores} núcleos ${q('Núcleos são como trabalhadores dentro do processador. Vários trabalham ao mesmo tempo.')}.`],
-    [IC.ram(26),'Memória (RAM)',`${pc.ramGb} GB de RAM`,`Espaço de trabalho rápido para o que está aberto agora. ${ram.length} ${plural(ram.length,'pente','pentes')} ${esc(ram[0].Type)} a ${ram[0].ConfiguredSpeedMts} MT/s ${q('MT/s é a velocidade da memória. Quanto maior, mais rápido ela entrega os dados.')}.<div class="sticks">${ram.map(r=>`<span>${r.Gb} GB</span>`).join('')}</div>`],
+    [IC.gpu(26),'Placa de vídeo (GPU)',gpuName,`Desenha as imagens do jogo na tela. É a peça que mais conta para jogar. ${vram?`Tem ${vram} GB de memória própria ${q('VRAM: a memória da placa de vídeo. Guarda texturas e imagens do jogo.')}.`:''}`],
+    [IC.chip(26),'Processador (CPU)',cpuName,`O "cérebro" do PC: cuida da lógica do jogo, da física e dos personagens. ${cores?`Tem ${cores} núcleos ${q('Núcleos são como trabalhadores dentro do processador. Vários trabalham ao mesmo tempo.')}.`:''}`],
+    [IC.ram(26),'Memória (RAM)',ramTotal?`${ramTotal} de RAM`:'Não lido',`Espaço de trabalho rápido para o que está aberto agora.${sticks.length?` ${[sticks.length, plural(sticks.length,'pente','pentes'), esc(ram[0].Type), ramSpeed].filter(Boolean).join(' ')}${ramSpeed?` ${q('MT/s é a velocidade da memória. Quanto maior, mais rápido ela entrega os dados.')}`:''}.`:''}<div class="sticks">${sticks.map(r=>`<span>${r.Gb} GB</span>`).join('')}</div>`],
   ];
   $('p-pc').innerHTML = `
     <div class="sec-head" style="margin-bottom:22px"><div><h1 style="font-size:clamp(30px,4vw,44px)">Meu PC</h1><p class="sec-sub">O que tem dentro, explicado sem complicação.</p></div></div>
@@ -852,10 +857,10 @@ function renderPC(){
       <div class="card part wide"><div class="part-ico">${IC.win(26)}</div><div class="part-k">Sistema</div><div class="part-v">${esc(pc.windows.replace(/^Microsoft\s+/,''))}</div><p class="part-d">O programa principal que faz o PC funcionar e roda os jogos.</p></div>
     </div>
     <details class="card more"><summary>Ver ficha completa do PC</summary><div class="more-body"><dl class="spec">${[
-      ['Placa de vídeo', `${esc(pc.gpu[0].Name)}, ${vram} GB de VRAM<br><span class="rmeta">Driver ${esc(pc.gpu[0].DriverVersion)}</span>`],
-      ['Processador', `${esc(pc.cpu[0].Name.replace(/\(R\)|\(TM\)/g,''))}<br><span class="rmeta">${pc.cpu[0].Cores} núcleos, ${pc.cpu[0].Threads} threads</span>`],
-      ['Memória', `${pc.ramGb} GB ${esc(ram[0].Type)} a ${ram[0].ConfiguredSpeedMts} MT/s<br><span class="rmeta">${ram.map(r=>esc(r.Part)+' ('+r.Gb+' GB)').join(', ')}</span>`],
-      ['Placa-mãe', `${esc(pc.placaMae.Manufacturer)} ${esc(pc.placaMae.Model)}<br><span class="rmeta">BIOS ${esc(pc.placaMae.BiosVersion)}</span>`],
+      ['Placa de vídeo', `${esc(pc.gpu[0].Name)}${vram?`, ${vram} GB de VRAM`:''}${pc.gpu[0].DriverVersion?`<br><span class="rmeta">Driver ${esc(pc.gpu[0].DriverVersion)}</span>`:''}`],
+      ['Processador', `${esc(pc.cpu[0].Name.replace(/\(R\)|\(TM\)/g,''))}<br><span class="rmeta">${[cores?`${cores} núcleos`:'', threads?`${threads} threads`:''].filter(Boolean).join(', ')}</span>`],
+      ['Memória', `${[ramTotal, esc(ram[0].Type), ramSpeed].filter(Boolean).join(' ') || 'Não lida'}<br><span class="rmeta">${sticks.map(r=>[esc(r.Part), `(${r.Gb} GB)`].filter(Boolean).join(' ')).join(', ')}</span>`],
+      ['Placa-mãe', `${esc(pc.placaMae.Manufacturer)} ${esc(pc.placaMae.Model)}${pc.placaMae.BiosVersion?`<br><span class="rmeta">BIOS ${esc(pc.placaMae.BiosVersion)}</span>`:''}`],
       ['Discos', pc.discos.map(d=>`${esc(d.MediaType||'Disco')} ${esc(d.Model)}, ${tb(d)}${d.LifePercent!=null?`, ${d.LifePercent}% de vida`:''}`).join('<br>')],
       ['Monitor', pc.monitores.map(m=>`${esc(m.Manufacturer)} ${esc(m.Model)}, ${m.Width}x${m.Height}, ${m.CurrentRefreshHz} Hz (aceita até ${m.MaxRefreshHz} Hz)`).join('<br>')],
       ['Sistema', esc(pc.windows)]

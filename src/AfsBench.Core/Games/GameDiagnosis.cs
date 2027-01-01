@@ -45,7 +45,8 @@ public static partial class GameDiagnoser
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    [GeneratedRegex(@"(?<who>CPU|GPU)[^0-9]*(?<pct>\d+)\s*%", RegexOptions.IgnoreCase)]
+    // Só as linhas "Limitado pela ..." do BottleneckAnalyzer: "CPU perto do limite de temperatura" não é gargalo de uso.
+    [GeneratedRegex(@"^Limitado pela (?<who>CPU|GPU) em (?<pct>\d+)\s*%", RegexOptions.IgnoreCase)]
     private static partial Regex BottleneckPct();
 
     /// <param name="others">As outras partidas do mesmo jogo (para comparar), sem a própria.</param>

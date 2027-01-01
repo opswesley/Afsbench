@@ -55,6 +55,44 @@ public sealed class DnsSwitcherTests : IDisposable
     }
 
     [Fact]
+    public void RestoreOriginal_AlsoRemembersAConnectionThatAppearedAfterTheFirstChange()
+    {
+        var s = Switcher();
+        s.Apply("1.1.1.1", null);
+        // O cabo foi ligado depois: a segunda troca também muda essa conexão.
+        current = [new("{A}", 12, "Ethernet", "Cabo", false, ["1.1.1.1"]), new("{B}", 7, "Wi-Fi", "Wi-Fi", false, ["9.9.9.9"])];
+        s.Apply("8.8.8.8", null);
+        commands.Clear();
+        Assert.Null(s.RestoreOriginal());
+        Assert.Contains("netsh.exe interface ipv4 set dnsservers name=12 source=dhcp", commands);
+        Assert.Contains("netsh.exe interface ipv4 set dnsservers name=7 source=static address=9.9.9.9 register=primary validate=no", commands);
+    }
+
+    [Fact]
+    public void RestoreOriginal_UsesTheCurrentNumberOfTheConnection()
+    {
+        var s = Switcher();
+        s.Apply("1.1.1.1", null);
+        current = [new("{A}", 30, "Ethernet", "Cabo", false, ["1.1.1.1"])];
+        commands.Clear();
+        Assert.Null(s.RestoreOriginal());
+        Assert.Equal("netsh.exe interface ipv4 set dnsservers name=30 source=dhcp", commands[0]);
+    }
+
+    [Fact]
+    public void RestoreOriginal_MissingConnection_WritesNothingAndKeepsTheNote()
+    {
+        var s = Switcher();
+        s.Apply("1.1.1.1", null);
+        // Outra conexão ficou com o número 12.
+        current = [new("{Z}", 12, "USB", "Cabo", true, [])];
+        commands.Clear();
+        Assert.Contains("não encontrada", s.RestoreOriginal());
+        Assert.DoesNotContain(commands, c => c.StartsWith("netsh"));
+        Assert.True(s.HasBackup);
+    }
+
+    [Fact]
     public void Automatic_IsTheResetButton()
     {
         var s = Switcher();
@@ -62,6 +100,23 @@ public sealed class DnsSwitcherTests : IDisposable
         commands.Clear();
         Assert.Null(s.Automatic());
         Assert.Equal("netsh.exe interface ipv4 set dnsservers name=12 source=dhcp", commands[0]);
+        Assert.False(s.HasBackup);
+    }
+
+    [Fact]
+    public void Automatic_KeepsTheNoteOfADisconnectedConnection()
+    {
+        current = [new("{A}", 12, "Ethernet", "Cabo", true, []), new("{B}", 7, "Wi-Fi", "Wi-Fi", false, ["9.9.9.9"])];
+        var s = new DnsSwitcher(paths, (exe, args) => { commands.Add($"{exe} {args}"); return (0, ""); }, () => current,
+            id => id == "{B}" ? (7, 0) : null);
+        s.Apply("1.1.1.1", null);
+        // O Wi-Fi foi desligado antes do "Automático": ele não foi mexido agora.
+        current = [current[0]];
+        Assert.Null(s.Automatic());
+        Assert.True(s.HasBackup);
+        commands.Clear();
+        Assert.Null(s.RestoreOriginal());
+        Assert.Equal("netsh.exe interface ipv4 set dnsservers name=7 source=static address=9.9.9.9 register=primary validate=no", commands[0]);
         Assert.False(s.HasBackup);
     }
 

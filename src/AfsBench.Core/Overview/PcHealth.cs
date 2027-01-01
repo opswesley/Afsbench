@@ -33,12 +33,7 @@ public static class PcHealth
                 "Sem leitura da temperatura da placa de vídeo."),
         };
 
-        var last = tests.MaxBy(t => t.StartedAt);
-        items.Add(last is null
-            ? new(HealthLevel.SemDado, "Erros de hardware", "Nenhum teste de estresse ainda. Rode um na aba Testes ao vivo para saber se o PC aguenta firme.")
-            : last.CpuErrors + last.MemoryErrors + last.HardwareErrors is var errors && errors > 0
-                ? new(HealthLevel.Problema, "Erros de hardware", $"O último teste de estresse ({Date(last.StartedAt)}) teve {errors} erro(s). Veja a aba Testes ao vivo.")
-                : new(HealthLevel.Ok, "Erros de hardware", $"Nenhum erro no último teste de estresse ({Date(last.StartedAt)})."));
+        items.Add(HardwareErrors(tests));
 
         if (inv is not null)
         {
@@ -62,6 +57,30 @@ public static class PcHealth
                     $"Os pentes aceitam {slow.SpeedMts} MT/s, mas estão rodando a {slow.ConfiguredSpeedMts}. Pode ser o XMP/EXPO desligado na BIOS, ou o limite do processador e da placa-mãe (alguns só vão até essa velocidade)."));
         }
         return items;
+    }
+
+    // Parado pela pessoa antes disto não prova nada.
+    private static readonly TimeSpan MinStoppedTest = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Vale o teste mais recente que diz alguma coisa: erro, fim normal (ou parado depois de um tempo de carga) ou parada
+    /// por calor. Recusado, com falha ou parado logo no começo não conta: o verde seria mentira.
+    /// </summary>
+    private static HealthItem HardwareErrors(IReadOnlyList<TestRecord> tests)
+    {
+        const string title = "Erros de hardware";
+        foreach (var t in tests.OrderByDescending(t => t.StartedAt))
+        {
+            if (t.CpuErrors + t.MemoryErrors + t.HardwareErrors is var errors && errors > 0)
+                return new(HealthLevel.Problema, title, $"O último teste de estresse ({Date(t.StartedAt)}) teve {errors} erro(s). Veja a aba Testes ao vivo.");
+            var stopped = t.Outcome == nameof(TestOutcome.Interrompido) || t.Reason == SafetyGuard.GpuWindowClosedMessage;
+            if (t.Outcome == nameof(TestOutcome.Concluido) || (stopped && t.EndedAt - t.StartedAt >= MinStoppedTest))
+                return new(HealthLevel.Ok, title, $"Nenhum erro no último teste de estresse ({Date(t.StartedAt)}).");
+            // "chegou a": o texto da parada por calor do SafetyGuard (a recusa por peça quente é outra frase).
+            if (t.Outcome == nameof(TestOutcome.Abortado) && t.Reason?.Contains(" chegou a ", StringComparison.Ordinal) == true)
+                return new(HealthLevel.Atencao, title, $"O último teste de estresse ({Date(t.StartedAt)}) parou por calor: {t.Reason}");
+        }
+        return new(HealthLevel.SemDado, title, "Nenhum teste de estresse completo ainda. Rode um na aba Testes ao vivo para saber se o PC aguenta firme.");
     }
 
     private static HealthItem Temperature(string title, double? temp, double limit, string missing)

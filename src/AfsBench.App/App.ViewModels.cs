@@ -116,6 +116,7 @@ public partial class App
             new AfsBench.Windows.RamMode.RamProcesses(), new AfsBench.Windows.RamMode.ExplorerShell(),
             new AfsBench.Windows.RamMode.WindowsServices(), ramMemory, () => settingsStore.Load().RamMode, CurrentRamGame, TimeProvider.System);
         string? ramStart = null;
+        ramMode.RetryAutoRestart();
         if (ramMode.IsOn)
         {
             LogRamMode("Modo RAM desfeito na abertura (ficou ligado da última vez)", ramMode.TurnOff());
@@ -686,7 +687,9 @@ public partial class App
                 DownloadFile = DownloadUpdateFile,
                 ApplyUpdate = ApplyUpdateScript,
                 AppFolder = AppContext.BaseDirectory,
-                WorkFolder = Path.GetTempPath(),
+                // Pasta só do administrador: o script e os arquivos baixados rodam com permissão alta.
+                WorkFolder = AfsBench.Windows.Security.ProtectedFolder.CreateRun,
+                Gate = updateGate,
                 CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 5),
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,

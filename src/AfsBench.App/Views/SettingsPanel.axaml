@@ -506,7 +506,7 @@
                             VerticalAlignment="Center" />
             </Grid>
             <TextBlock Classes="small" TextWrapping="Wrap"
-                       Text="Fora a conferência ao abrir (chave acima), o AfsBench só consulta o GitHub quando você clica. Para atualizar na hora, use &quot;Baixar e atualizar&quot;: o programa fecha, troca a própria pasta (guardando uma cópia, que volta se algo falhar) e abre de novo. Seus dados ficam em Documentos e não são tocados." />
+                       Text="Fora a conferência ao abrir (chave acima), o AfsBench só consulta o GitHub quando você clica. Para atualizar na hora, use &quot;Baixar e atualizar&quot;: o programa fecha, troca a própria pasta (guardando uma cópia, que volta se algo falhar) e abre de novo. Seus dados ficam fora da pasta do programa (na sua pasta de usuário do Windows) e não são tocados; os relatórios ficam em Documentos." />
           </StackPanel>
 
           <TextBlock Classes="h4" Text="Pendrive e HD externo" />

@@ -20,6 +20,13 @@ public class GpuChildTests
         Assert.Null(GpuChild.Parse("{quebrado"));
     }
 
+    [Fact]
+    public void ClosingTheTestWindow_IsAStop_NotAFailure()
+    {
+        Assert.Throws<OperationCanceledException>(() => GpuChild.ThrowIfFailed(new(null, null, null, GpuChild.Cancelled)));
+        Assert.Throws<InvalidOperationException>(() => GpuChild.ThrowIfFailed(new(null, null, null, "driver caiu")));
+    }
+
     // O processo do teste morre sem responder (driver derrubou, por exemplo): vira uma explicação, não um travamento.
     [Fact]
     public void Engine_ChildDiesWithoutAnswer_ExplainsIt()

@@ -255,6 +255,25 @@ public class TestRunnerTests
         Assert.Equal("O Windows registrou 1 erro de hardware durante o teste.", result.Reason);
     }
 
+    // Erro registrado só nos últimos segundos de carga: a consulta feita ao desligar pega, com ou sem resfriamento.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(0)]
+    public async Task HardwareErrorAtTheEndOfTheLoad_IsNotLost(int cooldownSeconds)
+    {
+        var runner = new TestRunner(cpuRam, gpu, new ErrorsAfterLoad(cpuRam), time);
+        var profile = Profile() with { Cooldown = TimeSpan.FromSeconds(cooldownSeconds) };
+        var result = await Drive(runner, Start(runner, profile));
+        Assert.Equal(TestOutcome.Abortado, result.Outcome);
+        Assert.Equal("O Windows registrou 1 erro de hardware durante o teste.", result.Reason);
+        Assert.Equal(1, result.HardwareErrors);
+    }
+
+    private sealed class ErrorsAfterLoad(FakeCpuRam load) : IHardwareErrorSource
+    {
+        public int CountSince(DateTimeOffset since) => load.Running ? 0 : 1;
+    }
+
     // O registro de eventos do Windows chegou a levar ~5 s dentro do programa: as leituras não podem esperar por ele.
     [Fact]
     public async Task SlowHardwareErrorLog_DoesNotHoldReadings()
@@ -262,7 +281,8 @@ public class TestRunnerTests
         using var release = new ManualResetEventSlim();
         var runner = new TestRunner(cpuRam, gpu, new BlockingErrors(release), time);
         var run = Start(runner, Profile());
-        for (var i = 0; i < 12; i++)
+        // 7 leituras: preparação, carga e resfriamento. Só na última (carga já desligada) o teste espera a resposta.
+        for (var i = 0; i < 7; i++)
         {
             runner.Feed(Snap());
             await WaitIdle(runner, run);

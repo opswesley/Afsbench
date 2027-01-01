@@ -189,29 +189,26 @@ public partial class App
     }
 
     /// <summary>
-    /// Fecha o AfsBench (com a limpeza de sempre) e abre de novo alguns segundos depois. Usado depois de instalar o driver
-    /// dos sensores. Quem abre é um cmd escondido, que espera o programa fechar; se algo falhar, nada é fechado.
+    /// Fecha o AfsBench (com a limpeza de sempre) e abre de novo. Usado depois de instalar o driver dos sensores.
+    /// Quem abre é um cmd escondido, que espera o programa fechar de verdade; se algo falhar, nada é fechado.
     /// </summary>
     private void RestartThisApp()
     {
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe) || !File.Exists(exe))
             return;
+        string script;
         try
         {
-            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & start \"\" \"{exe}\"")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            System.Diagnostics.Process.Start(psi)?.Dispose();
+            script = Path.Combine(AfsBench.Windows.Security.ProtectedFolder.CreateRun(), "reiniciar.cmd");
+            File.WriteAllText(script, AfsBench.Core.Updates.UpdateInstaller.BuildRestartScript(Environment.ProcessId, exe), new System.Text.UTF8Encoding(false));
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
+            log.LogWarning(ex, "Não consegui preparar o reinício do AfsBench");
             return;
         }
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
-            window.Close();
+        ApplyUpdateScript(script);
     }
 
     /// <summary>Baixa um arquivo da release (só do repositório do AfsBench), gravando aos poucos e avisando o progresso.</summary>
@@ -226,37 +223,31 @@ public partial class App
         var total = r.Content.Headers.ContentLength ?? 0;
         await using var src = await r.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         await using var dst = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
-        var buf = new byte[81920];
-        long done = 0;
-        int n;
-        while ((n = await src.ReadAsync(buf, ct).ConfigureAwait(false)) > 0)
-        {
-            await dst.WriteAsync(buf.AsMemory(0, n), ct).ConfigureAwait(false);
-            done += n;
-            if (total > 0) progress?.Report((double)done / total);
-        }
-        if (total > 0 && done != total)
-            throw new IOException("download incompleto");
+        await AfsBench.Core.Updates.UpdateInstaller.CopyDownloadAsync(src, dst, total, progress, TimeSpan.FromSeconds(60), ct).ConfigureAwait(false);
     }
 
-    /// <summary>Roda o script de troca (escondido) e fecha o programa; o script espera o fechamento, troca a pasta e reabre.</summary>
-    private void ApplyUpdateScript(string script)
+    /// <summary>Roda o script (escondido) e fecha o programa; o script espera o fechamento. False se o cmd não abriu.</summary>
+    private bool ApplyUpdateScript(string script)
     {
         try
         {
-            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", AfsBench.Core.Updates.UpdateInstaller.LaunchArguments(script))
+            var psi = new System.Diagnostics.ProcessStartInfo(AfsBench.Core.Updates.UpdateInstaller.CmdPath,
+                AfsBench.Core.Updates.UpdateInstaller.LaunchArguments(script))
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
+                WorkingDirectory = Environment.SystemDirectory,
             };
             System.Diagnostics.Process.Start(psi)?.Dispose();
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            return;
+            log.LogWarning(ex, "Não consegui iniciar o script de reinício ou atualização");
+            return false;
         }
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: { } window })
             window.Close();
+        return true;
     }
 
     private void OpenUpdateUrl(string url)

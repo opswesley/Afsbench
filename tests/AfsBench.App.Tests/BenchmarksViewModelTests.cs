@@ -535,6 +535,21 @@ public sealed class BenchmarksViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Anotacao_ContinuaAoTrocarDeTesteEVoltar()
+    {
+        BenchSamples.Seed(store);
+        var vm = Vm();
+        var teste = vm.Selected.Test;
+        var parte = vm.Parts[0];
+        vm.History[0].Note = "driver novo";
+        vm.SelectPartCommand.Execute(vm.Parts[1]);
+        vm.SelectCommand.Execute(vm.Rows.Single(r => r.Test == BenchmarkCatalog.RamLatency));
+        vm.SelectPartCommand.Execute(parte);
+        vm.SelectCommand.Execute(vm.Rows.Single(r => r.Test == teste));
+        Assert.Equal("driver novo", vm.History[0].Note);
+    }
+
+    [Fact]
     public void Historico_GraficoDoTesteEscolhido_ComLatenciaInvertida()
     {
         BenchSamples.Seed(store);

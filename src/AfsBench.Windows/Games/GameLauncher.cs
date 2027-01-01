@@ -5,8 +5,10 @@
 // powrprof (sem criar plano novo) e fica marcado num arquivo para voltar mesmo se o AfsBench fechar no meio; os auxiliares
 // só recebem o pedido de fechar (sem matar o processo: o OBS pode estar gravando).
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using AfsBench.Core.Games;
+using AfsBench.Core.Storage;
 using AfsBench.Windows.Optimization;
 using Microsoft.Win32;
 
@@ -14,6 +16,12 @@ namespace AfsBench.Windows.Games;
 
 /// <summary>Resultado do JOGAR: o motivo de não ter aberto (null = abriu) e avisos (ex.: a loja não aceita argumentos).</summary>
 public sealed record LaunchOutcome(string? Error, IReadOnlyList<string> Notes);
+
+/// <summary>O que o AfsBench pôs no Windows para um .exe (só isto pode ser tirado depois).</summary>
+public sealed record ExeChange(bool Gpu = false, string? GpuBefore = null, bool Fso = false);
+
+[JsonSerializable(typeof(Dictionary<string, ExeChange>))]
+internal sealed partial class ExeChangeJsonContext : JsonSerializerContext;
 
 public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot = null)
 {
@@ -78,33 +86,83 @@ public sealed partial class GameLauncher(string dataRoot, RegistryKey? userRoot 
 
     /// <summary>
     /// Placa dedicada e otimização de tela cheia ficam no registro do usuário só para o .exe do jogo. Desmarcar tira só o
-    /// que o AfsBench pôs (a preferência de outra placa ou outras opções de compatibilidade ficam como estavam).
+    /// que o próprio AfsBench pôs, anotado em ajustes-exe.json: o que você escolheu no Windows (ou o que não tem anotação)
+    /// fica como estava.
     /// </summary>
     public void ApplyExeSettings(string exe, LaunchProfile p)
     {
-        try
+        const string high = "GpuPreference=2";
+        const string noFso = "DISABLEDXMAXIMIZEDWINDOWEDMODE";
+        lock (ChangesGate)
         {
-            using (var k = User.CreateSubKey(GpuPrefKey))
+            try
             {
-                if (p.GpuHigh)
-                    k.SetValue(exe, "GpuPreference=2;", RegistryValueKind.String);
-                else if (k.GetValue(exe) is string v && v.StartsWith("GpuPreference=2", StringComparison.Ordinal))
-                    k.DeleteValue(exe, false);
-            }
-            using (var k = User.CreateSubKey(CompatKey))
-            {
-                var now = k.GetValue(exe) as string;
-                if (LaunchArgs.CompatFlags(now, p.DisableFso) is { } flags)
+                var file = Path.Combine(dataRoot, "ajustes-exe.json");
+                var all = new Dictionary<string, ExeChange>(
+                    JsonFileStore.TryLoad(file, ExeChangeJsonContext.Default.DictionaryStringExeChange) ?? [], StringComparer.OrdinalIgnoreCase);
+                var mine = all.GetValueOrDefault(exe) ?? new ExeChange();
+                void Note(ExeChange next)
                 {
-                    if (flags != now)
-                        k.SetValue(exe, flags, RegistryValueKind.String);
+                    if (next == mine)
+                        return;
+                    mine = next;
+                    if (next == new ExeChange())
+                        all.Remove(exe);
+                    else
+                        all[exe] = next;
+                    JsonFileStore.Save(file, all, ExeChangeJsonContext.Default.DictionaryStringExeChange);
                 }
-                else if (now is not null)
-                    k.DeleteValue(exe, false);
+
+                using (var k = User.CreateSubKey(GpuPrefKey))
+                {
+                    var now = k.GetValue(exe) as string;
+                    if (p.GpuHigh)
+                    {
+                        if (now is null || !now.Split(';').Contains(high))
+                        {
+                            Note(mine with { Gpu = true, GpuBefore = now });
+                            k.SetValue(exe, high + ";", RegistryValueKind.String);
+                        }
+                    }
+                    else if (mine.Gpu)
+                    {
+                        // Mudado no Windows depois do AfsBench: a escolha nova fica.
+                        if (now == high + ";")
+                        {
+                            if (mine.GpuBefore is { } before)
+                                k.SetValue(exe, before, RegistryValueKind.String);
+                            else
+                                k.DeleteValue(exe, false);
+                        }
+                        Note(mine with { Gpu = false, GpuBefore = null });
+                    }
+                }
+                using (var k = User.CreateSubKey(CompatKey))
+                {
+                    var now = k.GetValue(exe) as string;
+                    if (p.DisableFso)
+                    {
+                        if (now is null || !now.Split(' ').Contains(noFso))
+                        {
+                            Note(mine with { Fso = true });
+                            k.SetValue(exe, LaunchArgs.CompatFlags(now, true)!, RegistryValueKind.String);
+                        }
+                    }
+                    else if (mine.Fso)
+                    {
+                        if (LaunchArgs.CompatFlags(now, false) is { } flags)
+                            k.SetValue(exe, flags, RegistryValueKind.String);
+                        else
+                            k.DeleteValue(exe, false);
+                        Note(mine with { Fso = false });
+                    }
+                }
             }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException) { }
     }
+
+    private static readonly object ChangesGate = new();
 
     /// <summary>O .exe do jogo: o arquivo adicionado à mão ou o principal da pasta.</summary>
     public static string? MainExe(LibraryGame game) =>

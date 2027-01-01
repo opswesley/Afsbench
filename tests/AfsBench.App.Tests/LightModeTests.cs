@@ -139,14 +139,14 @@ public sealed class LightModeTests
         var jogos = Enumerable.Range(0, 100).Select(i => new LibraryGame($@"C:\J\{i}", $"Jogo {i}", "Steam", $"steam://rungameid/{i}")).ToList();
         var vm = new LibraryViewModel(() => jogos, () => [], _ => null)
         {
-            LoadArt = _ => { abertas++; return new GameArtImage(new GamesViewModelTests.FakeImage(), true); },
+            LoadArt = _ => { Interlocked.Increment(ref abertas); return new GameArtImage(new GamesViewModelTests.FakeImage(), true); },
         };
         await vm.RefreshAsync();
         Assert.Equal(0, abertas); // nada é aberto até um cartão aparecer
         var linhas = vm.Games.ToList();
         foreach (var r in linhas.Take(10))
             vm.CardShown(r);
-        for (var i = 0; i < 400 && abertas < 10; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(5); }
+        for (var i = 0; i < 2000 && (abertas < 10 || linhas.Take(10).Any(r => r.Art is null)); i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(5); }
         Assert.Equal(10, abertas);
         Assert.Equal(10, vm.ShownCount);
         foreach (var r in linhas.Take(10))

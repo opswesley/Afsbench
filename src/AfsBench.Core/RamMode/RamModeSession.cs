@@ -119,6 +119,13 @@ public sealed class RamModeJournalStore(AppPaths paths)
     public RamModeJournal? Load() => JsonFileStore.TryLoad(File, RamModeJsonContext.Default.RamModeJournal);
     public void Save(RamModeJournal journal) => JsonFileStore.Save(File, journal, RamModeJsonContext.Default.RamModeJournal);
     public void Delete() => System.IO.File.Delete(File);
+
+    // A regra que reabre o Explorer quando não deu para devolver: fica num arquivo à parte, que não conta como "modo ligado".
+    private string OwedFile => Path.Combine(paths.Root, "modo-ram-explorer.json");
+    public RamModeJournal? LoadOwed() => JsonFileStore.TryLoad(OwedFile, RamModeJsonContext.Default.RamModeJournal);
+    public void SaveOwed(int? autoRestartShell) => JsonFileStore.Save(OwedFile,
+        new RamModeJournal { AutoRestartHeld = true, AutoRestartShell = autoRestartShell }, RamModeJsonContext.Default.RamModeJournal);
+    public void DeleteOwed() => System.IO.File.Delete(OwedFile);
 }
 
 /// <summary>Resultado de ligar, desligar ou recarregar: o que deu certo e os avisos, em frases para a tela.</summary>
@@ -276,20 +283,27 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
                 // Enquanto o modo está ligado o Windows não pode reabrir o Explorer sozinho (no PC do Lucas, em 02/12,
                 // ele voltava na hora). O valor de antes é anotado em disco ANTES de mudar: se faltar energia no meio,
                 // a próxima abertura do AfsBench sabe o que devolver.
-                journal.AutoRestartShell = shell.ReadAutoRestart();
+                // Se ficou faltando devolver de uma vez anterior, o valor de antes é o anotado, não o que está lá agora.
+                var owed = store.LoadOwed();
+                journal.AutoRestartShell = owed is null ? shell.ReadAutoRestart() : owed.AutoRestartShell;
                 journal.AutoRestartHeld = true;
                 journal.ClosedExplorer = true;
                 store.Save(journal);
+                if (owed is not null)
+                    store.DeleteOwed(); // agora está no diário do modo
                 shell.HoldAutoRestart();
                 if (shell.ExitExplorer(ExplorerWait, closeAll: true))
                     done.Add("Explorer fechado (barra de tarefas e área de trabalho)");
                 else
                 {
-                    journal.ClosedExplorer = false;
+                    // A barra pode ter saído mesmo com alguma janela sobrando: aí desligar o modo tem de reabrir o Explorer.
+                    journal.ClosedExplorer = !shell.IsExplorerRunning();
                     shell.RestoreAutoRestart(journal.AutoRestartShell);
                     journal.AutoRestartHeld = false;
                     store.Save(journal);
-                    warnings.Add("O Explorer não fechou; ficou como estava.");
+                    warnings.Add(journal.ClosedExplorer
+                        ? "O Explorer fechou só em parte (a barra saiu, mas sobrou janela). Desligar o Modo RAM abre a barra de novo."
+                        : "O Explorer não fechou; ficou como estava.");
                 }
             }
         }
@@ -371,6 +385,7 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         {
             if (store.Exists)
                 store.Delete();
+            RetryOwed();
             return new RamModeReport([], []);
         }
         var done = new List<string>();
@@ -389,14 +404,19 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         {
             warnings.Add($"Explorer: não deu para abrir ({ex.Message}). Use o botão Recarregar o Explorer.");
         }
+        var owes = false;
         try
         {
             if (journal.AutoRestartHeld)
+            {
                 shell.RestoreAutoRestart(journal.AutoRestartShell);
+                store.DeleteOwed();
+            }
         }
         catch (Exception ex)
         {
-            warnings.Add($"Não deu para devolver a regra que reabre o Explorer ({ex.Message}).");
+            owes = true;
+            warnings.Add($"Não deu para devolver a regra que reabre o Explorer ({ex.Message}). O AfsBench tenta de novo depois.");
         }
 
         var started = 0;
@@ -432,6 +452,11 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
         Report("Terminando...");
         try
         {
+            // Anota o que ficou faltando antes de apagar o diário; se não der para anotar, o diário fica.
+            if (owes)
+                store.SaveOwed(journal.AutoRestartShell);
+            else
+                RetryOwed();
             store.Delete();
         }
         catch (Exception ex)
@@ -439,6 +464,30 @@ public sealed class RamModeSession(RamModeJournalStore store, IRamProcesses proc
             warnings.Add($"Não deu para apagar o registro do Modo RAM ({ex.Message}).");
         }
         return new RamModeReport(done, warnings, notBack);
+    }
+
+    /// <summary>
+    /// Tenta de novo devolver a regra que reabre o Explorer, quando uma vez anterior falhou. Com o modo ligado não mexe.
+    /// </summary>
+    public void RetryAutoRestart()
+    {
+        lock (gate)
+        {
+            if (!IsOn)
+                RetryOwed();
+        }
+    }
+
+    private void RetryOwed()
+    {
+        try
+        {
+            if (store.LoadOwed() is not { } owed)
+                return;
+            shell.RestoreAutoRestart(owed.AutoRestartShell);
+            store.DeleteOwed();
+        }
+        catch (Exception) { /* continua anotado para a próxima */ }
     }
 
     private RamModeSettings SafeSettings()

@@ -15,8 +15,17 @@ if ($LASTEXITCODE -ne 0) {
     if (Test-Path $novo) { Remove-Item $novo -Recurse -Force }
     throw "dotnet publish falhou ($LASTEXITCODE); a versão anterior em $out ficou como estava"
 }
-if (Test-Path $out) { Remove-Item $out -Recurse -Force }
+# Renomeia a antiga antes de apagar: com o AfsBench aberto, o renomear falha inteiro e ela não fica pela metade.
+$antigo = "$out.antigo"
+if (Test-Path $out) {
+    if (Test-Path $antigo) { Remove-Item $antigo -Recurse -Force }
+    Rename-Item $out (Split-Path $antigo -Leaf)
+}
 Move-Item $novo $out
+if (Test-Path $antigo) {
+    try { Remove-Item $antigo -Recurse -Force }
+    catch { Write-Warning "Não deu para apagar a versão anterior em $antigo; pode apagar depois." }
+}
 
 # O instalador do PawnIO (GPL, sem licença de redistribuição) NÃO vai no pacote: o AfsBench oferece instalar
 # pelo winget ou pelo site oficial (PawnIoInstaller). Veja TERCEIROS.md.

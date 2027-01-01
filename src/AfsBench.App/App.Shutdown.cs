@@ -35,14 +35,14 @@ public partial class App
     private string? gpuProfileFile;
     private GameLauncher launcher = null!;
 
-    /// <summary>Se há perfil da placa aplicado, volta ao padrão de fábrica e apaga a marca.</summary>
+    /// <summary>Se há perfil da placa aplicado, volta ao padrão de fábrica e, se voltou mesmo, apaga a marca.</summary>
     private void ResetGpuProfileIfMarked()
     {
         if (gpuProfileFile is null || !File.Exists(gpuProfileFile) || nvml is not { } reader)
             return;
-        var tuner = new NvmlTuner(reader);
-        if (tuner.Limits() is { } l)
-            tuner.Apply(GpuProfiles.Plan(GpuProfileKind.Padrao, l));
+        // Não voltou ao padrão: a marca fica, e a próxima abertura tenta de novo.
+        if (!GpuProfiles.TryRestoreDefault(new NvmlTuner(reader)))
+            return;
         try { File.Delete(gpuProfileFile); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
@@ -65,6 +65,9 @@ public partial class App
             .Step("parar o teste", () => tests?.StopNow())
             // A Estabilidade pode estar rodando há uma hora: para e grava o tempo antes de fechar (espera até 5 s).
             .Step("parar o benchmark", () => benchmarks?.StopAndSave(TimeSpan.FromSeconds(5)))
+            // Medição do custo do overlay em andamento: a chave do overlay volta a como estava.
+            .Step("parar a medição do overlay", () => games?.StopCostMeasurement())
+            .Step("parar a verificação de leitura velha", () => staleTimer?.Dispose())
             // Modo jogo é temporário: fechar o AfsBench volta o Windows ao normal. Se não der, volta na próxima abertura.
             .Step("desfazer o modo jogo", () =>
             {

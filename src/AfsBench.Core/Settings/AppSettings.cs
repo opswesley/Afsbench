@@ -107,6 +107,31 @@ public sealed record AppSettings
     /// <summary>Última versão que a atualização automática tentou instalar (evita tentar de novo em laço se a troca voltou atrás).</summary>
     public string? LastAutoUpdateTry { get; init; }
 
+    /// <summary>Versão cujo download ou preparo falhou, e quantas vezes seguidas.</summary>
+    public string? FailedUpdateVersion { get; init; }
+    public int FailedUpdateCount { get; init; }
+
+    public DateTimeOffset? FailedUpdateAt { get; init; }
+
+    /// <summary>
+    /// Depois de tantas falhas a atualização automática dá um tempo nessa versão (o botão continua valendo). Não é para
+    /// sempre: três aberturas sem internet não podem deixar o PC sem atualização.
+    /// </summary>
+    public const int MaxUpdateFailures = 3;
+
+    public static readonly TimeSpan UpdateRetryPause = TimeSpan.FromDays(3);
+
+    public bool AutoUpdateGivenUp(string version, DateTimeOffset now) =>
+        FailedUpdateVersion == version && FailedUpdateCount >= MaxUpdateFailures
+        && FailedUpdateAt is { } at && now - at < UpdateRetryPause;
+
+    public AppSettings WithUpdateFailure(string version, DateTimeOffset now) => this with
+    {
+        FailedUpdateVersion = version,
+        FailedUpdateCount = FailedUpdateVersion == version ? FailedUpdateCount + 1 : 1,
+        FailedUpdateAt = now,
+    };
+
     /// <summary>Modo leve (PC fraco): sem brilho, desfoque, sombras e animações nas telas e no overlay. Desligado por padrão.</summary>
     public bool LightMode { get; init; }
 

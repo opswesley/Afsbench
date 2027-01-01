@@ -150,7 +150,16 @@ public sealed partial class BenchmarksViewModel
 
     private void SaveNote(BenchmarkHistoryRow row, string? note)
     {
-        try { store.SetNote(row.Result.Id, note); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Message = "Não foi possível salvar a anotação: " + ex.Message; }
+        BenchmarkResult? saved;
+        try { saved = store.SetNote(row.Result.Id, note); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Message = "Não foi possível salvar a anotação: " + ex.Message;
+            return;
+        }
+        // A lista em memória também muda: trocar de teste e voltar remonta as linhas a partir dela.
+        var i = history.FindIndex(h => h.Id == row.Result.Id);
+        if (saved is not null && i >= 0)
+            history[i] = saved;
     }
 }

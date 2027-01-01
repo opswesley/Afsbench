@@ -27,7 +27,7 @@ internal sealed partial class DnsJsonContext : JsonSerializerContext;
 
 /// <summary>
 /// Troca o DNS das conexões ativas (IPv4 e, quando o DNS tem, IPv6), no estilo DNS Jumper, pelo netsh do Windows (pelo número da conexão, sem
-/// depender do nome). Antes da primeira troca, anota como estava em dns-original.json; "voltar ao que era" usa essa
+/// depender do nome). Antes de trocar cada conexão pela primeira vez, anota como estava em dns-original.json; "voltar ao que era" usa essa
 /// anotação, e "automático" devolve o DNS do provedor (DHCP). Limpa o cache de DNS depois de cada mudança.
 /// </summary>
 public sealed class DnsSwitcher
@@ -38,11 +38,16 @@ public sealed class DnsSwitcher
     private readonly Func<string, string, (int Code, string Output)> run;
     private readonly Func<IReadOnlyList<DnsAdapter>> adapters;
 
-    public DnsSwitcher(AppPaths paths) : this(paths, RunTool, ActiveAdapters) { }
+    private readonly Func<string, (int Index, int Index6)?> findById;
+
+    public DnsSwitcher(AppPaths paths) : this(paths, RunTool, ActiveAdapters, FindById) { }
 
     /// <summary>Comandos e conexões trocáveis: os testes nunca rodam o netsh de verdade.</summary>
-    public DnsSwitcher(AppPaths paths, Func<string, string, (int Code, string Output)> run, Func<IReadOnlyList<DnsAdapter>> adapters)
+    /// <param name="findById">Número atual de uma conexão que não está entre as ativas (cabo solto, desligada); null = não existe.</param>
+    public DnsSwitcher(AppPaths paths, Func<string, string, (int Code, string Output)> run, Func<IReadOnlyList<DnsAdapter>> adapters,
+        Func<string, (int Index, int Index6)?>? findById = null)
     {
+        this.findById = findById ?? (_ => null);
         backupFile = Path.Combine(paths.Root, "dns-original.json");
         this.run = run;
         this.adapters = adapters;
@@ -67,9 +72,15 @@ public sealed class DnsSwitcher
         if (list.Count == 0)
             return "nenhuma conexão ativa encontrada";
         var before = list.Select(a => new DnsBackup(a.Id, a.Index, a.Name, a.Automatic, a.Servers, a.Index6, a.Automatic6, a.Servers6)).ToList();
-        // Anota o original só na primeira troca: trocar de novo não apaga como era antes de tudo.
-        if (!HasBackup)
-            SaveBackup(before);
+        // Anota cada conexão só na primeira troca dela: trocar de novo não apaga como era antes de tudo, e a conexão que
+        // apareceu depois (o cabo ligado mais tarde) também fica anotada. Anotação ilegível não é regravada.
+        var noted = LoadBackup();
+        if (noted is not null || !HasBackup)
+        {
+            var added = before.Where(b => noted?.Any(s => SameId(s.Id, b.Id)) != true).ToList();
+            if (added.Count > 0)
+                SaveBackup([.. noted ?? [], .. added]);
+        }
         for (var n = 0; n < list.Count; n++)
         {
             if (ApplyOne(list[n], p.ToString(), secondary, primary6, secondary6) is not { } error)
@@ -102,7 +113,8 @@ public sealed class DnsSwitcher
     public string? Automatic()
     {
         var errors = new List<string>();
-        foreach (var a in adapters())
+        var list = adapters();
+        foreach (var a in list)
         {
             if (Netsh($"interface ipv4 set dnsservers name={a.Index} source=dhcp") is { } e)
                 errors.Add($"{a.Name}: {e}");
@@ -110,9 +122,20 @@ public sealed class DnsSwitcher
                 errors.Add($"{a.Name} (IPv6): {e6}");
         }
         if (errors.Count == 0)
-            TryDeleteBackup();
+            ForgetReset(list);
         Flush();
         return errors.Count == 0 ? null : string.Join("; ", errors);
+    }
+
+    // Só sai da anotação o que voltou ao automático agora (ou não existe mais): a conexão desligada continua com o DNS
+    // trocado e ainda precisa poder voltar.
+    private void ForgetReset(IReadOnlyList<DnsAdapter> reset)
+    {
+        var left = LoadBackup()?.Where(b => !reset.Any(a => SameId(a.Id, b.Id)) && findById(b.Id) is not null).ToList();
+        if (left is { Count: > 0 })
+            SaveBackup(left);
+        else
+            TryDeleteBackup();
     }
 
     /// <summary>
@@ -123,7 +146,17 @@ public sealed class DnsSwitcher
     {
         if (LoadBackup() is not { } saved)
             return "não há DNS anterior anotado (nada foi trocado pelo AfsBench)";
-        var errors = saved.Select(b => Restore(b) is { } e ? $"{b.Name}: {e}" : null).OfType<string>().ToList();
+        // O número da conexão muda (driver reinstalado, adaptador USB trocado de porta): vale o de agora, achado pelo Id.
+        var active = adapters();
+        var errors = new List<string>();
+        foreach (var b in saved)
+        {
+            var now = active.FirstOrDefault(a => SameId(a.Id, b.Id)) is { } a ? (a.Index, a.Index6) : findById(b.Id);
+            if (now is not { } n)
+                errors.Add($"{b.Name}: conexão não encontrada (ligue o adaptador e tente de novo, ou use \"Automático\")");
+            else if (Restore(b with { Index = n.Index, Index6 = b.Index6 > 0 ? n.Index6 : 0 }) is { } e)
+                errors.Add($"{b.Name}: {e}");
+        }
         if (errors.Count == 0)
             TryDeleteBackup();
         Flush();
@@ -159,6 +192,26 @@ public sealed class DnsSwitcher
             error ??= error6 is null ? null : $"(IPv6) {error6}";
         }
         return error;
+    }
+
+    private static bool SameId(string a, string b) => a.Equals(b, StringComparison.OrdinalIgnoreCase);
+
+    // Procura em todas as conexões do Windows, inclusive as desligadas.
+    private static (int, int)? FindById(string id)
+    {
+        try
+        {
+            foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (!SameId(nic.Id, id))
+                    continue;
+                var props = nic.GetIPProperties();
+                return (props.GetIPv4Properties().Index,
+                    nic.Supports(NetworkInterfaceComponent.IPv6) ? props.GetIPv6Properties().Index : 0);
+            }
+        }
+        catch (Exception ex) when (ex is NetworkInformationException or PlatformNotSupportedException) { }
+        return null;
     }
 
     /// <summary>Só aceita IPv4 completo e já no formato final ("1.1.1" ou texto extra são recusados antes do netsh).</summary>

@@ -43,6 +43,24 @@ public sealed class WingetLocatorTests : IDisposable
     public void MissingFolder_ReturnsNull() => Assert.Null(WingetLocator.Find(Path.Combine(root, "nao-existe")));
 }
 
+public class ProtectedFolderBackupTests
+{
+    [Fact]
+    public void PastaComCopiaDeSegurancaGuardada_NaoEApagadaNaLimpeza()
+    {
+        var run = Path.Combine(Path.GetTempPath(), "afs-run-" + Guid.NewGuid().ToString("N"));
+        var work = Path.Combine(run, "AfsBench-atualizacao");
+        Directory.CreateDirectory(work);
+        try
+        {
+            Assert.False(ProtectedFolder.HoldsBackup(run));
+            File.WriteAllText(Path.Combine(work, AfsBench.Core.Updates.UpdateInstaller.KeepBackupMarker), "x");
+            Assert.True(ProtectedFolder.HoldsBackup(run));
+        }
+        finally { Directory.Delete(run, true); }
+    }
+}
+
 public class ProtectedFolderTests
 {
     // Só Administradores e o Windows (SYSTEM), e nada herdado da pasta de cima (onde qualquer um pode gravar).

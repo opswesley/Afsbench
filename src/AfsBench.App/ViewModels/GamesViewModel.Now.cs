@@ -279,11 +279,19 @@ public sealed partial class GamesViewModel
         {
             artExe = game.ExeName;
             Art = null;
+            artTriedAt = null;
         }
-        // Até achar (a Biblioteca pode carregar depois), procura de novo; achou, não procura mais.
-        if (Art is not { IsCover: true } && FindArt is not null && FindArt(game) is { } found)
+        // Até achar (a Biblioteca pode carregar depois), procura de novo; achou, não procura mais. A procura lê o disco e a
+        // lista de processos na thread da interface, então não vai a cada leitura.
+        if (Art is { IsCover: true } || FindArt is null || (artTriedAt is { } tried && now - tried < ArtRetry && now >= tried))
+            return;
+        artTriedAt = now;
+        if (FindArt(game) is { } found)
             Art = found;
     }
+
+    private static readonly TimeSpan ArtRetry = TimeSpan.FromSeconds(15);
+    private DateTimeOffset? artTriedAt;
 
     private static string Clock(TimeSpan t)
     {

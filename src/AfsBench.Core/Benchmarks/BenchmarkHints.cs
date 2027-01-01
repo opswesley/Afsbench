@@ -17,7 +17,7 @@ public static class BenchmarkHints
     /// <param name="inventory">As peças do PC: ligam a nota ao que pode explicá-la (memória em 1 pente, XMP desligado, HD, driver antigo).</param>
     public static IReadOnlyList<string> For(BenchmarkResult r, IReadOnlyList<BenchmarkResult>? sameTest = null, HardwareInventory? inventory = null)
     {
-        var inv = CultureInfo.InvariantCulture;
+        var ptBr = CultureInfo.GetCultureInfo("pt-BR"); // texto mostrado na tela: decimal com vírgula
         var hints = new List<string>();
         if (r.Outcome == nameof(TestOutcome.Abortado))
             hints.Add("Eu parei este teste por segurança" + (string.IsNullOrWhiteSpace(r.Reason) ? "." : ": " + r.Reason));
@@ -32,12 +32,12 @@ public static class BenchmarkHints
         if (r.Passes.Count < 3)
             hints.Add("Rodaram menos de 3 passadas, então a nota é menos confiável.");
         else if (r.VariationPct is { } v && v >= BenchmarkRunner.ReliableVariationPct)
-            hints.Add(string.Create(inv, $"As passadas variaram {v:0.#}%. Feche navegador e outros programas e rode de novo."));
+            hints.Add(string.Create(ptBr, $"As passadas variaram {v:0.#}%. Feche navegador e outros programas e rode de novo."));
 
         if (r.CpuMaxC is { } c && c >= CpuHotC)
-            hints.Add(string.Create(inv, $"O processador chegou a {c:0}°C: ele pode ter baixado o clock para esfriar e puxado a nota para baixo."));
+            hints.Add(string.Create(ptBr, $"O processador chegou a {c:0}°C: ele pode ter baixado o clock para esfriar e puxado a nota para baixo."));
         if (r.GpuMaxC is { } g && r.Gpu is not null && g >= GpuHotC)
-            hints.Add(string.Create(inv, $"A placa de vídeo chegou a {g:0}°C: ela pode ter reduzido a velocidade para esfriar."));
+            hints.Add(string.Create(ptBr, $"A placa de vídeo chegou a {g:0}°C: ela pode ter reduzido a velocidade para esfriar."));
 
         var lowerIsBetter = BenchmarkCatalog.Find(r.TestId)?.LowerIsBetter ?? false;
         var others = (sameTest ?? []).Where(x => x.Id != r.Id && x.Score is { } s && s > 0 && x.StartedAt < r.StartedAt).ToList();
@@ -46,7 +46,7 @@ public static class BenchmarkHints
             var best = lowerIsBetter ? others.Min(x => x.Score!.Value) : others.Max(x => x.Score!.Value);
             var worsePct = lowerIsBetter ? (now - best) / best * 100 : (best - now) / best * 100;
             if (worsePct >= WorseThanBestPct)
-                hints.Add(string.Create(inv, $"Esta nota ficou {worsePct:0}% pior que a sua melhor. Pode ter sido calor, programa aberto em segundo plano ou driver."));
+                hints.Add(string.Create(ptBr, $"Esta nota ficou {worsePct:0}% pior que a sua melhor. Pode ter sido calor, programa aberto em segundo plano ou driver."));
         }
 
         // O que nas peças pode explicar a nota deste tipo de teste.

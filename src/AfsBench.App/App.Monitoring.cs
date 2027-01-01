@@ -36,7 +36,8 @@ public partial class App
     private void SetUpMonitoring()
     {
         // Leitura velha (sem snapshot novo há mais de 3 s ou 2 falhas seguidas): Início e Placa mostram "sem leitura".
-        _ = new System.Threading.Timer(_ =>
+        // Guardado num campo: um Timer sem referência é recolhido pelo coletor de lixo e para de disparar.
+        staleTimer = new System.Threading.Timer(_ =>
         {
             if (IsSensorStale())
                 Post(() => { overview.MarkNoReading(); gpuVm.MarkNoReading(); });
@@ -64,10 +65,13 @@ public partial class App
     }));
 
     // Alguma coisa que exige leitura rápida está rodando? (teste, benchmark, partida ou overlay)
-    private bool SensorsBusy() =>
+    private bool SensorsBusy() => ActivityRunning() || games.OverlayEnabled;
+
+    // Teste, benchmark, medição ou partida em andamento.
+    private bool ActivityRunning() =>
         runner.IsRunning || benchRunner.IsRunning || benchmarks?.IsRunning == true
         || memory?.IsChecking == true || memory?.IsMeasuring == true
-        || gameTracker?.Live.Game is not null || games.OverlayEnabled;
+        || gameTracker?.Live.Game is not null;
 
     // Janela minimizada e nada rodando: sensores a cada 3 s; volta ao normal ao mostrar a janela ou começar algo.
     private void ApplyPollPolicy()
@@ -83,6 +87,7 @@ public partial class App
             target == configuredInterval ? "janela visível ou atividade em andamento" : "janela minimizada e nada rodando");
     }
 
+    private System.Threading.Timer? staleTimer;
     private int sensorFailures;
     private int firstReading;
 
@@ -108,11 +113,18 @@ public partial class App
             // em vez de ficar sem sensores até reabrir o programa.
             log.LogError(ex, "Não foi possível abrir os sensores (tentativa {Attempt} de 3)", attempt);
             if (attempt < 3)
-                _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ => Dispatcher.UIThread.Post(() =>
+                // Fora da thread da interface, como a primeira tentativa: abrir os sensores leva segundos.
+                _ = Task.Delay(TimeSpan.FromSeconds(30)).ContinueWith(_ =>
                 {
-                    if (engine is null)
+                    if (engine is null && !shutDown)
                         StartMonitoring(sensors, settings, log, onSnapshot, attempt + 1);
-                }), TaskScheduler.Default);
+                }, TaskScheduler.Default);
+            return;
+        }
+        // O programa fechou enquanto os sensores abriam.
+        if (shutDown)
+        {
+            provider.Dispose();
             return;
         }
         try

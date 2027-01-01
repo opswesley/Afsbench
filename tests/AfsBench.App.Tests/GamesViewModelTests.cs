@@ -304,6 +304,48 @@ public sealed class GamesViewModelTests : IDisposable
         return (vm, tracker, time, clock);
     }
 
+    [Fact]
+    public void FecharNoMeioDaMedicaoDoOverlay_VoltaAChaveComoEstava()
+    {
+        var (vm, _, _, _) = VmWithGame();
+        vm.OverlayEnabled = false;
+        vm.MeasureCostCommand.Execute(null);
+        Assert.True(vm.OverlayEnabled);
+        vm.StopCostMeasurement();
+        Assert.False(vm.OverlayEnabled);
+        Assert.False(settings.Load().Overlay.Enabled);
+        Assert.False(vm.IsMeasuringCost);
+    }
+
+    [Fact]
+    public void JogoSemCapa_NaoProcuraACadaLeitura()
+    {
+        var agora = T0;
+        var vm = NowVm(this, () => agora);
+        var procuras = 0;
+        vm.FindArt = _ => { procuras++; return null; };
+        vm.Start();
+        for (var i = 0; i < 40; i++)
+        {
+            agora = T0.AddSeconds(i * 0.5); // 20 s de leituras
+            vm.Apply(new LiveGameState(Cyberpunk, 60, 16, Fps, null, null));
+        }
+        Assert.Equal(2, procuras);
+    }
+
+    [Fact]
+    public void ApagarPartidas_TiraTambemDaComparacaoEDaIa()
+    {
+        SavePortHistory();
+        var vm = Vm();
+        var lista = (List<GameSessionRecord>)typeof(GamesViewModel)
+            .GetField("records", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(vm)!;
+        Assert.NotEmpty(lista);
+        vm.AskClearSessionsCommand.Execute(null);
+        vm.ConfirmClearCommand.Execute(null);
+        Assert.Empty(lista);
+    }
+
     private sealed class FakeNow(DateTimeOffset start)
     {
         private DateTimeOffset now = start;

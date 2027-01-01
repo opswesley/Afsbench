@@ -11,6 +11,19 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly OptimizationViewModel? optimization;
     private readonly NetworkViewModel? network;
     private readonly DriversViewModel? drivers;
+    private readonly AppsViewModel? apps;
+    // Instalações pedidas pelo chat que ainda não terminaram.
+    private int installingPrograms;
+
+    /// <summary>
+    /// Há algo que fechar o programa agora interromperia ou desfaria (a atualização automática espera a próxima abertura).
+    /// Testes, benchmarks e partidas o App confere à parte.
+    /// </summary>
+    public bool HasWorkInProgress =>
+        IsSettingsOpen || IsInstallingPawnIo || installingPrograms > 0
+        || optimization is { IsOn: true } or { IsBusy: true }
+        || games?.RamMode is { IsOn: true } or { IsBusy: true }
+        || drivers?.IsBusy == true || apps?.IsBusy == true || network?.IsBusy == true;
     private readonly OverviewViewModel? overview;
     // Última aba aberta em cada área: voltar para a área abre onde estava.
     private readonly Dictionary<NavArea, NavTab> lastTab = new(ReferenceEqualityComparer.Instance);
@@ -37,6 +50,7 @@ public sealed partial class ShellViewModel : ObservableObject
         this.optimization = optimization;
         this.network = network;
         this.drivers = drivers;
+        this.apps = apps;
         this.overview = overview;
         Hardware = hardware;
         Sensors = sensors;
@@ -425,6 +439,8 @@ public sealed partial class ShellViewModel : ObservableObject
             case "instalar_sensores":
                 if (pawnIo is null)
                     return "Não tenho o instalador do componente neste PC.";
+                if (IsInstallingPawnIo)
+                    return "A instalação já está em andamento. Espere a operação atual terminar.";
                 if (pawnIo.IsInstalled())
                     return "O componente dos sensores já está instalado.";
                 _ = Safely(InstallPawnIoCommand.ExecuteAsync(null), "instalar o PawnIO");
@@ -469,6 +485,8 @@ public sealed partial class ShellViewModel : ObservableObject
             case "verificar_driver_video":
                 return StartDriverCheck();
             case "instalar_driver_video":
+                if (drivers?.IsBusy == true)
+                    return "A tela de Drivers está ocupada. Espere a operação atual terminar e peça de novo.";
                 if (drivers?.Main is not { CanInstall: true } main)
                     return "Primeiro preciso verificar o driver. Peça para eu verificar o driver de vídeo.";
                 GoTo("Ferramentas", "Drivers");
@@ -594,7 +612,8 @@ public sealed partial class ShellViewModel : ObservableObject
         if (network is null)
             return "A tela de Rede não está disponível neste PC.";
         GoTo("Ferramentas", "Rede");
-        if (!network.TestConnectionCommand.CanExecute(null))
+        // Os dois testes têm comandos separados: com um rodando, o outro "pode" rodar mas volta na hora.
+        if (network.IsBusy || !network.TestConnectionCommand.CanExecute(null))
             return "Já tem um teste de rede rodando. Espere ele terminar.";
         _ = Safely(RunNetworkTestAsync(), "testar a rede");
         return "Certo, estou testando a conexão. Leva uns 25 segundos.";
@@ -621,7 +640,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (network is null)
             return "A tela de Rede não está disponível neste PC.";
         GoTo("Ferramentas", "Rede");
-        if (!network.TestAllDnsCommand.CanExecute(null))
+        if (network.IsBusy || !network.TestAllDnsCommand.CanExecute(null))
             return "Já tem um teste de rede rodando. Espere ele terminar.";
         _ = Safely(RunDnsTestAsync(), "testar os DNS");
         return "Certo, estou testando todos os DNS um por um. Leva um minutinho.";
@@ -711,7 +730,10 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private async Task InstallAsync(AfsBench.Core.Programs.IProgramInstaller installer, AfsBench.Core.Programs.Installable program)
     {
-        var result = await installer.InstallAsync(program.WingetId, CancellationToken.None);
+        AfsBench.Core.Programs.ProgramInstallResult result;
+        installingPrograms++;
+        try { result = await installer.InstallAsync(program.WingetId, CancellationToken.None); }
+        finally { installingPrograms--; }
         Assistant?.Post(result switch
         {
             AfsBench.Core.Programs.ProgramInstallResult.Installed => $"Pronto, o {program.Name} foi instalado.",
@@ -835,7 +857,7 @@ public sealed partial class ShellViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallPawnIoAsync()
     {
-        if (pawnIo is null)
+        if (pawnIo is null || IsInstallingPawnIo)
             return;
         IsInstallingPawnIo = true;
         PawnIoText = "Instalando o PawnIO… siga a janela do instalador.";

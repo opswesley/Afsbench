@@ -21,6 +21,18 @@ public static class GpuChild
     public const string Flag = "--teste-gpu";
     public const string Scene = "cena", Raytrace = "rt", Check = "checar";
 
+    /// <summary>Resposta do filho quando a pessoa fecha a janela do teste (ou aperta Esc).</summary>
+    public const string Cancelled = "cancelado";
+
+    /// <summary>Resposta com erro vira exceção; teste fechado pela pessoa é parada, não falha.</summary>
+    public static void ThrowIfFailed(GpuChildReply reply)
+    {
+        if (reply.Error == Cancelled)
+            throw new OperationCanceledException();
+        if (reply.Error is { } error)
+            throw new InvalidOperationException(error);
+    }
+
     /// <summary>
     /// Dentro do processo filho: <c>--teste-gpu cena|rt checar|segundos [placa]</c>. Escreve uma linha JSON e sai.
     /// Fechar a entrada padrão (o AfsBench pediu para parar) cancela a passada.
@@ -53,7 +65,7 @@ public static class GpuChild
         }
         catch (OperationCanceledException)
         {
-            reply = new GpuChildReply(null, null, null, "cancelado");
+            reply = new GpuChildReply(null, null, null, Cancelled);
         }
         catch (Exception ex)
         {
@@ -104,8 +116,7 @@ public sealed class GpuChildEngine(string kind, string exePath, string? adapterN
     public BenchmarkPass RunPass(TimeSpan duration, CancellationToken ct)
     {
         var reply = Run(duration.TotalSeconds.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), ct, duration + TimeSpan.FromSeconds(90));
-        if (reply.Error is { } error)
-            throw new InvalidOperationException(error);
+        GpuChild.ThrowIfFailed(reply);
         Adapter = reply.Adapter ?? Adapter;
         return new BenchmarkPass(reply.Score ?? 0, reply.Details);
     }

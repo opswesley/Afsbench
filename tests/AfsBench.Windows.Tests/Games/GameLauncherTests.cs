@@ -49,6 +49,39 @@ public sealed class GameLauncherTests : IDisposable
         Assert.Equal("~ RUNASADMIN", Value(@"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers"));
     }
 
+    // "Alto desempenho" e "desativar otimização de tela cheia" marcados pela própria pessoa: JOGAR sem perfil não apaga,
+    // nem depois de marcar e desmarcar o mesmo no AfsBench.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExeSettings_NeverRemoveWhatTheUserSetHimself(bool markedInAfsBenchToo)
+    {
+        const string gpu = @"Software\Microsoft\DirectX\UserGpuPreferences";
+        const string compat = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+        using (var k = root.CreateSubKey(gpu))
+            k.SetValue(Exe, "GpuPreference=2;");
+        using (var k = root.CreateSubKey(compat))
+            k.SetValue(Exe, "~ DISABLEDXMAXIMIZEDWINDOWEDMODE");
+        var l = new GameLauncher(dir, root);
+        if (markedInAfsBenchToo)
+            l.ApplyExeSettings(Exe, new LaunchProfile { GpuHigh = true, DisableFso = true });
+        l.ApplyExeSettings(Exe, new LaunchProfile());
+        Assert.Equal("GpuPreference=2;", Value(gpu));
+        Assert.Equal("~ DISABLEDXMAXIMIZEDWINDOWEDMODE", Value(compat));
+    }
+
+    [Fact]
+    public void ExeSettings_UncheckingGivesBackTheUsersOtherGpuChoice()
+    {
+        const string gpu = @"Software\Microsoft\DirectX\UserGpuPreferences";
+        using (var k = root.CreateSubKey(gpu))
+            k.SetValue(Exe, "GpuPreference=1;");
+        new GameLauncher(dir, root).ApplyExeSettings(Exe, new LaunchProfile { GpuHigh = true });
+        // Outra abertura do AfsBench: a anotação vem do arquivo.
+        new GameLauncher(dir, root).ApplyExeSettings(Exe, new LaunchProfile());
+        Assert.Equal("GpuPreference=1;", Value(gpu));
+    }
+
     [Fact]
     public void PlanMarker_OnlyAGuid()
     {

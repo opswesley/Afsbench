@@ -89,13 +89,33 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
         var loadsOn = false;
         var tick = 0;
         Task<int>? hwCheck = null;
+        Task<int>? finalCheck = null; // consulta feita depois de desligar a carga
         DateTimeOffset? lastAt = null;
 
-        TestResult Finish(TestOutcome outcome, string? reason) =>
-            new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits, cpuRam.CpuErrors)
+        TestResult Finish(TestOutcome outcome, string? reason)
+        {
+            if (finalCheck is { IsCompletedSuccessfully: true })
+                hwErrors = Math.Max(hwErrors, finalCheck.Result);
+            return new(profile, outcome, reason, startedAt, time.GetUtcNow(), stats, cpuRam.MemoryErrors, hwErrors, tjMax, limits, cpuRam.CpuErrors)
             {
                 LoadTime = loadStart is { } s && lastAt is { } e && e > s ? e - s : TimeSpan.Zero,
             };
+        }
+
+        // Fim normal da carga: desliga e já pergunta de novo, senão um erro dos últimos segundos se perdia. No
+        // resfriamento a resposta é colhida no fim, sem parar as leituras.
+        void EndLoads()
+        {
+            StopLoads();
+            loadsOn = false;
+            finalCheck = Task.Run(() => hardwareErrors.CountSince(startedAt), CancellationToken.None);
+        }
+
+        async Task Harvest(Task<int> check)
+        {
+            try { hwErrors = Math.Max(hwErrors, await check.WaitAsync(StopHardwareWait, time, CancellationToken.None).ConfigureAwait(false)); }
+            catch (Exception) { /* sem resposta a tempo: fica o que já tinha */ }
+        }
 
         // Parado pelo usuário (no Parar ou fechando a janela da GPU): desliga a carga e confere os erros de hardware uma
         // última vez (a consulta que já estava rodando, ou uma nova), esperando no máximo StopHardwareWait.
@@ -105,9 +125,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
             {
                 StopLoads();
                 loadsOn = false;
-                var check = hwCheck ?? Task.Run(() => hardwareErrors.CountSince(startedAt), CancellationToken.None);
-                try { hwErrors = Math.Max(hwErrors, await check.WaitAsync(StopHardwareWait, time, CancellationToken.None).ConfigureAwait(false)); }
-                catch (Exception) { /* sem resposta a tempo: fica o que já tinha */ }
+                await Harvest(finalCheck ?? hwCheck ?? Task.Run(() => hardwareErrors.CountSince(startedAt), CancellationToken.None)).ConfigureAwait(false);
             }
             return Finish(outcome, reason);
         }
@@ -167,6 +185,18 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                     if (stage == TestStage.Finalizado)
                     {
                         Report(stage, TimeSpan.Zero, TimeSpan.Zero, GuardDecision.Ok, snap, null, limits);
+                        if (loadsOn)
+                        {
+                            // Perfil sem resfriamento: a consulta que já tinha voltado também conta.
+                            if (hwCheck is { IsCompletedSuccessfully: true })
+                                hwErrors = Math.Max(hwErrors, hwCheck.Result);
+                            EndLoads();
+                        }
+                        if (finalCheck is not null)
+                            await Harvest(finalCheck).ConfigureAwait(false);
+                        if (hwErrors > 0
+                            && guard!.Evaluate(new GuardReadings(null, null, 0, hwErrors, false)) is { Level: GuardLevel.Stop, Message: var hwMessage })
+                            return Finish(TestOutcome.Abortado, hwMessage);
                         // Sem RAM livre o teste de memória não reserva nada: "0 erros" seria mentira.
                         return loads.Ram && cpuRam.MemoryAllocatedBytes == 0
                             ? Finish(TestOutcome.Erro, NoMemoryTested)
@@ -214,10 +244,7 @@ public sealed class TestRunner(ICpuRamLoad cpuRam, IGpuLoad gpu, IHardwareErrorS
                         stats.Add(snap);
 
                     if (stage == TestStage.Resfriando && loadsOn)
-                    {
-                        StopLoads();
-                        loadsOn = false;
-                    }
+                        EndLoads();
 
                     var stageEnd = stage switch
                     {

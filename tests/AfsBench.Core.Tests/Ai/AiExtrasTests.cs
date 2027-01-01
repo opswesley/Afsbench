@@ -59,6 +59,9 @@ public class AiExtrasTests
     }
 
     [Fact]
+    public void VariacaoComVirgula() => Assert.Contains(BenchmarkHints.For(R("a", 100, variation: 8.4)), h => h.Contains("8,4%"));
+
+    [Fact]
     public void ResultadoBom_SemAvisos() => Assert.Empty(BenchmarkHints.For(R("a", 100)));
 
     [Fact]

@@ -24,6 +24,8 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
     public HashSet<string> ServiceStartFails { get; } = new(StringComparer.OrdinalIgnoreCase);
     public bool ExplorerRunning { get; set; } = true;
     public bool ExplorerWillExit { get; set; } = true;
+    /// <summary>A barra sai, mas sobra uma janela do Explorer.</summary>
+    public bool ExplorerLeftover { get; set; }
     public bool StartExplorerThrows { get; set; }
     public bool ReopenThrows { get; set; }
     public string? BrowserPath { get; set; }
@@ -69,7 +71,7 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
         LastCloseAll = closeAll;
         if (ExplorerWillExit)
             ExplorerRunning = false;
-        return !ExplorerRunning;
+        return !ExplorerRunning && !ExplorerLeftover;
     }
 
     public void StartExplorer()
@@ -88,6 +90,7 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
     public int? AutoRestart { get; set; } = 1;
 
     public int? ReadAutoRestart() => AutoRestart;
+    public bool RestoreAutoRestartThrows { get; set; }
 
     public int? HoldAutoRestart()
     {
@@ -100,6 +103,8 @@ internal sealed class FakeRamPc : IRamProcesses, IRamShell, IRamServices, IRamMe
     public void RestoreAutoRestart(int? previous)
     {
         Calls.Add("restore-autorestart");
+        if (RestoreAutoRestartThrows)
+            throw new UnauthorizedAccessException("Acesso negado.");
         AutoRestart = previous;
     }
 

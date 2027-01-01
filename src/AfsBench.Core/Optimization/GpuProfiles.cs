@@ -14,6 +14,10 @@ public sealed record GpuProfilePlan(GpuProfileKind Kind, uint PowerMw, uint? Clo
 
 public static class GpuProfiles
 {
+    /// <summary>Volta a placa ao padrão de fábrica. False se não deu (sem resposta do driver ou com algum problema).</summary>
+    public static bool TryRestoreDefault(IGpuTuner tuner) =>
+        tuner.Limits() is { } limits && tuner.Apply(Plan(GpuProfileKind.Padrao, limits)).Count == 0;
+
     /// <summary>
     /// Econômico: 80% da energia e teto 800 MHz abaixo do máximo (menos calor e barulho, perde um pouco de FPS).
     /// Equilibrado: 90% e teto -500 MHz. Padrão: como veio de fábrica. Parrudo: energia no máximo que o driver deixa,

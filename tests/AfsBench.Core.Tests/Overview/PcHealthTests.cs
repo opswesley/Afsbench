@@ -62,6 +62,34 @@ public sealed class PcHealthTests
         Assert.Contains(items, i => i.Level == HealthLevel.Problema && i.Title == "Erros de hardware");
     }
 
+    private static TestRecord Stress(string outcome, string? reason, int daysAgo, double minutes) =>
+        new("x", "Extremo: CPU", outcome, reason, Now.AddDays(-daysAgo), Now.AddDays(-daysAgo).AddMinutes(minutes), 87, 83, 102, 0, 0, 0, [],
+            null, null, null, null, null);
+
+    private static HealthItem Errors(params TestRecord[] tests) => Check(tests: tests).Single(i => i.Title == "Erros de hardware");
+
+    [Theory]
+    [InlineData("Abortado", "A CPU já está quente (80 °C). Espere esfriar abaixo de 75 °C.")]
+    [InlineData("Erro", "A memória não foi testada.")]
+    [InlineData("Interrompido", "Teste parado pelo usuário.")]
+    public void RefusedFailedOrBarelyStartedStress_IsNotGreen(string outcome, string reason)
+    {
+        var ran = Stress("Concluido", null, daysAgo: 5, minutes: 10);
+        var after = Stress(outcome, reason, daysAgo: 1, minutes: 0.1);
+        Assert.Equal(HealthLevel.SemDado, Errors(after).Level);
+        // Cai no último teste que rodou de verdade.
+        Assert.Contains(Now.AddDays(-5).ToLocalTime().ToString("dd/MM"), Errors(ran, after).Detail);
+    }
+
+    [Fact]
+    public void HeatAbort_IsAttention_AndALongUserStopCounts()
+    {
+        var hot = Errors(Stress("Abortado", "CPU chegou a 86 °C (limite 85 °C).", 1, 0.7));
+        Assert.Equal(HealthLevel.Atencao, hot.Level);
+        Assert.Contains("86 °C", hot.Detail);
+        Assert.Equal(HealthLevel.Ok, Errors(Stress("Interrompido", "Teste parado pelo usuário.", 1, 5)).Level);
+    }
+
     [Fact]
     public void EverythingSet_NoMonitorOrRamTip()
     {

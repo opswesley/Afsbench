@@ -66,12 +66,13 @@ public static class NetworkTest
         return (rtts, sent);
     }
 
-    private static async Task<double?> Download(int seconds, CancellationToken ct)
+    /// <summary>Download em 4 conexões durante o tempo dado, em Mbps; null = nada chegou.</summary>
+    public static async Task<double?> MeasureDownload(HttpClient http, TimeSpan duration, CancellationToken ct)
     {
         long total = 0;
         var sw = Stopwatch.StartNew();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(seconds * 1000);
+        cts.CancelAfter(duration);
         var tasks = Enumerable.Range(0, 4).Select(_ => Task.Run(async () =>
         {
             try
@@ -79,11 +80,15 @@ public static class NetworkTest
                 var buf = new byte[81920];
                 while (!cts.IsCancellationRequested)
                 {
-                    using var resp = await Http.GetAsync("https://speed.cloudflare.com/__down?bytes=25000000", HttpCompletionOption.ResponseHeadersRead, cts.Token);
-                    resp.EnsureSuccessStatusCode();
-                    using var st = await resp.Content.ReadAsStreamAsync(cts.Token);
-                    int n;
-                    while ((n = await st.ReadAsync(buf, cts.Token)) > 0) Interlocked.Add(ref total, n);
+                    try
+                    {
+                        using var resp = await http.GetAsync("https://speed.cloudflare.com/__down?bytes=25000000", HttpCompletionOption.ResponseHeadersRead, cts.Token);
+                        resp.EnsureSuccessStatusCode();
+                        using var st = await resp.Content.ReadAsStreamAsync(cts.Token);
+                        int n;
+                        while ((n = await st.ReadAsync(buf, cts.Token)) > 0) Interlocked.Add(ref total, n);
+                    }
+                    catch (IOException) { } // conexão derrubada no meio: o que chegou vale, pede de novo
                 }
             }
             catch (OperationCanceledException) { }
@@ -95,23 +100,43 @@ public static class NetworkTest
         return total > 0 && secs > 0 ? total * 8 / 1e6 / secs : null;
     }
 
-    private static async Task<double?> Upload(int seconds, CancellationToken ct)
+    /// <summary>
+    /// Upload em 3 conexões durante o tempo dado, em Mbps; null = nenhum envio terminou. Só conta envio confirmado pelo
+    /// servidor: os pedaços começam pequenos (internet lenta também termina alguns) e crescem quando vão rápido, e o tempo
+    /// é medido até o último que terminou.
+    /// </summary>
+    public static async Task<double?> MeasureUpload(HttpClient http, TimeSpan duration, CancellationToken ct)
     {
         long total = 0;
+        double secs = 0;
+        var gate = new object();
         var sw = Stopwatch.StartNew();
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(seconds * 1000);
+        cts.CancelAfter(duration);
         var payload = new byte[1_000_000];
         new Random(1).NextBytes(payload);
         var tasks = Enumerable.Range(0, 3).Select(_ => Task.Run(async () =>
         {
+            var size = 64 * 1024;
             try
             {
                 while (!cts.IsCancellationRequested)
                 {
-                    using var resp = await Http.PostAsync("https://speed.cloudflare.com/__up", new ByteArrayContent(payload), cts.Token);
-                    resp.EnsureSuccessStatusCode();
-                    Interlocked.Add(ref total, payload.Length);
+                    var started = sw.Elapsed;
+                    try
+                    {
+                        using var content = new ByteArrayContent(payload, 0, size);
+                        using var resp = await http.PostAsync("https://speed.cloudflare.com/__up", content, cts.Token);
+                        resp.EnsureSuccessStatusCode();
+                    }
+                    catch (IOException) { continue; }
+                    lock (gate)
+                    {
+                        total += size;
+                        secs = sw.Elapsed.TotalSeconds;
+                    }
+                    if (sw.Elapsed - started < TimeSpan.FromMilliseconds(400))
+                        size = Math.Min(size * 2, payload.Length);
                 }
             }
             catch (OperationCanceledException) { }
@@ -119,7 +144,6 @@ public static class NetworkTest
         })).ToArray();
         await Task.WhenAll(tasks);
         ct.ThrowIfCancellationRequested();
-        double secs = sw.Elapsed.TotalSeconds;
         return total > 0 && secs > 0 ? total * 8 / 1e6 / secs : null;
     }
 
@@ -184,7 +208,7 @@ public static class NetworkTest
         using var loadStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var loadedPing = PingLoop(IPAddress.Parse("1.1.1.1"), 0, 200, loadStop.Token);
         double? down = null; string? netErr = null;
-        try { down = await Download(8, ct); }
+        try { down = await MeasureDownload(Http, TimeSpan.FromSeconds(8), ct); }
         catch (OperationCanceledException) { loadStop.Cancel(); throw; }
         catch (Exception ex) { netErr = ex.Message; }
         loadStop.Cancel();
@@ -194,7 +218,7 @@ public static class NetworkTest
         // 4) Upload
         progress("Medindo a velocidade de upload (≈ 6 s)...", 0.66);
         double? up = null;
-        try { up = await Upload(6, ct); }
+        try { up = await MeasureUpload(Http, TimeSpan.FromSeconds(6), ct); }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) { netErr ??= ex.Message; }
 

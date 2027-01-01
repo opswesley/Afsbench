@@ -53,6 +53,9 @@ public sealed partial class ExplorerShell : IRamShell
                 p.Kill();
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            // Modo RAM: as pastas abertas rodam em outros processos e também têm de fechar.
+            if (closeAll)
+                return EndAllExplorers() && WaitTrayGone(TimeSpan.FromSeconds(3));
             return WaitTrayGone(TimeSpan.FromSeconds(3)) || FindWindowW("Shell_TrayWnd", null) != tray;
         }
         return false;

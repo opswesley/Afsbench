@@ -178,6 +178,17 @@ public sealed class RamModeSessionTests : IDisposable
     }
 
     [Fact]
+    public void TurnOn_TaskbarGoneButSomeWindowLeft_TurningOffReopensExplorer()
+    {
+        pc.ExplorerLeftover = true;
+        using var s = NewSession();
+        s.TurnOn();
+        Assert.True(store.Load()!.ClosedExplorer);
+        s.TurnOff();
+        Assert.True(pc.ExplorerRunning);
+    }
+
+    [Fact]
     public void TurnOn_FailedServiceStillRunning_LeavesTheJournalAndGoesOn()
     {
         pc.ServiceStopFails.Add("SysMain");
@@ -325,6 +336,30 @@ public sealed class RamModeSessionTests : IDisposable
         Assert.DoesNotContain(pc.Calls, c => c.StartsWith("reopen:"));
         Assert.Equal(1 + 1, report.Warnings.Count); // Explorer e serviço
         Assert.False(store.Exists);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AutoRestartThatCouldNotBeRestored_IsKeptAndRetried(bool turnOnAgain)
+    {
+        using var s = NewSession();
+        s.TurnOn();
+        pc.RestoreAutoRestartThrows = true;
+        Assert.NotEmpty(s.TurnOff().Warnings);
+        Assert.False(s.IsOn);
+        Assert.Equal(0, pc.AutoRestart);
+
+        pc.RestoreAutoRestartThrows = false;
+        if (turnOnAgain)
+        {
+            // O Explorer voltou e o modo é ligado de novo: o valor de antes continua sendo o de fábrica, não o 0.
+            s.TurnOn();
+            s.TurnOff();
+        }
+        else
+            s.RetryAutoRestart();
+        Assert.Equal(1, pc.AutoRestart);
     }
 
     [Fact]

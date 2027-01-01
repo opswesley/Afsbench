@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using AfsBench.Core.Updates;
 using AfsBench.Windows;
 using AfsBench.Windows.Security;
 using Avalonia;
@@ -26,6 +27,14 @@ internal static class Program
             return AfsBench.Windows.Benchmarks.GpuChild.RunChild(args);
         MainStartedMs = MsSinceProcessStart;
 
+        // Abriram o programa no meio da troca de arquivos da atualização: sai na hora (rodando, ele travaria os arquivos).
+        // O aviso é de um cmd do Windows, que não prende nada da pasta; o script da troca abre o programa quando terminar.
+        if (UpdateInstaller.IsSwapInProgress(AppContext.BaseDirectory, DateTime.UtcNow))
+        {
+            ShowUpdatingNotice();
+            return 0;
+        }
+
         // Um AfsBench só: dois abertos disputam a leitura de FPS e mostram dois overlays.
         Instance = SingleInstance.TryAcquire();
         if (Instance is null)
@@ -41,6 +50,18 @@ internal static class Program
         var code = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         Instance.Dispose();
         return code;
+    }
+
+    private static void ShowUpdatingNotice()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(UpdateInstaller.CmdPath,
+                "/d /c \"chcp 65001 >nul & title AfsBench & echo O AfsBench está sendo atualizado. Espere: ele abre sozinho. & "
+                + $"\"{Path.Combine(Environment.SystemDirectory, "ping.exe")}\" -n 8 127.0.0.1 >nul\"")
+            { UseShellExecute = false, WorkingDirectory = Environment.SystemDirectory })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
     }
 
     public static AppBuilder BuildAvaloniaApp() =>

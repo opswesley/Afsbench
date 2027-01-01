@@ -78,12 +78,17 @@ public static class ProtectedFolder
             // Atalho de pasta no lugar da nossa: apagar "as sobras" apagaria pastas de outro lugar, como administrador.
             if (Directory.Exists(Root) && !IsLink(Root) && !IsLink(Path.GetDirectoryName(Root)!))
                 foreach (var dir in Directory.GetDirectories(Root))
-                    TryDelete(dir);
+                    if (!HoldsBackup(dir))
+                        TryDelete(dir);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         foreach (var old in oldFolders)
             TryDelete(old);
     }
+
+    /// <summary>A subpasta guarda a cópia de segurança de uma atualização que falhou? Então a limpeza não apaga.</summary>
+    public static bool HoldsBackup(string runFolder) =>
+        File.Exists(Path.Combine(runFolder, "AfsBench-atualizacao", AfsBench.Core.Updates.UpdateInstaller.KeepBackupMarker));
 
     /// <summary>
     /// Espera o instalador fechar e apaga a subpasta dele, sem segurar quem chamou.

@@ -374,7 +374,8 @@ float4 PostPS(FsOut i) : SV_TARGET
                 if ((a.Description1.Flags & AdapterFlags.Software) == 0) adapters.Add(a);
             }
             var adapter = adapters.FirstOrDefault(a => AdapterName.Length > 0 && a.Description1.Description.Contains(AdapterName, StringComparison.OrdinalIgnoreCase))
-                          ?? adapters.OrderByDescending(a => a.Description1.DedicatedVideoMemory).First();
+                          ?? adapters.OrderByDescending(a => a.Description1.DedicatedVideoMemory).FirstOrDefault()
+            ?? throw new InvalidOperationException("Nenhuma placa de vídeo compatível com Direct3D 11.");
             string adapterName = adapter.Description1.Description;
             D3D11.D3D11CreateDevice(adapter, DriverType.Unknown, DeviceCreationFlags.BgraSupport,
                                     new[] { FeatureLevel.Level_11_1, FeatureLevel.Level_11_0 }, out ID3D11Device device, out ID3D11DeviceContext ctx).CheckError();

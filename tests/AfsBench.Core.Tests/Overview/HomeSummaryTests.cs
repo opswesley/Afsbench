@@ -192,6 +192,17 @@ public sealed class HomeSummaryTests
         Assert.DoesNotContain("completo", h.Text);
     }
 
+    [Theory]
+    [InlineData("DIMM_A1")]
+    [InlineData("DIMM_A1", "DIMM_A2")]
+    public void ChannelHint_SemNumeroDeSlots_UmCanalSo_NaoDizCompleto(params string[] sticks)
+    {
+        var h = HomeSummary.ChannelHint(HomeSummary.Slots([.. sticks.Select(x => Stick(x))], null), laptop: false);
+        Assert.Equal(HintLevel.Warn, h!.Level);
+        Assert.Contains("single channel", h.Text);
+        Assert.DoesNotContain("completo", h.Text);
+    }
+
     [Fact]
     public void ChannelHint_DoisNoMesmoCanal_SugereMudarUmDeLugar()
     {

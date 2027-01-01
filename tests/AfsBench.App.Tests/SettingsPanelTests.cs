@@ -61,9 +61,9 @@ public sealed class SettingsPanelTests
                 GetText = (_, _) => Task.FromResult<string?>(ReleaseJson),
                 CurrentVersion = new Version(0, 0, 4, 2),
                 DownloadFile = (_, dest, _, _) => { baixou++; File.Copy(zip, dest, true); return Task.CompletedTask; },
-                ApplyUpdate = _ => aplicou++,
+                ApplyUpdate = _ => { aplicou++; return true; },
                 AppFolder = app,
-                WorkFolder = raiz,
+                WorkFolder = () => raiz,
             };
             await vm.CheckUpdateCommand.ExecuteAsync(null);
             Assert.True(vm.CanInstallUpdate);
@@ -71,6 +71,46 @@ public sealed class SettingsPanelTests
             await vm.InstallUpdateCommand.ExecuteAsync(null);   // segundo clique antes de o programa fechar
             Assert.Equal(1, baixou);
             Assert.Equal(1, aplicou);
+        }
+        finally { try { Directory.Delete(raiz, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public async Task BaixarEAtualizar_SeOScriptNaoAbre_LiberaOBotaoEAvisa_ESoUmaPorVez()
+    {
+        var raiz = Path.Combine(Path.GetTempPath(), "afs-trava-" + Guid.NewGuid().ToString("N"));
+        var app = Path.Combine(raiz, "app"); Directory.CreateDirectory(app); File.WriteAllText(Path.Combine(app, "AfsBench.exe"), "x");
+        var zip = Path.Combine(raiz, "novo.zip");
+        using (var z = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using var w = new StreamWriter(z.CreateEntry("AfsBench/AfsBench.exe").Open()); w.Write(new string('x', 5000));
+        }
+        var baixou = 0;
+        var trava = new AfsBench.Core.Updates.UpdateGate();
+        try
+        {
+            var vm = new SettingsPanelViewModel(new AppSettings(), (a, m) => { }, s => { })
+            {
+                GetText = (_, _) => Task.FromResult<string?>(ReleaseJson),
+                CurrentVersion = new Version(0, 0, 4, 2),
+                DownloadFile = (_, dest, _, _) => { baixou++; File.Copy(zip, dest, true); return Task.CompletedTask; },
+                ApplyUpdate = _ => false,
+                AppFolder = app,
+                WorkFolder = () => raiz,
+                Gate = trava,
+            };
+            await vm.CheckUpdateCommand.ExecuteAsync(null);
+
+            Assert.True(trava.TryEnter()); // a automática está baixando
+            await vm.InstallUpdateCommand.ExecuteAsync(null);
+            Assert.Equal(0, baixou);
+            Assert.Contains("em andamento", vm.UpdateText);
+            trava.Release();
+
+            await vm.InstallUpdateCommand.ExecuteAsync(null);
+            Assert.False(vm.UpdateBusy);
+            Assert.Contains("Não consegui iniciar", vm.UpdateText);
+            Assert.True(trava.TryEnter());
         }
         finally { try { Directory.Delete(raiz, true); } catch (IOException) { } }
     }

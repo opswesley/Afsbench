@@ -95,4 +95,142 @@ public class UpdateInstallerTests : IDisposable
         for (var i = 0; i < 40 && !File.Exists(marca); i++) await Task.Delay(250);
         Assert.True(File.Exists(marca), "o script deveria abrir o programa de novo");
     }
+
+    private async Task<(string App, string Script)> Preparar(string pasta)
+    {
+        var app = Path.Combine(_raiz, pasta); Directory.CreateDirectory(app);
+        File.WriteAllText(Path.Combine(app, "AfsBench.exe"), "velho");
+        var zip = CriaZip("p" + Guid.NewGuid().ToString("N") + ".zip", ("AfsBench/AfsBench.exe", "novo"));
+        var work = Path.Combine(_raiz, "trabalho"); Directory.CreateDirectory(work);
+        return (app, await UpdateInstaller.PrepareAsync(Url, app, work, 99999999, Baixa(zip), null));
+    }
+
+    private static void Rodar(string script)
+    {
+        using var p = Process.Start(new ProcessStartInfo(UpdateInstaller.CmdPath, UpdateInstaller.LaunchArguments(script)) { CreateNoWindow = true, UseShellExecute = false })!;
+        Assert.True(p.WaitForExit(60000));
+    }
+
+    [Fact]
+    public async Task ScriptDeTroca_PastaComPorCento_Funciona()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var (app, script) = await Preparar("100% Jogos %TEMP%");
+        File.WriteAllText(Path.Combine(app, UpdateInstaller.KeepBackupMarker), "falha antiga");
+        // Não abre o "AfsBench.exe" falso no fim.
+        File.WriteAllLines(script, File.ReadAllLines(script).Where(l => !l.StartsWith("if exist \"%EXE%\"", StringComparison.Ordinal)));
+        Rodar(script);
+        Assert.StartsWith("novo", File.ReadAllText(Path.Combine(app, "AfsBench.exe")));
+        Assert.False(File.Exists(Path.Combine(app, UpdateInstaller.SwapMarker)));
+        Assert.False(File.Exists(Path.Combine(app, UpdateInstaller.KeepBackupMarker)));
+    }
+
+    [Fact]
+    public async Task ScriptDeTroca_SeATrocaEAVoltaFalham_GuardaACopia_AvisaENaoAbre()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var (app, script) = await Preparar("app");
+        var linhas = File.ReadAllLines(script)
+            // O bloco de notas não abre no teste.
+            .Where(l => !l.Contains("notepad.exe", StringComparison.Ordinal))
+            // Origem que não existe: o robocopy devolve erro na troca e na volta.
+            .Select(l => l.Replace("\"%STG%\" \"%APP%\"", "\"%STG%\\nada\" \"%APP%\"").Replace("\"%BAK%\" \"%APP%\"", "\"%BAK%\\nada\" \"%APP%\""))
+            .ToList();
+        File.WriteAllLines(script, linhas);
+        Rodar(script);
+        var work = Path.GetDirectoryName(script)!;
+        Assert.True(File.Exists(Path.Combine(work, "copia-antiga", "AfsBench.exe")), "a cópia de segurança tem que ficar");
+        Assert.Contains("copia-antiga", File.ReadAllText(Path.Combine(work, UpdateInstaller.KeepBackupMarker)));
+        Assert.True(File.Exists(Path.Combine(app, UpdateInstaller.KeepBackupMarker)));
+        Assert.False(File.Exists(Path.Combine(app, UpdateInstaller.SwapMarker)));
+    }
+
+    [Fact]
+    public async Task ScriptDeTroca_UsaOsProgramasDoWindowsPeloCaminhoCompleto()
+    {
+        var (_, script) = await Preparar("app");
+        var texto = File.ReadAllText(script);
+        foreach (var nome in new[] { "robocopy.exe", "tasklist.exe", "find.exe", "ping.exe", "notepad.exe" })
+            Assert.Contains("\"" + Path.Combine(Environment.SystemDirectory, nome) + "\"", texto);
+        Assert.StartsWith("/d /c ", UpdateInstaller.LaunchArguments(script));
+    }
+
+    [Fact]
+    public void ScriptDeReinicio_EsperaOProcessoSair_EAbre()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var pasta = Path.Combine(_raiz, "50% novo"); Directory.CreateDirectory(pasta);
+        var marca = Path.Combine(_raiz, "abriu.txt");
+        var abre = Path.Combine(pasta, "abre.cmd");
+        File.WriteAllText(abre, $"@echo abriu> \"{marca}\"\r\nexit\r\n");
+        // Um processo de verdade que demora uns 3 s para sair: o script só pode abrir depois.
+        using var antigo = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "ping.exe"), "-n 4 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false })!;
+        var script = Path.Combine(_raiz, "reiniciar.cmd");
+        var texto = UpdateInstaller.BuildRestartScript(antigo.Id, abre);
+        Assert.Contains("start \"\" /d \"" + pasta.Replace("%", "%%") + "\"", texto);
+        // Janela minimizada: o teste não pisca um console na tela.
+        File.WriteAllText(script, texto.Replace("start \"\" ", "start \"\" /min "));
+        Rodar(script);
+        Assert.True(antigo.HasExited);
+        for (var i = 0; i < 40 && !File.Exists(marca); i++) Thread.Sleep(250);
+        Assert.True(File.Exists(marca));
+    }
+
+    [Fact]
+    public void MarcaDeTroca_SoValeEnquantoERecente()
+    {
+        var agora = DateTime.UtcNow;
+        Assert.False(UpdateInstaller.IsSwapInProgress(_raiz, agora));
+        File.WriteAllText(Path.Combine(_raiz, UpdateInstaller.SwapMarker), "x");
+        Assert.True(UpdateInstaller.IsSwapInProgress(_raiz, agora));
+        Assert.False(UpdateInstaller.IsSwapInProgress(_raiz, agora.AddMinutes(30)));
+    }
+
+    private sealed class Mudo : MemoryStream
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+    }
+
+    [Fact]
+    public async Task DownloadQueParaDeResponder_Desiste()
+    {
+        var ex = await Assert.ThrowsAsync<IOException>(() => UpdateInstaller.CopyDownloadAsync(new Mudo(), new MemoryStream(), 10, null,
+            TimeSpan.FromMilliseconds(100), CancellationToken.None));
+        Assert.Contains("parou", ex.Message);
+    }
+
+    [Fact]
+    public void SoUmaAtualizacaoPorVez()
+    {
+        var trava = new UpdateGate();
+        Assert.True(trava.TryEnter());
+        Assert.False(trava.TryEnter());
+        trava.Release();
+        Assert.True(trava.TryEnter());
+    }
+
+    [Fact]
+    public void AposTresFalhas_NaoTentaSozinhoAMesmaVersao()
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var s = new AfsBench.Core.Settings.AppSettings().WithUpdateFailure("1", agora).WithUpdateFailure("1", agora);
+        Assert.False(s.AutoUpdateGivenUp("1", agora));
+        s = s.WithUpdateFailure("1", agora);
+        Assert.True(s.AutoUpdateGivenUp("1", agora));
+        Assert.False(s.AutoUpdateGivenUp("2", agora));
+        Assert.False(s.AutoUpdateGivenUp("1", agora.AddDays(4)));
+        Assert.Equal(1, s.WithUpdateFailure("2", agora).FailedUpdateCount);
+    }
+
+    [Fact]
+    public async Task ProgramaNaRaizDoDisco_NaoPrepara()
+    {
+        var raiz = Path.GetPathRoot(_raiz)!;
+        var ex = await Assert.ThrowsAsync<UpdateException>(() => UpdateInstaller.PrepareAsync(Url, raiz, _raiz, 1, Baixa("nao-usado"), null));
+        Assert.Contains("raiz", ex.Message);
+    }
 }

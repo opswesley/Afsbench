@@ -23,6 +23,16 @@ public class WingetTests
         Assert.Equal("133.0", list[1].Available);
     }
 
+    // A animação do winget (\r) vem na mesma linha do cabeçalho.
+    [Fact]
+    public void ProgressAnimationBeforeTheHeader_IsIgnored()
+    {
+        var output = "\r   - \r   \\ \rName      Id               Version Available Source\r\n"
+            + "---------------------------------------------------\r\n"
+            + "7-Zip     7zip.7zip        23.01   24.08     winget\r\n";
+        Assert.Equal("7zip.7zip", Winget.ParseUpgradeTable(output).Single().Id);
+    }
+
     [Fact]
     public void ParsesTheEnglishTable()
     {

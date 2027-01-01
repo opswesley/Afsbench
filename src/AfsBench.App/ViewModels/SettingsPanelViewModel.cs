@@ -468,9 +468,11 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     /// <summary>Baixa o arquivo (endereço, destino, progresso). Null nos testes: o botão some.</summary>
     public Func<string, string, IProgress<double>?, CancellationToken, Task>? DownloadFile { get; init; }
     /// <summary>Roda o script de troca e fecha o programa (quem faz isso é o App).</summary>
-    public Action<string>? ApplyUpdate { get; init; }
+    public Func<string, bool>? ApplyUpdate { get; init; }
     public string? AppFolder { get; init; }
-    public string WorkFolder { get; init; } = Path.GetTempPath();
+    public Func<string> WorkFolder { get; init; } = Path.GetTempPath;
+    /// <summary>A mesma trava da atualização automática (uma atualização por vez no programa).</summary>
+    public UpdateGate Gate { get; init; } = new();
     public int ProcessId { get; init; } = Environment.ProcessId;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanInstallUpdate))] public partial string? UpdateAssetUrl { get; private set; }
     public bool CanInstallUpdate => HasUpdate && UpdateAssetUrl is not null && DownloadFile is not null && ApplyUpdate is not null && AppFolder is not null;
@@ -479,21 +481,33 @@ public sealed partial class SettingsPanelViewModel : ObservableObject
     private async Task InstallUpdateAsync()
     {
         if (!CanInstallUpdate || UpdateBusy || updateApplying) return;
+        if (!Gate.TryEnter())
+        {
+            UpdateText = "Já tem uma atualização em andamento. Espere ela terminar.";
+            return;
+        }
         UpdateBusy = true;
         UpdateText = "Baixando a atualização... 0%";
         try
         {
             var progresso = new Progress<double>(p => UpdateText = $"Baixando a atualização... {(int)(p * 100)}%");
-            var script = await UpdateInstaller.PrepareAsync(UpdateAssetUrl!, AppFolder!, WorkFolder, ProcessId, DownloadFile!, progresso);
+            var script = await UpdateInstaller.PrepareAsync(UpdateAssetUrl!, AppFolder!, WorkFolder(), ProcessId, DownloadFile!, progresso);
             UpdateText = "Pronto. O AfsBench vai fechar e abrir de novo já atualizado...";
             // Trava: depois de entregar o script, o botão não volta a funcionar (um segundo clique apagaria a pasta de trabalho
             // enquanto o script da troca já está rodando).
             updateApplying = true;
-            ApplyUpdate!(script);
-            return;
+            if (ApplyUpdate!(script))
+                return;
+            updateApplying = false;
+            UpdateText = "Não consegui iniciar a troca dos arquivos (o Windows ou o antivírus bloqueou). O AfsBench continua como estava.";
         }
         catch (UpdateException ex) { UpdateText = ex.Message; }
         catch (OperationCanceledException) { UpdateText = "Atualização cancelada."; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            UpdateText = "Não consegui preparar a pasta da atualização.";
+        }
+        Gate.Release();
         UpdateBusy = false;
     }
 

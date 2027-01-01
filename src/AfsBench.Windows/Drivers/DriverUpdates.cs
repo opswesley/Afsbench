@@ -605,8 +605,26 @@ public static partial class DriverUpdates
             TryDeleteDir(dir);
             return "A cópia dos drivers demorou demais e foi parada.";
         }
+        return BackupResult(dir, r.ExitCode);
+    }
+
+    /// <summary>
+    /// A frase do fim da cópia. Código de erro do pnputil (0, 3010 "reinicie" e 259 "nada a mais" não são erro): a pasta
+    /// ganha "-incompleta" no nome, para não valer como "última cópia". Nada é apagado.
+    /// </summary>
+    public static string BackupResult(string dir, int exitCode)
+    {
         var folders = Directory.GetDirectories(dir).Length;
-        return folders > 0 ? $"{(folders == 1 ? "1 driver salvo" : $"{folders} drivers salvos")} em {dir}" : "Nada foi copiado.";
+        var saved = folders == 1 ? "1 driver salvo" : $"{folders} drivers salvos";
+        if (exitCode is 0 or 259 or 3010)
+            return folders > 0 ? $"{saved} em {dir}" : "Nada foi copiado.";
+        try
+        {
+            Directory.Move(dir, dir + "-incompleta");
+            dir += "-incompleta";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return $"A cópia ficou incompleta (o Windows parou com o código {exitCode}): não conte com ela para formatar. {saved} em {dir}";
     }
 
     /// <summary>A cópia mais recente em Documentos\AfsBench-Drivers (a pasta tem a data no nome). Só leitura; null se nunca copiou.</summary>
