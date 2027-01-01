@@ -31,4 +31,4 @@ só no seu computador.
 
 LICENÇA E CRÉDITOS
 Veja LICENCA.txt (licença do AfsBench), TERCEIROS.md (créditos) e a pasta "licencas" (textos das licenças dos
-componentes de terceiros). O AfsBench usa trechos adaptados do projeto ResetExplode (MIT), com agradecimento.
+componentes de terceiros).

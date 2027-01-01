@@ -5,7 +5,7 @@
 **Monitor de hardware, testes de estresse, benchmarks, FPS com overlay, biblioteca de jogos, ajustes do Windows e um assistente de IA opcional, tudo num programa só, para Windows.**
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%7C%2011-0a8fb8)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.5%20(beta)-3ed6ff)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.0.6%20(beta)-3ed6ff)
 ![.NET](https://img.shields.io/badge/.NET-10-512bd4)
 ![Idioma](https://img.shields.io/badge/idioma-portugu%C3%AAs%20(BR)-green)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-uso%20pessoal%20e%20n%C3%A3o%20comercial-lightgrey)
@@ -14,10 +14,18 @@
 
 </div>
 
-> **Beta (0.0.5).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
+> **Beta (0.0.6).** Foram mais de 3 meses de trabalho até aqui, mas ainda há bugs para consertar e coisas para deixar
 > mais estáveis. Leia [Estado atual e compatibilidade](#estado-atual-e-compatibilidade) antes de usar.
 > Parte dos prints abaixo vem do teste automático do programa, com **dados de exemplo** (nomes de jogos, FPS e
 > temperaturas inventados); o Início, o Overlay, o chat da IA e a Placa de vídeo são prints reais de um PC de verdade.
+
+## Novidades da 0.0.6 beta
+
+Uma revisão completa do programa, com **49 problemas corrigidos**:
+
+- **Atualização automática mais segura:** não fecha o programa no meio de um driver, teste ou Modo jogo, guarda a cópia antiga se algo falhar e não insiste em repetição.
+- **Seu Windows respeitado:** o botão JOGAR não apaga mais a sua preferência de placa de vídeo e tela cheia; o DNS e o Modo RAM voltam direito ao original.
+- **Diagnósticos mais certos:** Saúde do PC, teste de estresse, velocidade de upload, memória em canal único e análise das partidas.
 
 ## Novidades da 0.0.5 beta
 
@@ -74,9 +82,7 @@ O AfsBench foi feito **inspirado no [SupportWard](https://github.com/opswesley/S
 benchmarks e testar a estabilidade do PC.
 
 Tudo começou localmente, sem nenhum registro de git, **em PowerShell (`.ps1`)**. Algumas coisas não tinham
-compatibilidade desse jeito, e foi aí que o **[ResetExplode](https://github.com/GustavoReset/ResetExplode)** (licença
-MIT) apareceu, **facilitando algumas funções** e servindo de ponte. Transcrever e converter essas partes para o modelo
-atual do AfsBench deu bastante trabalho, e o crédito está nos arquivos adaptados e em [TERCEIROS.md](TERCEIROS.md).
+compatibilidade desse jeito, e algumas partes foram sendo convertidas até o modelo atual.
 
 Depois o **Claude (Anthropic) reescreveu o programa para transformá-lo num `.exe`** (C#, .NET e Avalonia) e seguiu
 ajudando nas implementações, correções de bugs e validação de QA. Por isso o histórico deste repositório não mostra o
@@ -89,7 +95,7 @@ real**, com vários temas personalizados (bonitos, na opinião de [@opswesley](h
 
 **Sobre atualizações:** não há uma frequência definida. Elas dependem do uso das pessoas e dos problemas relatados.
 
-> **O nome "AfsBench" pode mudar em breve.** Quando mudar, será avisado aqui.
+> **O nome "SupportWard" pode mudar em breve.** Quando mudar, será avisado aqui.
 
 ## Comunidade e suporte
 
@@ -362,7 +368,7 @@ Organização do código:
 - `src/AfsBench.Windows`: tudo que fala com o Windows (sensores, WMI, registro, DirectX, ETW).
 - `src/AfsBench.App`: as telas (Avalonia 12, C#).
 - `tests/`: testes de cada projeto.
-- `docs/`: [**o que mudou**](CHANGELOG.md), [**relatório de QA**](docs/QA.md), [plano de ação](docs/notas/2026-11-27-plano-de-acao.md), notas sobre sensores, [referência do ResetExplode](docs/referencia/resetexplode.md) e os desenhos das telas.
+- `docs/`: [**o que mudou**](CHANGELOG.md), [**relatório de QA**](docs/QA.md), [plano de ação](docs/notas/2026-11-27-plano-de-acao.md), notas sobre sensores e os desenhos das telas.
 
 ## Licença
 
@@ -376,7 +382,6 @@ Os componentes de terceiros mantêm as licenças deles, listadas em [TERCEIROS.m
 
 - **Lucas ([@opswesley](https://github.com/opswesley))**: criação, ideias, direção, testes e as decisões do produto. Muitas funções vieram do uso diário e das necessidades dele.
 - **Claude (Anthropic)**: programação em parceria durante todo o desenvolvimento.
-- **ResetExplode** (Gustavo, licença MIT): referência e trechos adaptados, com crédito nos arquivos e em [TERCEIROS.md](TERCEIROS.md).
 - Bibliotecas: Avalonia, LibreHardwareMonitor, Vortice, TraceEvent, CommunityToolkit.Mvvm e outras, todas em [TERCEIROS.md](TERCEIROS.md).
 - **PawnIO** (namazso): driver de leitura de sensores, instalado por escolha do usuário.
 - Nomes de jogos, logos e capas pertencem aos seus donos e são baixados no PC de cada pessoa.

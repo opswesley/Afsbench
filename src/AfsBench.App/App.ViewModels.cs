@@ -690,7 +690,7 @@ public partial class App
                 // Pasta só do administrador: o script e os arquivos baixados rodam com permissão alta.
                 WorkFolder = AfsBench.Windows.Security.ProtectedFolder.CreateRun,
                 Gate = updateGate,
-                CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 5),
+                CurrentVersion = typeof(App).Assembly.GetName().Version ?? new Version(0, 0, 6),
                 SystemIsLight = SystemIsLight,
                 LightPreview = AfsBench.App.Theme.LightMode.Apply,
                 SkinPreview = AfsBench.App.Theme.SkinManager.Apply,

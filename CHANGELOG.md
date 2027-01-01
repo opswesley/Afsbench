@@ -1,5 +1,14 @@
 # O que mudou
 
+## 0.0.6 beta
+
+Revisão completa com 49 problemas corrigidos.
+
+- **Atualização:** não fecha o programa durante driver, instalação, teste ou Modo jogo; arquivos de troca em pasta protegida; a cópia antiga é guardada se a troca e a volta falharem; download parado desiste; funciona com "%" no caminho; não atualiza se o programa estiver solto na raiz do disco.
+- **Windows:** o botão JOGAR não remove mais preferências de placa de vídeo e tela cheia feitas por você; DNS e Modo RAM voltam ao original em mais situações; perfil da placa não é esquecido se a volta falhar.
+- **Diagnósticos:** Saúde do PC, erros no fim do estresse, upload em internet lenta, memória em canal único, análise das partidas e relatório.
+- **Telas e assistente:** janela não congela ao reabrir sensores, o assistente não mostra resultado antigo como novo e textos ficaram mais corretos.
+
 ## 0.0.5 beta
 
 - **Atualiza sozinho ao abrir:** ao abrir, o programa confere o GitHub e, havendo versão nova, baixa e troca a própria pasta, **sem precisar clicar**. Só faz isso com o programa parado (sem jogo, teste, benchmark, overlay ou Modo RAM) e não repete a mesma versão se a troca voltar atrás. Chave em Ajustes > Geral ("Atualizar sozinho ao abrir"), ligada de fábrica.
